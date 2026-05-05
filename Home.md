@@ -15,7 +15,7 @@ in as little time as possible.
 
 ![Agent example](./docs/images/agents/sql.gif)
 
-Coming from [AIChat](https://github.com/sigoden/aichat)? Follow the [migration guide](./docs/AIChat-Migration) to get started.
+Coming from [AIChat](https://github.com/sigoden/aichat)? Follow the [migration guide](./docs/AIChat-Migration.md) to get started.
 
 ---
 # Quick Links
