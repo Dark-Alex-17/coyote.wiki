@@ -1,5 +1,3 @@
-# Home
-
 Welcome to the Loki wiki!
 
 A helpful way to use this wiki is to create a RAG from it and then ask questions about Loki, with Loki! Here's an example
@@ -19,13 +17,14 @@ in as little time as possible.
 
 Coming from [AIChat](https://github.com/sigoden/aichat)? Follow the [migration guide](AICHAT-MIGRATION) to get started.
 
-## Documentation Index
+---
+
 * [AIChat Migration Guide](AICHAT-MIGRATION): Coming from AIChat? Follow the migration guide to get started.
 * [Installation](docs/Installation.md): Install Loki
 * [Getting Started](docs/Getting-Started.md): Get started with Loki by doing first-run setup steps, and learn the basics.
 * [REPL](REPL): Interactive Read-Eval-Print Loop for conversational interactions with LLMs and Loki.
   * [Custom REPL Prompt](REPL-PROMPT): Customize the REPL prompt to provide useful contextual information.
-* [Vault](VAULT): Securely store and manage sensitive information such as API keys and credentials.
+* [Vault](docs/VAULT.md): Securely store and manage sensitive information such as API keys and credentials.
 * [Shell Integrations](SHELL-INTEGRATIONS): Seamlessly integrate Loki with your shell environment for enhanced command-line assistance.
 * [Function Calling](TOOLS#Tools): Leverage function calling capabilities to extend Loki's functionality with custom tools
     * [Creating Custom Tools](CUSTOM-TOOLS): You can create your own custom tools to enhance Loki's capabilities.
