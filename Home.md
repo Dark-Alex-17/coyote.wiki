@@ -1,4 +1,4 @@
-Welcome to the Loki wiki!
+Welcome to the Loki Wiki!
 
 A helpful way to use this wiki is to create a RAG from it and then ask questions about Loki, with Loki! Here's an example
 on how to create a RAG from this wiki and then ask a question about Loki:
