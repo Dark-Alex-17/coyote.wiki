@@ -4,18 +4,7 @@ anywhere in your configurations.
 It's based on the [G-Man library](https://github.com/Dark-Alex-17/gman) (which also comes in a binary format) which
 functions as a universal secret management tool.
 
-![Vault Demo](https://raw.githubusercontent.com/Dark-Alex-17/loki/main/docs/images/vault/vault-demo.gif)
-
-# Quick Links
-<!--toc:start-->
-- [Usage](#usage)
-  - [CLI Usage](#cli-usage)
-  - [REPL Usage](#repl-usage)
-- [Motivation](#motivation)
-- [How it works](#how-it-works)
-- [Supported Files](#supported-files)
-- [Environment Variable Secret Injection in Agents](#environment-variable-secret-injection-in-agents)
-<!--toc:end-->
+![Vault Demo](./images/vault/vault-demo.gif)
 
 ---
 
@@ -39,8 +28,8 @@ Loki will guide you through manipulating your secrets to make usage easier.
 ## REPL Usage
 The vault can be access from within the Loki REPL using the `.vault` commands:
 
-![Loki Vault REPL](https://raw.githubusercontent.com/Dark-Alex-17/loki/main/docs/images/vault/vault-repl.png)
-![Loki Vault REPL Commands](https://raw.githubusercontent.com/Dark-Alex-17/loki/main/docs/images/vault/vault-repl-commands.png)
+![Loki Vault REPL](./images/vault/vault-repl.png)
+![Loki Vault REPL Commands](./images/vault/vault-repl-commands.png)
 
 The manipulation of your vault is guided in the same way as the CLI usage, ensuring ease of use.
 
@@ -156,5 +145,5 @@ follows:
    }
    ```
 
-For more information about variable usage within agents, refer to the [Variables section](./AGENTS.md#user-defined-variables) of the [Agents README](./AGENTS.md)
+For more information about variable usage within agents, refer to the [Variables section](./Agents.md#user-defined-variables) of the [Agents README](./Agents.md)
 
