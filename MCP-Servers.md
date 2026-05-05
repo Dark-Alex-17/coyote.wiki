@@ -6,7 +6,7 @@ services, those services can expose their functionality through an MCP server.
 
 Loki has first-class support for MCP servers.
 
-As mentioned in the [Loki Vault documentation](Vault.md), Loki can inject sensitive
+As mentioned in the [Loki Vault documentation](Vault), Loki can inject sensitive
 configuration data into your MCP configuration file to ensure that secrets are not hard-coded.
 
 ---

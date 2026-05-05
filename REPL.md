@@ -145,7 +145,7 @@ Usage: .file <file|dir|url|%%|cmd>... [-- <text>...]
 
 ![ephemeral-rag](./images/rag/ephemeral-rag.gif)
 
-For more information about ephemeral RAG, refer to the [ephemeral RAG documentation](RAGd#ephemeral-rag).
+For more information about ephemeral RAG, refer to the [ephemeral RAG documentation](RAG#ephemeral-rag).
 
 ## `.vault` - Manage the Loki vault
 The Loki vault lets users store sensitive secrets and credentials securely so that there's no plaintext secrets
