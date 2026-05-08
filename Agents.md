@@ -466,8 +466,8 @@ conversation_starters:
 
 # 6. Todo System & Auto-Continuation
 
-Loki includes a built-in task tracking system designed to improve the reliability of agents, especially when using
-smaller language models. The Todo System helps models:
+Loki includes a built-in task tracking system designed to improve the reliability of LLM interactions, especially 
+when using smaller language models. The Todo System helps models:
 
 - Break complex tasks into manageable steps
 - Track progress through multi-step workflows
@@ -480,6 +480,7 @@ smaller language models. The Todo System helps models:
 auto_continue: true              # Enable auto-continuation
 max_auto_continues: 10           # Max continuation attempts
 inject_todo_instructions: true   # Include the default todo instructions into prompt
+continuation_prompt: null        # Custom prompt used when auto-continuing if inject_todo_instructions is 'false'
 ```
 
 ## How It Works

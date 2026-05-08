@@ -50,15 +50,19 @@ want to feed the model.
 
 The following table lists the available configuration settings and their default values (if undefined):
 
-| Setting               | Default                                                        | Description                                                                                                   |
-|-----------------------|----------------------------------------------------------------|---------------------------------------------------------------------------------------------------------------|
-| `name`                | The name of the role markdown file                             | The name of the role                                                                                          |
-| `model`               | Default configured model or currently in-use model (REPL mode) | The preferred model to use with this role                                                                     |
-| `temperature`         | Default `temperature` for the preferred model                  | Controls the creativity and randomness of the model's responses                                               |
-| `top_p`               | Default `top_p` for the preferred model                        | Alternative way to control the model's output diversity, affecting the <br>probability distribution of tokens |
-| `enabled_tools`       | Global setting for `enabled_tools`                             | The tools that this role utilizes                                                                             |
-| `enabled_mcp_servers` | Global setting for `enabled_mcp_servers`                       | The MCP servers that this role utilizes                                                                       |
-| `prompt`              | `null`                                                         | See [Prompt Types](#prompt-types) for detailed usage                                                          | 
+| Setting                    | Default                                                        | Description                                                                                                   |
+|----------------------------|----------------------------------------------------------------|---------------------------------------------------------------------------------------------------------------|
+| `name`                     | The name of the role markdown file                             | The name of the role                                                                                          |
+| `model`                    | Default configured model or currently in-use model (REPL mode) | The preferred model to use with this role                                                                     |
+| `temperature`              | Default `temperature` for the preferred model                  | Controls the creativity and randomness of the model's responses                                               |
+| `top_p`                    | Default `top_p` for the preferred model                        | Alternative way to control the model's output diversity, affecting the <br>probability distribution of tokens |
+| `enabled_tools`            | Global setting for `enabled_tools`                             | The tools that this role utilizes                                                                             |
+| `enabled_mcp_servers`      | Global setting for `enabled_mcp_servers`                       | The MCP servers that this role utilizes                                                                       |
+| `auto_continue`            | Global setting for `auto_continue`                             | Enable the [Todo System](TODO-System) auto-continuation for this role                                         |
+| `max_auto_continues`       | Global setting for `max_auto_continues`                        | Maximum number of automatic continuations before stopping                                                     |
+| `inject_todo_instructions` | Global setting for `inject_todo_instructions`                  | Inject default todo tool usage instructions into the system prompt                                            |
+| `continuation_prompt`      | Global setting for `continuation_prompt`                       | Custom prompt used when auto-continuing                                                                       |
+| `prompt`                   | `null`                                                         | See [Prompt Types](#prompt-types) for detailed usage                                                          | 
 
 ## Instructions
 The instructions for a role is what you use to tell the model how you want it to behave. This typically consists of one 

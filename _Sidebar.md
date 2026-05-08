@@ -34,12 +34,12 @@
   - [Sub-Agent Spawning](Agents#7-sub-agent-spawning-system)
   - [User Interaction Tools](Agents#8-user-interaction-tools)
   - [Built-In Agents](Agents#built-in-agents)
-- [TODO System](TODO-System)
 
 ## Knowledge & Automation
 - [RAG](RAG)
 - [Macros](Macros)
 - [Roles](Roles)
+- [TODO System](TODO-System)
 
 ## Configuration
 - [Environment Variables](Environment-Variables)

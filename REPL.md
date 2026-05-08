@@ -95,18 +95,28 @@ For more information on sessions and how to use them in Loki, refer to the [sess
 Loki lets you build OpenAI GPT-style agents. The following commands let you interact with and manage your agents in 
 Loki:
 
-| Command              | Description                                                                                   |
-|----------------------|-----------------------------------------------------------------------------------------------|
-| `.agent`             | Use an agent                                                                                  |
-| `.starter`           | Display and use conversation starters for the active agent                                    |
-| `.clear todo`        | Clear the todo list and stop auto-continuation (requires `auto_continue: true` on the agent)  |
-| `.edit agent-config` | Open the agent configuration in your preferred text editor                                    |
-| `.info agent`        | Display information about the active agent                                                    |
-| `.exit agent`        | Leave the active agent                                                                        |
+| Command              | Description                                                       |
+|----------------------|-------------------------------------------------------------------|
+| `.agent`             | Use an agent                                                      |
+| `.starter`           | Display and use conversation starters for the active agent        |
+| `.edit agent-config` | Open the agent configuration in your preferred text editor        |
+| `.info agent`        | Display information about the active agent                        |
+| `.exit agent`        | Leave the active agent                                            |
 
 ![agent](./images/agents/sql.gif)
 
 For more information on agents in Loki and how to create them, refer to the [agents documentation](Agents).
+
+## `.clear todo` - Clear the todo list
+Clears the todo list and stops auto-continuation. This command is available in any context (agents, sessions,
+roles, or bare mode) as long as `auto_continue` is enabled.
+
+This is useful when:
+- You gave a custom response that changes or cancels the current task
+- The model is stuck in auto-continuation with stale todos
+- You want to start fresh
+
+For more information, see the [Todo System documentation](TODO-System).
 
 ## `.rag` - Chat with documents
 RAG (Retrieval Augmented Generation) enables you to load documents into the LLM so you can ask questions about it or 
@@ -177,6 +187,28 @@ last response to your system clipboard:
 You can use `.set` to adjust select settings at runtime. This is useful when you're experimenting with settings and want
 to know how they'll affect Loki. To persist the changes you make, be sure to update them in the global configuration 
 file.
+
+The following settings can be adjusted at runtime:
+
+| Setting                    | Type    | Description                                                              |
+|----------------------------|---------|--------------------------------------------------------------------------|
+| `auto_continue`            | boolean | Enable/disable the [Todo System](TODO-System) auto-continuation          |
+| `max_auto_continues`       | integer | Maximum number of automatic continuations                                |
+| `inject_todo_instructions` | boolean | Inject default todo instructions into the system prompt                  |
+| `continuation_prompt`      | string  | Custom continuation prompt (supports multi-word values; `null` to reset) |
+| `temperature`              | float   | Model temperature parameter                                              |
+| `top_p`                    | float   | Model top-p parameter                                                    |
+| `enabled_tools`            | string  | Comma-separated list of enabled tools                                    |
+| `enabled_mcp_servers`      | string  | Comma-separated list of enabled MCP servers                              |
+| `save_session`             | boolean | Whether to auto-save sessions                                            |
+| `compression_threshold`    | integer | Token threshold for session compression                                  |
+| `max_output_tokens`        | integer | Maximum output tokens for the current model                              |
+| `dry_run`                  | boolean | Enable/disable dry run mode                                              |
+| `function_calling_support` | boolean | Enable/disable function calling                                          |
+| `mcp_server_support`       | boolean | Enable/disable MCP server support                                        |
+| `stream`                   | boolean | Enable/disable streaming                                                 |
+| `save`                     | boolean | Enable/disable saving responses                                          |
+| `highlight`                | boolean | Enable/disable syntax highlighting                                       |
 
 ![set](./images/repl/set.gif)
 
