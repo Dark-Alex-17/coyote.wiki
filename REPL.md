@@ -232,6 +232,28 @@ directory or file corresponding to the target entity. You can use it to delete t
 * `.delete rag` - Delete select RAGs
 * `.delete agent-data` - Delete select agent's configurations and all tools
 
+## `.install` - Reinstall bundled assets
+Loki's built-in agents, macros, and tool functions (and an MCP config template) are written to your configuration
+directory on first run and are **not** overwritten afterward, so your local edits survive Loki updates. The `.install`
+command force-overwrites a category of bundled assets with the versions packaged in the current Loki build. This is useful
+when an update ships improved built-ins you want to adopt.
+
+| Command               | Description                                                          |
+|-----------------------|----------------------------------------------------------------------|
+| `.install agents`     | Reinstall the built-in agents                                        |
+| `.install macros`     | Reinstall the built-in macros                                        |
+| `.install functions`  | Reinstall the built-in tool functions (leaves your `mcp.json` alone) |
+| `.install mcp_config` | Replace `mcp.json` with the bundled template (see warning below)     |
+
+The same operation is available from the command line: `loki --install <category>` (e.g. `loki --install agents`).
+
+`.install` prompts for confirmation before overwriting anything. Assets you created yourself are never touched. Only
+Loki's own bundled assets are replaced.
+
+**Warning:** `.install mcp_config` is destructive in a way the others are not. It replaces your entire `mcp.json`
+(your configured MCP servers and any secret references in them) with Loki's bundled template. The other categories
+only overwrite Loki's built-in assets and leave your custom ones alone.
+
 ## `.info` - Display information about the current mode
 The `.info` command provides useful information about different modes that Loki may be operating in. It's helpful if you
 want a quick understanding of the system info, a role's configuration, an agent's configuration, etc.

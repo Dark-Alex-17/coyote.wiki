@@ -47,6 +47,11 @@ be enabled/disabled can be found in the [Configuration](#configuration) section 
 
 Details on what configuration, if any, is necessary for each tool can be found inside the tool file definition itself.
 
+Built-in tools are written to your functions directory on first run and never overwritten afterward, so your edits are
+preserved across Loki updates. To discard local changes and reinstall the built-in tools from the current Loki build,
+run `loki --install functions` (or `.install functions` in the REPL). Tools you created yourself are not affected, and
+your `mcp.json` is left untouched. Use `loki --install mcp_config` to reset that separately.
+
 # Configuration
 Tools can be used in a handful of contexts:
 * Inside a session

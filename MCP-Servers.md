@@ -134,6 +134,12 @@ Loki ships with a `functions/mcp.json` file that includes some useful MCP server
 * [slack](https://github.com/korotovsky/slack-mcp-server) - Interact with Slack
 * [ddg-search](https://github.com/nickclyde/duckduckgo-mcp-server) - Perform web searches with the DuckDuckGo search engine
 
+The `mcp.json` file is created from a bundled template on first run and is never overwritten afterward. It is your own
+configuration to edit freely. To discard your changes and restore the bundled template (for example, to pick up new
+default servers after a Loki update), run `loki --install mcp_config` (or `.install mcp_config` in the REPL). **This is
+destructive:** it replaces your entire `mcp.json`, including your configured servers and any secret references in them,
+with the bundled template.
+
 # Loki Configuration
 MCP servers, like tools, can be used in a handful of contexts:
 * Inside a session

@@ -92,3 +92,7 @@ on how to make your own macros, so be sure to check out the [built-in macro defi
 looking for more examples.
 
 * `generate-commit-message` - Generate a Git commit message based on the staged changes in the current directory
+
+Built-in macros are written to your macros directory on first run and never overwritten afterward, so your edits are
+preserved across Loki updates. To discard local changes and reinstall the built-in macros from the current Loki build,
+run `loki --install macros` (or `.install macros` in the REPL). Macros you created yourself are not affected.
