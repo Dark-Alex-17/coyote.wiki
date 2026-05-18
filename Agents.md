@@ -4,6 +4,12 @@ Agents in Loki follow the same style as OpenAI's GPTs. They consist of 3 parts:
 * [RAG](RAG) - Pre-built knowledge bases specifically for the agent
 * [Function Calling](Tools#tools) ([#2](MCP-Servers)) - Extends the functionality of the LLM through custom functions it can call
 
+> **Looking for declarative, multi-step workflows?** See
+> [Graph Agents](Graph-Agents): a YAML-driven workflow engine where each step
+> (LLM call, script, user prompt, child-agent spawn) is its own typed node.
+> Useful when an agent's behavior follows a fixed shape rather than a single
+> open-ended LLM loop.
+
 ![Agent example](./images/agents/sql.gif)
 
 Agent configuration files are stored in the `agents` subdirectory of your Loki configuration directory. The location of
@@ -738,3 +744,8 @@ Loki comes packaged with some useful built-in agents:
 * `oracle`: An agent for high-level architecture, design decisions, and complex debugging
 * `sisyphus`: A powerhouse orchestrator agent for writing complex code and acting as a natural language interface for your codebase (similar to ClaudeCode, Gemini CLI, Codex, or OpenCode). Uses sub-agent spawning to delegate to `explore`, `coder`, and `oracle`.
 * `sql`: A universal SQL agent that enables you to talk to any relational database in natural language
+
+Loki writes these built-in agents to your agents directory on first run and never overwrites them afterward, so any
+edits you make to them are preserved across Loki updates. To discard your local changes and reinstall the built-in
+agents from the current Loki build, run `loki --install agents` (or `.install agents` in the REPL). Agents you created
+yourself are not affected.

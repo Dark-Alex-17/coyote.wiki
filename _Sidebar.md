@@ -34,6 +34,11 @@
   - [Sub-Agent Spawning](Agents#7-sub-agent-spawning-system)
   - [User Interaction Tools](Agents#8-user-interaction-tools)
   - [Built-In Agents](Agents#built-in-agents)
+- [Graph Agents](Graph-Agents)
+  - [Node Types](Graph-Agents#node-types)
+  - [State & Templates](Graph-Agents#state-and-template-syntax)
+  - [Structured Output](Graph-Agents#structured-output-output_schema)
+  - [Limitations](Graph-Agents#limitations--gotchas)
 
 ## Knowledge & Automation
 - [RAG](RAG)
