@@ -81,6 +81,63 @@ To use a binary from the releases page on Linux/MacOS, do the following:
 3. Extract the binary with `tar -C /usr/local/bin -xzf loki-<arch>.tar.gz` (Note: This may require `sudo`)
 4. Now you can run `loki`!
 
+# Updating Loki
+
+Loki can update itself in place. Running:
+
+```shell
+loki --update
+```
+
+downloads the latest release from GitHub for your operating system and
+architecture, replaces the running `loki` binary, and reports the new version.
+Restart Loki afterwards for the update to take effect.
+
+To update to a specific release instead of the latest, pass a version. Either pass
+the bare version or the `v`-prefixed tag:
+
+```shell
+loki --update v0.4.0
+# or
+loki --update 0.4.0
+```
+
+If Loki is already on the requested version, it reports that and makes no
+changes.
+
+## Package-manager installs
+
+If Loki was installed with Homebrew or `cargo install`, replacing the binary in
+place would leave your package manager's records out of sync with the file on
+disk. When `loki --update` detects one of these installs it prints a warning
+and:
+
+* in an interactive terminal, asks for confirmation before continuing;
+* in a non-interactive context (such as a script), refuses unless `--force` is
+  passed.
+
+```shell
+loki --update --force
+```
+
+For Homebrew and Cargo installs the recommended way to update remains your
+package manager:
+
+```shell
+brew upgrade loki                  # Homebrew
+cargo install --locked loki-ai     # Cargo
+```
+
+## Permissions
+
+`loki --update` replaces the binary at its current location. If that directory
+is not writable by your user (for example a `loki` placed in `/usr/local/bin`
+by `root`), the update stops before downloading anything and asks you to re-run
+with elevated permissions (e.g. with `sudo`) or to update through your package
+manager.
+
+Loki can also be updated from within the REPL using the
+[`.update` command](REPL).
 
 # Tab-Completions
 You can also enable tab completions to make using Loki easier. To do so, add the following to your shell profile:

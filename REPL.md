@@ -255,6 +255,31 @@ Loki's own bundled assets are replaced.
 (your configured MCP servers and any secret references in them) with Loki's bundled template. The other categories
 only overwrite Loki's built-in assets and leave your custom ones alone.
 
+## `.update` - Update Loki
+
+The `.update` command updates the Loki binary itself to the latest release,
+without leaving the REPL to run a separate installer.
+
+| Command             | Description                                          |
+|---------------------|------------------------------------------------------|
+| `.update`           | Update to the latest release                         |
+| `.update latest`    | Update to the latest release                         |
+| `.update <version>` | Update to a specific release (e.g. `.update v0.4.0`) |
+
+A version may be given either bare (`0.4.0`) or `v`-prefixed (`v0.4.0`). If Loki
+is already on the requested version, it says so and makes no changes; otherwise
+it downloads the matching build, replaces the binary, and reports the new
+version. **Restart Loki** for the update to take effect.
+
+If Loki was installed via Homebrew or `cargo install`, `.update` prints a
+warning (updating in place desyncs your package manager) and asks for
+confirmation before continuing; for those installs, prefer `brew upgrade loki`
+or `cargo install --locked loki-ai`.
+
+`.update` cannot be run from inside a macro. The same operation is available on
+the command line as `loki --update`. For full CLI details, including the 
+`--force` flag for non-interactive updates, see the [Installation documentation](Installation).
+
 ## `.info` - Display information about the current mode
 The `.info` command provides useful information about different modes that Loki may be operating in. It's helpful if you
 want a quick understanding of the system info, a role's configuration, an agent's configuration, etc.
