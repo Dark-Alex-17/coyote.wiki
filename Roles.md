@@ -238,6 +238,7 @@ Loki comes packaged with some useful built-in roles. These are also good example
 how to make your own roles, so be sure to check out the [built-in role definitions](https://github.com/Dark-Alex-17/loki/blob/main/assets/roles) if you're looking 
 for more examples.
 
+* `atlassian`: Interact with Atlassian products (Jira, Confluence) using natural language
 * `code`: Generates code (used by `loki -c`)
 * `create-prompt`: Creates a prompt based on the user's input
 * `create-title`: Creates 3-6 word titles based on the user's input
