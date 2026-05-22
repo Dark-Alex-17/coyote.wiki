@@ -23,6 +23,7 @@ Coming from [AIChat](https://github.com/sigoden/aichat)? Follow the [migration g
 * [AIChat Migration Guide](AIChat-Migration): Coming from AIChat? Follow the migration guide to get started.
 * [Installation](Installation): Install Loki
 * [Getting Started](Getting-Started): Get started with Loki by doing first-run setup steps, and learn the basics.
+* [Sharing Configurations](Sharing-Configurations): Install bundles of agents, roles, macros, tools, and MCP servers from any git repo, and share your own.
 * [REPL](REPL): Interactive Read-Eval-Print Loop for conversational interactions with LLMs and Loki.
   * [Custom REPL Prompt](REPL-Prompt): Customize the REPL prompt to provide useful contextual information.
 * [Vault](Vault): Securely store and manage sensitive information such as API keys and credentials.
@@ -54,7 +55,7 @@ Coming from [AIChat](https://github.com/sigoden/aichat)? Follow the [migration g
 
 Loki began as a fork of [AIChat CLI](https://github.com/sigoden/aichat) and has since evolved into an independent project.
 
-See [CREDITS](https://github.com/Dark-Alex-17/loki/CREDITS) for full attribution and background.
+See [CREDITS](https://github.com/Dark-Alex-17/loki/CREDITS.md) for full attribution and background.
 
 ---
 

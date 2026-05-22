@@ -2,6 +2,7 @@
 - [Home](Home)
 - [Installation](Installation)
 - [Getting Started](Getting-Started)
+- [Sharing Configurations](Sharing-Configurations)
 - [AIChat Migration](AIChat-Migration)
 
 ## Using Loki

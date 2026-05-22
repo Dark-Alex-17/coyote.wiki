@@ -255,6 +255,23 @@ Loki's own bundled assets are replaced.
 (your configured MCP servers and any secret references in them) with Loki's bundled template. The other categories
 only overwrite Loki's built-in assets and leave your custom ones alone.
 
+## `.install remote` - Install assets from a git repository
+
+The `.install remote` command installs agents, roles, macros, tools, and MCP servers from any git repository whose
+layout mirrors Loki's user config directory. This is the primary mechanism for sharing and reusing Loki configurations.
+
+| Command                                                            | Description                                                |
+|--------------------------------------------------------------------|------------------------------------------------------------|
+| `.install remote <git-url>`                                        | Install everything the repo provides                       |
+| `.install remote <git-url>#<ref>`                                  | Pin to a tag, branch, or commit (e.g. `#v1.0.0`, `#main`)  |
+| `.install remote <git-url> --filter <category>`                    | Restrict to one of `agents`, `roles`, `macros`, `functions`, `mcp_config` |
+| `.install remote <git-url> --force`                                | Skip all conflict prompts; overwrite local files unconditionally |
+
+The CLI equivalent is `loki --install-from <git-url>` (with `--filter` and `--install-force` accepting the same values).
+
+See [Sharing Configurations](Sharing-Configurations) for the expected repo layout, conflict resolution, secret handling,
+and the [loki-config-template](https://github.com/Dark-Alex-17/loki-config-template) starter you can fork.
+
 ## `.update` - Update Loki
 
 The `.update` command updates the Loki binary itself to the latest release,
