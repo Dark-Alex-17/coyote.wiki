@@ -14,6 +14,9 @@ The relevant commands:
 This page covers the expected repository layout, command-line flags, conflict resolution, secrets handling, and how to
 publish your own shareable bundle.
 
+To see a template repository with all recognized categories, see the
+[oki-config-template](https://github.com/Dark-Alex-17/loki-config-template) repository.
+
 ---
 
 ## Quick start
