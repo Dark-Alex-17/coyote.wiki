@@ -16,23 +16,6 @@ publish your own shareable bundle.
 
 ---
 
-## Table of contents
-
-- [Quick start](#quick-start)
-- [Expected repository layout](#expected-repository-layout)
-- [Ref pinning](#ref-pinning)
-- [Filtering by category](#filtering-by-category)
-- [Conflict resolution](#conflict-resolution)
-- [MCP configuration merge](#mcp-configuration-merge)
-- [Secrets handling](#secrets-handling)
-- [Git authentication](#git-authentication)
-- [Publishing your own bundle](#publishing-your-own-bundle)
-- [What is not shared](#what-is-not-shared)
-- [Examples](#examples)
-- [Troubleshooting](#troubleshooting)
-
----
-
 ## Quick start
 
 Install everything from a remote repo:
