@@ -19,7 +19,7 @@ Loki supports the following model client types:
 * Cohere
 * Google Gemini
 * OpenAI
-* OpenAI-Compatible
+* OpenAI-Compatible (e.g. Ollama)
 * GCP Vertex AI
 
 In addition to the settings detailed below, each client may have additional settings specific to the provider. Check the
