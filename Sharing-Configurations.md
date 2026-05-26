@@ -15,7 +15,7 @@ This page covers the expected repository layout, command-line flags, conflict re
 publish your own shareable bundle.
 
 To see a template repository with all recognized categories, see the
-[oki-config-template](https://github.com/Dark-Alex-17/loki-config-template) repository.
+[loki-config-template](https://github.com/Dark-Alex-17/loki-config-template) repository.
 
 ---
 
