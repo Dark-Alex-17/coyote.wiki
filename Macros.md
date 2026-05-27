@@ -1,4 +1,4 @@
-Macros are essentially Loki "scripts"; that is, a predefined sequence of REPL commands that automate repetitive tasks or
+Macros are essentially Coyote "scripts"; that is, a predefined sequence of REPL commands that automate repetitive tasks or
 workflows. Macros run in isolated environments, ensuring that the macros don't inherit any pre-existing role, session, 
 RAG, or agent state, and they will not affect your current context. 
 
@@ -6,17 +6,17 @@ This isolation ensures that your workspace remains clean and unaffected by macro
 
 ![Macro Example](./images/macros/macros-example.gif)
 
-For more information on Loki's REPL, refer to the [REPL](REPL) documentation.
+For more information on Coyote's REPL, refer to the [REPL](REPL) documentation.
 
 ---
 
 # Macro Definition
-Macros are defined as YAML files in the `macros` subdirectory of your Loki configuration directory. The Loki configuration 
+Macros are defined as YAML files in the `macros` subdirectory of your Coyote configuration directory. The Coyote configuration 
 directory can vary between systems, so to find the location of your macros config directory, you can use the following 
 command:
 
 ```shell
-loki --info | grep 'macros_dir' | awk '{print $2}'
+coyote --info | grep 'macros_dir' | awk '{print $2}'
 ```
 
 Macro definitions are broken into two parts: the `steps` of the macro, and an optional `variables` section that lets 
@@ -34,30 +34,30 @@ steps:
 ```
 Usage:
 ```shell
-$ loki --macro generate-commit-message
+$ coyote --macro generate-commit-message
 >> .file `git diff` -- generate a git commit message
 Add documentation on macros
 ```
 
-For a full example configuration, refer to the [example macro configuration file](https://github.com/Dark-Alex-17/loki/blob/main/config.macro.example.yaml) in the root of this project.
+For a full example configuration, refer to the [example macro configuration file](https://github.com/Dark-Alex-17/coyote/blob/main/config.macro.example.yaml) in the root of this project.
 
 ## Macro Variables
 Sometimes it's useful to be able to modify the behavior of a macro at runtime. This is achieved with the `variables` 
 array of the macro definition.
 
-To pass variables to a macro, since they are just Loki scripts, the syntax is the same as it is for any other scripting 
+To pass variables to a macro, since they are just Coyote scripts, the syntax is the same as it is for any other scripting 
 language: You just pass them alongside your invocation.
 
 **Example:**
 ```shell
-$ loki --macro example-variable-macro first_argument second_argument
+$ coyote --macro example-variable-macro first_argument second_argument
 ```
 
 Each variable in the `variables` array has the following properties:
 * `name` (Required): the name of the variable, which can be referenced in the actual steps of the macro using the 
   `{{name}}` syntax.
 * `default` (Optional): A default value for the variable if no value is specified. If no default value is defined, and 
-  no value is provided for the variable at runtime, Loki will error out.
+  no value is provided for the variable at runtime, Coyote will error out.
 * `rest` (Optional, Boolean): When set to `true`, this variable will collect all remaining arguments passed to the 
   macro. This behavior is only applicable when the variable is the last variable in the list. By default, this is 
   `false`.
@@ -79,20 +79,20 @@ steps:
 ```
 Usage:
 ```shell
-$ loki --macro invoke-agent sql
+$ coyote --macro invoke-agent sql
 # or
-$ loki --macro invoke-agent sql What tables are available?
+$ coyote --macro invoke-agent sql What tables are available?
 ```
 
-For a full example configuration, refer to the [example macro configuration file](https://github.com/Dark-Alex-17/loki/blob/main/config.macro.example.yaml) in the root of this project.
+For a full example configuration, refer to the [example macro configuration file](https://github.com/Dark-Alex-17/coyote/blob/main/config.macro.example.yaml) in the root of this project.
 
 # Built-In Macros
-Loki comes packaged with some useful built-in macros. These are also good examples if you're looking for more examples 
-on how to make your own macros, so be sure to check out the [built-in macro definitions](https://github.com/Dark-Alex-17/loki/blob/main/assets/macros) if you're 
+Coyote comes packaged with some useful built-in macros. These are also good examples if you're looking for more examples 
+on how to make your own macros, so be sure to check out the [built-in macro definitions](https://github.com/Dark-Alex-17/coyote/blob/main/assets/macros) if you're 
 looking for more examples.
 
 * `generate-commit-message` - Generate a Git commit message based on the staged changes in the current directory
 
 Built-in macros are written to your macros directory on first run and never overwritten afterward, so your edits are
-preserved across Loki updates. To discard local changes and reinstall the built-in macros from the current Loki build,
-run `loki --install macros` (or `.install macros` in the REPL). Macros you created yourself are not affected.
+preserved across Coyote updates. To discard local changes and reinstall the built-in macros from the current Coyote build,
+run `coyote --install macros` (or `.install macros` in the REPL). Macros you created yourself are not affected.

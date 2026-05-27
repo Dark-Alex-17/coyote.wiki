@@ -4,16 +4,16 @@
 	bare = false
 	logallrefupdates = true
 [remote "origin"]
-	url = git@github.com:Dark-Alex-17/loki.wiki.git
+	url = git@github.com:Dark-Alex-17/coyote.wiki.git
 	fetch = +refs/heads/*:refs/remotes/origin/*
-	pushurl = git@github.com:Dark-Alex-17/loki.wiki.git
-	pushurl = git@git.alexjclarke.com:Dark-Alex-17/loki.wiki.git
+	pushurl = git@github.com:Dark-Alex-17/coyote.wiki.git
+	pushurl = git@git.alexjclarke.com:Dark-Alex-17/coyote.wiki.git
 	push = refs/heads/master:refs/heads/master
 	push = refs/heads/master:refs/heads/main
 [branch "master"]
 	remote = origin
 	merge = refs/heads/master
 [remote "gitea"]
-	url = git@git.alexjclarke.com:Dark-Alex-17/loki.wiki.git
+	url = git@git.alexjclarke.com:Dark-Alex-17/coyote.wiki.git
 	fetch = +refs/heads/*:refs/remotes/gitea/*
 	push = refs/heads/master:refs/heads/main

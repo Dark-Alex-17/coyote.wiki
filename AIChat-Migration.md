@@ -1,17 +1,17 @@
-Loki originally started as a fork of AIChat but has since evolved into its own separate project with separate goals.
+Coyote originally started as a fork of AIChat but has since evolved into its own separate project with separate goals.
 
-As a result, there's some changes you'll need to make to your AIChat configuration to be able to use Loki.
+As a result, there's some changes you'll need to make to your AIChat configuration to be able to use Coyote.
 
-Be sure you've run `loki` at least once so that the Loki configuration directory and subdirectories exist and is
+Be sure you've run `coyote` at least once so that the Coyote configuration directory and subdirectories exist and is
 populated with the built-in defaults.
 
 # Global Configuration File
-You should be able to copy/paste your AIChat configuration file into your Loki configuration directory. Since the 
-location of the Loki configuration directory varies between systems, you can use the following command to locate your
+You should be able to copy/paste your AIChat configuration file into your Coyote configuration directory. Since the 
+location of the Coyote configuration directory varies between systems, you can use the following command to locate your
 config directory:
 
 ```shell
-loki --info | grep 'config_dir' | awk '{print $2}'
+coyote --info | grep 'config_dir' | awk '{print $2}'
 ```
 
 Then, you'll need to make the following changes:
@@ -27,7 +27,7 @@ Then, you'll need to make the following changes:
 Locate your `roles` directory using the following command:
 
 ```shell
-loki --info | grep 'roles_dir' | awk '{print $2}'
+coyote --info | grep 'roles_dir' | awk '{print $2}'
 ```
 
 Update any roles that have `use_tools` to `enabled_tools`.
@@ -36,7 +36,7 @@ Update any roles that have `use_tools` to `enabled_tools`.
 Locate your `sessions` directory using the following command:
 
 ```shell
-loki --info | grep 'sessions_dir' | awk '{print $2}'
+coyote --info | grep 'sessions_dir' | awk '{print $2}'
 ```
 
 Update the following settings:
@@ -48,27 +48,27 @@ Update the following settings:
 ---
 
 # LLM Functions Changes
-Probably the most significant difference between AIChat and Loki is how tools are handled. So if you cloned the 
+Probably the most significant difference between AIChat and Coyote is how tools are handled. So if you cloned the 
 [llm-functions](https://github.com/sigoden/llm-functions) repo, you'll need to make the following changes.
 
-**Note: JavaScript functions are not supported in Loki.**
+**Note: JavaScript functions are not supported in Coyote.**
 
 The following guide assumes you're using the `llm-functions` repository as your base for custom functions, and thus
 follows that directory structure.
 
 ## Agents
-Agents are now all handled in one place: the `agents` directory (`<loki-config-dir>/agents`):
+Agents are now all handled in one place: the `agents` directory (`<coyote-config-dir>/agents`):
 
 ```shell
-loki --info | grep 'agents_dir' | awk '{print $2}'
+coyote --info | grep 'agents_dir' | awk '{print $2}'
 ```
 
 And instead of separate `index.yaml` and `config.yaml` files, they're now both in a single `config.yaml` file.
 
-So now for all of your agents, copy all the contents of those directories to the corresponding directory in the Loki 
+So now for all of your agents, copy all the contents of those directories to the corresponding directory in the Coyote 
 `agents` directory. Then make the following changes:
 
-* Copy the contents of your `<aichat-config-dir>/functions/agents` directory into `<loki-config-dir/agents`
+* Copy the contents of your `<aichat-config-dir>/functions/agents` directory into `<coyote-config-dir/agents`
 * Merge `index.yaml` into `config.yaml`
   * If you never created a custom `config.yaml` file, then simply rename `index.yaml` to `config.yaml`
   * If you've defined an `agent_prelude`, rename that field to `agent_session`
@@ -128,12 +128,12 @@ So now for all of your agents, copy all the contents of those directories to the
 When you're done with this migration, you should have the following:
 
 * No more `functions/agents` directory
-* No `functions/agents.txt` file (Loki assumes that if the agent directory exists, it is loadable)
-* No `<loki-config-dir>/agents/<agent-name>/tools.txt`
-* No `<loki-config-dir>/agents/<agent-name>/index.yaml`
+* No `functions/agents.txt` file (Coyote assumes that if the agent directory exists, it is loadable)
+* No `<coyote-config-dir>/agents/<agent-name>/tools.txt`
+* No `<coyote-config-dir>/agents/<agent-name>/index.yaml`
 
 ## Functions
-Loki consolidates much of the `llm-functions` repo functionality into one binary. So this means
+Coyote consolidates much of the `llm-functions` repo functionality into one binary. So this means
 
 * There's no need to have `argc` installed anymore
 * No separate repository to manage
@@ -142,10 +142,10 @@ Loki consolidates much of the `llm-functions` repo functionality into one binary
 * No `functions/mcp` directory at all
 * No `functions/scripts`
 
-Here's how to migrate your functions over to Loki from the `llm-functions` repository.
+Here's how to migrate your functions over to Coyote from the `llm-functions` repository.
 
-* Copy your AIChat `<aichat-config-dir>/functions` directory into your Loki config directory
-* Delete the following files and directories from your `<loki-config-dir>/functions` directory:
+* Copy your AIChat `<aichat-config-dir>/functions` directory into your Coyote config directory
+* Delete the following files and directories from your `<coyote-config-dir>/functions` directory:
   * `scripts/`
   * `agents.txt`
   * `functions.json`
@@ -163,7 +163,7 @@ Here's how to migrate your functions over to Loki from the `llm-functions` repos
   #execute_py_code.py
   query_jira_issues.sh
   ```
-  becomes the following in your `<loki-config-dir>/config.yaml`
+  becomes the following in your `<coyote-config-dir>/config.yaml`
   ```yaml
   visible_tools:
     - get_current_weather.sh
@@ -207,4 +207,4 @@ Here's how to migrate your functions over to Loki from the `llm-functions` repos
   ```
   
 Refer to the [custom bash tools docs](Custom-Bash-Tools) to learn how to compile and test bash 
-tools in Loki without needing to use `argc`.
+tools in Coyote without needing to use `argc`.

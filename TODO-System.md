@@ -1,4 +1,4 @@
-Loki's Todo System is a built-in task tracking feature designed to improve the reliability and effectiveness of LLM
+Coyote's Todo System is a built-in task tracking feature designed to improve the reliability and effectiveness of LLM
 interactions, especially with smaller models. It provides structured task management that helps models:
 
 - Break complex tasks into manageable steps
@@ -14,7 +14,7 @@ Smaller language models often struggle with:
 - **Incomplete execution**: Stopping before all work is done
 - **Lack of structure**: Jumping between tasks without clear organization
 
-The Loki Todo System addresses these issues by giving the model explicit tools to plan, track, and verify task completion.
+The Coyote Todo System addresses these issues by giving the model explicit tools to plan, track, and verify task completion.
 The system automatically prompts the model to continue when incomplete tasks remain, ensuring work gets finished.
 
 # How It Works
@@ -95,7 +95,7 @@ continuation_prompt: null
 You can also change these at runtime using `.set` (see [Runtime Settings](#runtime-settings) below).
 
 ## Agent Configuration
-Agents have the richest configuration, with all four settings available in `<loki-config-dir>/agents/<agent-name>/config.yaml`:
+Agents have the richest configuration, with all four settings available in `<coyote-config-dir>/agents/<agent-name>/config.yaml`:
 
 ```yaml
 # agents/my-agent/config.yaml
@@ -202,7 +202,7 @@ This command is available in all contexts (agents, sessions, roles, or bare mode
 is enabled. If auto-continuation isn't enabled, the command will display an error message.
 
 # Auto-Continuation
-When `auto_continue` is enabled, Loki automatically sends a continuation prompt if:
+When `auto_continue` is enabled, Coyote automatically sends a continuation prompt if:
 
 1. The model's response completes (model stops generating)
 2. There are incomplete tasks in the todo list
@@ -326,4 +326,4 @@ automatically. If you're seeing loops:
 - [Agents](Agents) - Full agent configuration guide
 - [Roles](Roles) - Role configuration with auto_continue support
 - [Sessions](Sessions) - Session configuration with auto_continue support
-- [Function Calling](Tools) - How tools work in Loki
+- [Function Calling](Tools) - How tools work in Coyote

@@ -1,16 +1,16 @@
-Welcome to the Loki Wiki!
+Welcome to the Coyote Wiki!
 
-A helpful way to use this wiki is to create a RAG from it and then ask questions about Loki, with Loki! Here's an example
-on how to create a RAG from this wiki and then ask a question about Loki:
+A helpful way to use this wiki is to create a RAG from it and then ask questions about Coyote, with Coyote! Here's an example
+on how to create a RAG from this wiki and then ask a question about Coyote:
 
-![Loki RAG](images/loki_rag.png)
+![Coyote RAG](images/coyote_rag.png)
 
 ---
 
-Loki is an all-in-one, batteries-included, LLM CLI tool featuring Shell Assistant, CLI & REPL Mode, RAG, AI Tools & 
+Coyote is an all-in-one, batteries-included, LLM CLI tool featuring Shell Assistant, CLI & REPL Mode, RAG, AI Tools & 
 Agents, and More.
 
-It is designed to include a number of useful agents, roles, macros, and more so users can get up and running with Loki 
+It is designed to include a number of useful agents, roles, macros, and more so users can get up and running with Coyote 
 in as little time as possible.
 
 ![Agent example](./images/agents/sql.gif)
@@ -21,41 +21,41 @@ Coming from [AIChat](https://github.com/sigoden/aichat)? Follow the [migration g
 # Quick Links
 
 * [AIChat Migration Guide](AIChat-Migration): Coming from AIChat? Follow the migration guide to get started.
-* [Installation](Installation): Install Loki
-* [Getting Started](Getting-Started): Get started with Loki by doing first-run setup steps, and learn the basics.
+* [Installation](Installation): Install Coyote
+* [Getting Started](Getting-Started): Get started with Coyote by doing first-run setup steps, and learn the basics.
 * [Sharing Configurations](Sharing-Configurations): Install bundles of agents, roles, macros, tools, and MCP servers from any git repo, and share your own.
-* [REPL](REPL): Interactive Read-Eval-Print Loop for conversational interactions with LLMs and Loki.
+* [REPL](REPL): Interactive Read-Eval-Print Loop for conversational interactions with LLMs and Coyote.
   * [Custom REPL Prompt](REPL-Prompt): Customize the REPL prompt to provide useful contextual information.
 * [Vault](Vault): Securely store and manage sensitive information such as API keys and credentials.
-* [Shell Integrations](Shell-Integrations): Seamlessly integrate Loki with your shell environment for enhanced command-line assistance.
-* [Function Calling](Tools#Tools): Leverage function calling capabilities to extend Loki's functionality with custom tools
-    * [Creating Custom Tools](Custom-Tools): You can create your own custom tools to enhance Loki's capabilities.
+* [Shell Integrations](Shell-Integrations): Seamlessly integrate Coyote with your shell environment for enhanced command-line assistance.
+* [Function Calling](Tools#Tools): Leverage function calling capabilities to extend Coyote's functionality with custom tools
+    * [Creating Custom Tools](Custom-Tools): You can create your own custom tools to enhance Coyote's capabilities.
         * [Create Custom Python Tools](Custom-Tools#custom-python-based-tools)
         * [Create Custom TypeScript Tools](Custom-Tools#custom-typescript-based-tools)
         * [Create Custom Bash Tools](Custom-Bash-Tools)
             * [Bash Prompt Utilities](Bash-Prompt-Helpers)
 * [First-Class MCP Server Support](MCP-Servers): Easily connect and interact with MCP servers for advanced functionality.
-* [Macros](Macros): Automate repetitive tasks and workflows with Loki "scripts" (macros).
+* [Macros](Macros): Automate repetitive tasks and workflows with Coyote "scripts" (macros).
 * [RAG](RAG): Retrieval-Augmented Generation for enhanced information retrieval and generation.
 * [Sessions](Sessions): Manage and persist conversational contexts and settings across multiple interactions.
 * [Roles](Roles): Customize model behavior for specific tasks or domains.
 * [Agents](Agents): Leverage AI agents to perform complex tasks and workflows, including sub-agent spawning, teammate messaging, and user interaction tools.
   * [Graph Agents](Graph-Agents): Define an agent as a declarative, YAML-driven workflow. A directed graph of typed nodes (LLM calls, scripts, approvals, user input, RAG retrieval, sub-agent spawns).
 * [Todo System](TODO-System): Built-in task tracking for improved agent reliability with smaller models.
-* [Environment Variables](Environment-Variables): Override and customize your Loki configuration at runtime with environment variables.
+* [Environment Variables](Environment-Variables): Override and customize your Coyote configuration at runtime with environment variables.
 * [Client Configurations](Clients): Configuration instructions for various LLM providers.
     * [Authentication (API Key & OAuth)](Clients#authentication): Authenticate with API keys or OAuth for subscription-based access.
     * [Patching API Requests](Patches): Learn how to patch API requests for advanced customization.
-* [Custom Themes](Themes): Change the look and feel of Loki to your preferences with custom themes.
-* [History](#history): A history of how Loki came to be.
+* [Custom Themes](Themes): Change the look and feel of Coyote to your preferences with custom themes.
+* [History](#history): A history of how Coyote came to be.
 
 ---
 
 # History
 
-Loki began as a fork of [AIChat CLI](https://github.com/sigoden/aichat) and has since evolved into an independent project.
+Coyote began as a fork of [AIChat CLI](https://github.com/sigoden/aichat) and has since evolved into an independent project.
 
-See [CREDITS](https://github.com/Dark-Alex-17/loki/CREDITS.md) for full attribution and background.
+See [CREDITS](https://github.com/Dark-Alex-17/coyote/CREDITS.md) for full attribution and background.
 
 ---
 

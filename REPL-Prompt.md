@@ -1,5 +1,5 @@
-The prompt you see when you start the Loki REPL can be customized to your liking. This is achieved via the `left_prompt`
-and `right_prompt` settings in the global Loki configuration file:
+The prompt you see when you start the Coyote REPL can be customized to your liking. This is achieved via the `left_prompt`
+and `right_prompt` settings in the global Coyote configuration file:
 
 ```yaml
 left_prompt: '{color.red}{model}){color.green}{?session {?agent {agent}>}{session}{?role /}}{!session {?agent {agent}>}}{role}{?rag @{rag}}{color.cyan}{?session )}{!session >}{color.reset} '
@@ -10,7 +10,7 @@ The location of the global configuration file differs between systems, so you ca
 global configuration file's location:
 
 ```shell
-loki --info | grep 'config_file' | awk '{print $2}'
+coyote --info | grep 'config_file' | awk '{print $2}'
 ```
 
 # Syntax

@@ -1,4 +1,4 @@
-Agents in Loki follow the same style as OpenAI's GPTs. They consist of 3 parts:
+Agents in Coyote follow the same style as OpenAI's GPTs. They consist of 3 parts:
 
 * [Role](Roles) - Tell the LLM how to behave
 * [RAG](RAG) - Pre-built knowledge bases specifically for the agent
@@ -12,14 +12,14 @@ Agents in Loki follow the same style as OpenAI's GPTs. They consist of 3 parts:
 
 ![Agent example](./images/agents/sql.gif)
 
-Agent configuration files are stored in the `agents` subdirectory of your Loki configuration directory. The location of
+Agent configuration files are stored in the `agents` subdirectory of your Coyote configuration directory. The location of
 this directory varies between systems so you can use the following command to locate yours:
 
 ```shell
-loki --info | grep 'agents_dir' | awk '{print $2}'
+coyote --info | grep 'agents_dir' | awk '{print $2}'
 ```
 
-If you're looking for more example agents, refer to the [built-in agents](https://github.com/Dark-Alex-17/loki/blob/main/assets/agents).
+If you're looking for more example agents, refer to the [built-in agents](https://github.com/Dark-Alex-17/coyote/blob/main/assets/agents).
 
 ---
 
@@ -27,7 +27,7 @@ If you're looking for more example agents, refer to the [built-in agents](https:
 Agent configurations often have the following directory structure:
 
 ```
-<loki-config-dir>/agents
+<coyote-config-dir>/agents
     └── my-agent
         ├── config.yaml
         ├── tools.sh
@@ -40,7 +40,7 @@ Agent configurations often have the following directory structure:
 This means that agent configurations often are only two files: the agent configuration file (`config.yaml`), and the 
 tool definitions (`agents/my-agent/tools.sh`, `tools.py`, or `tools.ts`).
 
-To see a full example configuration file, refer to the [example agent config file](https://github.com/Dark-Alex-17/loki/blob/main/config.agent.example.yaml).
+To see a full example configuration file, refer to the [example agent config file](https://github.com/Dark-Alex-17/coyote/blob/main/config.agent.example.yaml).
 
 The best way to understand how an agent is built is to go step by step in the following manner:
 
@@ -62,7 +62,7 @@ description: <description>           # Description of the agent, used in the UI
 version: 1                           # Version of the agent
 # Function Calling Configuration
 mcp_servers:                         # Optional list of MCP servers that the agent utilizes
-  - github                           # Corresponds to the name of an MCP server in the `<loki-config-dir>/functions/mcp.json` file
+  - github                           # Corresponds to the name of an MCP server in the `<coyote-config-dir>/functions/mcp.json` file
 global_tools:                        # Optional list of additional global tools to enable for the agent; i.e. not tools specific to the agent
   - web_search
   - fs
@@ -93,7 +93,7 @@ And if you don't define a `agents/my-agent/tools.sh`, `agents/my-agent/tools.py`
 You'll notice there are no settings for agent-specific tooling. This is because they are handled separately and 
 automatically. See the [Building Tools for Agents](#4-building-tools-for-agents) section below for more information.
 
-To see a full example configuration file, refer to the [example agent config file](https://github.com/Dark-Alex-17/loki/blob/main/config.agent.example.yaml).
+To see a full example configuration file, refer to the [example agent config file](https://github.com/Dark-Alex-17/coyote/blob/main/config.agent.example.yaml).
 
 # 2. Define the Instructions
 At their heart, agents function similarly to roles in that they tell the model how to behave. Agent configuration files
@@ -106,7 +106,7 @@ variables:                # An array of optional variables that the agent expect
 ```
 
 ## Static Instructions
-By default, Loki agents use statically defined instructions. Think of them as being identical to the instructions for a
+By default, Coyote agents use statically defined instructions. Think of them as being identical to the instructions for a
 [role](Roles#instructions), because they virtually are. 
 
 **Example:**
@@ -117,10 +117,10 @@ instructions: |
 
 Just like roles, agents support variable interpolation at runtime. There's two types of variables that can be 
 interpolated into the instructions at runtime: special variables (like roles have), and user-defined variables. Just 
-like roles, variables are interpolated into your instructions anywhere Loki sees the `{{variable}}` syntax.
+like roles, variables are interpolated into your instructions anywhere Coyote sees the `{{variable}}` syntax.
 
 ### Special Variables
-The following special variables are provided by Loki at runtime and can be injected into your agent's instructions:
+The following special variables are provided by Coyote at runtime and can be injected into your agent's instructions:
 
 | Name            | Description                                                         | Example                    |
 |-----------------|---------------------------------------------------------------------|----------------------------|
@@ -176,8 +176,8 @@ variables:
 ```
 
 ## Dynamic Instructions
-Sometimes you may find it useful to dynamically generate instructions on startup. Whether that be via a call to Loki
-itself to generate them, or by some other means. Loki supports this type of behavior using a special function defined
+Sometimes you may find it useful to dynamically generate instructions on startup. Whether that be via a call to Coyote
+itself to generate them, or by some other means. Coyote supports this type of behavior using a special function defined
 in your `agents/my-agent/tools.py`, `agents/my-agent/tools.sh`, or `agents/my-agent/tools.ts`.
 
 **Example: Instructions for a JSON-reader agent that specializes on each JSON input it receives**
@@ -296,11 +296,11 @@ configuration file:
 documents:
   - https://www.ohdsi.org/data-standardization/
   - https://github.com/OHDSI/Vocabulary-v5.0/wiki/**
-  - OMOPCDM_ddl.sql       # Relative path to agent (i.e. file lives at '<loki-config-dir>/agents/my-agent/OMOPCDM_ddl.sql')
+  - OMOPCDM_ddl.sql       # Relative path to agent (i.e. file lives at '<coyote-config-dir>/agents/my-agent/OMOPCDM_ddl.sql')
 ```
 
 These documents use the same syntax as those you'd define when constructing RAG normally. To see all the available types
-of documents that Loki supports and how to use custom document loaders, refer to the [RAG documentation](RAG#supported-document-sources).
+of documents that Coyote supports and how to use custom document loaders, refer to the [RAG documentation](RAG#supported-document-sources).
 
 Anytime your agent starts up, it will automatically be using the RAG you've defined here.
 
@@ -310,16 +310,16 @@ defining a single function that gets executed at runtime (e.g. `main` for bash t
 tools define a number of *subcommands*.
 
 ## Limitations
-You can only utilize one of: a bash-based `<loki-config-dir>/agents/my-agent/tools.sh`, a Python-based 
-`<loki-config-dir>/agents/my-agent/tools.py`, or a TypeScript-based `<loki-config-dir>/agents/my-agent/tools.ts`. 
+You can only utilize one of: a bash-based `<coyote-config-dir>/agents/my-agent/tools.sh`, a Python-based 
+`<coyote-config-dir>/agents/my-agent/tools.py`, or a TypeScript-based `<coyote-config-dir>/agents/my-agent/tools.ts`. 
 However, if it's easier to achieve a task in one language vs the other, 
 you're free to define other scripts in your agent's configuration directory and reference them from the main 
-tools file. **Any scripts *not* named `tools.{py,sh,ts}` will not be picked up by Loki's compiler**, meaning they 
+tools file. **Any scripts *not* named `tools.{py,sh,ts}` will not be picked up by Coyote's compiler**, meaning they 
 can be used like any other set of scripts.
 
 It's important to keep in mind the following:
 
-* **Do not give agents the same name as an executable**. Loki compiles the tools for each agent into a binary that it
+* **Do not give agents the same name as an executable**. Coyote compiles the tools for each agent into a binary that it
   temporarily places on your path during execution. If you have a binary with the same name as your agent, then your 
   shell may execute the existing binary instead of your agent's tools
 * **`LLM_ROOT_DIR` points to the agent's configuration directory**. This is where agents differ slightly from normal 
@@ -328,7 +328,7 @@ It's important to keep in mind the following:
   miscellaneous files
 
 ## .env File Support
-When Loki loads an agent, it will also search the agent's configuration directory for a `.env` file. If found, all 
+When Coyote loads an agent, it will also search the agent's configuration directory for a `.env` file. If found, all 
 environment variables defined in the file will be made available to the agent's tools.
 
 ## Python-Based Agent Tools
@@ -357,7 +357,7 @@ def get_ip_address_from_aws():
         return data.decode('utf-8')
 ```
 
-Loki automatically compiles these as separate functions for the LLM to call. No extra work is needed. Just make sure you
+Coyote automatically compiles these as separate functions for the LLM to call. No extra work is needed. Just make sure you
 follow all the same steps to define each function as you would when creating custom Python tools.
 
 For more information on how to build tools in Python, refer to the [custom Python tools documentation](Custom-Tools#custom-python-based-tools)
@@ -387,7 +387,7 @@ get_ip_address_from_aws() {
 ```
 To compile the script so it's executable and testable:
 ```bash
-$ loki --build-tools
+$ coyote --build-tools
 ```
 
 Then you can execute your script (assuming your current working directory is `agents/my-agent`):
@@ -432,7 +432,7 @@ function formatResponse(data: string): string {
 }
 ```
 
-Loki automatically compiles each exported function as a separate tool for the LLM to call. Just make sure you
+Coyote automatically compiles each exported function as a separate tool for the LLM to call. Just make sure you
 follow the same JSDoc and parameter conventions as you would when creating custom TypeScript tools.
 
 TypeScript agent tools also support dynamic instructions via an exported `_instructions()` function:
@@ -472,7 +472,7 @@ conversation_starters:
 
 # 6. Todo System & Auto-Continuation
 
-Loki includes a built-in task tracking system designed to improve the reliability of LLM interactions, especially 
+Coyote includes a built-in task tracking system designed to improve the reliability of LLM interactions, especially 
 when using smaller language models. The Todo System helps models:
 
 - Break complex tasks into manageable steps
@@ -498,11 +498,11 @@ continuation_prompt: null        # Custom prompt used when auto-continuing if in
     - `todo__list`: View current todo state
     - `todo__clear`: Clear the entire todo list and reset the goal
    
-   These instructions are a reasonable default that detail how to use Loki's To-Do System. If you wish, 
+   These instructions are a reasonable default that detail how to use Coyote's To-Do System. If you wish, 
    you can disable the injection of the default instructions and specify your own instructions for how 
    to use the To-Do System into your main `instructions` for the agent.
 
-2. When `auto_continue` is enabled and the model stops with incomplete tasks, Loki automatically sends a
+2. When `auto_continue` is enabled and the model stops with incomplete tasks, Coyote automatically sends a
    continuation prompt with the current todo state, nudging the model to continue working.
 
 3. This continues until all tasks are done or `max_auto_continues` is reached.
@@ -518,13 +518,13 @@ For complete documentation including all configuration options, tool details, an
 
 # 7. Sub-Agent Spawning System
 
-Loki agents can spawn and manage child agents that run **in parallel** as background tasks inside the same process.
+Coyote agents can spawn and manage child agents that run **in parallel** as background tasks inside the same process.
 This enables orchestrator-style agents that delegate specialized work to other agents, similar to how tools like
 Claude Code or OpenCode handle complex multi-step tasks.
 
 For a working example of an orchestrator agent that uses sub-agent spawning, see the built-in
-[sisyphus](https://github.com/Dark-Alex-17/loki/blob/main/assets/agents/sisyphus) agent. For an example of the teammate messaging pattern with parallel sub-agents, 
-see the [code-reviewer](https://github.com/Dark-Alex-17/loki/blob/main/assets/agents/code-reviewer) agent.
+[sisyphus](https://github.com/Dark-Alex-17/coyote/blob/main/assets/agents/sisyphus) agent. For an example of the teammate messaging pattern with parallel sub-agents, 
+see the [code-reviewer](https://github.com/Dark-Alex-17/coyote/blob/main/assets/agents/code-reviewer) agent.
 
 ## Spawning Configuration
 
@@ -579,7 +579,7 @@ agent__collect --id agent_explore_a1b2c3d4
 agent__collect --id agent_explore_e5f6g7h8
 ```
 
-Any agent defined in your `<loki-config-dir>/agents/` directory can be spawned as a child. Child agents:
+Any agent defined in your `<coyote-config-dir>/agents/` directory can be spawned as a child. Child agents:
 - Run in a fully isolated environment (separate session, config, and tools)
 - Have their output suppressed from the terminal (no spinner, no tool call logging)
 - Return their accumulated output to the parent when collected
@@ -654,7 +654,7 @@ agent__check_inbox
 
 Messages are routed through the parent's supervisor. A parent can message its children, and children can message
 their siblings. For a working example of the teammate pattern, see the built-in
-[code-reviewer](https://github.com/Dark-Alex-17/loki/blob/main/assets/agents/code-reviewer) agent, which spawns file-specific reviewers that share
+[code-reviewer](https://github.com/Dark-Alex-17/coyote/blob/main/assets/agents/code-reviewer) agent, which spawns file-specific reviewers that share
 cross-cutting findings with each other.
 
 ## Runaway Safeguards
@@ -671,7 +671,7 @@ The spawning system includes built-in safeguards to prevent runaway agent chains
 
 # 8. User Interaction Tools
 
-Loki includes built-in tools for agents (and the REPL) to interactively prompt the user for input. These tools
+Coyote includes built-in tools for agents (and the REPL) to interactively prompt the user for input. These tools
 are **always available**. No configuration needed. They are automatically injected into every agent and into
 REPL mode when function calling is enabled.
 
@@ -717,7 +717,7 @@ This tool is automatically available to any agent with `can_spawn_agents: true`.
 
 # 9. Auto-Injected Prompts
 
-Loki automatically appends usage instructions to your agent's system prompt for each enabled built-in system.
+Coyote automatically appends usage instructions to your agent's system prompt for each enabled built-in system.
 These instructions are injected into both **static and dynamic instructions** after your own instructions,
 ensuring agents always know how to use their available tools.
 
@@ -733,7 +733,7 @@ and include your custom instructions in the agent's `instructions` field. The bu
 available; only the auto-injected prompt text is suppressed.
 
 # Built-In Agents
-Loki comes packaged with some useful built-in agents:
+Coyote comes packaged with some useful built-in agents:
 
 * `coder`: An agent to assist you with all your coding tasks
 * `code-reviewer`: A [CodeRabbit](https://coderabbit.ai)-style code reviewer that spawns per-file reviewers using the teammate messaging pattern
@@ -746,7 +746,7 @@ Loki comes packaged with some useful built-in agents:
 * `sisyphus`: A powerhouse orchestrator agent for writing complex code and acting as a natural language interface for your codebase (similar to ClaudeCode, Gemini CLI, Codex, or OpenCode). Uses sub-agent spawning to delegate to `explore`, `coder`, and `oracle`.
 * `sql`: A universal SQL agent that enables you to talk to any relational database in natural language
 
-Loki writes these built-in agents to your agents directory on first run and never overwrites them afterward, so any
-edits you make to them are preserved across Loki updates. To discard your local changes and reinstall the built-in
-agents from the current Loki build, run `loki --install agents` (or `.install agents` in the REPL). Agents you created
+Coyote writes these built-in agents to your agents directory on first run and never overwrites them afterward, so any
+edits you make to them are preserved across Coyote updates. To discard your local changes and reinstall the built-in
+agents from the current Coyote build, run `coyote --install agents` (or `.install agents` in the REPL). Agents you created
 yourself are not affected.

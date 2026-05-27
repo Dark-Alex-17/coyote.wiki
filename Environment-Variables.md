@@ -1,72 +1,72 @@
-Loki is designed to be highly dynamic and customizable. As a result, Loki utilizes a number of environment variables
+Coyote is designed to be highly dynamic and customizable. As a result, Coyote utilizes a number of environment variables
 that can be used to modify its behavior at runtime without needing to modify the existing configuration files.
 
-Loki also supports defining environment variables via a `.env` file in the Loki configuration directory. This directory
+Coyote also supports defining environment variables via a `.env` file in the Coyote configuration directory. This directory
 varies between systems, so you can find the location of your configuration directory using the following command:
 
 ```shell
-loki --info | grep 'config_dir' | awk '{print $2}'
+coyote --info | grep 'config_dir' | awk '{print $2}'
 ```
 
 ---
 
 # Global Configuration Related Variables
 All configuration items in the global config file have environment variables that can be overridden at runtime. To see
-all configuration options and more thorough descriptions, refer to the [example config file](https://github.com/Dark-Alex-17/loki/blob/main/config.example.yaml).
+all configuration options and more thorough descriptions, refer to the [example config file](https://github.com/Dark-Alex-17/coyote/blob/main/config.example.yaml).
 
 Below are the most commonly used configuration settings and their corresponding environment variables:
 
 | Setting                    | Environment Variable            |
 |----------------------------|---------------------------------|
-| `model`                    | `LOKI_MODEL`                    |
-| `temperature`              | `LOKI_TEMPERATURE`              |
-| `top_p`                    | `LOKI_TOP_P`                    |
-| `stream`                   | `LOKI_STREAM`                   |
-| `save`                     | `LOKI_SAVE`                     |
-| `editor`                   | `LOKI_EDITOR`                   |
-| `wrap`                     | `LOKI_WRAP`                     |
-| `wrap_code`                | `LOKI_WRAP_CODE`                |
-| `save_session`             | `LOKI_SAVE_SESSION`             |
-| `compression_threshold`    | `LOKI_COMPRESSION_THRESHOLD`    |
-| `function_calling_support` | `LOKI_FUNCTION_CALLING_SUPPORT` |
-| `enabled_tools`            | `LOKI_ENABLED_TOOLS`            |
-| `mcp_server_support`       | `LOKI_MCP_SERVER_SUPPORT`       |
-| `enabled_mcp_servers`      | `LOKI_ENABLED_MCP_SERVERS`      |
-| `rag_embedding_model`      | `LOKI_RAG_EMBEDDING_MODEL`      |
-| `rag_reranker_model`       | `LOKI_RAG_RERANKER_MODEL`       |
-| `rag_top_k`                | `LOKI_RAG_TOP_K`                |
-| `rag_chunk_size`           | `LOKI_RAG_CHUNK_SIZE`           |
-| `rag_chunk_overlap`        | `LOKI_RAG_CHUNK_OVERLAP`        |
-| `highlight`                | `LOKI_HIGHLIGHT`                |
-| `theme`                    | `LOKI_THEME`                    |
-| `serve_addr`               | `LOKI_SERVE_ADDR`               |
-| `user_agent`               | `LOKI_USER_AGENT`               |
-| `save_shell_history`       | `LOKI_SAVE_SHELL_HISTORY`       |
-| `sync_models_url`          | `LOKI_SYNC_MODELS_URL`          |
+| `model`                    | `COYOTE_MODEL`                    |
+| `temperature`              | `COYOTE_TEMPERATURE`              |
+| `top_p`                    | `COYOTE_TOP_P`                    |
+| `stream`                   | `COYOTE_STREAM`                   |
+| `save`                     | `COYOTE_SAVE`                     |
+| `editor`                   | `COYOTE_EDITOR`                   |
+| `wrap`                     | `COYOTE_WRAP`                     |
+| `wrap_code`                | `COYOTE_WRAP_CODE`                |
+| `save_session`             | `COYOTE_SAVE_SESSION`             |
+| `compression_threshold`    | `COYOTE_COMPRESSION_THRESHOLD`    |
+| `function_calling_support` | `COYOTE_FUNCTION_CALLING_SUPPORT` |
+| `enabled_tools`            | `COYOTE_ENABLED_TOOLS`            |
+| `mcp_server_support`       | `COYOTE_MCP_SERVER_SUPPORT`       |
+| `enabled_mcp_servers`      | `COYOTE_ENABLED_MCP_SERVERS`      |
+| `rag_embedding_model`      | `COYOTE_RAG_EMBEDDING_MODEL`      |
+| `rag_reranker_model`       | `COYOTE_RAG_RERANKER_MODEL`       |
+| `rag_top_k`                | `COYOTE_RAG_TOP_K`                |
+| `rag_chunk_size`           | `COYOTE_RAG_CHUNK_SIZE`           |
+| `rag_chunk_overlap`        | `COYOTE_RAG_CHUNK_OVERLAP`        |
+| `highlight`                | `COYOTE_HIGHLIGHT`                |
+| `theme`                    | `COYOTE_THEME`                    |
+| `serve_addr`               | `COYOTE_SERVE_ADDR`               |
+| `user_agent`               | `COYOTE_USER_AGENT`               |
+| `save_shell_history`       | `COYOTE_SAVE_SHELL_HISTORY`       |
+| `sync_models_url`          | `COYOTE_SYNC_MODELS_URL`          |
 
 
 # Client Related Variables
-The following environment variables are available for clients in Loki:
+The following environment variables are available for clients in Coyote:
 
 | Environment Variable                   | Description                                                                                                                                                                                                                                             |
 |----------------------------------------|---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
 | `{client}_API_KEY`                     | For clients that require an API key, you can define the keys either through environment variables or <br>using the [vault](Vault). The variables are named after the client to which they apply; <br>e.g. `OPENAI_API_KEY`, `GEMINI_API_KEY`, etc. |
-| `LOKI_PLATFORM`                        | Combine with `{client}_API_KEY` to run Loki without a configuration file. <br>This variable is ignored if a configuration file exists.                                                                                                                  |
-| `LOKI_PATCH_{client}_CHAT_COMPLETIONS` | Patch chat completion requests to models on the corresponding client; Can modify the URL, body, <br>or headers.                                                                                                                                         | 
-| `LOKI_SHELL`                           | Specify the shell that Loki should be using when executing commands                                                                                                                                                                                     |
+| `COYOTE_PLATFORM`                        | Combine with `{client}_API_KEY` to run Coyote without a configuration file. <br>This variable is ignored if a configuration file exists.                                                                                                                  |
+| `COYOTE_PATCH_{client}_CHAT_COMPLETIONS` | Patch chat completion requests to models on the corresponding client; Can modify the URL, body, <br>or headers.                                                                                                                                         | 
+| `COYOTE_SHELL`                           | Specify the shell that Coyote should be using when executing commands                                                                                                                                                                                     |
 
 # Files and Directory Related Variables
-You can also customize the files and directories that Loki loads its configuration files from:
+You can also customize the files and directories that Coyote loads its configuration files from:
 
 | Environment Variable | Description                                                            | Default Value                   |
 |----------------------|------------------------------------------------------------------------|---------------------------------|
-| `LOKI_CONFIG_DIR`    | Customize the location of the Loki configuration directory.            | `<user-config-dir>/loki`        |
-| `LOKI_ENV_FILE`      | Customize the location of the `.env` file to load at startup.          | `<loki-config-dir>/.env`        |
-| `LOKI_CONFIG_FILE`   | Customize the location of the global `config.yaml` configuration file. | `<loki-config-dir>/config.yaml` |
-| `LOKI_ROLES_DIR`     | Customize the location of the `roles` directory.                       | `<loki-config-dir>/roles`       |
-| `LOKI_SESSIONS_DIR`  | Customize the location of the `sessions` directory.                    | `<loki-config-dir>/sessions`    |
-| `LOKI_RAGS_DIR`      | Customize the location of the `rags` directory.                        | `<loki-config-dir>/rags`        |
-| `LOKI_FUNCTIONS_DIR` | Customize the location of the `functions` directory.                   | `<loki-config-dir>/functions`   |
+| `COYOTE_CONFIG_DIR`    | Customize the location of the Coyote configuration directory.            | `<user-config-dir>/coyote`        |
+| `COYOTE_ENV_FILE`      | Customize the location of the `.env` file to load at startup.          | `<coyote-config-dir>/.env`        |
+| `COYOTE_CONFIG_FILE`   | Customize the location of the global `config.yaml` configuration file. | `<coyote-config-dir>/config.yaml` |
+| `COYOTE_ROLES_DIR`     | Customize the location of the `roles` directory.                       | `<coyote-config-dir>/roles`       |
+| `COYOTE_SESSIONS_DIR`  | Customize the location of the `sessions` directory.                    | `<coyote-config-dir>/sessions`    |
+| `COYOTE_RAGS_DIR`      | Customize the location of the `rags` directory.                        | `<coyote-config-dir>/rags`        |
+| `COYOTE_FUNCTIONS_DIR` | Customize the location of the `functions` directory.                   | `<coyote-config-dir>/functions`   |
 
 # Agent Related Variables
 You can also customize the location of full agent configurations using the following environment variables:
@@ -84,18 +84,18 @@ You can also customize the location of full agent configurations using the follo
 | `<AGENT_NAME>_VARIABLES`     | Customize the `variables` used for the agent (in JSON format of `[{"key1": "value1", "key2": "value2"}]`); <br>e.g. `SQL_VARIABLES` |
 
 # Logging Related Variables
-The following variables can be used to change the log level of Loki or the location of the log file:
+The following variables can be used to change the log level of Coyote or the location of the log file:
 
 | Environment Variable | Description                                 | Default Value                    |
 |----------------------|---------------------------------------------|----------------------------------|
-| `LOKI_LOG_LEVEL`     | Customize the log level of Loki             | `INFO`                           |
-| `LOKI_LOG_FILE`      | Customize the location of the Loki log file | `<user-cache-dir>/loki/loki.log` |
+| `COYOTE_LOG_LEVEL`     | Customize the log level of Coyote             | `INFO`                           |
+| `COYOTE_LOG_FILE`      | Customize the location of the Coyote log file | `<user-cache-dir>/coyote/coyote.log` |
 
-**Pro-Tip:** You can always tail the Loki logs using the `--tail-logs` flag. If you need to disable color output, you
+**Pro-Tip:** You can always tail the Coyote logs using the `--tail-logs` flag. If you need to disable color output, you
 can also pass the `--disable-log-colors` flag as well.
 
 # Miscellaneous Variables
 | Environment Variable | Description                                                                                                                                                                                                                                                                                                                    | Default Value |
 |----------------------|--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|---------------|
 | `AUTO_CONFIRM`       | Bypass all `guard_*` checks in the bash prompt helpers; useful for agent composition and routing                                                                                                                                                                                                                               |               |
-| `LLM_TOOL_DATA_FILE` | Set automatically by Loki on Windows. Points to a temporary file containing the JSON tool call data. <br>Tool scripts (`run-tool.sh`, `run-agent.sh`, etc.) read from this file instead of command-line args <br>to avoid JSON escaping issues when data passes through `cmd.exe` → bash. **Not intended to be set by users.** |               |
+| `LLM_TOOL_DATA_FILE` | Set automatically by Coyote on Windows. Points to a temporary file containing the JSON tool call data. <br>Tool scripts (`run-tool.sh`, `run-agent.sh`, etc.) read from this file instead of command-line args <br>to avoid JSON escaping issues when data passes through `cmd.exe` → bash. **Not intended to be set by users.** |               |

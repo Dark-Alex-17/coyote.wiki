@@ -1,22 +1,22 @@
 When creating bash based tools, it's often helpful to prompt the user for input or confirmation.
 
-Loki comes pre-packaged with a handful of prompt helpers for your bash-based tools. These helpers
+Coyote comes pre-packaged with a handful of prompt helpers for your bash-based tools. These helpers
 can be used to prompt the user for various types of input, such as yes/no confirmations,
 text input, and selections from a list.
 
-The utility script is located at `functions/utils/prompt-utils.sh` within your Loki `functions` directory.
+The utility script is located at `functions/utils/prompt-utils.sh` within your Coyote `functions` directory.
 
-The Loki `functions` directory varies between machines, so you can find its location on your system by running the following command in your terminal:
+The Coyote `functions` directory varies between machines, so you can find its location on your system by running the following command in your terminal:
 
 ```shell
-loki --info | grep functions_dir | awk '{print $2}'
+coyote --info | grep functions_dir | awk '{print $2}'
 ```
 
 ---
 
 # Import The Prompt Utils Into Your Tools Script
 In order to use the bash prompt helpers in your bash scripts, you need to source the provided `prompt-utils.sh` script.
-This script is pre-packaged with Loki and is located [here](https://github.com/Dark-Alex-17/loki/blob/main/assets/functions/utils/prompt-utils.sh).
+This script is pre-packaged with Coyote and is located [here](https://github.com/Dark-Alex-17/coyote/blob/main/assets/functions/utils/prompt-utils.sh).
 
 When sourcing the file in your bash script, you use the `LLM_PROMPT_UTILS_FILE` environment variable that automatically 
 populates the `functions/utils/prompt-utils.sh` path for you.

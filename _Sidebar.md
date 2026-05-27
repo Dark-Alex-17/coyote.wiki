@@ -5,7 +5,7 @@
 - [Sharing Configurations](Sharing-Configurations)
 - [AIChat Migration](AIChat-Migration)
 
-## Using Loki
+## Using Coyote
 - [REPL](REPL)
 - [REPL Prompt](REPL-Prompt)
 - [Shell Integrations](Shell-Integrations)

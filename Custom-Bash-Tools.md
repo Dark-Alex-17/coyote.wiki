@@ -1,16 +1,16 @@
-Loki supports tools written in Bash. However, they must be written in a special format with special annotations in order 
-for Loki to be able to properly parse and utilize them. This formatting ensures that each Bash script is 
-self-describing, and formatted in such a way that Loki can anticipate how to execute it and what parameters to pass to 
-it. This standardization also lets Loki compile the script into a JSON schema that can be used to inform the LLM about 
+Coyote supports tools written in Bash. However, they must be written in a special format with special annotations in order 
+for Coyote to be able to properly parse and utilize them. This formatting ensures that each Bash script is 
+self-describing, and formatted in such a way that Coyote can anticipate how to execute it and what parameters to pass to 
+it. This standardization also lets Coyote compile the script into a JSON schema that can be used to inform the LLM about 
 how to use the tool.
 
-Each Bash-based tool must follow a specific structure in order for Loki to be able to properly compile and execute it:
+Each Bash-based tool must follow a specific structure in order for Coyote to be able to properly compile and execute it:
 
 * The tool must be a Bash script with a `.sh` file extension.
 * The script must have the following comments:
     * `# @describe ...` comment at the top that describes the tool.
     * `# @env LLM_OUTPUT=/dev/stdout The output path` comment to describe the `LLM_OUTPUT` environment variable. This 
-      syntax in particular assigns `/dev/stdout` as the default value for `LLM_OUTPUT`, so that if it's not set by Loki, 
+      syntax in particular assigns `/dev/stdout` as the default value for `LLM_OUTPUT`, so that if it's not set by Coyote, 
       the script will still function properly.
     * `# @option --option <value>  An example option` comments to define each option that the tool accepts.
         * Use `--flag` syntax for boolean flags.
@@ -18,7 +18,7 @@ Each Bash-based tool must follow a specific structure in order for Loki to be ab
         * Use `--option <value1,value2>` syntax for options that accept multiple values (i.e. arrays).
 * The script must have a `main` function
 * The `main` function must redirect the return value to the `>> "$LLM_OUTPUT"` environment variable.
-    * This is necessary because Loki relies on the `$LLM_OUTPUT` environment variable to capture the output of the tool.
+    * This is necessary because Coyote relies on the `$LLM_OUTPUT` environment variable to capture the output of the tool.
 
 Essentially, you can think of the Bash-based tool script as just a normal Bash script that uses special comments to 
 define a CLI.
@@ -30,18 +30,18 @@ The following section explains how you can add parameters to your bash functions
 
 ---
 
-# Loki Bash Tools Syntax
-Loki Bash tools work via `@___` annotations that describe specific functionality of a script. The following reference
-explains the general syntax of these annotations and how to use them to create a CLI that Loki can recognize.
+# Coyote Bash Tools Syntax
+Coyote Bash tools work via `@___` annotations that describe specific functionality of a script. The following reference
+explains the general syntax of these annotations and how to use them to create a CLI that Coyote can recognize.
 
 Refer to the [Execute and Test Your Bash Tools](#execute-and-test-your-bash-tools) section to learn how to test out your Bash tools
-without needing to go through Loki itself.
+without needing to go through Coyote itself.
 
 It's important to note that any functions prefixed with `_` are not sent to the LLM, so they will be invisible to the 
 LLM at runtime.
 
 ## Metadata:
-You can define different metadata about your script to help Loki understand its dependencies and purpose.
+You can define different metadata about your script to help Coyote understand its dependencies and purpose.
 
 ```bash
 # Use the `@meta require-tools` annotation to specify any external tools that your script depends on.
@@ -74,12 +74,12 @@ main() {
   [[ $CHOICE == "even" ]] || { echo "The value of the 'CHOICE' env var is not 'even'" >> "$LLM_OUTPUT" && exit 1 }
 }
 
-# Loki does not pass functions prefixed with `_` to the LLM, so these are essentially `private` functions
+# Coyote does not pass functions prefixed with `_` to the LLM, so these are essentially `private` functions
 _default_env_fn() {
   echo "calculated default env value"
 }
 
-# Loki does not pass functions prefixed with `_` to the LLM, so these are essentially `private` functions
+# Coyote does not pass functions prefixed with `_` to the LLM, so these are essentially `private` functions
 _choice_env_fn() {
   echo even
   echo odd
@@ -128,12 +128,12 @@ main() {
 }
 
 
-# Loki does not pass functions prefixed with `_` to the LLM, so these are essentially `private` functions
+# Coyote does not pass functions prefixed with `_` to the LLM, so these are essentially `private` functions
 _default_arg_fn() {
   echo "default arg value"
 }
 
-# Loki does not pass functions prefixed with `_` to the LLM, so these are essentially `private` functions
+# Coyote does not pass functions prefixed with `_` to the LLM, so these are essentially `private` functions
 _choice_arg_fn() {
   echo even
   echo odd
@@ -214,12 +214,12 @@ main() {
 }
 
 
-# Loki does not pass functions prefixed with `_` to the LLM, so these are essentially `private` functions
+# Coyote does not pass functions prefixed with `_` to the LLM, so these are essentially `private` functions
 _default_opt_fn() {
   echo "calculated default option value"
 }
 
-# Loki does not pass functions prefixed with `_` to the LLM, so these are essentially `private` functions
+# Coyote does not pass functions prefixed with `_` to the LLM, so these are essentially `private` functions
 _choice_opt_fn() {
   echo even
   echo odd
@@ -253,26 +253,26 @@ cat() {
 
 # Execute and Test Your Bash Tools
 Your bash tools are just normal bash scripts stored in the `functions/tools` directory. So you can execute and test them
-directly by first having Loki compile them so all this syntactic sugar means something.
+directly by first having Coyote compile them so all this syntactic sugar means something.
 
-This is achieved via the `loki --build-tools` command.
+This is achieved via the `coyote --build-tools` command.
 
 ## Example
 Suppose we want to execute the `functions/tools/get_current_time.sh` script for testing.
 
 We'd first make sure the script is visible in all contexts by ensuring it's in the `visible_tools` array in your global 
-`config.yaml` file. This ensures Loki builds the tool so it's ready to use in any context.
+`config.yaml` file. This ensures Coyote builds the tool so it's ready to use in any context.
 
 You can find the location of your global `config.yaml` file with the following command:
 
 ```shell
-loki --info | grep 'config_file' | awk '{print $2}'
+coyote --info | grep 'config_file' | awk '{print $2}'
 ```
 
-Then, we can instruct Loki to build the script so we can test it out:
+Then, we can instruct Coyote to build the script so we can test it out:
 
 ```shell
-loki --build-tools
+coyote --build-tools
 ```
 
 This will add additional boilerplate to the top of the script so that it can be executed directly.
@@ -288,7 +288,7 @@ Fri Oct 24 05:55:04 PM MDT 2025
 It's often useful to create interactive prompts for our bash tools so that our tools can get input from
 users.
 
-To accommodate this, Loki provides a set of prompt helper functions that can be referenced and used within your Bash
+To accommodate this, Coyote provides a set of prompt helper functions that can be referenced and used within your Bash
 tools.
 
 For more information, refer to the [Bash Prompt Helpers documentation](Bash-Prompt-Helpers).

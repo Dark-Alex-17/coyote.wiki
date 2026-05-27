@@ -4,9 +4,9 @@ tools for the model to access and extend its capabilities.
 So think of it like this: Instead of having to write all your own custom tools to interact with different
 services, those services can expose their functionality through an MCP server.
 
-Loki has first-class support for MCP servers.
+Coyote has first-class support for MCP servers.
 
-As mentioned in the [Loki Vault documentation](Vault), Loki can inject sensitive
+As mentioned in the [Coyote Vault documentation](Vault), Coyote can inject sensitive
 configuration data into your MCP configuration file to ensure that secrets are not hard-coded.
 
 ---
@@ -17,28 +17,28 @@ number of configured MCP servers, enabling too many MCP servers may overwhelm th
 and quickly exceed token limits.
 
 # MCP Server Configuration
-Loki stores the MCP server configuration file, `functions/mcp.json`, in the `functions` directory. You can find
+Coyote stores the MCP server configuration file, `functions/mcp.json`, in the `functions` directory. You can find
 this directory using the following command:
 
 ```shell
-loki --info | grep functions_dir | awk '{print $2}'
+coyote --info | grep functions_dir | awk '{print $2}'
 ```
 
 The syntax for the `functions/mcp.json` file matches [Claude Code's `.mcp.json` configuration format](https://docs.claude.com/en/docs/claude-code/mcp),
-with one small difference: the `type` field is **always required** in Loki, even for stdio servers (Claude Code
+with one small difference: the `type` field is **always required** in Coyote, even for stdio servers (Claude Code
 allows it to be omitted and infers `stdio` from the presence of a `command`). So any time you're looking to add
 a new server, look at its docs and find the Claude Code configuration example. You should be able to use the
 exact same configuration in your `functions/mcp.json` file. Just make sure every entry has an explicit `type`.
 
-**Note:** Loki does not support Claude Code's `"streamable-http"` alias (use `"http"` instead), nor extras
-like `oauth` or `envFile`. For secrets, use [Loki Vault](Vault) interpolation rather than Claude Code's `${VAR}`
+**Note:** Coyote does not support Claude Code's `"streamable-http"` alias (use `"http"` instead), nor extras
+like `oauth` or `envFile`. For secrets, use [Coyote Vault](Vault) interpolation rather than Claude Code's `${VAR}`
 shell-style expansion.
 
 Every server entry **must** include a `"type"` field set to one of: `"stdio"`, `"http"`, or `"sse"`.
 
 ## Transport Types
 
-Loki supports three MCP transport types:
+Coyote supports three MCP transport types:
 
 | Type    | Use Case                                                                                                                                                        |
 |---------|-----------------------------------------------------------------------------------------------------------------------------------------------------------------|
@@ -48,7 +48,7 @@ Loki supports three MCP transport types:
 
 ## Stdio Servers
 
-Stdio is the standard transport for locally-installed MCP servers. Loki spawns the process and communicates
+Stdio is the standard transport for locally-installed MCP servers. Coyote spawns the process and communicates
 over stdin/stdout:
 
 ```json
@@ -125,15 +125,15 @@ protocol with the server. The `type` field primarily serves as documentation of 
 server speaks. Neither type supports `command`, `args`, or `cwd` fields.
 
 ## Secret Injection
-As mentioned in the [Loki Vault documentation](Vault), you can use Loki Vault to inject secrets into your MCP configuration file.
+As mentioned in the [Coyote Vault documentation](Vault), you can use Coyote Vault to inject secrets into your MCP configuration file.
 
-In fact, this is why you need to set up your vault before using Loki at all: the built-in MCP configuration
+In fact, this is why you need to set up your vault before using Coyote at all: the built-in MCP configuration
 requires you set up some secrets to use it.
 
-For more information about how to set up your vault and inject secrets, please refer to the [Loki Vault documentation](Vault).
+For more information about how to set up your vault and inject secrets, please refer to the [Coyote Vault documentation](Vault).
 
 # Default MCP Servers
-Loki ships with a `functions/mcp.json` file that includes some useful MCP servers:
+Coyote ships with a `functions/mcp.json` file that includes some useful MCP servers:
 
 * [atlassian](https://github.com/atlassian/atlassian-mcp-server) - Interact with and manage Atlassian tools like Confluence and Jira.
 * [github](https://github.com/github/github-mcp-server) - Interact with GitHub repositories, issues, pull requests, and more.
@@ -143,11 +143,11 @@ Loki ships with a `functions/mcp.json` file that includes some useful MCP server
 
 The `mcp.json` file is created from a bundled template on first run and is never overwritten afterward. It is your own
 configuration to edit freely. To discard your changes and restore the bundled template (for example, to pick up new
-default servers after a Loki update), run `loki --install mcp_config` (or `.install mcp_config` in the REPL). **This is
+default servers after a Coyote update), run `coyote --install mcp_config` (or `.install mcp_config` in the REPL). **This is
 destructive:** it replaces your entire `mcp.json`, including your configured servers and any secret references in them,
 with the bundled template.
 
-# Loki Configuration
+# Coyote Configuration
 MCP servers, like tools, can be used in a handful of contexts:
 * Inside a session
 * Inside a role
@@ -158,11 +158,11 @@ Each of these has a different configuration and interaction with the global conf
 
 ***Note:** The names of each MCP server referenced in the below configuration properties directly corresponds
 to the names given in the `functions/mcp.json` configuration file. So if you change the name of an MCP server
-from `slack` to `lucem-slack`, then you need to also update your Loki configuration accordingly.
+from `slack` to `lucem-slack`, then you need to also update your Coyote configuration accordingly.
 
 ## Global Configuration
 The global configuration is essentially what settings you want to have on by default when
-you just invoke `loki`. (Don't worry about agents, roles, or sessions yet. We'll get to them in a bit).
+you just invoke `coyote`. (Don't worry about agents, roles, or sessions yet. We'll get to them in a bit).
 
 The following settings are available in the global configuration for MCP servers:
 
@@ -176,7 +176,7 @@ enabled_mcp_servers: null        # Which MCP servers to enable by default (e.g. 
 A special note about `enabled_mcp_servers`: a user can set this to `all` to enable all configured MCP servers in the 
 `functions/mcp.json` configuration.
 
-(See the [Configuration Example](https://github.com/Dark-Alex-17/loki/blob/main/config.example.yaml) file for an example global configuration with all options.)
+(See the [Configuration Example](https://github.com/Dark-Alex-17/coyote/blob/main/config.example.yaml) file for an example global configuration with all options.)
 
 When running in REPL-mode, the `mcp_server_support` and `enabled_mcp_servers` settings can be overridden using the 
 `.set` command:
@@ -207,4 +207,4 @@ The values for `mapping_mcp_servers` are inherited from the [global configuratio
 
 For more information about agents, refer to the [Agents](Agents) documentation.
 
-For a full example configuration for an agent, see the [Agent Configuration Example](https://github.com/Dark-Alex-17/loki/blob/main/config.agent.example.yaml) file.
+For a full example configuration for an agent, see the [Agent Configuration Example](https://github.com/Dark-Alex-17/coyote/blob/main/config.agent.example.yaml) file.

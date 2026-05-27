@@ -1,22 +1,22 @@
-By default, Loki does not send back all previous messages in a conversation to the model. This means that each time you 
-query a model, it's essentially a one-off. However, Loki does support chat-like conversations with LLMs via its 
+By default, Coyote does not send back all previous messages in a conversation to the model. This means that each time you 
+query a model, it's essentially a one-off. However, Coyote does support chat-like conversations with LLMs via its 
 `sessions` mechanism.
 
-Sessions in Loki enable the familiar conversational interactions with LLMs. This means you can reference previous 
+Sessions in Coyote enable the familiar conversational interactions with LLMs. This means you can reference previous 
 answers and ask follow-up questions and the model will know what you're referring to.
 
 Sessions can be temporary, or can be saved so you can continue conversations at a later time.
 
-Saved sessions are stored in the `sessions` subdirectory of the Loki configuration directory. The location of the 
+Saved sessions are stored in the `sessions` subdirectory of the Coyote configuration directory. The location of the 
 `sessions` directory varies by system, so you can use the following command to find the `sessions` directory if you need 
 it:
 
 ```shell
-loki --info | grep 'sessions_dir' | awk '{print $2}'
+coyote --info | grep 'sessions_dir' | awk '{print $2}'
 ```
 
 # Usage
-When you use a session in Loki, you can either persist it or discard it once you're done. Sessions you discard are then
+When you use a session in Coyote, you can either persist it or discard it once you're done. Sessions you discard are then
 just considered 'temporary' sessions.
 
 ![Persistent Session Example](./images/sessions/sessions-example.gif)
@@ -28,25 +28,25 @@ will be available again when you continue that session.
 # Auto-Saved Sessions
 
 When `save_session` is set to `true` and you don't provide an explicit session name (i.e., you're in a temporary 
-session), Loki will automatically save your session when you exit. These auto-saved sessions behave differently from 
+session), Coyote will automatically save your session when you exit. These auto-saved sessions behave differently from 
 manually saved sessions in a few important ways.
 
 ## How Auto-Save Works
 
-When you exit a temporary session with `save_session: true`, Loki:
+When you exit a temporary session with `save_session: true`, Coyote:
 
 1. Saves the session to a `_/` subdirectory inside the sessions directory (e.g., 
-   `~/.config/loki/sessions/_/`).
+   `~/.config/coyote/sessions/_/`).
 2. Generates a timestamped filename in the format `YYYYMMDDTHHmmSS` (e.g., `20260508T120838`).
 3. If an auto-generated name is available (see [Auto-Naming](#auto-naming) below), it is appended to the timestamp
    (e.g., `20260508T120838-discuss-rust-error-handling.yaml`).
 
 For agent sessions, auto-saved sessions are stored in the agent's own session directory under `_/` (e.g., 
-`~/.config/loki/agents/<agent-name>/sessions/_/`).
+`~/.config/coyote/agents/<agent-name>/sessions/_/`).
 
 ## Auto-Naming
 
-When `save_session: true` is set and you send your first message in a temporary session, Loki will use the LLM to 
+When `save_session: true` is set and you send your first message in a temporary session, Coyote will use the LLM to 
 automatically generate a short descriptive name for the session based on the initial exchange. This name is appended to 
 the timestamp in the filename, making it easier to identify sessions later.
 
@@ -62,7 +62,7 @@ session list:
 
 To access auto-saved sessions, prefix your query with `_/`:
 
-- **`.session _/` + <kbd>Tab</kbd> (REPL)**: **Will** show auto-saved sessions in completions, since Loki looks in the 
+- **`.session _/` + <kbd>Tab</kbd> (REPL)**: **Will** show auto-saved sessions in completions, since Coyote looks in the 
   `_/` subdirectory when it sees this prefix.
 - **`.session _/<name>` (REPL)**: Loads a specific auto-saved session. For example: 
   `.session _/20260508T120838-discuss-rust-error-handling`.
@@ -77,7 +77,7 @@ You can force a single session to be saved regardless of the global `save_sessio
 CLI flag:
 
 ```shell
-loki --session --save-session "What is Rust?"
+coyote --session --save-session "What is Rust?"
 ```
 
 This overrides the configured `save_session` value for that one invocation only, and the session will auto-save to the 
@@ -97,19 +97,19 @@ session type:
 | `null`         | Any                | CLI  | Does not save                                                                            |
 
 # Configuration
-Session behavior can be configured from the global Loki configuration file. The location of this file varies between 
+Session behavior can be configured from the global Coyote configuration file. The location of this file varies between 
 systems so you can use the following command to locate it on your system:
 
 ```shell
-loki --info | grep 'config_file' | awk '{print $2}'
+coyote --info | grep 'config_file' | awk '{print $2}'
 ```
 
 The following settings are available to customize the default behavior of sessions globally:
 
 | Setting                  | Description                                                                                                                                                                                                                                                                                                                                                            |
 |--------------------------|------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
-| `save_session`           | Controls the persistence of the session. <br><ul><li>If `true`, then any time you're in a session, changes will auto-save unless explicitly defined otherwise.</li> <li>If `false`, then any time you're in a session, changes will not auto-save unless explicitly specified otherwise.</li><li>If `null`, Loki will always prompt the user for what to do.</li></ul> |
-| `compression_threshold`  | Defines the token count threshold at which Loki will compress the session to save on the context length                                                                                                                                                                                                                                                                |
+| `save_session`           | Controls the persistence of the session. <br><ul><li>If `true`, then any time you're in a session, changes will auto-save unless explicitly defined otherwise.</li> <li>If `false`, then any time you're in a session, changes will not auto-save unless explicitly specified otherwise.</li><li>If `null`, Coyote will always prompt the user for what to do.</li></ul> |
+| `compression_threshold`  | Defines the token count threshold at which Coyote will compress the session to save on the context length                                                                                                                                                                                                                                                                |
 | `summarization_prompt`   | This is the prompt that is used to compress the session up to a given point when compression is triggered                                                                                                                                                                                                                                                              |
 | `summary_context_prompt` | This is the prompt that's used to add the summarized conversation generated by the `summarization_prompt` as context to the model                                                                                                                                                                                                                                      |
 

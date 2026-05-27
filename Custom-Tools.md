@@ -1,11 +1,11 @@
-Loki is designed to be as flexible and as customizable as possible. One of the key
+Coyote is designed to be as flexible and as customizable as possible. One of the key
 features that enables this flexibility is the ability to create and integrate custom tools
-into your Loki setup. This document provides a guide on how to create and use custom tools within Loki.
+into your Coyote setup. This document provides a guide on how to create and use custom tools within Coyote.
 
 ---
 
 # Supported Languages
-Loki supports custom tools written in the following programming languages:
+Coyote supports custom tools written in the following programming languages:
 
 * Python
 * Bash
@@ -17,11 +17,11 @@ The location of the `functions` directory varies between systems, so you can use
 your `functions` directory:
 
 ```shell
-loki --info | grep functions_dir | awk '{print $2}'
+coyote --info | grep functions_dir | awk '{print $2}'
 ```
 
 Once you've created your custom tool, remember to add it to the `visible_tools` array in your global `config.yaml` file 
-to enable it globally. See the [Tools](Tools#enablingdisabling-global-tools) documentation for more information on how Loki utilizes the 
+to enable it globally. See the [Tools](Tools#enablingdisabling-global-tools) documentation for more information on how Coyote utilizes the 
 `visible_tools` array.
 
 ## Environment Variables
@@ -30,20 +30,20 @@ All tools have access to the following environment variables that provide contex
 | Variable             | Description                                                                                                                                |
 |----------------------|--------------------------------------------------------------------------------------------------------------------------------------------|
 | `LLM_OUTPUT`         | Indicates where the output of the tool should go. <br>In certain situations, this may be set to a temporary file instead of `/dev/stdout`. |
-| `LLM_ROOT_DIR`       | The root `config_dir` directory for Loki <br>(i.e. `dirname $(loki --info \| grep config_file \| awk '{print $2}')`)                       |
+| `LLM_ROOT_DIR`       | The root `config_dir` directory for Coyote <br>(i.e. `dirname $(coyote --info \| grep config_file \| awk '{print $2}')`)                       |
 | `LLM_TOOL_NAME`      | The name of the tool being executed                                                                                                        |
 | `LLM_TOOL_CACHE_DIR` | A directory specific to the tool for storing cache or temporary files                                                                      |
 
-Loki also searches the tools directory on startup for a `.env` file. If found, all tools in `functions/tools/` will have
+Coyote also searches the tools directory on startup for a `.env` file. If found, all tools in `functions/tools/` will have
 the environment variables defined in the `.env` file available to them.
 
 ## Custom Bash-Based Tools
 To create a Bash-based tool, refer to the [custom bash tools documentation](Custom-Bash-Tools).
 
 ## Custom Python-Based Tools
-Loki supports tools written in Python.
+Coyote supports tools written in Python.
 
-Each Python-based tool must follow a specific structure in order for Loki to be able to properly compile and
+Each Python-based tool must follow a specific structure in order for Coyote to be able to properly compile and
 execute it:
 
 * The tool must be a Python script with a `.py` file extension.
@@ -65,8 +65,8 @@ execute it:
 It's important to note that any functions prefixed with `_` are not sent to the LLM, so they will be invisible to the LLM
 at runtime.
 
-Below is the [`demo_py.py`](https://github.com/Dark-Alex-17/loki/blob/main/assets/functions/tools/demo_py.py) tool definition that comes pre-packaged with
-Loki and demonstrates how to create a Python-based tool:
+Below is the [`demo_py.py`](https://github.com/Dark-Alex-17/coyote/blob/main/assets/functions/tools/demo_py.py) tool definition that comes pre-packaged with
+Coyote and demonstrates how to create a Python-based tool:
 
 ```python
 import os
@@ -123,10 +123,10 @@ array_optional: {array_optional}"""
 ```
 
 ## Custom TypeScript-Based Tools
-Loki supports tools written in TypeScript. TypeScript tools require [Node.js](https://nodejs.org/) and
+Coyote supports tools written in TypeScript. TypeScript tools require [Node.js](https://nodejs.org/) and
 [tsx](https://tsx.is/) (`npx tsx` is used as the default runtime).
 
-Each TypeScript-based tool must follow a specific structure in order for Loki to properly compile and execute it:
+Each TypeScript-based tool must follow a specific structure in order for Coyote to properly compile and execute it:
 
 * The tool must be a TypeScript file with a `.ts` file extension.
 * The tool must have an `export function run(...)` that serves as the entry point for the tool.
@@ -167,8 +167,8 @@ Each TypeScript-based tool must follow a specific structure in order for Loki to
 
 Only `export function` declarations are recognized. Non-exported functions are invisible to the compiler.
 
-Below is the [`demo_ts.ts`](https://github.com/Dark-Alex-17/loki/blob/main/assets/functions/tools/demo_ts.ts) tool definition that comes pre-packaged with
-Loki and demonstrates how to create a TypeScript-based tool:
+Below is the [`demo_ts.ts`](https://github.com/Dark-Alex-17/coyote/blob/main/assets/functions/tools/demo_ts.ts) tool definition that comes pre-packaged with
+Coyote and demonstrates how to create a TypeScript-based tool:
 
 ```typescript
 /**
@@ -227,7 +227,7 @@ export function run(
 ```
 
 # Custom Runtime
-By default, Loki uses the following runtimes to execute tools:
+By default, Coyote uses the following runtimes to execute tools:
 
 | Language   | Default Runtime | Requirement                    |
 |------------|-----------------|--------------------------------|
@@ -236,7 +236,7 @@ By default, Loki uses the following runtimes to execute tools:
 | Bash       | `bash`          | Bash on `$PATH`                |
 
 You can override the runtime for Python and TypeScript tools using a **shebang line** (`#!`) at the top of your
-script. Loki reads the first line of each tool file; if it starts with `#!`, the specified interpreter is used instead
+script. Coyote reads the first line of each tool file; if it starts with `#!`, the specified interpreter is used instead
 of the default.
 
 **Examples:**

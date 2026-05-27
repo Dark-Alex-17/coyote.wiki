@@ -1,21 +1,21 @@
-Loki ships with a built-in mechanism for installing and sharing configurations (i.e. agents, roles, macros, tools, and MCP
+Coyote ships with a built-in mechanism for installing and sharing configurations (i.e. agents, roles, macros, tools, and MCP
 servers) directly from any git repository. This makes it easy to:
 
-- Sync your Loki setup across multiple machines.
+- Sync your Coyote setup across multiple machines.
 - Share your work with teammates or the community.
 - Bootstrap a new install with a curated set of assets.
 - Pin to specific versions for reproducibility.
 
 The relevant commands:
 
-- CLI: `loki --install-from <git-url>`
+- CLI: `coyote --install-from <git-url>`
 - REPL: `.install remote <git-url>`
 
 This page covers the expected repository layout, command-line flags, conflict resolution, secrets handling, and how to
 publish your own shareable bundle.
 
 To see a template repository with all recognized categories, see the
-[loki-config-template](https://github.com/Dark-Alex-17/loki-config-template) repository.
+[coyote-config-template](https://github.com/Dark-Alex-17/coyote-config-template) repository.
 
 ---
 
@@ -24,23 +24,23 @@ To see a template repository with all recognized categories, see the
 Install everything from a remote repo:
 
 ```sh
-loki --install-from https://github.com/Dark-Alex-17/loki-config-template
+coyote --install-from https://github.com/Dark-Alex-17/coyote-config-template
 ```
 
-or from inside the Loki REPL:
+or from inside the Coyote REPL:
 
 ```
-.install remote https://github.com/Dark-Alex-17/loki-config-template
+.install remote https://github.com/Dark-Alex-17/coyote-config-template
 ```
 
-That's it. Loki clones the repo to a temp directory, scans for recognized asset categories, and installs each into the
+That's it. Coyote clones the repo to a temp directory, scans for recognized asset categories, and installs each into the
 matching subdirectory of your user config. The temp clone is removed on completion.
 
 ---
 
 ## Expected repository layout
 
-Loki recognizes these top-level directories. Anything outside them is ignored.
+Coyote recognizes these top-level directories. Anything outside them is ignored.
 
 ```
 <repo>/
@@ -68,7 +68,7 @@ A few things to note:
 - **`.git/` is excluded** from the scan automatically.
 - **Symlinks are rejected** by the install walker as a defense-in-depth measure.
 - **`functions/bin/` and `functions/utils/` are not recognized** (compiled at runtime / not in scope for sharing).
-- **The whole `config.yaml`** (global Loki config) is **not** shared (see [What is not shared](#what-is-not-shared)).
+- **The whole `config.yaml`** (global Coyote config) is **not** shared (see [What is not shared](#what-is-not-shared)).
 
 ---
 
@@ -77,12 +77,12 @@ A few things to note:
 Pin the install to a specific tag, branch, or commit by appending `#<ref>` to the URL.
 
 ```sh
-loki --install-from https://github.com/<owner>/<repo>#v1.2.3
-loki --install-from https://github.com/<owner>/<repo>#main
-loki --install-from https://github.com/<owner>/<repo>#abc1234
+coyote --install-from https://github.com/<owner>/<repo>#v1.2.3
+coyote --install-from https://github.com/<owner>/<repo>#main
+coyote --install-from https://github.com/<owner>/<repo>#abc1234
 ```
 
-How Loki resolves the ref:
+How Coyote resolves the ref:
 
 - **Branch or tag names** are passed as `--branch <ref>` to a shallow `git clone --depth 1`.
 - **Commit SHAs** (4-40 hex characters) trigger a full clone followed by `git checkout <ref>`.
@@ -106,8 +106,8 @@ Restrict the install to a single asset category with `--filter`:
 | `mcp_config`   | `functions/mcp.json` only (merged)             |
 
 ```sh
-loki --install-from <git-url> --filter agents
-loki --install-from <git-url> --filter mcp_config
+coyote --install-from <git-url> --filter agents
+coyote --install-from <git-url> --filter mcp_config
 ```
 
 REPL form:
@@ -127,7 +127,7 @@ When an install file would overwrite an existing local file with different conte
 
 ### Plain files (agents, roles, macros, tools)
 
-In a terminal (TTY), Loki prompts per conflicting file:
+In a terminal (TTY), Coyote prompts per conflicting file:
 
 | Option         | Effect                                                                       |
 |----------------|------------------------------------------------------------------------------|
@@ -143,7 +143,7 @@ non-interactively, you must pass `--install-force`.
 
 ### Identical content is not a conflict
 
-If a remote file's bytes match your local copy exactly, Loki silently treats it as `identical` and skips it. Re-running
+If a remote file's bytes match your local copy exactly, Coyote silently treats it as `identical` and skips it. Re-running
 the same install is idempotent.
 
 ### File-mode (`+x`) handling
@@ -156,7 +156,7 @@ Scripts written into `functions/tools/` are automatically marked executable base
 ## MCP configuration merge
 
 `functions/mcp.json` is the exception to the per-file conflict model. Instead of replacing your local file outright,
-Loki **merges** the remote `mcp.json` into your existing one.
+Coyote **merges** the remote `mcp.json` into your existing one.
 
 ### Merge behavior
 
@@ -168,7 +168,7 @@ Loki **merges** the remote `mcp.json` into your existing one.
 |-------------------------------------|---------------------------------------------------------------------|
 | `keep local`                        | Leave your existing entry alone.                                    |
 | `take remote`                       | Overwrite with the remote entry.                                    |
-| `rename remote as "<name>-remote"`  | Insert the remote entry under a suffixed key. If the suffixed key is also taken, Loki appends `-2`, `-3`, etc. |
+| `rename remote as "<name>-remote"`  | Insert the remote entry under a suffixed key. If the suffixed key is also taken, Coyote appends `-2`, `-3`, etc. |
 | `abort merge`                       | Stop the merge with an error. No partial write.                     |
 
 With `--install-force`, every conflict is resolved by taking the remote entry. In non-TTY mode without
@@ -178,7 +178,7 @@ With `--install-force`, every conflict is resolved by taking the remote entry. I
 
 Each added, replaced, or renamed entry is validated against the MCP server schema (e.g., `stdio` servers must have a
 `command`; `http`/`sse` servers must have a `url`) before the merged file is written. A validation failure aborts the
-install. Loki will **never** write a partially-validated `mcp.json`.
+install. Coyote will **never** write a partially-validated `mcp.json`.
 
 ### Atomic write
 
@@ -190,12 +190,12 @@ that a crash or interrupt mid-write will not corrupt your existing `mcp.json`.
 ## Secrets handling
 
 MCP server entries (and other config files) can reference vault secrets with `{{SECRET_NAME}}` placeholders. After the
-install completes, Loki scans the resulting `mcp.json` for placeholders that are not yet in your vault and either:
+install completes, Coyote scans the resulting `mcp.json` for placeholders that are not yet in your vault and either:
 
-- **In a TTY:** prompts you, one secret at a time, whether to add it to the vault now. On the first "Yes", Loki
+- **In a TTY:** prompts you, one secret at a time, whether to add it to the vault now. On the first "Yes", Coyote
   initializes the vault password file (if needed). On "No", the secret is deferred and reported at the end.
 - **In a non-TTY environment:** skips prompts entirely; lists every missing secret in a final reminder block, with the
-  commands you can run later (`loki --add-secret <NAME>` or `.vault add <NAME>`).
+  commands you can run later (`coyote --add-secret <NAME>` or `.vault add <NAME>`).
 
 Both modes always print a final summary distinguishing secrets added from those deferred. See [Vault](Vault) for the
 full secrets workflow.
@@ -204,7 +204,7 @@ full secrets workflow.
 
 ## Git authentication
 
-Loki shells out to your local `git` binary to clone the remote repository. This means it inherits **your existing git
+Coyote shells out to your local `git` binary to clone the remote repository. This means it inherits **your existing git
 authentication setup** with no additional configuration:
 
 - **SSH URLs** (`git@github.com:owner/repo.git`) use your `ssh-agent`, `~/.ssh/config`, and SSH keys.
@@ -218,11 +218,11 @@ If `git` is not on your `PATH`, you'll get a clear error message on the first in
 
 ## Publishing your own bundle
 
-To share your Loki configuration, structure a git repo like the template above and push it to GitHub, GitLab, your
+To share your Coyote configuration, structure a git repo like the template above and push it to GitHub, GitLab, your
 self-hosted Forgejo instance, etc.
 
 The easiest way to start is to **fork the official template repo**:
-[`loki-config-template`](https://github.com/Dark-Alex-17/loki-config-template). It includes a working sample of each
+[`coyote-config-template`](https://github.com/Dark-Alex-17/coyote-config-template). It includes a working sample of each
 asset type plus a `README` describing the customization workflow.
 
 ### Best practices
@@ -231,12 +231,12 @@ asset type plus a `README` describing the customization workflow.
 2. **Keep per-agent logic in `agents/<name>/`**. Only put global tools in `functions/tools/`.
 3. **Use `{{SECRET}}` placeholders** for any sensitive value in `mcp.json`. Never commit a real API key.
 4. **Document expected secrets** in your repo's `README` so users know which vault entries to add.
-5. **Avoid name collisions** with Loki's bundled assets (`agents/code-reviewer`, `agents/sql`, etc.) unless you
+5. **Avoid name collisions** with Coyote's bundled assets (`agents/code-reviewer`, `agents/sql`, etc.) unless you
    specifically want to replace them. Pick distinctive names for your shared assets.
-6. **Test installs against a clean `LOKI_CONFIG_DIR`** before publishing. You can use:
+6. **Test installs against a clean `COYOTE_CONFIG_DIR`** before publishing. You can use:
 
    ```sh
-   LOKI_CONFIG_DIR=$(mktemp -d) loki --install-from file:///path/to/your/clone --install-force
+   COYOTE_CONFIG_DIR=$(mktemp -d) coyote --install-from file:///path/to/your/clone --install-force
    ```
 
 ---
@@ -245,16 +245,16 @@ asset type plus a `README` describing the customization workflow.
 
 The following are **intentionally** outside the install-remote feature's scope:
 
-- **`config.yaml`** (the global Loki config). It holds user-specific things like editor preference, vault password file
+- **`config.yaml`** (the global Coyote config). It holds user-specific things like editor preference, vault password file
   path, client API keys, OAuth tokens, and similar. Merging a shared `config.yaml` would risk breaking auth or routing
   traffic somewhere unexpected. Settings that genuinely benefit from sharing (like default models) already belong
   inside individual agents' or roles' configs.
-- **Sessions, RAGs, agent runtime data.** These accumulate as you use Loki and aren't shareable in a meaningful way.
+- **Sessions, RAGs, agent runtime data.** These accumulate as you use Coyote and aren't shareable in a meaningful way.
 - **`functions/bin/`:** Agent script binaries built at runtime, not part of the source layout.
 - **`functions/utils/`:** Utility scripts intentionally not part of the share contract.
 
 If a team really needs synced global settings, the recommended approach is dotfiles-style symlinks or a sync tool.
-Those are designed for that problem and not for `loki --install-from`.
+Those are designed for that problem and not for `coyote --install-from`.
 
 ---
 
@@ -263,45 +263,45 @@ Those are designed for that problem and not for `loki --install-from`.
 ### Install everything from a public repo
 
 ```sh
-loki --install-from https://github.com/Dark-Alex-17/loki-config-template
+coyote --install-from https://github.com/Dark-Alex-17/coyote-config-template
 ```
 
 ### Pin to a release tag
 
 ```sh
-loki --install-from https://github.com/your-org/loki-config#v2.4.0
+coyote --install-from https://github.com/your-org/coyote-config#v2.4.0
 ```
 
 ### Install only the agents from a fork
 
 ```sh
-loki --install-from https://github.com/your-org/loki-config --filter agents
+coyote --install-from https://github.com/your-org/coyote-config --filter agents
 ```
 
 ### Install only the MCP servers, force-replace conflicts
 
 ```sh
-loki --install-from https://github.com/your-org/loki-config --filter mcp_config --install-force
+coyote --install-from https://github.com/your-org/coyote-config --filter mcp_config --install-force
 ```
 
 ### From the REPL
 
 ```
-.install remote https://github.com/your-org/loki-config
-.install remote https://github.com/your-org/loki-config#main --filter agents
-.install remote https://github.com/your-org/loki-config --force
+.install remote https://github.com/your-org/coyote-config
+.install remote https://github.com/your-org/coyote-config#main --filter agents
+.install remote https://github.com/your-org/coyote-config --force
 ```
 
 ### From a private SSH URL
 
 ```sh
-loki --install-from git@github.com:your-org/private-loki-config.git#v1.0.0
+coyote --install-from git@github.com:your-org/private-coyote-config.git#v1.0.0
 ```
 
 ### From a local file:// URL (testing your own template)
 
 ```sh
-loki --install-from file:///home/you/code/my-loki-config
+coyote --install-from file:///home/you/code/my-coyote-config
 ```
 
 ---
@@ -310,10 +310,10 @@ loki --install-from file:///home/you/code/my-loki-config
 
 ### "git failed: ..."
 
-The remote clone failed. Loki passes git's stderr through verbatim. The most common causes:
+The remote clone failed. Coyote passes git's stderr through verbatim. The most common causes:
 
 - **Authentication required**: `fatal: could not read username/password` or `Permission denied (publickey)`. Verify
-  your git credentials work for the same URL outside Loki by running `git clone <url>` manually.
+  your git credentials work for the same URL outside Coyote by running `git clone <url>` manually.
 - **Network failure**: `Could not resolve host` or similar. Check connectivity.
 - **Invalid ref**: `couldn't find remote ref <ref>`. Verify the tag/branch/commit exists in the remote.
 
@@ -334,8 +334,8 @@ Same pattern as the above, but for the MCP merge. Use `--install-force` to take 
 
 ### Missing secrets after install
 
-Add them via `loki --add-secret <NAME>` (CLI) or `.vault add <NAME>` (REPL). See [Vault](Vault) for details.
+Add them via `coyote --add-secret <NAME>` (CLI) or `.vault add <NAME>` (REPL). See [Vault](Vault) for details.
 
 ### `git` binary not found
 
-Loki shells out to the system `git` binary. Install git for your platform and ensure it's on your `PATH`.
+Coyote shells out to the system `git` binary. Install git for your platform and ensure it's on your `PATH`.

@@ -1,12 +1,12 @@
-In addition to being a CLI, Loki also has a built-in REPL (Read-Execute-Print-Loop). This enables users to quickly try
+In addition to being a CLI, Coyote also has a built-in REPL (Read-Execute-Print-Loop). This enables users to quickly try
 out prompts, commands, configurations, and everything in between without having to modify the same command every time.
 
-You can enter the REPL by simply typing `loki` without any follow-up flags or arguments.
+You can enter the REPL by simply typing `coyote` without any follow-up flags or arguments.
 
 ---
 
 # Features
-The REPL has features that are intended to make your Loki experience as easy and as enjoyable as possible! This includes
+The REPL has features that are intended to make your Coyote experience as easy and as enjoyable as possible! This includes
 things like
 
 * **Tab Autocompletion:** Every command in the REPL (i.e. everything that starts with a `.`) has fuzzy search auto 
@@ -34,7 +34,7 @@ things like
 
 # REPL Commands
 All REPL commands begin with a `.` to indicate that they're not part of a prompt. The following list details the 
-commands available in Loki:
+commands available in Coyote:
 
 ## `.model` - Change the current LLM
 When browsing models in the REPL, use the following legend to understand the purpose of each column in the model table:
@@ -51,10 +51,10 @@ openai:gpt-4o     128000 /     4096  |       5 /     15    👁 ⚒
 ```
 ![model](./images/repl/model.gif)
 
-For more information about how to add models to Loki, refer to the [clients documentation](Clients).
+For more information about how to add models to Coyote, refer to the [clients documentation](Clients).
 
 ## `.role` - Role management
-Loki offers the following commands to manage your roles:
+Coyote offers the following commands to manage your roles:
 
 | Command      | Description                                                             |
 |--------------|-------------------------------------------------------------------------|
@@ -66,7 +66,7 @@ Loki offers the following commands to manage your roles:
 
 ![role](./images/roles/code.gif)
 
-For more information about roles in Loki and how to build them, refer to the [roles documentation](Roles).
+For more information about roles in Coyote and how to build them, refer to the [roles documentation](Roles).
 
 ## `.prompt` - Set a temporary role using a prompt
 If you need to create a temporary role that you want to discard after use, you use `.prompt`. `.prompt`-based roles 
@@ -75,7 +75,7 @@ cannot be persisted to a file and saved.
 ![prompt-role](./images/roles/prompt-role.gif)
 
 ## `.session` - Session management
-Use the following commands to manage sessions in Loki:
+Use the following commands to manage sessions in Coyote:
 
 | Command             | Description                                                                                 |
 |---------------------|---------------------------------------------------------------------------------------------|
@@ -89,11 +89,11 @@ Use the following commands to manage sessions in Loki:
 
 ![sessions](./images/sessions/sessions-example.gif)
 
-For more information on sessions and how to use them in Loki, refer to the [sessions documentation](Sessions).
+For more information on sessions and how to use them in Coyote, refer to the [sessions documentation](Sessions).
 
 ## `.agent` - Chat with an AI agent
-Loki lets you build OpenAI GPT-style agents. The following commands let you interact with and manage your agents in 
-Loki:
+Coyote lets you build OpenAI GPT-style agents. The following commands let you interact with and manage your agents in 
+Coyote:
 
 | Command              | Description                                                       |
 |----------------------|-------------------------------------------------------------------|
@@ -105,7 +105,7 @@ Loki:
 
 ![agent](./images/agents/sql.gif)
 
-For more information on agents in Loki and how to create them, refer to the [agents documentation](Agents).
+For more information on agents in Coyote and how to create them, refer to the [agents documentation](Agents).
 
 ## `.clear todo` - Clear the todo list
 Clears the todo list and stops auto-continuation. This command is available in any context (agents, sessions,
@@ -133,19 +133,19 @@ complete tasks using the documents as additional context.
 
 ![rag](./images/rag/persistent-rag.gif)
 
-For more information about RAG in Loki and how to utilize it, refer to the [rag documentation](RAG).
+For more information about RAG in Coyote and how to utilize it, refer to the [rag documentation](RAG).
 
 ## `.macro` - Execute a macro
-Macros in Loki are like "scripts" of commands that can be run in isolated environments; that means they do not use any
+Macros in Coyote are like "scripts" of commands that can be run in isolated environments; that means they do not use any
 active settings and use the same settings they had when written. They are created/executed using the `.macro <name>` 
 command.
 
 ![macro](./images/macros/macros-example.gif)
 
-For more information on macros in Loki and how to create them, refer to the [macros documentation](Macros).
+For more information on macros in Coyote and how to create them, refer to the [macros documentation](Macros).
 
 ## `.file` - Read files and use them as input
-Loki lets you specify any number of documents that you can load and use as ephemeral RAG to chat with the LLM. To see
+Coyote lets you specify any number of documents that you can load and use as ephemeral RAG to chat with the LLM. To see
 what files or values you can pass to it, simply run the command `.file` with no arguments:
 
 ```shell
@@ -157,13 +157,13 @@ Usage: .file <file|dir|url|%%|cmd>... [-- <text>...]
 
 For more information about ephemeral RAG, refer to the [ephemeral RAG documentation](RAG#ephemeral-rag).
 
-## `.vault` - Manage the Loki vault
-The Loki vault lets users store sensitive secrets and credentials securely so that there's no plaintext secrets
+## `.vault` - Manage the Coyote vault
+The Coyote vault lets users store sensitive secrets and credentials securely so that there's no plaintext secrets
 anywhere in your configurations.
 
 ![vault](./images/vault/vault-demo.gif)
 
-For more information about the Loki vault, refer to the [vault documentation](Vault).
+For more information about the Coyote vault, refer to the [vault documentation](Vault).
 
 ## `.continue` - Continue the previous response
 When you have a response that exceeds the context length, you can use the `.continue` command to continue the generation
@@ -185,7 +185,7 @@ last response to your system clipboard:
 
 ## `.set` - Adjust runtime settings
 You can use `.set` to adjust select settings at runtime. This is useful when you're experimenting with settings and want
-to know how they'll affect Loki. To persist the changes you make, be sure to update them in the global configuration 
+to know how they'll affect Coyote. To persist the changes you make, be sure to update them in the global configuration 
 file.
 
 The following settings can be adjusted at runtime:
@@ -223,8 +223,8 @@ configuration in your preferred text editor. It lets you modify the following co
 * `.edit agent-config` - Modify the active agent's configuration
 * `.edit rag-docs` - Add or remove documents from the active RAG
 
-## `.delete` - Delete configurations from Loki
-The `.delete` command allows you to delete entities in Loki without having to directly run `rm -rf` on the configuration 
+## `.delete` - Delete configurations from Coyote
+The `.delete` command allows you to delete entities in Coyote without having to directly run `rm -rf` on the configuration 
 directory or file corresponding to the target entity. You can use it to delete the following entities:
 
 * `.delete role` - Delete select roles
@@ -234,9 +234,9 @@ directory or file corresponding to the target entity. You can use it to delete t
 * `.delete agent-data` - Delete select agent's configurations and all tools
 
 ## `.install` - Reinstall bundled assets
-Loki's built-in agents, macros, and tool functions (and an MCP config template) are written to your configuration
-directory on first run and are **not** overwritten afterward, so your local edits survive Loki updates. The `.install`
-command force-overwrites a category of bundled assets with the versions packaged in the current Loki build. This is useful
+Coyote's built-in agents, macros, and tool functions (and an MCP config template) are written to your configuration
+directory on first run and are **not** overwritten afterward, so your local edits survive Coyote updates. The `.install`
+command force-overwrites a category of bundled assets with the versions packaged in the current Coyote build. This is useful
 when an update ships improved built-ins you want to adopt.
 
 | Command               | Description                                                          |
@@ -246,19 +246,19 @@ when an update ships improved built-ins you want to adopt.
 | `.install functions`  | Reinstall the built-in tool functions (leaves your `mcp.json` alone) |
 | `.install mcp_config` | Replace `mcp.json` with the bundled template (see warning below)     |
 
-The same operation is available from the command line: `loki --install <category>` (e.g. `loki --install agents`).
+The same operation is available from the command line: `coyote --install <category>` (e.g. `coyote --install agents`).
 
 `.install` prompts for confirmation before overwriting anything. Assets you created yourself are never touched. Only
-Loki's own bundled assets are replaced.
+Coyote's own bundled assets are replaced.
 
 **Warning:** `.install mcp_config` is destructive in a way the others are not. It replaces your entire `mcp.json`
-(your configured MCP servers and any secret references in them) with Loki's bundled template. The other categories
-only overwrite Loki's built-in assets and leave your custom ones alone.
+(your configured MCP servers and any secret references in them) with Coyote's bundled template. The other categories
+only overwrite Coyote's built-in assets and leave your custom ones alone.
 
 ## `.install remote` - Install assets from a git repository
 
 The `.install remote` command installs agents, roles, macros, tools, and MCP servers from any git repository whose
-layout mirrors Loki's user config directory. This is the primary mechanism for sharing and reusing Loki configurations.
+layout mirrors Coyote's user config directory. This is the primary mechanism for sharing and reusing Coyote configurations.
 
 | Command                                                            | Description                                                |
 |--------------------------------------------------------------------|------------------------------------------------------------|
@@ -267,14 +267,14 @@ layout mirrors Loki's user config directory. This is the primary mechanism for s
 | `.install remote <git-url> --filter <category>`                    | Restrict to one of `agents`, `roles`, `macros`, `functions`, `mcp_config` |
 | `.install remote <git-url> --force`                                | Skip all conflict prompts; overwrite local files unconditionally |
 
-The CLI equivalent is `loki --install-from <git-url>` (with `--filter` and `--install-force` accepting the same values).
+The CLI equivalent is `coyote --install-from <git-url>` (with `--filter` and `--install-force` accepting the same values).
 
 See [Sharing Configurations](Sharing-Configurations) for the expected repo layout, conflict resolution, secret handling,
-and the [loki-config-template](https://github.com/Dark-Alex-17/loki-config-template) starter you can fork.
+and the [coyote-config-template](https://github.com/Dark-Alex-17/coyote-config-template) starter you can fork.
 
-## `.update` - Update Loki
+## `.update` - Update Coyote
 
-The `.update` command updates the Loki binary itself to the latest release,
+The `.update` command updates the Coyote binary itself to the latest release,
 without leaving the REPL to run a separate installer.
 
 | Command             | Description                                          |
@@ -283,22 +283,22 @@ without leaving the REPL to run a separate installer.
 | `.update latest`    | Update to the latest release                         |
 | `.update <version>` | Update to a specific release (e.g. `.update v0.4.0`) |
 
-A version may be given either bare (`0.4.0`) or `v`-prefixed (`v0.4.0`). If Loki
+A version may be given either bare (`0.4.0`) or `v`-prefixed (`v0.4.0`). If Coyote
 is already on the requested version, it says so and makes no changes; otherwise
 it downloads the matching build, replaces the binary, and reports the new
-version. **Restart Loki** for the update to take effect.
+version. **Restart Coyote** for the update to take effect.
 
-If Loki was installed via Homebrew or `cargo install`, `.update` prints a
+If Coyote was installed via Homebrew or `cargo install`, `.update` prints a
 warning (updating in place desyncs your package manager) and asks for
-confirmation before continuing; for those installs, prefer `brew upgrade loki`
-or `cargo install --locked loki-ai`.
+confirmation before continuing; for those installs, prefer `brew upgrade coyote`
+or `cargo install --locked coyote-ai`.
 
 `.update` cannot be run from inside a macro. The same operation is available on
-the command line as `loki --update`. For full CLI details, including the 
+the command line as `coyote --update`. For full CLI details, including the 
 `--force` flag for non-interactive updates, see the [Installation documentation](Installation).
 
 ## `.info` - Display information about the current mode
-The `.info` command provides useful information about different modes that Loki may be operating in. It's helpful if you
+The `.info` command provides useful information about different modes that Coyote may be operating in. It's helpful if you
 want a quick understanding of the system info, a role's configuration, an agent's configuration, etc.
 
 The following entities are supported:
@@ -314,10 +314,10 @@ The following entities are supported:
 ## `.authenticate` - Authenticate the current model client via OAuth
 The `.authenticate` command will start the OAuth flow for the current model client if
 * The client supports OAuth (See the [clients documentation](Clients#providers-that-support-oauth) for supported clients)
-* The client is configured in your Loki configuration to use OAuth via the `auth: oauth` property
+* The client is configured in your Coyote configuration to use OAuth via the `auth: oauth` property
 
-## `.exit` - Exit an agent/role/session/rag or the Loki REPL itself
-The `.exit` command is used to move between modes in the Loki REPL.
+## `.exit` - Exit an agent/role/session/rag or the Coyote REPL itself
+The `.exit` command is used to move between modes in the Coyote REPL.
 
 | Command         | Description             |
 |-----------------|-------------------------|
@@ -325,7 +325,7 @@ The `.exit` command is used to move between modes in the Loki REPL.
 | `.exit session` | Exit the active session |
 | `.exit agent`   | Exit the active agent   |
 | `.exit rag`     | Exit the active RAG     |
-| `.exit`         | Exit the Loki REPL      |
+| `.exit`         | Exit the Coyote REPL      |
 
 ## `.help` - Show the help guide
 Just like with any shell or REPL, you sometimes need a little help and want to know what commands are available to you.

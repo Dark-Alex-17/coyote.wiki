@@ -1,4 +1,4 @@
-Loki provides two mechanisms for modifying API requests sent to LLM providers: **Model-Specific Patches** and 
+Coyote provides two mechanisms for modifying API requests sent to LLM providers: **Model-Specific Patches** and 
 **Client Configuration Patches**. These allow you to customize request parameters, headers, and URLs to work around 
 provider quirks or add custom behavior.
 
@@ -86,7 +86,7 @@ Add authentication or custom headers:
 ```
 
 ## How It Works
-1. When you use a model, Loki loads its configuration
+1. When you use a model, Coyote loads its configuration
 2. If the model has a `patch` field, it's **always applied** to every request
 3. The patch modifies the request URL, body, or headers before sending to the API
 4. Parameters set to `null` are **removed** from the request
@@ -235,7 +235,7 @@ clients:
 ```
 
 ## How It Works
-1. When making a request, Loki checks if the client has a `patch` configuration
+1. When making a request, Coyote checks if the client has a `patch` configuration
 2. It looks at the appropriate API type (`chat_completions`, `embeddings`, or `rerank`)
 3. For each pattern in that section, it checks if the regex matches the model name
 4. If a match is found, that patch is applied to the request
@@ -332,7 +332,7 @@ patch:
 You can also apply patches via environment variables for temporary overrides:
 
 ```bash
-export LOKI_PATCH_OPENAI_CHAT_COMPLETIONS='{"gpt-4.*":{"body":{"temperature":0.5}}}'
+export COYOTE_PATCH_OPENAI_CHAT_COMPLETIONS='{"gpt-4.*":{"body":{"temperature":0.5}}}'
 ```
 
 This takes precedence over client configuration patches but not model-specific patches.
@@ -351,8 +351,8 @@ This takes precedence over client configuration patches but not model-specific p
 To see what request is actually being sent, enable debug logging:
 
 ```bash
-export RUST_LOG=loki=debug
-loki "your prompt here"
+export RUST_LOG=coyote=debug
+coyote "your prompt here"
 ```
 
 This will show the final request body after all patches are applied.

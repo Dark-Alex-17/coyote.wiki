@@ -11,12 +11,12 @@ grown up so we don't have to wait!
 ---
 
 # Role Definition
-Roles in Loki are Markdown files that live in the `roles` directory of your Loki configuration. Loki configuration 
+Roles in Coyote are Markdown files that live in the `roles` directory of your Coyote configuration. Coyote configuration 
 locations vary between systems, so you can use the following command to find the location of your roles configuration
 directory:
 
 ```shell
-loki --info | grep 'roles_dir' | awk '{print $2}'
+coyote --info | grep 'roles_dir' | awk '{print $2}'
 ```
 
 All role configuration files have two parts: The metadata header, and the instructions.
@@ -36,7 +36,7 @@ enabled_mcp_servers: github
 You are an expert resume builder.
 ```
 
-To see a full example configuration for a role, refer to the [example role configuration](https://github.com/Dark-Alex-17/loki/blob/main/config.role.example.md) 
+To see a full example configuration for a role, refer to the [example role configuration](https://github.com/Dark-Alex-17/coyote/blob/main/config.role.example.md) 
 file in the root of the repo.
 
 ## Metadata Header
@@ -45,7 +45,7 @@ for each role that make the model work the way you want for your role. This incl
 always use a specific model, set of tools, and tailoring the hyperparameters of the model for your role.
 
 The header consists of a YAML-formatted list of settings that let you customize the model behavior for your role. These 
-settings sit between `---` separators in your role configuration so Loki knows they're not part of the instructions you 
+settings sit between `---` separators in your role configuration so Coyote knows they're not part of the instructions you 
 want to feed the model.
 
 The following table lists the available configuration settings and their default values (if undefined):
@@ -66,14 +66,14 @@ The following table lists the available configuration settings and their default
 
 ## Instructions
 The instructions for a role is what you use to tell the model how you want it to behave. This typically consists of one 
-or two sentences, but can be more. To see some examples, look at the [built-in roles](https://github.com/Dark-Alex-17/loki/blob/main/assets/roles) to see how they are defined.
+or two sentences, but can be more. To see some examples, look at the [built-in roles](https://github.com/Dark-Alex-17/coyote/blob/main/assets/roles) to see how they are defined.
 
 **Pro-Tip:** The struggle to create good instructions for a role (or any other kind of instructions for your model) is 
-so common, that Loki comes with a role to help you write instructions for roles! Simply invoke the role to start 
+so common, that Coyote comes with a role to help you write instructions for roles! Simply invoke the role to start 
 creating a role with the `create-prompt` role:
 
 ```shell
-loki -r create-prompt
+coyote -r create-prompt
 ```
 
 ## Special Case: Metadata Header Only
@@ -101,12 +101,12 @@ enabled_mcp_servers: github
 For more examples of this special use case of roles, you can look at the role configuration files for the following
 built-in roles:
 
-* [explain-shell](https://github.com/Dark-Alex-17/loki/blob/main/assets/roles/explain-shell.md) - Explains cryptic shell commands in natural language
-* [functions](https://github.com/Dark-Alex-17/loki/blob/main/assets/roles/functions.md) - Enables all available functions (i.e. all globally `visible_functions`)
-* [mcp-servers](https://github.com/Dark-Alex-17/loki/blob/main/assets/roles/mcp-servers.md) - Enables all available MCP servers
+* [explain-shell](https://github.com/Dark-Alex-17/coyote/blob/main/assets/roles/explain-shell.md) - Explains cryptic shell commands in natural language
+* [functions](https://github.com/Dark-Alex-17/coyote/blob/main/assets/roles/functions.md) - Enables all available functions (i.e. all globally `visible_functions`)
+* [mcp-servers](https://github.com/Dark-Alex-17/coyote/blob/main/assets/roles/mcp-servers.md) - Enables all available MCP servers
 
 # Special Variables
-Loki has a set of built-in special variables that it will inject into your role's instructions if it finds them in the 
+Coyote has a set of built-in special variables that it will inject into your role's instructions if it finds them in the 
 `{{variable_name}}` syntax. The available special variables are listed below:
 
 | Name            | Description                                               | Example                    |
@@ -120,14 +120,14 @@ Loki has a set of built-in special variables that it will inject into your role'
 | `__cwd__`       | The current working directory                             | `/tmp`                     |
 
 # Prompt Types
-In Loki, you can also create roles with pre-configured prompts so you can template prompts for your use cases. This is 
+In Coyote, you can also create roles with pre-configured prompts so you can template prompts for your use cases. This is 
 the purpose of the `prompt` field in the role's metadata header. 
 
 There's three types of prompts you can create:
 
 ## Embedded Prompts
 Embedded prompts let you create templated prompts for any input given to it. They are ideal for concise, input-driven
-replies from the model. The input that users pass to Loki are injected into your prompt via a `__INPUT__` placeholder in 
+replies from the model. The input that users pass to Coyote are injected into your prompt via a `__INPUT__` placeholder in 
 your prompt.
 
 **Example: Role to convert the given input to TOML**
@@ -140,7 +140,7 @@ Convert the given input to TOML format. Exclude any markdown formatting or code 
 ```
 Usage:
 ```shell
-$ loki -r json-to-toml '{"test":"hi me"}'
+$ coyote -r json-to-toml '{"test":"hi me"}'
 test = "hi me"
 ```
 
@@ -169,7 +169,7 @@ Convert all given input words into emojis
 ```
 Usage:
 ```shell
-$ loki -r emoji music joy
+$ coyote -r emoji music joy
 🎵 😊
 ```
 
@@ -185,7 +185,7 @@ messages for the model:
 
 ## Few-Shot Prompt
 [Few-Shot prompting](https://www.promptingguide.ai/techniques/fewshot) is a technique to enable in-context learning for LLMs by providing examples in the prompt to steer 
-the model to better performance. In Loki, this is done as an extension of System Prompts.
+the model to better performance. In Coyote, this is done as an extension of System Prompts.
 
 **Example: Role to output code only**
 `roles/code-generator.md`
@@ -206,7 +206,7 @@ Output code only in response to the user's request
 ~~~
 Usage:
 ~~~shell
-$ loki -r code-generator python add two numbers
+$ coyote -r code-generator python add two numbers
 ```python
 # Function to add two numbers
 def add_numbers(num1, num2):
@@ -234,12 +234,12 @@ messages for the model:
 ```
 
 # Built-In Roles
-Loki comes packaged with some useful built-in roles. These are also good examples if you're looking for more examples on
-how to make your own roles, so be sure to check out the [built-in role definitions](https://github.com/Dark-Alex-17/loki/blob/main/assets/roles) if you're looking 
+Coyote comes packaged with some useful built-in roles. These are also good examples if you're looking for more examples on
+how to make your own roles, so be sure to check out the [built-in role definitions](https://github.com/Dark-Alex-17/coyote/blob/main/assets/roles) if you're looking 
 for more examples.
 
 * `atlassian`: Interact with Atlassian products (Jira, Confluence) using natural language
-* `code`: Generates code (used by `loki -c`)
+* `code`: Generates code (used by `coyote -c`)
 * `create-prompt`: Creates a prompt based on the user's input
 * `create-title`: Creates 3-6 word titles based on the user's input
 * `explain-shell`: Explains shell commands
@@ -247,11 +247,11 @@ for more examples.
 * `github`: Interact with GitHub using natural language
 * `mcp-servers`: Enables all MCP servers
 * `repo-analyzer`: Ask questions about the code repository in the current working directory
-* `shell`: Convert natural language into shell commands (used by `loki -e`)
+* `shell`: Convert natural language into shell commands (used by `coyote -e`)
 * `slack`: Interact with Slack using natural language
 
 # Temporary Roles
-Loki also enables you to create temporary roles that will be discarded once you're finished with them. This is done via 
+Coyote also enables you to create temporary roles that will be discarded once you're finished with them. This is done via 
 the `.prompt/--prompt` command:
 
 ![prompt role](./images/roles/prompt-role.gif)

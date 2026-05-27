@@ -1,12 +1,12 @@
-Loki supports customizing the theme via a `.tmTheme` file.
+Coyote supports customizing the theme via a `.tmTheme` file.
 
 # Setup
-To install a custom theme, download the `.tmTheme` file to the Loki configuration directory and name it `dark.tmTheme`
-or `light.tmTheme`. The location of the Loki configuration directory varies between systems, so you can use the 
+To install a custom theme, download the `.tmTheme` file to the Coyote configuration directory and name it `dark.tmTheme`
+or `light.tmTheme`. The location of the Coyote configuration directory varies between systems, so you can use the 
 following command to locate it on your system:
 
 ```shell
-loki --info | grep 'config_dir' | awk '{print $2}'
+coyote --info | grep 'config_dir' | awk '{print $2}'
 ```
 
 # Themes
