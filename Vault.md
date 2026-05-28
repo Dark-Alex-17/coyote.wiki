@@ -26,7 +26,7 @@ The vault is utilized from the CLI with the following flags:
 Coyote will guide you through manipulating your secrets to make usage easier.
 
 ## REPL Usage
-The vault can be access from within the Coyote REPL using the `.vault` commands:
+The vault can be accessed from within the Coyote REPL using the `.vault` commands:
 
 ![Coyote Vault REPL](./images/vault/vault-repl.png)
 ![Coyote Vault REPL Commands](./images/vault/vault-repl-commands.png)
