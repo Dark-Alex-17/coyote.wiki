@@ -16,8 +16,8 @@ all configuration options and more thorough descriptions, refer to the [example 
 
 Below are the most commonly used configuration settings and their corresponding environment variables:
 
-| Setting                    | Environment Variable            |
-|----------------------------|---------------------------------|
+| Setting                    | Environment Variable              |
+|----------------------------|-----------------------------------|
 | `model`                    | `COYOTE_MODEL`                    |
 | `temperature`              | `COYOTE_TEMPERATURE`              |
 | `top_p`                    | `COYOTE_TOP_P`                    |
@@ -48,19 +48,19 @@ Below are the most commonly used configuration settings and their corresponding 
 # Client Related Variables
 The following environment variables are available for clients in Coyote:
 
-| Environment Variable                   | Description                                                                                                                                                                                                                                             |
-|----------------------------------------|---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
-| `{client}_API_KEY`                     | For clients that require an API key, you can define the keys either through environment variables or <br>using the [vault](Vault). The variables are named after the client to which they apply; <br>e.g. `OPENAI_API_KEY`, `GEMINI_API_KEY`, etc. |
-| `COYOTE_PLATFORM`                        | Combine with `{client}_API_KEY` to run Coyote without a configuration file. <br>This variable is ignored if a configuration file exists.                                                                                                                  |
-| `COYOTE_PATCH_{client}_CHAT_COMPLETIONS` | Patch chat completion requests to models on the corresponding client; Can modify the URL, body, <br>or headers.                                                                                                                                         | 
-| `COYOTE_SHELL`                           | Specify the shell that Coyote should be using when executing commands                                                                                                                                                                                     |
+| Environment Variable                     | Description                                                                                                                                                                                                                                        |
+|------------------------------------------|----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| `{client}_API_KEY`                       | For clients that require an API key, you can define the keys either through environment variables or <br>using the [vault](Vault). The variables are named after the client to which they apply; <br>e.g. `OPENAI_API_KEY`, `GEMINI_API_KEY`, etc. |
+| `COYOTE_PLATFORM`                        | Combine with `{client}_API_KEY` to run Coyote without a configuration file. <br>This variable is ignored if a configuration file exists.                                                                                                           |
+| `COYOTE_PATCH_{client}_CHAT_COMPLETIONS` | Patch chat completion requests to models on the corresponding client; Can modify the URL, body, <br>or headers.                                                                                                                                    | 
+| `COYOTE_SHELL`                           | Specify the shell that Coyote should be using when executing commands                                                                                                                                                                              |
 
 # Files and Directory Related Variables
 You can also customize the files and directories that Coyote loads its configuration files from:
 
-| Environment Variable | Description                                                            | Default Value                   |
-|----------------------|------------------------------------------------------------------------|---------------------------------|
-| `COYOTE_CONFIG_DIR`    | Customize the location of the Coyote configuration directory.            | `<user-config-dir>/coyote`        |
+| Environment Variable   | Description                                                            | Default Value                     |
+|------------------------|------------------------------------------------------------------------|-----------------------------------|
+| `COYOTE_CONFIG_DIR`    | Customize the location of the Coyote configuration directory.          | `<user-config-dir>/coyote`        |
 | `COYOTE_ENV_FILE`      | Customize the location of the `.env` file to load at startup.          | `<coyote-config-dir>/.env`        |
 | `COYOTE_CONFIG_FILE`   | Customize the location of the global `config.yaml` configuration file. | `<coyote-config-dir>/config.yaml` |
 | `COYOTE_ROLES_DIR`     | Customize the location of the `roles` directory.                       | `<coyote-config-dir>/roles`       |
@@ -86,16 +86,16 @@ You can also customize the location of full agent configurations using the follo
 # Logging Related Variables
 The following variables can be used to change the log level of Coyote or the location of the log file:
 
-| Environment Variable | Description                                 | Default Value                    |
-|----------------------|---------------------------------------------|----------------------------------|
-| `COYOTE_LOG_LEVEL`     | Customize the log level of Coyote             | `INFO`                           |
-| `COYOTE_LOG_FILE`      | Customize the location of the Coyote log file | `<user-cache-dir>/coyote/coyote.log` |
+| Environment Variable | Description                                   | Default Value                        |
+|----------------------|-----------------------------------------------|--------------------------------------|
+| `COYOTE_LOG_LEVEL`   | Customize the log level of Coyote             | `INFO`                               |
+| `COYOTE_LOG_FILE`    | Customize the location of the Coyote log file | `<user-cache-dir>/coyote/coyote.log` |
 
 **Pro-Tip:** You can always tail the Coyote logs using the `--tail-logs` flag. If you need to disable color output, you
 can also pass the `--disable-log-colors` flag as well.
 
 # Miscellaneous Variables
-| Environment Variable | Description                                                                                                                                                                                                                                                                                                                    | Default Value |
-|----------------------|--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|---------------|
-| `AUTO_CONFIRM`       | Bypass all `guard_*` checks in the bash prompt helpers; useful for agent composition and routing                                                                                                                                                                                                                               |               |
+| Environment Variable | Description                                                                                                                                                                                                                                                                                                                      | Default Value |
+|----------------------|----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|---------------|
+| `AUTO_CONFIRM`       | Bypass all `guard_*` checks in the bash prompt helpers; useful for agent composition and routing                                                                                                                                                                                                                                 |               |
 | `LLM_TOOL_DATA_FILE` | Set automatically by Coyote on Windows. Points to a temporary file containing the JSON tool call data. <br>Tool scripts (`run-tool.sh`, `run-agent.sh`, etc.) read from this file instead of command-line args <br>to avoid JSON escaping issues when data passes through `cmd.exe` → bash. **Not intended to be set by users.** |               |

@@ -18,6 +18,9 @@
   - [API Keys](Clients#api-key-authentication)
   - [OAuth](Clients#oauth-authentication)
 - [Patches](Patches)
+- [Model Sync](Model-Sync)
+  - [models-override.yaml](Model-Sync#models-overrideyaml)
+  - [Syncing Models](Model-Sync#syncing-models)
 
 ## Tools & Function Calling
 - [Tools](Tools)
