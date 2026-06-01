@@ -74,6 +74,22 @@ cannot be persisted to a file and saved.
 
 ![prompt-role](./images/roles/prompt-role.gif)
 
+## `.skill` - Skill management
+Skills are modular knowledge or capability packs the LLM can load and unload mid-conversation. Multiple skills can be
+loaded at once; their instructions stack and their tools/MCP servers union with the active role/agent/session.
+
+| Command                | Description                                                                                       |
+|------------------------|---------------------------------------------------------------------------------------------------|
+| `.skill loaded`        | List currently-loaded skills in this session                                                      |
+| `.skill load <name>`   | Load a skill into the current context (validates policy + compatibility, then refreshes scope)    |
+| `.skill unload <name>` | Unload a loaded skill, releasing any MCP servers it pulled in                                     |
+| `.skill <name>`        | Open the skill in `$EDITOR`. Creates a scaffolded `SKILL.md` if missing                           |
+
+To edit an existing skill without the create-if-missing fallback, use `.edit skill <name>` (see the [.edit](#edit-modify-configuration-files) section).
+
+For more information about skills, including frontmatter fields, visibility/enforcement, auto-unload behavior, and the
+bundled built-in skills, see the [skills documentation](Skills).
+
 ## `.session` - Session management
 Use the following commands to manage sessions in Coyote:
 
@@ -222,6 +238,7 @@ configuration in your preferred text editor. It lets you modify the following co
 * `.edit session` - Modify the active session's configuration
 * `.edit agent-config` - Modify the active agent's configuration
 * `.edit rag-docs` - Add or remove documents from the active RAG
+* `.edit skill <name>` - Modify an existing skill by name
 
 ## `.delete` - Delete configurations from Coyote
 The `.delete` command allows you to delete entities in Coyote without having to directly run `rm -rf` on the configuration 
@@ -230,6 +247,7 @@ directory or file corresponding to the target entity. You can use it to delete t
 * `.delete role` - Delete select roles
 * `.delete session` - Delete select sessions
 * `.delete macro` - Delete select macros
+* `.delete skill` - Delete select skills
 * `.delete rag` - Delete select RAGs
 * `.delete agent-data` - Delete select agent's configurations and all tools
 
@@ -243,6 +261,7 @@ when an update ships improved built-ins you want to adopt.
 |-----------------------|----------------------------------------------------------------------|
 | `.install agents`     | Reinstall the built-in agents                                        |
 | `.install macros`     | Reinstall the built-in macros                                        |
+| `.install skills`     | Reinstall the built-in skills                                        |
 | `.install functions`  | Reinstall the built-in tool functions (leaves your `mcp.json` alone) |
 | `.install mcp_config` | Replace `mcp.json` with the bundled template (see warning below)     |
 
@@ -260,12 +279,12 @@ only overwrite Coyote's built-in assets and leave your custom ones alone.
 The `.install remote` command installs agents, roles, macros, tools, and MCP servers from any git repository whose
 layout mirrors Coyote's user config directory. This is the primary mechanism for sharing and reusing Coyote configurations.
 
-| Command                                                            | Description                                                |
-|--------------------------------------------------------------------|------------------------------------------------------------|
-| `.install remote <git-url>`                                        | Install everything the repo provides                       |
-| `.install remote <git-url>#<ref>`                                  | Pin to a tag, branch, or commit (e.g. `#v1.0.0`, `#main`)  |
-| `.install remote <git-url> --filter <category>`                    | Restrict to one of `agents`, `roles`, `macros`, `functions`, `mcp_config` |
-| `.install remote <git-url> --force`                                | Skip all conflict prompts; overwrite local files unconditionally |
+| Command                                         | Description                                                                         |
+|-------------------------------------------------|-------------------------------------------------------------------------------------|
+| `.install remote <git-url>`                     | Install everything the repo provides                                                |
+| `.install remote <git-url>#<ref>`               | Pin to a tag, branch, or commit (e.g. `#v1.0.0`, `#main`)                           |
+| `.install remote <git-url> --filter <category>` | Restrict to one of `agents`, `roles`, `skills`, `macros`, `functions`, `mcp_config` |
+| `.install remote <git-url> --force`             | Skip all conflict prompts; overwrite local files unconditionally                    |
 
 The CLI equivalent is `coyote --install-from <git-url>` (with `--filter` and `--install-force` accepting the same values).
 

@@ -53,6 +53,9 @@ Coyote recognizes these top-level directories. Anything outside them is ignored.
 │       └── scripts/              # Optional graph-node scripts
 ├── roles/
 │   └── <role-name>.md            # Markdown with YAML frontmatter + prompt body
+├── skills/
+│   └── <skill-name>/             # One subdirectory per skill
+│       └── SKILL.md              # YAML frontmatter + body
 ├── macros/
 │   └── <macro-name>.yaml         # Positional/rest variables + REPL command steps
 └── functions/
@@ -96,14 +99,15 @@ the ref from being interpreted as a CLI flag or escaping the repo via path trave
 
 Restrict the install to a single asset category with `--filter`:
 
-| Filter         | Installs                                       |
-|----------------|------------------------------------------------|
-| *(omitted)*    | `agents/`, `roles/`, `macros/`, `functions/tools/`, and merges `functions/mcp.json` |
-| `agents`       | `agents/` only                                 |
-| `roles`        | `roles/` only                                  |
-| `macros`       | `macros/` only                                 |
-| `functions`    | `functions/tools/` only (does **not** include `mcp.json`) |
-| `mcp_config`   | `functions/mcp.json` only (merged)             |
+| Filter       | Installs                                                                                       |
+|--------------|------------------------------------------------------------------------------------------------|
+| *(omitted)*  | `agents/`, `roles/`, `skills/`, `macros/`, `functions/tools/`, and merges `functions/mcp.json` |
+| `agents`     | `agents/` only                                                                                 |
+| `roles`      | `roles/` only                                                                                  |
+| `skills`     | `skills/` only                                                                                 |
+| `macros`     | `macros/` only                                                                                 |
+| `functions`  | `functions/tools/` only (does **not** include `mcp.json`)                                      |
+| `mcp_config` | `functions/mcp.json` only (merged)                                                             |
 
 ```sh
 coyote --install-from <git-url> --filter agents

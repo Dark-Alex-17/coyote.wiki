@@ -48,6 +48,13 @@
 - [RAG](RAG)
 - [Macros](Macros)
 - [Roles](Roles)
+- [Skills](Skills)
+  - [Frontmatter](Skills#frontmatter)
+  - [Skills vs. Roles](Skills#skills-vs-roles)
+  - [Managing Skills](Skills#managing-skills)
+  - [Visibility and Enforcement](Skills#visibility-and-enforcement)
+  - [Auto-unload](Skills#auto-unload)
+  - [Built-in Skills](Skills#built-in-skills)
 - [TODO System](TODO-System)
 
 ## Configuration
