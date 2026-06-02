@@ -78,6 +78,9 @@ cannot be persisted to a file and saved.
 Skills are modular knowledge or capability packs the LLM can load and unload mid-conversation. Multiple skills can be
 loaded at once; their instructions stack and their tools/MCP servers union with the active role/agent/session.
 
+> **Requires function calling.** Skills depend on Coyote's function calling system. If `function_calling_support: false`
+> in your global config, the `.skill load` and `.skill unload` commands refuse, and the model cannot load skills itself.
+
 | Command                | Description                                                                                       |
 |------------------------|---------------------------------------------------------------------------------------------------|
 | `.skill loaded`        | List currently-loaded skills in this session                                                      |
