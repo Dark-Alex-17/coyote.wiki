@@ -4,8 +4,9 @@ After installation, you can generate the configuration files and directories by 
 coyote --info
 ```
 
-Then, you need to set up the Coyote vault by creating a vault password file. Coyote will do this for you automatically and
-guide you through the process when you first attempt to access the vault. So, to get started, you can run:
+Then, you need to set up the Coyote vault. On your first run, Coyote walks you through choosing a secrets provider
+(Local, AWS Secrets Manager, GCP Secret Manager, Azure Key Vault, gopass, or 1Password) and configuring it. See the
+[vault documentation](Vault) for the full list of providers and configuration details. To get started, you can run:
 
 ```sh
 coyote --list-secrets
