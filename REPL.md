@@ -209,25 +209,27 @@ file.
 
 The following settings can be adjusted at runtime:
 
-| Setting                    | Type    | Description                                                              |
-|----------------------------|---------|--------------------------------------------------------------------------|
-| `auto_continue`            | boolean | Enable/disable the [Todo System](TODO-System) auto-continuation          |
-| `max_auto_continues`       | integer | Maximum number of automatic continuations                                |
-| `inject_todo_instructions` | boolean | Inject default todo instructions into the system prompt                  |
-| `continuation_prompt`      | string  | Custom continuation prompt (supports multi-word values; `null` to reset) |
-| `temperature`              | float   | Model temperature parameter                                              |
-| `top_p`                    | float   | Model top-p parameter                                                    |
-| `enabled_tools`            | string  | Comma-separated list of enabled tools                                    |
-| `enabled_mcp_servers`      | string  | Comma-separated list of enabled MCP servers                              |
-| `save_session`             | boolean | Whether to auto-save sessions                                            |
-| `compression_threshold`    | integer | Token threshold for session compression                                  |
-| `max_output_tokens`        | integer | Maximum output tokens for the current model                              |
-| `dry_run`                  | boolean | Enable/disable dry run mode                                              |
-| `function_calling_support` | boolean | Enable/disable function calling                                          |
-| `mcp_server_support`       | boolean | Enable/disable MCP server support                                        |
-| `stream`                   | boolean | Enable/disable streaming                                                 |
-| `save`                     | boolean | Enable/disable saving responses                                          |
-| `highlight`                | boolean | Enable/disable syntax highlighting                                       |
+| Setting                    | Type    | Description                                                                                                                                                                 |
+|----------------------------|---------|-----------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| `auto_continue`            | boolean | Enable/disable the [Todo System](TODO-System) auto-continuation                                                                                                             |
+| `max_auto_continues`       | integer | Maximum number of automatic continuations                                                                                                                                   |
+| `inject_todo_instructions` | boolean | Inject default todo instructions into the system prompt                                                                                                                     |
+| `continuation_prompt`      | string  | Custom continuation prompt (supports multi-word values; `null` to reset)                                                                                                    |
+| `temperature`              | float   | Model temperature parameter                                                                                                                                                 |
+| `top_p`                    | float   | Model top-p parameter                                                                                                                                                       |
+| `enabled_tools`            | string  | Comma-separated list of enabled tools                                                                                                                                       |
+| `enabled_mcp_servers`      | string  | Comma-separated list of enabled MCP servers                                                                                                                                 |
+| `enabled_skills`           | string  | Comma-separated list of enabled [skills](Skills) (e.g. `git-master,ai-slop-remover`); `null` clears the override                                                            |
+| `save_session`             | boolean | Whether to auto-save sessions                                                                                                                                               |
+| `compression_threshold`    | integer | Token threshold for session compression                                                                                                                                     |
+| `max_output_tokens`        | integer | Maximum output tokens for the current model                                                                                                                                 |
+| `dry_run`                  | boolean | Enable/disable dry run mode                                                                                                                                                 |
+| `function_calling_support` | boolean | Enable/disable function calling                                                                                                                                             |
+| `mcp_server_support`       | boolean | Enable/disable MCP server support                                                                                                                                           |
+| `skills_enabled`           | boolean | Master switch for [skills](Skills). Accepts `true`, `false`, or `null` (inside a session, `null` clears the session-level override; otherwise resets to the default `true`) |
+| `stream`                   | boolean | Enable/disable streaming                                                                                                                                                    |
+| `save`                     | boolean | Enable/disable saving responses                                                                                                                                             |
+| `highlight`                | boolean | Enable/disable syntax highlighting                                                                                                                                          |
 
 ![set](./images/repl/set.gif)
 

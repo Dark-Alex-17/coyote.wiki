@@ -58,6 +58,8 @@ The following table lists the available configuration settings and their default
 | `top_p`                    | Default `top_p` for the preferred model                        | Alternative way to control the model's output diversity, affecting the <br>probability distribution of tokens |
 | `enabled_tools`            | Global setting for `enabled_tools`                             | The tools that this role utilizes                                                                             |
 | `enabled_mcp_servers`      | Global setting for `enabled_mcp_servers`                       | The MCP servers that this role utilizes                                                                       |
+| `skills_enabled`           | Global setting for `skills_enabled`                            | Master switch for [skills](Skills) under this role. Set to `false` to hide all skills                         |
+| `enabled_skills`           | Global setting for `enabled_skills`                            | The [skills](Skills) this role activates. Accepts either a YAML list or a comma-separated string              |
 | `auto_continue`            | Global setting for `auto_continue`                             | Enable the [Todo System](TODO-System) auto-continuation for this role                                         |
 | `max_auto_continues`       | Global setting for `max_auto_continues`                        | Maximum number of automatic continuations before stopping                                                     |
 | `inject_todo_instructions` | Global setting for `inject_todo_instructions`                  | Inject default todo tool usage instructions into the system prompt                                            |

@@ -106,16 +106,18 @@ your current context with git knowledge, frontend conventions, or any other modu
 
 ## REPL commands
 
-| Command                                     | Effect                                                                                           |
-|---------------------------------------------|--------------------------------------------------------------------------------------------------|
-| `.skill loaded`                             | List currently-loaded skills in this session.                                                    |
-| `.skill load <name>`                        | Load a skill. Validates policy + compatibility, then refreshes the tool scope.                   |
-| `.skill unload <name>`                      | Unload a loaded skill. Releases any MCP servers it pulled in.                                    |
-| `.edit skill <name>`        | Open an existing skill in `$EDITOR` (fails if the skill doesn't exist).                             |
-| `.skill <name>`             | Open the skill in `$EDITOR`. Creates a scaffolded `SKILL.md` if missing.                            |
-| `.delete skill`                             | Interactive prompt to choose installed skills to delete.                                         |
-| `.install skills`                           | Reinstall all bundled built-in skills, overwriting existing copies after confirmation.           |
-| `.install remote <git-url> --filter skills` | Install only `skills/` from a remote repo. See [Sharing Configurations](Sharing-Configurations). |
+| Command                                     | Effect                                                                                                                                                            |
+|---------------------------------------------|-------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| `.skill loaded`                             | List currently-loaded skills in this session.                                                                                                                     |
+| `.skill load <name>`                        | Load a skill. Validates policy + compatibility, then refreshes the tool scope.                                                                                    |
+| `.skill unload <name>`                      | Unload a loaded skill. Releases any MCP servers it pulled in.                                                                                                     |
+| `.edit skill <name>`                        | Open an existing skill in `$EDITOR` (fails if the skill doesn't exist).                                                                                           |
+| `.skill <name>`                             | Open the skill in `$EDITOR`. Creates a scaffolded `SKILL.md` if missing.                                                                                          |
+| `.delete skill`                             | Interactive prompt to choose installed skills to delete.                                                                                                          |
+| `.install skills`                           | Reinstall all bundled built-in skills, overwriting existing copies after confirmation.                                                                            |
+| `.install remote <git-url> --filter skills` | Install only `skills/` from a remote repo. See [Sharing Configurations](Sharing-Configurations).                                                                  |
+| `.set skills_enabled <true\|false\|null>`   | Flip the master switch at runtime. Inside a session this sets the session override; otherwise it updates the global default (`null` restores the default `true`). |
+| `.set enabled_skills <csv\|null>`           | Replace the global default-active skill list at runtime, e.g. `.set enabled_skills git-master,ai-slop-remover`. Use `null` to clear.                              |
 
 ## CLI flags
 
@@ -172,10 +174,16 @@ Example role that opts into a different skill set than the global default:
 ```markdown
 ---
 name: frontend-dev
-enabled_skills: git-master, ai-slop-remover, frontend-ui-ux
+enabled_skills:
+  - git-master
+  - ai-slop-remover
+  - frontend-ui-ux
 ---
 You are a frontend specialist.
 ```
+
+`enabled_skills` accepts either a YAML list (as shown above) or a comma-separated string
+(`enabled_skills: git-master,ai-slop-remover,frontend-ui-ux`). Both forms parse to the same value.
 
 When this role is active, the model sees exactly those three skills in `skill__list`. Any other installed skill is
 filtered out of the response and cannot be loaded. `skill__load` rejects it with `"Skill 'X' is not enabled in this context"`.
