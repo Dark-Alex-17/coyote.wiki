@@ -284,36 +284,35 @@ $ ./get_current_time.sh
 Fri Oct 24 05:55:04 PM MDT 2025
 ```
 
-# Handling large or special-character argument values
+# Reading argument values from `LLM_TOOL_RAW_JSON`
 
-Coyote dispatches a tool call by converting the LLM's JSON arguments into shell `--option=<value>` flags via `jq`, then 
-`eval`-ing the result. The flag values reach your `main` function as `argc_*` variables. For most calls this works fine.
+Coyote dispatches a bash tool call by converting the LLM's JSON arguments into shell `--option=<value>` flags via `jq`, 
+then `eval`-ing the result. The flag values reach your `main` function as `argc_*` variables. For short, single-line 
+values this works fine.
 
-However, for **very large values, multi-line values dense with newlines, or values with many markdown table pipes (`|`),
-single quotes, em-dashes, and other shell-significant characters**, the shell-quoting round-trip can occasionally drop 
-characters or truncate the value before it reaches your `argc_*` variable. Symptoms include `argc_*` being shorter than 
-what the LLM sent, or starting mid-content.
+However, for **large multi-line values, or values dense with shell-significant characters** (markdown table pipes (`|`),
+single quotes, em-dashes, etc.), the shell-quoting round-trip can occasionally drop characters or truncate the value 
+before it reaches your `argc_*` variable. Symptoms include `argc_*` being shorter than what the LLM sent, or starting 
+mid-content.
 
-## The escape hatch: `LLM_TOOL_RAW_JSON`
-
-Coyote exports the raw JSON envelope it received from the LLM as the `LLM_TOOL_RAW_JSON` environment variable on every 
-tool invocation. To bypass argc parsing for a specific option, re-derive its value directly from the JSON using `jq`:
+To sidestep the shell-quoting layer entirely, read the value directly from the raw JSON envelope that Coyote exports as 
+the `LLM_TOOL_RAW_JSON` environment variable:
 
 ```bash
-# Prefer the raw JSON when available, fall back to argc parsing if not
-if [[ -n "$LLM_TOOL_RAW_JSON" ]] && command -v jq >/dev/null 2>&1; then
+# shellcheck disable=SC2154
+main() {
     argc_contents="$(jq -r '.contents' <<< "$LLM_TOOL_RAW_JSON")"
     argc_path="$(jq -r '.path' <<< "$LLM_TOOL_RAW_JSON")"
-fi
+
+    # ... rest of your tool logic using $argc_contents and $argc_path
+}
 ```
 
 The `jq -r` ("raw") flag preserves every byte of the original LLM-sent value, including newlines, quotes, em-dashes, 
-and shell-special characters, without any shell-quoting layer in between. This is the same approach Coyote's bundled 
-`fs_write`, `fs_patch`, `execute_command`, `execute_sql_code`, and `send_mail` tools use for their large-payload options.
-
-The fallback (`fall back to argc parsing if not`) is intentional: if `LLM_TOOL_RAW_JSON` is unset or `jq` isn't 
-installed, the tool still works via the standard argc path. You're adding a more reliable code path, not replacing the 
-existing one.
+and shell-special characters, without any shell-quoting layer in between. This is the pattern Coyote's bundled 
+`fs_write`, `fs_patch`, `execute_command`, `execute_sql_code`, and `send_mail` tools use for their large-payload 
+options. The argc `# @option --foo!` directives stay in your script so Coyote can build the JSON schema for the LLM 
+and validate the call, but your `main()` reads from `LLM_TOOL_RAW_JSON` instead of trusting argc's value capture.
 
 ## When to use this
 
@@ -327,13 +326,12 @@ flow handles those reliably.
 
 ## For agent-local tools
 
-If you're writing tools inside an agent's `tools.sh` (under `<config_dir>/agents/<agent>/tools.sh`), the same env var 
-is exposed as `LLM_AGENT_RAW_JSON` (the raw JSON for the agent function call). The bypass pattern is identical:
+If you're writing tools inside an agent's `tools.sh` (under `<config_dir>/agents/<agent>/tools.sh`), the same value is 
+exposed as `LLM_AGENT_RAW_JSON` (the raw JSON for the agent function call). The semantics are identical; only the 
+variable name differs:
 
 ```bash
-if [[ -n "$LLM_AGENT_RAW_JSON" ]] && command -v jq >/dev/null 2>&1; then
-    argc_some_field="$(jq -r '.some_field' <<< "$LLM_AGENT_RAW_JSON")"
-fi
+argc_some_field="$(jq -r '.some_field' <<< "$LLM_AGENT_RAW_JSON")"
 ```
 
 ---
