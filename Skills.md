@@ -68,12 +68,12 @@ To see complete examples, look at the [bundled built-in skills](https://github.c
 The YAML frontmatter at the top of `SKILL.md` is where you declare the skill's metadata and what extra capabilities it
 grants when loaded. All fields are optional.
 
-| Field                 | Default | Description                                                                                                                                                                 |
-|-----------------------|---------|-----------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
-| `description`         | empty   | Short one-line description shown to the model when it lists available skills. Make it specific: this is what helps the model decide when to load.                           |
-| `enabled_tools`       | none    | Comma-separated tool names that become available while the skill is loaded. Union with the active role/agent/session's tools. Tools must exist in [visible tools](Tools).   |
-| `enabled_mcp_servers` | none    | Comma-separated MCP server names. Skills can reference servers from your `mcp.json`; those servers are auto-acquired on load and released on unload via reference counting. |
-| `auto_unload`         | `false` | If `true`, the skill is automatically removed from the registry at the end of every turn where the model produced a final response (no more tool calls).                    |
+| Field                 | Default | Description                                                                                                                                                                                                                              |
+|-----------------------|---------|------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| `description`         | empty   | Short one-line description shown to the model when it lists available skills. Make it specific: this is what helps the model decide when to load.                                                                                        |
+| `enabled_tools`       | none    | Comma-separated tool names that become available while the skill is loaded. Union with the active role/agent/session's tools. Tools must exist in [visible tools](Tools).                                                                |
+| `enabled_mcp_servers` | none    | MCP server names the skill needs. Accepts a YAML list (preferred) or a comma-separated string. Skills can reference servers from your `mcp.json`; those servers are auto-acquired on load and released on unload via reference counting. |
+| `auto_unload`         | `false` | If `true`, the skill is automatically removed from the registry at the end of every turn where the model produced a final response (no more tool calls).                                                                                 |
 
 ## Body
 
