@@ -56,7 +56,7 @@ The following table lists the available configuration settings and their default
 | `model`                    | Default configured model or currently in-use model (REPL mode) | The preferred model to use with this role                                                                     |
 | `temperature`              | Default `temperature` for the preferred model                  | Controls the creativity and randomness of the model's responses                                               |
 | `top_p`                    | Default `top_p` for the preferred model                        | Alternative way to control the model's output diversity, affecting the <br>probability distribution of tokens |
-| `enabled_tools`            | Global setting for `enabled_tools`                             | The tools that this role utilizes                                                                             |
+| `enabled_tools`            | Global setting for `enabled_tools`                             | The tools that this role utilizes. Accepts either a YAML list or a comma-separated string                     |
 | `enabled_mcp_servers`      | Global setting for `enabled_mcp_servers`                       | The MCP servers that this role utilizes. Accepts either a YAML list or a comma-separated string               |
 | `skills_enabled`           | Global setting for `skills_enabled`                            | Master switch for [skills](Skills) under this role. Set to `false` to hide all skills                         |
 | `enabled_skills`           | Global setting for `enabled_skills`                            | The [skills](Skills) this role activates. Accepts either a YAML list or a comma-separated string              |

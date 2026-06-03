@@ -74,7 +74,12 @@ The following settings are available in the global configuration for tools:
 function_calling_support: true   # Enables or disables function calling in any context
 mapping_tools:                   # Alias for a tool or toolset
   fs: 'fs_cat,fs_ls,fs_mkdir,fs_rm,fs_write'
-enabled_tools: null              # Which tools to use by default. (e.g. 'fs,web_search_coyote')
+enabled_tools: null              # Which tools to use by default.
+                                 # Accepts either a YAML list or a comma-separated string. Examples:
+                                 #   enabled_tools: fs,web_search_coyote
+                                 #   enabled_tools:
+                                 #     - fs
+                                 #     - web_search_coyote
 visible_tools:                   # Which tools are visible to be compiled (and are thus able to be defined in 'enabled_tools')
   #  - demo_py.py
   - execute_command.sh
@@ -113,7 +118,8 @@ context.
 When you create a role, you have the following global tool-related configuration options available to you:
 
 ```yaml
-enabled_tools: query_jira_issues    # Which tools the role uses.
+enabled_tools:                      # Which tools the role uses. Accepts a YAML list (as shown)
+  - web_search_coyote               # or a comma-separated string (e.g. `enabled_tools: web_search_coyote`).
 ```
 
 The values for `mapping_tools` are inherited from the [global configuration](#global-configuration).
@@ -125,7 +131,7 @@ When you create an agent, you have the following global tool-related configurati
 
 ```yaml
 global_tools:                 # Which global tools the agent uses
-  - query_jira_issues.sh
+  - web_search_coyote.sh
   - fs_cat.sh
   - fs_ls.sh
 ```

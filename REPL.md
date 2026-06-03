@@ -217,7 +217,7 @@ The following settings can be adjusted at runtime:
 | `continuation_prompt`      | string  | Custom continuation prompt (supports multi-word values; `null` to reset)                                                                                                    |
 | `temperature`              | float   | Model temperature parameter                                                                                                                                                 |
 | `top_p`                    | float   | Model top-p parameter                                                                                                                                                       |
-| `enabled_tools`            | string  | Comma-separated list of enabled tools                                                                                                                                       |
+| `enabled_tools`            | string  | Comma-separated list of enabled tools (e.g. `fs_ls,fs_cat` or `all`); the saved YAML config also accepts a list form                                                        |
 | `enabled_mcp_servers`      | string  | Comma-separated list of enabled MCP servers (e.g. `github,slack` or `all`); the saved YAML config also accepts a list form                                                  |
 | `enabled_skills`           | string  | Comma-separated list of enabled [skills](Skills) (e.g. `git-master,ai-slop-remover`); `null` clears the override                                                            |
 | `save_session`             | boolean | Whether to auto-save sessions                                                                                                                                               |
