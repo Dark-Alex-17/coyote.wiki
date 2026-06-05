@@ -197,7 +197,8 @@ MCP server entries (and other config files) can reference vault secrets with `{{
 install completes, Coyote scans the resulting `mcp.json` for placeholders that are not yet in your vault and either:
 
 - **In a TTY:** prompts you, one secret at a time, whether to add it to the vault now. On the first "Yes", Coyote
-  initializes the vault password file (if needed). On "No", the secret is deferred and reported at the end.
+  initializes the vault (if needed; for the Local provider, this just means creating the password file). On "No", the 
+  secret is deferred and reported at the end.
 - **In a non-TTY environment:** skips prompts entirely; lists every missing secret in a final reminder block, with the
   commands you can run later (`coyote --add-secret <NAME>` or `.vault add <NAME>`).
 
@@ -249,8 +250,8 @@ asset type plus a `README` describing the customization workflow.
 
 The following are **intentionally** outside the install-remote feature's scope:
 
-- **`config.yaml`** (the global Coyote config). It holds user-specific things like editor preference, vault password file
-  path, client API keys, OAuth tokens, and similar. Merging a shared `config.yaml` would risk breaking auth or routing
+- **`config.yaml`** (the global Coyote config). It holds user-specific things like editor preference, secrets provider
+  configuration, client API keys, OAuth tokens, and similar. Merging a shared `config.yaml` would risk breaking auth or routing
   traffic somewhere unexpected. Settings that genuinely benefit from sharing (like default models) already belong
   inside individual agents' or roles' configs.
 - **Sessions, RAGs, agent runtime data.** These accumulate as you use Coyote and aren't shareable in a meaningful way.

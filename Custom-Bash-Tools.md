@@ -284,6 +284,58 @@ $ ./get_current_time.sh
 Fri Oct 24 05:55:04 PM MDT 2025
 ```
 
+# Reading argument values from `LLM_TOOL_RAW_JSON`
+
+Coyote dispatches a bash tool call by converting the LLM's JSON arguments into shell `--option=<value>` flags via `jq`, 
+then `eval`-ing the result. The flag values reach your `main` function as `argc_*` variables. For short, single-line 
+values this works fine.
+
+However, for **large multi-line values, or values dense with shell-significant characters** (markdown table pipes (`|`),
+single quotes, em-dashes, etc.), the shell-quoting round-trip can occasionally drop characters or truncate the value 
+before it reaches your `argc_*` variable. Symptoms include `argc_*` being shorter than what the LLM sent, or starting 
+mid-content.
+
+To sidestep the shell-quoting layer entirely, read the value directly from the raw JSON envelope that Coyote exports as 
+the `LLM_TOOL_RAW_JSON` environment variable:
+
+```bash
+# shellcheck disable=SC2154
+main() {
+    argc_contents="$(jq -r '.contents' <<< "$LLM_TOOL_RAW_JSON")"
+    argc_path="$(jq -r '.path' <<< "$LLM_TOOL_RAW_JSON")"
+
+    # ... rest of your tool logic using $argc_contents and $argc_path
+}
+```
+
+The `jq -r` ("raw") flag preserves every byte of the original LLM-sent value, including newlines, quotes, em-dashes, 
+and shell-special characters, without any shell-quoting layer in between. This is the pattern Coyote's bundled 
+`fs_write`, `fs_patch`, `execute_command`, `execute_sql_code`, and `send_mail` tools use for their large-payload 
+options. The argc `# @option --foo!` directives stay in your script so Coyote can build the JSON schema for the LLM 
+and validate the call, but your `main()` reads from `LLM_TOOL_RAW_JSON` instead of trusting argc's value capture.
+
+## When to use this
+
+- Your option's value can legitimately be many KB of text (file contents, code, email bodies, SQL queries).
+- Your option's value can contain shell-significant characters in dense patterns (pipes, single quotes, ANSI escapes).
+- You observe that `argc_<option>` is shorter than what the LLM sent, or has corruption near the beginning/middle of the 
+  value.
+
+If your tool only takes short string values (paths, IDs, search queries), you don't need the bypass. The standard argc 
+flow handles those reliably.
+
+## For agent-local tools
+
+If you're writing tools inside an agent's `tools.sh` (under `<config_dir>/agents/<agent>/tools.sh`), the same value is 
+exposed as `LLM_AGENT_RAW_JSON` (the raw JSON for the agent function call). The semantics are identical; only the 
+variable name differs:
+
+```bash
+argc_some_field="$(jq -r '.some_field' <<< "$LLM_AGENT_RAW_JSON")"
+```
+
+---
+
 # Prompt Helpers
 It's often useful to create interactive prompts for our bash tools so that our tools can get input from
 users.

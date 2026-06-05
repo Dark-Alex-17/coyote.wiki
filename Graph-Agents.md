@@ -68,6 +68,10 @@ global_tools:                        # global tools available to nodes
   - web_search_coyote.sh
 mcp_servers:                         # MCP servers available to nodes
   - pubmed-search
+skills_enabled: true                 # optional; master switch for skills in `llm` nodes
+enabled_skills:                      # optional; the *universe* of skills referenceable by any llm node
+  - code-review
+  - git-master
 conversation_starters:               # suggested prompts in the UI
   - "Research WebAssembly outside of the browser"
 variables:                           # optional; agent variables
@@ -138,6 +142,13 @@ nodes:
   write in the same super-step (the validator catches missing reducers at
   load time). See [Parallel Execution](#parallel-execution) for the full
   reducer reference and merge semantics.
+- **`skills_enabled` / `enabled_skills`:** Optional [skills](Skills) policy
+  for the graph. `skills_enabled: false` turns skills off for every `llm`
+  node in the graph regardless of node-level settings. `enabled_skills` is
+  the *universe*: the set of skill names any `llm` node may reference in
+  its own `enabled_skills`. Subset-violations are caught by the validator at
+  load time. See [Skills in Graph Agents](Skills#skills-in-graph-agents) for
+  the full per-node story.
 
 ### `{{initial_prompt}}`: Automatically Seeded
 
@@ -457,6 +468,51 @@ failure message containing one of: `timed out`, `rate limit`, `429`,
 `Connection reset`, `Connection refused`, or `produced no output`. Any
 other error fails immediately without consuming further attempts. The
 default is `1` (no retries).
+
+### Skills on `llm` nodes
+
+`llm` nodes are the only place [skills](Skills) attach inside a graph. Two
+optional fields, mirroring the same fields on roles and agents:
+
+```yaml
+implement:
+  type: llm
+  prompt: "{{plan_summary}}"
+  tools: [fs_write, fs_patch, fs_cat]
+  skills_enabled: true               # optional; default inherits from graph level
+  enabled_skills:                    # optional per-node restriction; must be a subset
+    - code-review                    # of graph-level enabled_skills
+    - verification-gates
+```
+
+Semantics (discovery-only, no auto-load):
+
+- **`skills_enabled`:** Per-node override of the skills master switch.
+  `false` disables skills for this node only: no `skill__list` /
+  `skill__load` / `skill__unload` meta-tools are exposed to the model.
+  `true` or omitted inherits the graph-level / agent-level setting.
+- **`enabled_skills`:** Per-node restriction of which skills the model can
+  see and load. The graph-level `enabled_skills` is the universe; the
+  per-node list must be a subset (the validator catches violations at
+  load time). When set, `skill__list` shows only these skills and
+  `skill__load` only accepts these names.
+- **The model loads what it needs.** Nothing is auto-loaded. While the
+  node runs, the model uses `skill__list` to discover what's available
+  and `skill__load` to bring a skill's body / tools / MCP servers into
+  scope when it actually needs them. This matches the design intent of
+  skills as a dynamic capability layer.
+- **Per-node policy isolation.** The node temporarily narrows the active
+  agent's skill policy to the node's `enabled_skills`. The original
+  policy is restored when the node finishes, so subsequent nodes see
+  their own policy. Any skills the model loaded during the node persist
+  into subsequent nodes by default; they're real registry insertions,
+  not node-scoped state. (Use the skill's own `auto_unload: true`
+  frontmatter for skills that should clean up automatically at turn
+  end.)
+
+Agent nodes (which spawn full sub-agents) intentionally have no
+`enabled_skills` field. The spawned child agent's own
+`config.yaml`/`graph.yaml` declares its skill policy.
 
 ---
 
@@ -1460,6 +1516,11 @@ A short, honest list of things that bite people:
 - [`graph.example.yaml`](https://github.com/Dark-Alex-17/coyote/blob/main/graph.example.yaml) - A fully-commented, full-featured reference
   graph agent at the root of the Coyote repository (every top-level field,
   every node type).
+- Built-in graph agents shipped with Coyote:
+  [`coder`](https://github.com/Dark-Alex-17/coyote/blob/main/assets/agents/coder) (implement -> verify_build -> verify_tests -> self_review -> fix-loop),
+  [`deep-research`](https://github.com/Dark-Alex-17/coyote/blob/main/assets/agents/deep-research) (the canonical reference that exercises every node type),
+  [`librarian`](https://github.com/Dark-Alex-17/coyote/blob/main/assets/agents/librarian) (triage -> parallel doc + OSS search -> synthesize -> trim; a compact illustration of static fan-out with reducers).
+  See [Agents > Built-In Agents](Agents#built-in-agents) for descriptions.
 - [Agents](Agents) - non-graph agent system (config.yaml + LLM loop)
 - [Custom Tools](Custom-Tools) - building `tools.sh` / `tools.py` /
   `tools.ts` files for use in graph nodes

@@ -117,11 +117,13 @@ The following settings are available to customize the default behavior of sessio
 In addition to the global settings above, individual sessions can override the following settings. These can be set
 at runtime using the `.set` command or configured in the session's YAML file:
 
-| Setting                    | Default                                 | Description                                                                                                   |
-|----------------------------|-----------------------------------------|---------------------------------------------------------------------------------------------------------------|
-| `auto_continue`            | Global `auto_continue` value            | Enable the [Todo System](TODO-System) auto-continuation for this session. Overrides global and role settings. |
-| `max_auto_continues`       | Global `max_auto_continues` value       | Maximum number of automatic continuations before stopping. Overrides global and role settings.                |
-| `inject_todo_instructions` | Global `inject_todo_instructions` value | Inject default todo tool usage instructions into the system prompt. Overrides global and role settings.       |
-| `continuation_prompt`      | Global `continuation_prompt` value      | Custom prompt used when auto-continuing. Overrides global and role settings.                                  |
+| Setting                    | Default                                 | Description                                                                                                                     |
+|----------------------------|-----------------------------------------|---------------------------------------------------------------------------------------------------------------------------------|
+| `auto_continue`            | Global `auto_continue` value            | Enable the [Todo System](TODO-System) auto-continuation for this session. Overrides global and role settings.                   |
+| `max_auto_continues`       | Global `max_auto_continues` value       | Maximum number of automatic continuations before stopping. Overrides global and role settings.                                  |
+| `inject_todo_instructions` | Global `inject_todo_instructions` value | Inject default todo tool usage instructions into the system prompt. Overrides global and role settings.                         |
+| `continuation_prompt`      | Global `continuation_prompt` value      | Custom prompt used when auto-continuing. Overrides global and role settings.                                                    |
+| `skills_enabled`           | Global `skills_enabled` value           | Master switch for [skills](Skills) in this session. `.set skills_enabled null` clears the session override.                     |
+| `enabled_skills`           | Inherited via the skill cascade         | The active [skills](Skills) for this session. Accepts either a YAML list or a comma-separated string in the saved session YAML. |
 
 For more information on the Todo System, see the [Todo System documentation](TODO-System).

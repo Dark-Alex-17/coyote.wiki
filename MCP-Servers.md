@@ -170,11 +170,16 @@ The following settings are available in the global configuration for MCP servers
 mcp_server_support: true         # Enables or disables MCP server support (globally).
 mapping_mcp_servers:             # Alias for an MCP server or set of servers
   git: github,gitmcp
-enabled_mcp_servers: null        # Which MCP servers to enable by default (e.g. 'github,slack')
+enabled_mcp_servers: null        # Which MCP servers to enable by default.
+                                 # Accepts either a YAML list or a comma-separated string. Examples:
+                                 #   enabled_mcp_servers: github,slack
+                                 #   enabled_mcp_servers:
+                                 #     - github
+                                 #     - slack
 ```
 
-A special note about `enabled_mcp_servers`: a user can set this to `all` to enable all configured MCP servers in the 
-`functions/mcp.json` configuration.
+A special note about `enabled_mcp_servers`: a user can set this to `all` (or include `all` in the list) to enable all
+configured MCP servers in the `functions/mcp.json` configuration.
 
 (See the [Configuration Example](https://github.com/Dark-Alex-17/coyote/blob/main/config.example.yaml) file for an example global configuration with all options.)
 
@@ -187,7 +192,8 @@ When running in REPL-mode, the `mcp_server_support` and `enabled_mcp_servers` se
 When you create a role, you have the following MCP-related configuration options available to you:
 
 ```yaml
-enabled_mcp_servers: github    # Which MCP servers the role uses.
+enabled_mcp_servers:           # Which MCP servers the role uses. Accepts either a YAML list (as shown)
+  - github                     # or a comma-separated string (e.g. `enabled_mcp_servers: github,slack`).
 ```
 
 The values for `mapping_mcp_servers` are inherited from the `[global configuration](#global-configuration)`.

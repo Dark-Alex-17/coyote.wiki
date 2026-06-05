@@ -11,6 +11,13 @@ Common uses:
 - **Toolkit unlocks** that grant a small bundle of tools or MCP servers without changing the active role.
 - **One-shot helpers** that auto-unload after the model finishes a task (see [auto_unload](#auto-unload)).
 
+> **Prerequisite: function calling must be enabled.** Skills are built on top of Coyote's function calling system so as
+> to not overwhelm the context with skill descriptions. `skill__list`, `skill__load`, and `skill__unload` meta-tools are
+> themselves function calls, and most skills grant tools the model needs to invoke. If your global config has 
+> `function_calling_support: false`, the entire skills system is disabled: the meta-tools are not registered, the REPL 
+> `.skill load` command refuses, and `coyote --skill <name>` exits with a clear error. See [Function Calling](Tools) to 
+> enable it.
+
 ---
 
 # Skill Definition
@@ -61,12 +68,12 @@ To see complete examples, look at the [bundled built-in skills](https://github.c
 The YAML frontmatter at the top of `SKILL.md` is where you declare the skill's metadata and what extra capabilities it
 grants when loaded. All fields are optional.
 
-| Field                 | Default | Description                                                                                                                                                                 |
-|-----------------------|---------|-----------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
-| `description`         | empty   | Short one-line description shown to the model when it lists available skills. Make it specific: this is what helps the model decide when to load.                           |
-| `enabled_tools`       | none    | Comma-separated tool names that become available while the skill is loaded. Union with the active role/agent/session's tools. Tools must exist in [visible tools](Tools).   |
-| `enabled_mcp_servers` | none    | Comma-separated MCP server names. Skills can reference servers from your `mcp.json`; those servers are auto-acquired on load and released on unload via reference counting. |
-| `auto_unload`         | `false` | If `true`, the skill is automatically removed from the registry at the end of every turn where the model produced a final response (no more tool calls).                    |
+| Field                 | Default | Description                                                                                                                                                                                                                              |
+|-----------------------|---------|------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| `description`         | empty   | Short one-line description shown to the model when it lists available skills. Make it specific: this is what helps the model decide when to load.                                                                                        |
+| `enabled_tools`       | none    | Comma-separated tool names that become available while the skill is loaded. Union with the active role/agent/session's tools. Tools must exist in [visible tools](Tools).                                                                |
+| `enabled_mcp_servers` | none    | MCP server names the skill needs. Accepts a YAML list (preferred) or a comma-separated string. Skills can reference servers from your `mcp.json`; those servers are auto-acquired on load and released on unload via reference counting. |
+| `auto_unload`         | `false` | If `true`, the skill is automatically removed from the registry at the end of every turn where the model produced a final response (no more tool calls).                                                                                 |
 
 ## Body
 
@@ -99,16 +106,18 @@ your current context with git knowledge, frontend conventions, or any other modu
 
 ## REPL commands
 
-| Command                                     | Effect                                                                                           |
-|---------------------------------------------|--------------------------------------------------------------------------------------------------|
-| `.skill loaded`                             | List currently-loaded skills in this session.                                                    |
-| `.skill load <name>`                        | Load a skill. Validates policy + compatibility, then refreshes the tool scope.                   |
-| `.skill unload <name>`                      | Unload a loaded skill. Releases any MCP servers it pulled in.                                    |
-| `.edit skill <name>`        | Open an existing skill in `$EDITOR` (fails if the skill doesn't exist).                             |
-| `.skill <name>`             | Open the skill in `$EDITOR`. Creates a scaffolded `SKILL.md` if missing.                            |
-| `.delete skill`                             | Interactive prompt to choose installed skills to delete.                                         |
-| `.install skills`                           | Reinstall all bundled built-in skills, overwriting existing copies after confirmation.           |
-| `.install remote <git-url> --filter skills` | Install only `skills/` from a remote repo. See [Sharing Configurations](Sharing-Configurations). |
+| Command                                     | Effect                                                                                                                                                            |
+|---------------------------------------------|-------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| `.skill loaded`                             | List currently-loaded skills in this session.                                                                                                                     |
+| `.skill load <name>`                        | Load a skill. Validates policy + compatibility, then refreshes the tool scope.                                                                                    |
+| `.skill unload <name>`                      | Unload a loaded skill. Releases any MCP servers it pulled in.                                                                                                     |
+| `.edit skill <name>`                        | Open an existing skill in `$EDITOR` (fails if the skill doesn't exist).                                                                                           |
+| `.skill <name>`                             | Open the skill in `$EDITOR`. Creates a scaffolded `SKILL.md` if missing.                                                                                          |
+| `.delete skill`                             | Interactive prompt to choose installed skills to delete.                                                                                                          |
+| `.install skills`                           | Reinstall all bundled built-in skills, overwriting existing copies after confirmation.                                                                            |
+| `.install remote <git-url> --filter skills` | Install only `skills/` from a remote repo. See [Sharing Configurations](Sharing-Configurations).                                                                  |
+| `.set skills_enabled <true\|false\|null>`   | Flip the master switch at runtime. Inside a session this sets the session override; otherwise it updates the global default (`null` restores the default `true`). |
+| `.set enabled_skills <csv\|null>`           | Replace the global default-active skill list at runtime, e.g. `.set enabled_skills git-master,ai-slop-remover`. Use `null` to clear.                              |
 
 ## CLI flags
 
@@ -165,23 +174,119 @@ Example role that opts into a different skill set than the global default:
 ```markdown
 ---
 name: frontend-dev
-enabled_skills: git-master, ai-slop-remover, frontend-ui-ux
+enabled_skills:
+  - git-master
+  - ai-slop-remover
+  - frontend-ui-ux
 ---
 You are a frontend specialist.
 ```
+
+`enabled_skills` accepts either a YAML list (as shown above) or a comma-separated string
+(`enabled_skills: git-master,ai-slop-remover,frontend-ui-ux`). Both forms parse to the same value.
 
 When this role is active, the model sees exactly those three skills in `skill__list`. Any other installed skill is
 filtered out of the response and cannot be loaded. `skill__load` rejects it with `"Skill 'X' is not enabled in this context"`.
 
 ## Validation
 
-Three validation points enforce these rules:
+Four validation points enforce these rules:
 
-| Where                  | What is checked                                                                                                     | Severity                                                               |
-|------------------------|---------------------------------------------------------------------------------------------------------------------|------------------------------------------------------------------------|
-| **Config load**        | Every name in any `enabled_skills` exists on disk AND is in global `visible_skills` (when `visible_skills` is set). | **Hard error**. Refuses to start with the offending name + level.      |
-| **Runtime list/build** | For each enabled skill: declared tools require function calling; declared MCPs require MCP support.                 | **Filter + warn**. Incompatible skills are dropped from `skill__list`. |
-| **`skill__load` call** | Skill is in the effective enabled set AND compatible with current feature flags.                                    | **Tool error to model** with a distinct message per failure mode.      |
+| Where                   | What is checked                                                                                                     | Severity                                                                                   |
+|-------------------------|---------------------------------------------------------------------------------------------------------------------|--------------------------------------------------------------------------------------------|
+| **Global feature gate** | `function_calling_support: true` is required for skills to exist at all (registry/tools/REPL/CLI).                  | **Skills are silently disabled**. No `skill__*` tools, `.skill load` and `--skill` refuse. |
+| **Config load**         | Every name in any `enabled_skills` exists on disk and is in global `visible_skills` (when `visible_skills` is set). | **Hard error**. Refuses to start with the offending name + level.                          |
+| **Runtime list/build**  | For each enabled skill: declared MCPs require MCP support.                                                          | **Filter + warn**. Incompatible skills are dropped from `skill__list`.                     |
+| **`skill__load` call**  | Skill is in the effective enabled set and its declared MCPs are usable.                                             | **Tool error to model** with a distinct message per failure mode.                          |
+
+> **Skills require function calling.** Skills are useless without it. The meta-tools (`skill__list`, `skill__load`, 
+> `skill__unload`) are themselves function calls, and most skills grant tools the model needs to invoke. If 
+> `function_calling_support: false` in your global config, the entire skills feature is off. The REPL `.skill load` 
+> command, the CLI `--skill <name>` flag, and the model's own `skill__load` invocation all refuse with a clear error.
+
+---
+
+# Skills in Graph Agents
+
+[Graph agents](Graph-Agents) integrate with the skill system at two levels: a graph-wide *universe* set at the top of
+`graph.yaml`, and a per-node *auto-load* set on `llm` nodes. Other node types (script, approval, input, rag, map, end)
+have no skill surface. Skills only apply where a model call happens.
+
+## Graph level — the universe
+
+The top-level `skills_enabled` and `enabled_skills` fields in `graph.yaml` work just like they do on a normal agent's
+`config.yaml`: they declare the policy ceiling for the whole graph.
+
+```yaml
+name: coder
+skills_enabled: true
+enabled_skills:
+  - code-review
+  - git-master
+  - verification-gates
+```
+
+- **`skills_enabled: false`** at the graph level turns skills off for every `llm` node in the graph regardless of
+  node-level fields. Equivalent to "skills don't exist for this graph."
+- **`enabled_skills`** at the graph level is the *universe*: the set of skill names any `llm` node in the graph is
+  allowed to reference in its own `enabled_skills`. The validator rejects per-node entries that aren't in this set at
+  load time.
+- Omitting `enabled_skills` inherits whatever the role / global cascade resolves to (typically "all visible").
+
+## Per-node: discovery-only on `llm` nodes
+
+`llm` nodes can independently declare `skills_enabled` and `enabled_skills`. The graph-level field gates what's
+*allowed* in the graph at all; the node-level field narrows that universe to what *this* node's model can see and
+load. Nothing is auto-loaded. The model uses `skill__list` and `skill__load` to bring skills in as it needs them,
+matching the rest of Coyote's skill model.
+
+```yaml
+nodes:
+  implement:
+    type: llm
+    prompt: "{{plan_summary}}"
+    tools: [fs_write, fs_patch, fs_cat]
+    enabled_skills:                  # must be a subset of graph-level enabled_skills
+      - code-review
+      - verification-gates
+    # skills_enabled: false          # would disable skills for this node only
+```
+
+Semantics:
+
+- **Discovery, not auto-load.** When the node runs, `skill__list` is exposed to the model along with `skill__load`
+  and `skill__unload`. The model decides which skills (if any) to load based on the task at hand. Loaded skills
+  compose into the system prompt and union tools/MCP servers via the standard `effective_role` pipeline; the
+  loading itself goes through the same `refresh_tool_scope` path as `.skill load` in the REPL.
+- **Per-node policy.** When `enabled_skills` is set on the node, the graph's effective skill policy is temporarily
+  narrowed to that subset for the duration of the node. `skill__list` will only show those skills and `skill__load`
+  will only accept those names. When the node finishes, the original policy is restored so the next node sees its
+  own.
+- **`skills_enabled: false`** at the node level is an off-switch: no `skill__*` meta-tools are exposed and no skills
+  can be loaded from this node. Useful when one node in an otherwise skill-enabled graph should run with a strict,
+  narrow context (for example a structured-output extraction step that shouldn't load editorial conventions).
+- **Skill state carry-over.** Skills the model loads during a node persist into subsequent nodes (they're real
+  registry insertions, not node-scoped state). If you want a skill to clean up automatically at turn end, mark it
+  `auto_unload: true` in the skill's own frontmatter.
+
+## Agent nodes have no skill surface
+
+`agent` nodes spawn a full child agent (graph or normal). That child agent declares its own skill policy in its own
+`config.yaml` / `graph.yaml`. Adding a skill field on the agent node would be redundant at best and surprising at
+worst. The child author already controls what skills the child uses. So agent nodes intentionally don't accept
+`enabled_skills` / `skills_enabled`.
+
+## Validation
+
+| Where          | Check                                                                                                      | Severity   |
+|----------------|------------------------------------------------------------------------------------------------------------|------------|
+| Graph load     | Per-node `enabled_skills` entries are non-empty strings                                                    | Hard error |
+| Graph load     | Per-node `enabled_skills` are a subset of graph-level `enabled_skills` (when set)                          | Hard error |
+| Node execution | Each auto-loaded skill resolves to a real installed skill (otherwise that skill is skipped with a warning) | Warn       |
+| Node execution | Each auto-loaded skill's MCP / function-calling requirements are satisfied                                 | Warn       |
+
+The validator only runs `validate_before_run` (the default); inspecting a graph via `coyote --info -a <name>` does
+not trigger validation, so subset-violation errors surface on the first real run.
 
 ---
 
@@ -274,4 +379,6 @@ When skills are enabled, the model has three tools available for managing them i
 | `skill__unload` | `name: string` | Unloads a loaded skill. Releases its MCP server handles.                                |
 
 These are how the model discovers and uses skills mid-conversation. You can disable this discovery channel by setting
-`skills_enabled: false` at any level; the three tools then disappear from the model's function list entirely.
+`skills_enabled: false` at any level; the three tools then disappear from the model's function list entirely. The same
+happens if `function_calling_support: false` is set globally. Without function calling, the skill system has no surface
+to operate on, so it is silently disabled across REPL, CLI, agents, and the model's tool list.

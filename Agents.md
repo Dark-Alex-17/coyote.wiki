@@ -736,14 +736,20 @@ available; only the auto-injected prompt text is suppressed.
 Coyote comes packaged with some useful built-in agents:
 
 * `coder`: An agent to assist you with all your coding tasks
-* `code-reviewer`: A [CodeRabbit](https://coderabbit.ai)-style code reviewer that spawns per-file reviewers using the teammate messaging pattern
+* `code-reviewer`: A [CodeRabbit](https://coderabbit.ai)-style code reviewer that spawns per-file reviewers using the 
+   teammate messaging pattern
 * `demo`: An example agent to use for reference when learning to create your own agents
 * `deep-research`: A graph-based agent designed to perform deep web research 
 * `explore`: An agent designed to help you explore and understand your codebase
 * `file-reviewer`: An agent designed to perform code-review on a single file (used by the `code-reviewer` agent)
+* `librarian`: A graph-based agent that researches external references. It finds official docs, production OSS examples, 
+   and web best practices. The "external grep" sibling of `explore` (which handles internal/codebase grep). Designed to 
+   be delegated to by `sisyphus` whenever an unfamiliar library, API, or framework is involved.
 * `oracle`: An agent for high-level architecture, design decisions, and complex debugging
 * `report-writer`: An agent to polish research findings into clear, citation-preserving final reports
-* `sisyphus`: A powerhouse orchestrator agent for writing complex code and acting as a natural language interface for your codebase (similar to ClaudeCode, Gemini CLI, Codex, or OpenCode). Uses sub-agent spawning to delegate to `explore`, `coder`, and `oracle`.
+* `sisyphus`: A powerhouse orchestrator agent for writing complex code and acting as a natural language interface for 
+   your codebase (similar to ClaudeCode, Gemini CLI, Codex, or OpenCode). Uses sub-agent spawning to delegate to 
+   `explore`, `librarian`, `coder`, and `oracle`.
 * `sql`: A universal SQL agent that enables you to talk to any relational database in natural language
 
 Coyote writes these built-in agents to your agents directory on first run and never overwrites them afterward, so any
