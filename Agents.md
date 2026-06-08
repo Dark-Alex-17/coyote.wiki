@@ -715,18 +715,58 @@ best judgment.
 
 This tool is automatically available to any agent with `can_spawn_agents: true`.
 
-# 9. Auto-Injected Prompts
+## 9. Skills
+
+[Skills](Skills) are modular knowledge or capability packs that the model loads and unloads mid-conversation
+via `skill__list` and `skill__load`. Where a [role](Roles) defines who the assistant is, a skill layers a
+methodology (`code-review`), a toolkit (`git-master`), or a one-shot helper onto whatever role/agent/session is
+active. Multiple skills can be loaded at once; their instructions stack and their granted tools/MCP servers union.
+
+Agents can override the global skill policy in their own `config.yaml`:
+
+```yaml
+# agents/my-agent/config.yaml
+skills_enabled: true             # Master switch for this agent (false wins at any level; unset inherits global)
+enabled_skills:                  # Allowlist for this agent (most-specific-wins: agent > role > global)
+  - code-review
+  - git-master
+inject_skill_instructions: true  # Inject the skill-discovery hint into this agent's system prompt
+skill_instructions: null         # Override the built-in hint text (null uses the default)
+```
+
+- **`skills_enabled`** (default unset): Setting `false` disables skills for this agent. `skill__list`,
+  `skill__load`, and `skill__unload` are not exposed when this agent runs. If unset, the agent inherits the
+  global setting.
+- **`enabled_skills`** (default unset): When set, restricts which skills this agent can load. Skills not in this
+  list are filtered out of `skill__list`, and `skill__load` rejects them with `"Skill 'X' is not enabled in this
+  context"`. If unset, the agent inherits the role or global allowlist. Accepts a YAML list or a comma-separated
+  string.
+- **`inject_skill_instructions`** (default `true`): Controls whether Coyote appends a short hint to the system
+  prompt telling the model to call `skill__list` early in a task. Suppressed automatically when the effective
+  `enabled_skills` set is empty.
+- **`skill_instructions`** (default unset): Replaces the built-in hint text with your own wording.
+
+Skills require function calling (`function_calling_support: true`); the skill subsystem is silently disabled
+otherwise. For the full skills model, including the frontmatter format, validation rules, built-in skills, and
+the graph-agent variant, see the [Skills Guide](Skills).
+
+For working examples of agents that use skills heavily, see the bundled
+[`file-reviewer`](https://github.com/Dark-Alex-17/coyote/blob/main/assets/agents/file-reviewer) and [`code-reviewer`](https://github.com/Dark-Alex-17/coyote/blob/main/assets/agents/code-reviewer) agents.
+
+## 10. Auto-Injected Prompts
 
 Coyote automatically appends usage instructions to your agent's system prompt for each enabled built-in system.
 These instructions are injected into both **static and dynamic instructions** after your own instructions,
 ensuring agents always know how to use their available tools.
 
-| System             | Injected When                                                  | Toggle                      |
-|--------------------|----------------------------------------------------------------|-----------------------------|
-| Todo tools         | `auto_continue: true` AND `inject_todo_instructions: true`     | `inject_todo_instructions`  |
-| Spawning tools     | `can_spawn_agents: true` AND `inject_spawn_instructions: true` | `inject_spawn_instructions` |
-| Teammate messaging | Always (all agents)                                            | None (always injected)      |
-| User interaction   | Always (all agents)                                            | None (always injected)      |
+| System               | Injected When                                                                                            | Toggle                      |
+|----------------------|----------------------------------------------------------------------------------------------------------|-----------------------------|
+| Todo tools           | `auto_continue: true` AND `inject_todo_instructions: true`                                               | `inject_todo_instructions`  |
+| Spawning tools       | `can_spawn_agents: true` AND `inject_spawn_instructions: true`                                           | `inject_spawn_instructions` |
+| Teammate messaging   | Always (all agents)                                                                                      | None (always injected)      |
+| User interaction     | Always (all agents)                                                                                      | None (always injected)      |
+| Skill discovery hint | `skills_enabled: true` AND `inject_skill_instructions: true` AND effective `enabled_skills` is non-empty | `inject_skill_instructions` |
+
 
 If you prefer to write your own instructions for a system, set the corresponding `inject_*` flag to `false`
 and include your custom instructions in the agent's `instructions` field. The built-in tools will still be

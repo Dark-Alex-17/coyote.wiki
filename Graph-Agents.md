@@ -72,6 +72,9 @@ skills_enabled: true                 # optional; master switch for skills in `ll
 enabled_skills:                      # optional; the *universe* of skills referenceable by any llm node
   - code-review
   - git-master
+inject_skill_instructions: true      # Inject a hint pointing the model at `skill__list`. Defaults to true; suppressed
+# automatically when no skills are available.
+skill_instructions: null             # Custom text for the skill hint (optional; uses the built-in default if omitted).
 conversation_starters:               # suggested prompts in the UI
   - "Research WebAssembly outside of the browser"
 variables:                           # optional; agent variables

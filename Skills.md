@@ -227,8 +227,9 @@ have no skill surface. Skills only apply where a model call happens.
 
 ## Graph level — the universe
 
-The top-level `skills_enabled` and `enabled_skills` fields in `graph.yaml` work just like they do on a normal agent's
-`config.yaml`: they declare the policy ceiling for the whole graph.
+The top-level `skills_enabled`, `enabled_skills`, `inject_skill_instructions`, and `skill_instructions` fields in
+`graph.yaml` work just like they do on a normal agent's `config.yaml`: they declare the policy ceiling and the
+skill-hint behavior for the whole graph.
 
 ```yaml
 name: coder
@@ -237,6 +238,8 @@ enabled_skills:
   - code-review
   - git-master
   - verification-gates
+inject_skill_instructions: true   # Inject the skill-discovery hint into every `llm` node's system prompt
+skill_instructions: null          # Override the built-in hint text (null uses the default)
 ```
 
 - **`skills_enabled: false`** at the graph level turns skills off for every `llm` node in the graph regardless of
@@ -244,14 +247,19 @@ enabled_skills:
 - **`enabled_skills`** at the graph level is the *universe*: the set of skill names any `llm` node in the graph is
   allowed to reference in its own `enabled_skills`. The validator rejects per-node entries that aren't in this set at
   load time.
+- **`inject_skill_instructions`** at the graph level is the agent-layer toggle for the skill-discovery hint.
+  Defaults to `true`. Suppressed automatically when the effective `enabled_skills` set is empty.
+- **`skill_instructions`** at the graph level replaces the built-in hint text with your own wording. Leave `null`
+  to use the default.
 - Omitting `enabled_skills` inherits whatever the role / global cascade resolves to (typically "all visible").
 
 ## Per-node: discovery-only on `llm` nodes
 
-`llm` nodes can independently declare `skills_enabled` and `enabled_skills`. The graph-level field gates what's
-*allowed* in the graph at all; the node-level field narrows that universe to what *this* node's model can see and
-load. Nothing is auto-loaded. The model uses `skill__list` and `skill__load` to bring skills in as it needs them,
-matching the rest of Coyote's skill model.
+`llm` nodes can independently declare `skills_enabled`, `enabled_skills`, `inject_skill_instructions`, and
+`skill_instructions`. The graph-level fields gate what's *allowed* in the graph at all; the node-level fields
+narrow that universe to what *this* node's model can see and load, and let you customize the skill-discovery hint
+for just that node. Nothing is auto-loaded. The model uses `skill__list` and `skill__load` to bring skills in as
+it needs them, matching the rest of Loki's skill model.
 
 ```yaml
 nodes:
@@ -259,10 +267,12 @@ nodes:
     type: llm
     prompt: "{{plan_summary}}"
     tools: [fs_write, fs_patch, fs_cat]
-    enabled_skills:                  # must be a subset of graph-level enabled_skills
+    enabled_skills:                     # must be a subset of graph-level enabled_skills
       - code-review
       - verification-gates
-    # skills_enabled: false          # would disable skills for this node only
+    # skills_enabled: false            # would disable skills for this node only
+    # inject_skill_instructions: false # would suppress the skill-discovery hint for this node only
+    # skill_instructions: "..."        # would substitue custom hint text for this node only
 ```
 
 Semantics:
@@ -278,6 +288,10 @@ Semantics:
 - **`skills_enabled: false`** at the node level is an off-switch: no `skill__*` meta-tools are exposed and no skills
   can be loaded from this node. Useful when one node in an otherwise skill-enabled graph should run with a strict,
   narrow context (for example a structured-output extraction step that shouldn't load editorial conventions).
+- **Injection cascade.** `inject_skill_instructions` and `skill_instructions` resolve `node > graph > app` (most
+  specific wins). Setting `inject_skill_instructions: false` on a node suppresses the skill-discovery hint for
+  just that node; setting `skill_instructions: "..."` substitutes custom hint text for just that node. Both are
+  optional and inherit the graph-level value when omitted.
 - **Skill state carry-over.** Skills the model loads during a node persist into subsequent nodes (they're real
   registry insertions, not node-scoped state). If you want a skill to clean up automatically at turn end, mark it
   `auto_unload: true` in the skill's own frontmatter.
