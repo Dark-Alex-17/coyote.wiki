@@ -45,6 +45,11 @@
   - [Limitations](Graph-Agents#limitations--gotchas)
 
 ## Knowledge & Automation
+- [Memory](Memory)
+  - [Quick Start](Memory#quick-start)
+  - [Structured Mode](Memory#structured-mode)
+  - [Tools](Memory#tools)
+  - [Toggles](Memory#toggles)
 - [RAG](RAG)
 - [Macros](Macros)
 - [Roles](Roles)

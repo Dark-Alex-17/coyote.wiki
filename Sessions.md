@@ -7,6 +7,9 @@ answers and ask follow-up questions and the model will know what you're referrin
 
 Sessions can be temporary, or can be saved so you can continue conversations at a later time.
 
+> Sessions persist *one conversation*. For facts that should survive across all sessions (e.g., user preferences, 
+> project constraints, accumulated feedback), see [Memory](Memory).
+
 Saved sessions are stored in the `sessions` subdirectory of the Coyote configuration directory. The location of the 
 `sessions` directory varies by system, so you can use the following command to find the `sessions` directory if you need 
 it:

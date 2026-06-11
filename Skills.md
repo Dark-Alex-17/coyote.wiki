@@ -5,6 +5,9 @@ the user), a skill is a capability the model layers onto whatever role/agent/ses
 Multiple skills can be loaded at once. They compose, meaning their instructions stack, their tool whitelists union, and 
 their declared MCP servers get acquired automatically.
 
+> Skills are *static* curated knowledge packs. For *evolving* facts the LLM curates over time across sessions, 
+> see [Memory](Memory).
+
 Common uses:
 
 - **Methodology overlays** ("how to do git surgery", "how to review code").

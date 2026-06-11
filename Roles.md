@@ -6,6 +6,9 @@ Think of them kind of like a baby: That baby can grow up to do anything! Be a re
 The only difference is that with roles, we're explicitly telling the LLM what we want it to be. Also: the LLM is already
 grown up so we don't have to wait!
 
+> Roles can disable the memory system for their scope by setting `memory: false` in their frontmatter. 
+> See [Memory](Memory) for the full toggle cascade.
+
 ![Role demo](./images/roles/code.gif)
 
 ---
