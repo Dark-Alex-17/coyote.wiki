@@ -65,4 +65,9 @@
 ## Configuration
 - [Environment Variables](Environment-Variables)
 - [Vault](Vault)
+- [Sandboxes](Sandboxes)
+  - [Quick Start](Sandboxes#quick-start)
+  - [What `--sandbox` does](Sandboxes#what---sandbox-actually-does)
+  - [Vault Behavior](Sandboxes#vault-behavior)
+  - [Extending with Mixins](Sandboxes#extending-the-sandbox)
 - [Themes](Themes)

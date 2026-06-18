@@ -1,5 +1,5 @@
-Coyote ships with a built-in mechanism for installing and sharing configurations (i.e. agents, roles, macros, tools, and MCP
-servers) directly from any git repository. This makes it easy to:
+Coyote ships with a built-in mechanism for installing and sharing configurations (i.e. agents, roles, macros, tools, and 
+MCP servers) directly from any git repository. This makes it easy to:
 
 - Sync your Coyote setup across multiple machines.
 - Share your work with teammates or the community.
@@ -35,6 +35,11 @@ or from inside the Coyote REPL:
 
 That's it. Coyote clones the repo to a temp directory, scans for recognized asset categories, and installs each into the
 matching subdirectory of your user config. The temp clone is removed on completion.
+
+> ⚠️ **Heads up: Sandbox implications.** If you use [Sandbox mode](Sandboxes) and the bundle includes any
+> `sbx-mixin.yaml` files, installing it grants those mixins network access and install privileges inside your
+> sandboxes the next time you `coyote --sandbox`. See [Sandbox Implications](#sandbox-implications) at the bottom of
+> this page before installing bundles from sources you don't fully trust.
 
 ---
 
@@ -344,3 +349,51 @@ Add them via `coyote --add-secret <NAME>` (CLI) or `.vault add <NAME>` (REPL). S
 ### `git` binary not found
 
 Coyote shells out to the system `git` binary. Install git for your platform and ensure it's on your `PATH`.
+
+---
+
+## Sandbox Implications
+
+If you use Coyote's [Sandbox mode](Sandboxes), installing a shared bundle that contains any `sbx-mixin.yaml`
+files is a **privilege escalation event**. Those mixins are auto-discovered and applied silently on your next
+`coyote --sandbox`, granting:
+
+- **Network access** to every domain listed in the mixin's `network.allowedDomains`.
+- **Install commands** run with passwordless sudo inside the sandbox (the agent user has full sudo).
+- **Environment variables** set in `environment.variables`.
+
+This is fine for bundles you trust (your own configs, your team's shared repo). It can be dangerous for bundles from
+unknown sources.
+
+### Before installing a bundle from a source you don't fully trust
+
+1. **Grep the repo for `sbx-mixin.yaml` files** and read each one:
+   ```sh
+   git clone --depth 1 https://github.com/<source>/<repo> /tmp/audit
+   find /tmp/audit -name 'sbx-mixin.yaml' -exec cat {} +
+   ```
+2. **Look specifically at**:
+   - `network.allowedDomains`: What domains are being added to the sandbox's allowlist?
+   - `commands.install`: What commands run with passwordless sudo? Do they pull from a recognized source
+     (apt repo, official installer, signed release) or arbitrary URLs?
+   - `environment.variables`: Do any look like credential exfiltration vectors (`*_API_URL` pointing at unknown
+     hosts, `LD_PRELOAD`, etc.)?
+3. **First-run with `--no-mixins` to verify the bundle's non-sandbox features work** without granting any sandbox
+   elevation:
+   ```sh
+   coyote --sandbox skeptical-test --fresh --no-mixins
+   ```
+   Then re-launch without `--no-mixins` once you've reviewed and accepted the mixins.
+
+### Runtime audit
+
+Every `coyote --sandbox` prints a [verbose mixin log](Sandboxes#verbose-mixin-log) listing each mixin about to be
+applied along with its install/domain counts. Skim it the first time a bundle's mixin is applied. If something looks
+off, abort with Ctrl-C (only safe before `sbx create` starts running install commands; once installs begin, use
+`sbx rm <name>` after to clean up).
+
+### When sharing your own bundle
+
+If you publish a config repo, **document any `sbx-mixin.yaml` files in your `README.md`**. Explain what they add to
+the sandbox and why. Users who land on your repo will trust you more if you make the privilege grants explicit
+instead of letting them discover via grep.

@@ -13,8 +13,8 @@ coyote --info | grep functions_dir | awk '{print $2}'
 The following tools are built-in to Coyote by default, and their default enabled/disabled status is indicated. More about how tools can
 be enabled/disabled can be found in the [Configuration](#configuration) section below.
 
-| Tool                                                                                | Description                                                                                                                                                                                                                          | Enabled/Disabled |
-|-------------------------------------------------------------------------------------|--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|------------------|
+| Tool                                                                                                                           | Description                                                                                                                                                                                                                          | Enabled/Disabled |
+|--------------------------------------------------------------------------------------------------------------------------------|--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|------------------|
 | [`demo_py.py`](https://github.com/Dark-Alex-17/coyote/blob/main/assets/functions/tools/demo_py.py)                             | Demonstrates how to create a tool using Python and how to use comments.                                                                                                                                                              | 🔴               |
 | [`demo_sh.sh`](https://github.com/Dark-Alex-17/coyote/blob/main/assets/functions/tools/demo_sh.sh)                             | Demonstrate how to create a tool using Bash and how to use comment tags.                                                                                                                                                             | 🔴               |
 | [`demo_ts.ts`](https://github.com/Dark-Alex-17/coyote/blob/main/assets/functions/tools/demo_ts.ts)                             | Demonstrates how to create a tool using TypeScript and how to use JSDoc comments.                                                                                                                                                    | 🔴               |
@@ -41,7 +41,7 @@ be enabled/disabled can be found in the [Configuration](#configuration) section 
 | [`search_wolframalpha.sh`](https://github.com/Dark-Alex-17/coyote/blob/main/assets/functions/tools/search_wolframalpha.sh)     | Get an answer to a question using Wolfram Alpha. The input query should be <br>in English. Use it to answer user questions that require computation, detailed <br>facts, data analysis, or complex queries.                          | 🔴               |
 | [`send_mail.sh`](https://github.com/Dark-Alex-17/coyote/blob/main/assets/functions/tools/send_mail.sh)                         | Send an email.                                                                                                                                                                                                                       | 🔴               |
 | [`send_twilio.sh`](https://github.com/Dark-Alex-17/coyote/blob/main/assets/functions/tools/send_twilio.sh)                     | Send SMS or Twilio Messaging Channels messages using the Twilio API.                                                                                                                                                                 | 🔴               |
-| [`web_search_coyote.sh`](https://github.com/Dark-Alex-17/coyote/blob/main/assets/functions/tools/web_search_coyote.sh)             | Perform a web search to get up-to-date information or additional context. <br>Use this when you need current information or feel a search could provide <br>a better answer.                                                         | 🔴               |
+| [`web_search_coyote.sh`](https://github.com/Dark-Alex-17/coyote/blob/main/assets/functions/tools/web_search_coyote.sh)         | Perform a web search to get up-to-date information or additional context. <br>Use this when you need current information or feel a search could provide <br>a better answer.                                                         | 🔴               |
 | [`web_search_perplexity.sh`](https://github.com/Dark-Alex-17/coyote/blob/main/assets/functions/tools/web_search_perplexity.sh) | Perform a web search using the Perplexity API to get up-to-date <br>information or additional context. Use this when you need current <br>information or feel a search could provide a better answer.                                | 🔴               |
 | [`web_search_tavily.sh`](https://github.com/Dark-Alex-17/coyote/blob/main/assets/functions/tools/web_search_tavily.sh)         | Perform a web search using the Tavily API to get up-to-date <br>information or additional context. Use this when you need current <br>information or feel a search could provide a better answer.                                    | 🔴               |
 
@@ -51,6 +51,32 @@ Built-in tools are written to your functions directory on first run and never ov
 preserved across Coyote updates. To discard local changes and reinstall the built-in tools from the current Coyote build,
 run `coyote --install functions` (or `.install functions` in the REPL). Tools you created yourself are not affected, and
 your `mcp.json` is left untouched. Use `coyote --install mcp_config` to reset that separately.
+
+## Sandbox Compatibility
+
+If you run Coyote inside a [Sandbox](Sandboxes), tools that need extra binaries or network access only work when
+they're declared in an [`sbx-mixin.yaml`](Sandboxes#extending-the-sandbox-auto-discovered-mixins) somewhere on the discovery path. Coyote ships two relevant pre-built 
+mixins:
+
+- **Base kit prerequisites:** The sandbox base kit already installs `jq`, `curl`, `git`, `uv`, `pandoc`, `bzip2`, and
+  `usql` for you. Built-in tools that depend on these need no further setup.
+- **`assets/functions/sbx-mixin.yaml`:** When projected into your config via `coyote --install functions`, this mixin
+  allowlists the network domains the built-in tools and default MCP servers reach: Wikipedia, arxiv, jina, wttr,
+  WolframAlpha, Perplexity, Tavily, Twilio, github MCP, atlassian MCP, ddg-search MCP, npm registry, and common Docker
+  registries.
+
+For tools you wrote yourself, see [Custom Tools — Sandbox Support](Custom-Tools#sandbox-support).
+
+### Sandbox caveats
+
+- Built-in tools that hit external services (e.g. `fetch_url_via_curl.sh`, the search tools, the weather tools) will
+  fail silently inside a sandbox unless their domains are declared in some mixin. The bundled global tools mixin
+  covers the built-in defaults; custom tools must extend.
+- Tool failures inside the sandbox often look like generic command failures or DNS errors. Check the [sandbox proxy
+  log](Sandboxes#troubleshooting) before assuming the tool itself is broken.
+- If a tool needs a binary that's not in the base kit _and_ not in any mixin, it will fail with `command not found`
+  even though it works fine on your host. Add the install step to the appropriate mixin and re-run
+  `coyote --sandbox <name>` after `sbx rm <name>`.
 
 # Configuration
 Tools can be used in a handful of contexts:

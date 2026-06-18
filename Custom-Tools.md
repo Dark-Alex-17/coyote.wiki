@@ -24,6 +24,76 @@ Once you've created your custom tool, remember to add it to the `visible_tools` 
 to enable it globally. See the [Tools](Tools#enablingdisabling-global-tools) documentation for more information on how Coyote utilizes the 
 `visible_tools` array.
 
+## Sandbox Support
+
+If you run Coyote inside a [Sandbox](Sandboxes), custom tools need to declare their external binary and network
+dependencies in an `sbx-mixin.yaml` next to the tool. Otherwise the tool fails silently inside the sandbox even though
+it works on your host.
+
+Two layouts work:
+
+**Per-tool mixin:** Co-located with the tool itself, applies whenever any sandbox is launched. Use this when the tool
+is meaningful as a portable unit you'd share via [Sharing Configurations](Sharing-Configurations):
+
+```
+<coyote-config-dir>/functions/<your-tool-dir>/
+├── tools.sh
+└── sbx-mixin.yaml
+```
+
+**Global custom-tools mixin:** Covers all your custom tools at once. Use this when several tools share the same
+binary/domain needs and you don't want to duplicate:
+
+```
+<coyote-config-dir>/functions/sbx-mixin.yaml
+```
+
+Both are auto-discovered by Coyote on every `coyote --sandbox`. No flags or registration required.
+
+### Example: a custom tool that uses `httpie`
+
+```
+<coyote-config-dir>/functions/my-httpie-tool/
+├── tools.sh
+└── sbx-mixin.yaml
+```
+
+`sbx-mixin.yaml`:
+
+```yaml
+schemaVersion: "1"
+kind: mixin
+name: my-httpie-tool
+description: Adds httpie + access to example-api.com for the my-httpie-tool custom tool
+
+network:
+  allowedDomains:
+    - "example-api.com:443"
+
+commands:
+  install:
+    - command: |
+        sudo apt-get update
+        sudo apt-get install -y httpie
+      user: "1000"
+      description: Install httpie for use by my-httpie-tool
+```
+
+See [Sandboxes: Extending the Sandbox](Sandboxes#extending-the-sandbox-auto-discovered-mixins) for the full discovery
+path table and the [official sbx mixin reference](https://docs.docker.com/ai/sandboxes/customize/kits/) for the schema.
+
+### Sandbox caveats
+
+- **Custom tools that shell out to host-installed binaries fail in the sandbox** unless those binaries are also
+  installed by the tool's mixin (or a global mixin, or the base kit).
+- **Custom tools that hit external APIs fail on DNS resolution** if the domain isn't in any `allowedDomains` block.
+  The sandbox proxy denies all unlisted traffic.
+- **Mixin install steps run as UID 1000 (the `agent` user) with passwordless sudo.** Don't assume root home paths;
+  use `~/` or explicit `/home/agent/` if you need a known location.
+- **When sharing a custom tool, ship its `sbx-mixin.yaml` alongside it.** Without it, recipients will hit silent
+  sandbox failures with no obvious cause. See [Sharing Configurations: Sandbox Implications](Sharing-Configurations#sandbox-implications)
+  for the security implications of a shared mixin.
+
 ## Environment Variables
 All tools have access to the following environment variables that provide context about the current execution environment:
 

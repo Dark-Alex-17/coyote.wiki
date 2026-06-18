@@ -36,15 +36,19 @@ shell-style expansion.
 
 Every server entry **must** include a `"type"` field set to one of: `"stdio"`, `"http"`, or `"sse"`.
 
+> **Running inside a [Docker Sandbox](Sandboxes)?** MCP servers often need extra network allowances beyond what the base
+> kit provides. See [Sandbox Compatibility](#sandbox-compatibility) at the bottom of this page for details and
+> common gotchas.
+
 ## Transport Types
 
 Coyote supports three MCP transport types:
 
-| Type    | Use Case                                                                                                                                                        |
-|---------|-----------------------------------------------------------------------------------------------------------------------------------------------------------------|
-| `stdio` | Spawns a local subprocess and communicates over stdin/stdout                                                                                                    |
-| `http`  | Connects to a remote server via [Streamable HTTP](https://modelcontextprotocol.io/docs/concepts/transports#streamable-http)                                     |
-| `sse`   | Connects to a remote server via the legacy [HTTP+SSE](https://modelcontextprotocol.io/docs/concepts/transports#http-with-sse) transport (deprecated in the MCP spec; prefer `http` where the server supports it)             |
+| Type    | Use Case                                                                                                                                                                                                         |
+|---------|------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| `stdio` | Spawns a local subprocess and communicates over stdin/stdout                                                                                                                                                     |
+| `http`  | Connects to a remote server via [Streamable HTTP](https://modelcontextprotocol.io/docs/concepts/transports#streamable-http)                                                                                      |
+| `sse`   | Connects to a remote server via the legacy [HTTP+SSE](https://modelcontextprotocol.io/docs/concepts/transports#http-with-sse) transport (deprecated in the MCP spec; prefer `http` where the server supports it) |
 
 ## Stdio Servers
 
@@ -214,3 +218,44 @@ The values for `mapping_mcp_servers` are inherited from the [global configuratio
 For more information about agents, refer to the [Agents](Agents) documentation.
 
 For a full example configuration for an agent, see the [Agent Configuration Example](https://github.com/Dark-Alex-17/coyote/blob/main/config.agent.example.yaml) file.
+
+# Sandbox Compatibility
+
+If you run Coyote inside a [Sandbox](Sandboxes), MCP servers often need extra setup beyond what works on your
+host because the sandbox's network proxy denies all unlisted domains.
+
+The bundled `assets/functions/sbx-mixin.yaml` (installed via `coyote --install functions`) already allowlists the
+defaults shipped in the built-in `mcp.json`: github MCP (`api.githubcopilot.com`), atlassian MCP (`mcp.atlassian.com`),
+ddg-search MCP (`duckduckgo.com` + subdomains), plus the npm registry and Docker registries that npx/uvx-based MCP
+servers pull from.
+
+For your own MCP servers, add the relevant domains to a user-level `sbx-mixin.yaml`. Brief example:
+
+```yaml
+# ~/.config/coyote/sbx-mixin.yaml
+schemaVersion: "1"
+kind: mixin
+name: my-mcp-domains
+network:
+  allowedDomains:
+    - "api.example-mcp.com:443"
+    - "auth.example-mcp.com:443"
+```
+
+See [Sandboxes: Extending the Sandbox](Sandboxes#extending-the-sandbox-auto-discovered-mixins) for the full discovery
+path table.
+
+## Sandbox caveats
+
+- **Containerized MCP servers (`docker run -i ...`) require their image registry to be in `allowedDomains`.** The
+  sandbox's nested Docker daemon needs to pull the image. Declare `ghcr.io`, `registry-1.docker.io`, and
+  `auth.docker.io` (or whichever registry you pull from) explicitly. The built-in `functions/sbx-mixin.yaml` already
+  covers these for the defaults.
+- **OAuth-based remote MCP servers (e.g. Atlassian via `mcp-remote`) need the OAuth host's domain too.** Failures
+  here often look like indefinite hangs at "Authorizing..." with no useful error.
+- **Host file mounts do not survive into the sandbox.** Only the project workspace is mounted. If your MCP server
+  reads secrets from a file on the host (e.g. `~/.config/<service>/credentials`), copy it in via `sbx cp` before
+  starting Coyote, or inject the secret as an env var via the [Vault](Vault) instead.
+- **The `npx`/`uvx` MCP server install pulls from public registries on first run.** That can take 30+ seconds
+  inside a fresh sandbox while it downloads and compiles. This is normal. Subsequent attaches reuse the cached
+  install.

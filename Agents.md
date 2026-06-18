@@ -21,6 +21,10 @@ coyote --info | grep 'agents_dir' | awk '{print $2}'
 
 If you're looking for more example agents, refer to the [built-in agents](https://github.com/Dark-Alex-17/coyote/blob/main/assets/agents).
 
+> **Running an agent inside a [Docker Sandbox](Sandboxes)?** If the agent needs external binaries (`pandoc`, `usql`,
+> etc.) or specific network domains, ship a per-agent `sbx-mixin.yaml` alongside its `config.yaml`. See
+> [Sandbox Support](#sandbox-support) at the bottom of this page.
+
 ---
 
 # Directory Structure
@@ -796,3 +800,59 @@ Coyote writes these built-in agents to your agents directory on first run and ne
 edits you make to them are preserved across Coyote updates. To discard your local changes and reinstall the built-in
 agents from the current Coyote build, run `coyote --install agents` (or `.install agents` in the REPL). Agents you created
 yourself are not affected.
+
+# Sandbox Support
+
+If you run Coyote inside a [Sandbox](Sandboxes), agents that need external binaries or specific network domains
+must ship a per-agent `sbx-mixin.yaml` alongside their `config.yaml` (or `graph.yaml`). Coyote discovers these
+automatically on every `coyote --sandbox`. No flags or registration required.
+
+Layout:
+
+```
+<coyote-config-dir>/agents/<my-agent>/
+├── config.yaml
+├── tools.sh
+└── sbx-mixin.yaml     # ← gets auto-applied alongside the embedded base kit
+```
+
+## Example
+
+A custom agent that uses `httpie` to call an internal API:
+
+```yaml
+# <coyote-config-dir>/agents/internal-api-agent/sbx-mixin.yaml
+schemaVersion: "1"
+kind: mixin
+name: agent-internal-api
+description: Installs httpie and allows access to our internal API host
+
+network:
+  allowedDomains:
+    - "internal-api.example.com:443"
+
+commands:
+  install:
+    - command: |
+        sudo apt-get update
+        sudo apt-get install -y httpie
+      user: "1000"
+      description: Install httpie for the internal-api-agent
+```
+
+See [Sandboxes: Extending the Sandbox](Sandboxes#extending-the-sandbox-auto-discovered-mixins) for the full discovery
+path table and the [official sbx mixin reference](https://docs.docker.com/ai/sandboxes/customize/kits/) for the schema.
+
+## Sandbox caveats
+
+- **Per-agent mixins are applied on _every_ `coyote --sandbox` regardless of which agent you invoke.** Mixin discovery
+  is global by design (matches Coyote's "everything in the config dir is live" model). Users with many agents pay
+  the install cost for all of their mixins once on first-run; subsequent attaches are instant.
+- **Agents that spawn sub-agents need the spawned agents' mixin requirements too.** Either co-locate them in the
+  parent agent's mixin or rely on each spawned agent shipping its own; both work.
+- **Built-in agents shipped via `coyote --install agents` may project new `sbx-mixin.yaml` files into your config
+  on update.** Re-running the sandbox after such an install surfaces them in the verbose log with the extra
+  installs/domains they bring. Not a bug, just visibility.
+- **The `sql` agent's `usql` install is in the base kit, not a per-agent mixin.** Same for `pandoc` (used by
+  `fetch_url_via_curl`). Both ship with every Coyote sandbox automatically. See `assets/sbx-kit/spec.yaml` for the
+  full base prereq list.
