@@ -33,7 +33,7 @@ The first run takes a few minutes (building the Coyote sandbox image, installing
 and installed tools persist inside the sandbox until you `sbx rm` it.
 
 Re-running `coyote --sandbox [NAME]` with the same name **re-attaches** to the existing sandbox silently rather than 
-creating a fresh one. `--fresh` and `--no-mixins` are ignored on re-attach (they only affect new sandbox creation).
+creating a fresh one. `--fresh` and `--no-mixins` are ignored on re-attach (they only affect sandbox creation).
 
 > **Tip:** Inside the sandbox REPL, prefix any line with `!` to run a shell command without going through `sbx exec 
 > <name> -- <cmd>` to modify the sandbox state; .e.g, `!apt-get update`, `!git pull`, `!cargo build`, etc. Output 

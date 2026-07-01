@@ -97,7 +97,7 @@ The following variable controls Coyote's [Sandbox mode](Sandboxes):
   created.
 - The path is passed verbatim to `sbx create --kit`; it must be a valid sbx kit (containing `spec.yaml`), not just any
   directory.
-- No environment variables map to the new sandbox-mode CLI flags (`--fresh`, `--no-mixins`). These are intentionally 
+- No environment variables map to the sandbox-mode CLI flags (`--fresh`, `--no-mixins`). These are intentionally 
   CLI-only. They're one-time per-invocation decisions, not configuration knobs.
 
 # Logging Related Variables
