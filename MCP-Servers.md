@@ -30,9 +30,9 @@ allows it to be omitted and infers `stdio` from the presence of a `command`). So
 a new server, look at its docs and find the Claude Code configuration example. You should be able to use the
 exact same configuration in your `functions/mcp.json` file. Just make sure every entry has an explicit `type`.
 
-**Note:** Coyote does not support Claude Code's `"streamable-http"` alias (use `"http"` instead), nor extras
-like `oauth` or `envFile`. For secrets, use [Coyote Vault](Vault) interpolation rather than Claude Code's `${VAR}`
-shell-style expansion.
+**Note:** Coyote does not support Claude Code's `"streamable-http"` alias (use `"http"` instead) or `envFile`.
+For secrets, use [Coyote Vault](Vault) interpolation rather than Claude Code's `${VAR}` shell-style expansion.
+OAuth-protected remote servers are supported natively (see [OAuth Authentication](#oauth-authentication) below).
 
 Every server entry **must** include a `"type"` field set to one of: `"stdio"`, `"http"`, or `"sse"`.
 
@@ -93,11 +93,12 @@ For remote MCP servers that support the Streamable HTTP transport:
 }
 ```
 
-| Field     | Required | Description                                            |
-|-----------|----------|--------------------------------------------------------|
-| `type`    | yes      | Must be `"http"`                                       |
-| `url`     | yes      | The server endpoint URL                                |
-| `headers` | no       | Custom HTTP headers to include with every request      |
+| Field             | Required | Description                                                                                    |
+|-------------------|----------|------------------------------------------------------------------------------------------------|
+| `type`            | yes      | Must be `"http"`                                                                               |
+| `url`             | yes      | The server endpoint URL                                                                        |
+| `headers`         | no       | Custom HTTP headers to include with every request                                              |
+| `oauth_client_id` | no       | OAuth client ID. Omit to use Dynamic Client Registration (auto-registers on first `.mcp auth`) |
 
 ## SSE Servers
 
@@ -118,15 +119,119 @@ prefer `http` where the server supports it):
 }
 ```
 
-| Field     | Required | Description                                            |
-|-----------|----------|--------------------------------------------------------|
-| `type`    | yes      | Must be `"sse"`                                        |
-| `url`     | yes      | The server SSE endpoint URL                            |
-| `headers` | no       | Custom HTTP headers to include with every request      |
+| Field             | Required | Description                                                                                    |
+|-------------------|----------|------------------------------------------------------------------------------------------------|
+| `type`            | yes      | Must be `"sse"`                                                                                |
+| `url`             | yes      | The server SSE endpoint URL                                                                    |
+| `headers`         | no       | Custom HTTP headers to include with every request                                              |
+| `oauth_client_id` | no       | OAuth client ID. Omit to use Dynamic Client Registration (auto-registers on first `.mcp auth`) |
 
 **Note:** Both `http` and `sse` types use the same underlying transport, which auto-negotiates the
 protocol with the server. The `type` field primarily serves as documentation of which protocol the
 server speaks. Neither type supports `command`, `args`, or `cwd` fields.
+
+## OAuth Authentication
+
+Some remote MCP servers require OAuth 2.0 authentication (e.g. Notion, Jira). Coyote supports these
+natively, meaning no manual token management is required.
+
+### Example: Notion
+
+```json
+{
+  "mcpServers": {
+    "notion": {
+      "type": "http",
+      "url": "https://mcp.notion.com/mcp"
+    }
+  }
+}
+```
+
+That's it. Then in the REPL:
+
+```
+.mcp auth notion
+```
+
+Or from the command line:
+
+```shell
+coyote --auth-mcp notion
+```
+
+Your browser opens, you log into Notion, and the token is saved. On subsequent startups Coyote injects the token
+automatically. When the token expires it is refreshed silently.
+
+### How it works
+
+1. **Discovery:** Coyote fetches `/.well-known/oauth-protected-resource` and `/.well-known/oauth-authorization-server`
+   to find the server's authorization and token endpoints (per RFC 9728 / RFC 8414). No manual endpoint configuration needed.
+2. **Dynamic Client Registration (RFC 7591):** If the server supports it (the Notion MCP server used in this example does), Coyote
+   registers itself automatically and caches the client ID in `~/.cache/coyote/oauth/mcp_<name>_registration.json`. The
+   `oauth_client_id` field is only needed when DCR is unavailable.
+3. **PKCE authorization code flow:** A localhost callback server is bound on an ephemeral port. Your browser opens for login.
+   The token is exchanged and stored in `<cache_dir>/oauth/mcp_<name>_oauth_tokens.json`.
+4. **Token injection:** On every connection to the server, Coyote loads the stored token (refreshing if expired) and injects
+   it as an `Authorization: Bearer` header. No changes to `mcp.json` required.
+
+### If authentication hasn't been run yet
+
+If Coyote tries to connect to an OAuth-protected server at startup and gets an auth challenge, it
+**warns and skips** the server rather than failing:
+
+```
+warn: MCP server 'notion' requires authentication. Run `.mcp auth notion` to authenticate.
+```
+
+Run `.mcp auth notion` (or `coyote --auth-mcp notion`) once to complete the flow, then restart Coyote.
+
+### Using a pre-existing client ID
+
+If your organization pre-registers a client with the server (this is rare, as DCR handles this automatically for most servers):
+
+```json
+{
+  "mcpServers": {
+    "my-server": {
+      "type": "http",
+      "url": "https://mcp.example.com/mcp",
+      "oauth_client_id": "your-registered-client-id"
+    }
+  }
+}
+```
+
+When `oauth_client_id` is set, DCR is skipped and the provided ID is used directly.
+
+### Using a static token instead of OAuth
+
+If the server issues long-lived tokens (e.g. Notion internal integrations), you can skip the OAuth flow
+entirely and use a static `Authorization` header:
+
+```json
+{
+  "mcpServers": {
+    "notion": {
+      "type": "http",
+      "url": "https://mcp.notion.com/mcp",
+      "headers": {
+        "Authorization": "Bearer <your-notion-integration-token>"
+      }
+    }
+  }
+}
+```
+
+Use [Coyote Vault](Vault) to avoid storing the token in plaintext:
+
+```json
+{
+  "headers": {
+    "Authorization": "Bearer {{notion_token}}"
+  }
+}
+```
 
 ## Secret Injection
 As mentioned in the [Coyote Vault documentation](Vault), you can use Coyote Vault to inject secrets into your MCP configuration file.

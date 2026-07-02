@@ -15,6 +15,7 @@ things like
   * `.model <tab>` to complete chat models
   * `.set <tab>` to complete configuration keys
   * `.set key <tab>` to complete configuration values
+  * `.mcp auth <tab>` to complete remote MCP server names
 * **Multi-Line Prompts:** You can also type prompts that span more than one line to help organize your thoughts. This 
   can be done in the following ways:
   * `Ctrl-o` to open the current input buffer in your preferred editor (either the value of `editor` or `$EDITOR`)
@@ -337,6 +338,31 @@ The following entities are supported:
 | `.info rag`     | Display information about the active RAG                                                                                                                                           |
 | `.info tools`   | List every tool that would be sent in the next chat completion request (composed across role, agent, skills, and MCP filters). Errors when `function_calling_support` is disabled. |
 | `.info todo`    | Show the current todo list driving auto-continuation (goal, progress count, and per-task status). Only available when `auto_continue` is enabled.                            |
+
+## `.mcp auth` - Authenticate with an OAuth-protected MCP server
+
+Some remote MCP servers (such as Notion, Jira, etc.) require OAuth authentication before they can be used.
+Run this command once per server to complete the authorization flow:
+
+```
+.mcp auth <server-name>
+```
+
+where `<server-name>` matches the key in your `mcp.json` file. Tab completion is available.
+
+**What happens:**
+1. Coyote discovers the server's OAuth endpoints automatically via [RFC 9728](https://www.rfc-editor.org/rfc/rfc9728) metadata discovery.
+2. If the server supports [Dynamic Client Registration (RFC 7591)](https://www.rfc-editor.org/rfc/rfc7591), Coyote registers itself automatically, meaning no `oauth_client_id` configuration is required.
+3. Your browser opens to the server's authorization page. Log in and approve access.
+4. The token is saved to `<cache_dir>/coyote/oauth/` and loaded automatically on subsequent startups.
+5. Tokens are refreshed automatically when they expire.
+
+**If a server requires authentication but you haven't run `.mcp auth` yet**, Coyote will skip that server at startup
+with a warning rather than failing outright. The warning tells you exactly which command to run.
+
+The same flow is available outside the REPL via `coyote --auth-mcp <server-name>`.
+
+For full configuration options and an example for Notion, see the [MCP Servers documentation](MCP-Servers#oauth-authentication).
 
 ## `.authenticate` - Authenticate the current model client via OAuth
 The `.authenticate` command will start the OAuth flow for the current model client if
