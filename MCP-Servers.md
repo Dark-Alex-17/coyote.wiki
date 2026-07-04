@@ -249,6 +249,9 @@ Coyote ships with a `functions/mcp.json` file that includes some useful MCP serv
 * [docker](https://github.com/ckreiling/mcp-server-docker) - Manage your local Docker containers with natural language
 * [slack](https://github.com/korotovsky/slack-mcp-server) - Interact with Slack
 * [ddg-search](https://github.com/nickclyde/duckduckgo-mcp-server) - Perform web searches with the DuckDuckGo search engine
+* [iwe](https://github.com/iwe-org/iwe) - Navigate and manage large markdown knowledgebases (plan repos, specs, notes) as a structured
+  graph. The server is rooted at the directory Coyote is launched from (`--project .`), runs fully locally (no network access needed),
+  and requires the `iwec` binary. Pairs with the built-in `iwe-knowledge-base` [skill](Skills), which enables this server on load.
 
 The `mcp.json` file is created from a bundled template on first run and is never overwritten afterward. It is your own
 configuration to edit freely. To discard your changes and restore the bundled template (for example, to pick up new
