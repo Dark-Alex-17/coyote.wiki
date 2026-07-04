@@ -247,6 +247,7 @@ for more examples.
 * `code`: Generates code (used by `coyote -c`)
 * `create-prompt`: Creates a prompt based on the user's input
 * `create-title`: Creates 3-6 word titles based on the user's input
+* `diagnose`: Autonomously diagnoses and fixes technical issues (services, networking, containers, OS) by running diagnostic commands itself
 * `explain-shell`: Explains shell commands
 * `functions`: Enable all globally-visible functions
 * `github`: Interact with GitHub using natural language
