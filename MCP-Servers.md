@@ -252,11 +252,10 @@ Coyote ships with a `functions/mcp.json` file that includes some useful MCP serv
   graph. The server is rooted at the directory Coyote is launched from (`--project .`), runs fully locally (no network access needed),
   and requires the `iwec` binary. Pairs with the built-in `iwe-knowledge-base` [skill](Skills), which enables this server on load.
 
-The `mcp.json` file is created from a bundled template on first run and is never overwritten afterward. It is your own
-configuration to edit freely. To discard your changes and restore the bundled template (for example, to pick up new
-default servers after a Coyote update), run `coyote --install mcp_config` (or `.install mcp_config` in the REPL). **This is
-destructive:** it replaces your entire `mcp.json`, including your configured servers and any secret references in them,
-with the bundled template.
+The `mcp.json` file is created from a bundled template on first run. It is your own configuration to edit freely.
+To pick up new default servers added in a Coyote update, run `coyote --install mcp_config` (or `.install mcp_config`
+in the REPL). This **merges** the bundled template into your existing configuration: only servers not already present
+in your file are added; your existing servers and any custom secret references are left untouched.
 
 # Coyote Configuration
 MCP servers, like tools, can be used in a handful of contexts:

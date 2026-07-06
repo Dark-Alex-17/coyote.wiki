@@ -264,22 +264,22 @@ directory on first run and are **not** overwritten afterward, so your local edit
 command force-overwrites a category of bundled assets with the versions packaged in the current Coyote build. This is useful
 when an update ships improved built-ins you want to adopt.
 
-| Command               | Description                                                          |
-|-----------------------|----------------------------------------------------------------------|
-| `.install agents`     | Reinstall the built-in agents                                        |
-| `.install macros`     | Reinstall the built-in macros                                        |
-| `.install skills`     | Reinstall the built-in skills                                        |
-| `.install functions`  | Reinstall the built-in tool functions (leaves your `mcp.json` alone) |
-| `.install mcp_config` | Replace `mcp.json` with the bundled template (see warning below)     |
+| Command               | Description                                                                    |
+|-----------------------|--------------------------------------------------------------------------------|
+| `.install agents`     | Reinstall the built-in agents                                                  |
+| `.install macros`     | Reinstall the built-in macros                                                  |
+| `.install skills`     | Reinstall the built-in skills                                                  |
+| `.install functions`  | Reinstall the built-in tool functions (leaves your `mcp.json` alone)           |
+| `.install mcp_config` | Merge new bundled MCP servers into `mcp.json` (existing servers are preserved) |
 
 The same operation is available from the command line: `coyote --install <category>` (e.g. `coyote --install agents`).
 
 `.install` prompts for confirmation before overwriting anything. Assets you created yourself are never touched. Only
 Coyote's own bundled assets are replaced.
 
-**Warning:** `.install mcp_config` is destructive in a way the others are not. It replaces your entire `mcp.json`
-(your configured MCP servers and any secret references in them) with Coyote's bundled template. The other categories
-only overwrite Coyote's built-in assets and leave your custom ones alone.
+`.install mcp_config` merges the bundled MCP server list into your existing `mcp.json`. Only servers not already
+present in your file are added; your existing servers and any custom secret references are left untouched. This
+behaves consistently with the other install categories, which also leave your own customizations alone.
 
 ## `.install remote` - Install assets from a git repository
 
