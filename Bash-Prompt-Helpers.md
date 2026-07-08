@@ -202,7 +202,10 @@ open_link https://www.google.com
 ## guard_operation
 Prompt for permission to run an operation.
 
-Can be disabled by setting the environment variable `AUTO_CONFIRM`.
+Can be disabled by setting the environment variable `AUTO_CONFIRM` to any non-empty value,
+or by starting Coyote with `--dangerously-skip-permissions` (which sets `AUTO_CONFIRM=true`
+for the entire session, including all spawned tools and agents). Use the flag with care!
+It disables *every* `guard_*` prompt for the invocation.
 
 **Example:**
 ```bash
@@ -213,7 +216,10 @@ _run_sql
 ## guard_path
 Prompt for permission to perform path operations.
 
-Can be disabled by setting the environment variable `AUTO_CONFIRM`.
+Can be disabled by setting the environment variable `AUTO_CONFIRM` to any non-empty value,
+or by starting Coyote with `--dangerously-skip-permissions` (which sets `AUTO_CONFIRM=true`
+for the entire session, including all spawned tools and agents). Use the flag with care!
+It disables *every* `guard_*` prompt for the invocation.
 
 **Example:***
 ```bash
