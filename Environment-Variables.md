@@ -37,6 +37,9 @@ Below are the most commonly used configuration settings and their corresponding 
 | `rag_top_k`                | `COYOTE_RAG_TOP_K`                |
 | `rag_chunk_size`           | `COYOTE_RAG_CHUNK_SIZE`           |
 | `rag_chunk_overlap`        | `COYOTE_RAG_CHUNK_OVERLAP`        |
+| `rag_extractor_model`      | `COYOTE_RAG_EXTRACTOR_MODEL`      |
+| `rag_extractor_prompt`     | `COYOTE_RAG_EXTRACTOR_PROMPT`     |
+| `rag_graph_hops`           | `COYOTE_RAG_GRAPH_HOPS`           |
 | `highlight`                | `COYOTE_HIGHLIGHT`                |
 | `theme`                    | `COYOTE_THEME`                    |
 | `serve_addr`               | `COYOTE_SERVE_ADDR`               |
