@@ -66,6 +66,33 @@ it.
 
 To see complete examples, look at the [bundled built-in skills](https://github.com/Dark-Alex-17/coyote/tree/main/assets/skills).
 
+## Workspace-Local Skills
+
+In addition to global skills, Coyote discovers skills local to the current working directory. Place a skill under `.coyote/skills/`
+in your project root and it becomes available whenever you run Coyote from that directory (or any subdirectory):
+
+```
+<project-root>/
+└── .coyote/
+    └── skills/
+        └── <skill-name>/
+            └── SKILL.md
+```
+
+Workspace skills work identically to global skills; same `SKILL.md` format, same frontmatter fields, same composition rules.
+The only differences are:
+
+- **Discovery:** Coyote scans `.coyote/skills/` in addition to the global skills directory.
+- **Precedence:** If a workspace skill and a global skill share the same name, the workspace version wins.
+- **Scope:** Workspace skills are only visible when running from that directory tree; they do not appear in other projects.
+
+This is useful for project-specific workflows: a `db-migration` skill with your team's migration conventions, a `deploy`
+skill that loads the project's deployment MCP server, or any other task-specific overlay that doesn't belong in your
+global configuration.
+
+Workspace skills can reference MCP servers from both the global `functions/mcp.json` and the workspace `.coyote/mcp.json`
+(see [Workspace-Local MCP Servers](MCP-Servers#workspace-local-mcp-servers)).
+
 ## Frontmatter
 
 The YAML frontmatter at the top of `SKILL.md` is where you declare the skill's metadata and what extra capabilities it

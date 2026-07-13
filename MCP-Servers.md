@@ -40,6 +40,58 @@ Every server entry **must** include a `"type"` field set to one of: `"stdio"`, `
 > kit provides. See [Sandbox Compatibility](#sandbox-compatibility) at the bottom of this page for details and
 > common gotchas.
 
+## Workspace-Local MCP Servers
+
+In addition to the global `functions/mcp.json`, Coyote automatically loads a workspace-local MCP config from `.coyote/mcp.json`
+in the current directory at startup. This lets you ship project-specific MCP servers alongside your code without
+touching your global configuration.
+
+```
+<project-root>/
+└── .coyote/
+    └── mcp.json       # same format as functions/mcp.json
+```
+
+The workspace file uses the exact same format as the global `functions/mcp.json`, including [Vault](Vault) secret
+interpolation via `{{SECRET_NAME}}` syntax. Workspace server names shadow global ones on collision. This means that
+if both files define a server named `my-db`, the workspace version takes precedence.
+
+When workspace MCP servers are loaded, Coyote prints a startup notice listing them:
+
+```
+Loading workspace MCP servers: my-db, project-search
+```
+
+**Error handling:** missing vault secrets and invalid server specs in the workspace file produce a warning and are
+skipped. They do not prevent Coyote from starting (unlike the global file, where missing secrets are a hard error).
+
+### Opting out
+
+To disable workspace MCP loading for a session, pass `--no-workspace-mcp`:
+
+```shell
+coyote --no-workspace-mcp
+```
+
+To disable it permanently in your config:
+
+```yaml
+no_workspace_mcp: true
+```
+
+### Pairing workspace MCPs with workspace skills
+
+Workspace MCP servers can be referenced in `.coyote/skills/` skill frontmatter just like global servers:
+
+```markdown
+---
+description: Run project-specific database queries.
+enabled_mcp_servers: my-db
+---
+```
+
+See [Workspace-Local Skills](Skills#workspace-local-skills) for details.
+
 ## Transport Types
 
 Coyote supports three MCP transport types:
