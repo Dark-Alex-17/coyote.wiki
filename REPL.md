@@ -15,6 +15,7 @@ things like
   * `.model <tab>` to complete chat models
   * `.set <tab>` to complete configuration keys
   * `.set key <tab>` to complete configuration values
+  * `.mcp auth <tab>` to complete remote MCP server names
 * **Multi-Line Prompts:** You can also type prompts that span more than one line to help organize your thoughts. This 
   can be done in the following ways:
   * `Ctrl-o` to open the current input buffer in your preferred editor (either the value of `editor` or `$EDITOR`)
@@ -263,22 +264,22 @@ directory on first run and are **not** overwritten afterward, so your local edit
 command force-overwrites a category of bundled assets with the versions packaged in the current Coyote build. This is useful
 when an update ships improved built-ins you want to adopt.
 
-| Command               | Description                                                          |
-|-----------------------|----------------------------------------------------------------------|
-| `.install agents`     | Reinstall the built-in agents                                        |
-| `.install macros`     | Reinstall the built-in macros                                        |
-| `.install skills`     | Reinstall the built-in skills                                        |
-| `.install functions`  | Reinstall the built-in tool functions (leaves your `mcp.json` alone) |
-| `.install mcp_config` | Replace `mcp.json` with the bundled template (see warning below)     |
+| Command               | Description                                                                    |
+|-----------------------|--------------------------------------------------------------------------------|
+| `.install agents`     | Reinstall the built-in agents                                                  |
+| `.install macros`     | Reinstall the built-in macros                                                  |
+| `.install skills`     | Reinstall the built-in skills                                                  |
+| `.install functions`  | Reinstall the built-in tool functions (leaves your `mcp.json` alone)           |
+| `.install mcp_config` | Merge new bundled MCP servers into `mcp.json` (existing servers are preserved) |
 
 The same operation is available from the command line: `coyote --install <category>` (e.g. `coyote --install agents`).
 
 `.install` prompts for confirmation before overwriting anything. Assets you created yourself are never touched. Only
 Coyote's own bundled assets are replaced.
 
-**Warning:** `.install mcp_config` is destructive in a way the others are not. It replaces your entire `mcp.json`
-(your configured MCP servers and any secret references in them) with Coyote's bundled template. The other categories
-only overwrite Coyote's built-in assets and leave your custom ones alone.
+`.install mcp_config` merges the bundled MCP server list into your existing `mcp.json`. Only servers not already
+present in your file are added; your existing servers and any custom secret references are left untouched. This
+behaves consistently with the other install categories, which also leave your own customizations alone.
 
 ## `.install remote` - Install assets from a git repository
 
@@ -337,6 +338,31 @@ The following entities are supported:
 | `.info rag`     | Display information about the active RAG                                                                                                                                           |
 | `.info tools`   | List every tool that would be sent in the next chat completion request (composed across role, agent, skills, and MCP filters). Errors when `function_calling_support` is disabled. |
 | `.info todo`    | Show the current todo list driving auto-continuation (goal, progress count, and per-task status). Only available when `auto_continue` is enabled.                            |
+
+## `.mcp auth` - Authenticate with an OAuth-protected MCP server
+
+Some remote MCP servers (such as Notion, Jira, etc.) require OAuth authentication before they can be used.
+Run this command once per server to complete the authorization flow:
+
+```
+.mcp auth <server-name>
+```
+
+where `<server-name>` matches the key in your `mcp.json` file. Tab completion is available.
+
+**What happens:**
+1. Coyote discovers the server's OAuth endpoints automatically via [RFC 9728](https://www.rfc-editor.org/rfc/rfc9728) metadata discovery.
+2. If the server supports [Dynamic Client Registration (RFC 7591)](https://www.rfc-editor.org/rfc/rfc7591), Coyote registers itself automatically, meaning no `oauth.clientId` configuration is required.
+3. Your browser opens to the server's authorization page. Log in and approve access.
+4. The token is saved to `<cache_dir>/coyote/oauth/` and loaded automatically on subsequent startups.
+5. Tokens are refreshed automatically when they expire.
+
+**If a server requires authentication but you haven't run `.mcp auth` yet**, Coyote will skip that server at startup
+with a warning rather than failing outright. The warning tells you exactly which command to run.
+
+The same flow is available outside the REPL via `coyote --auth-mcp <server-name>`.
+
+For full configuration options and an example for Notion, see the [MCP Servers documentation](MCP-Servers#oauth-authentication).
 
 ## `.authenticate` - Authenticate the current model client via OAuth
 The `.authenticate` command will start the OAuth flow for the current model client if

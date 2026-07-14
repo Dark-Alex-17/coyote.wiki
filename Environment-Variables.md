@@ -37,6 +37,9 @@ Below are the most commonly used configuration settings and their corresponding 
 | `rag_top_k`                | `COYOTE_RAG_TOP_K`                |
 | `rag_chunk_size`           | `COYOTE_RAG_CHUNK_SIZE`           |
 | `rag_chunk_overlap`        | `COYOTE_RAG_CHUNK_OVERLAP`        |
+| `rag_extractor_model`      | `COYOTE_RAG_EXTRACTOR_MODEL`      |
+| `rag_extractor_prompt`     | `COYOTE_RAG_EXTRACTOR_PROMPT`     |
+| `rag_graph_hops`           | `COYOTE_RAG_GRAPH_HOPS`           |
 | `highlight`                | `COYOTE_HIGHLIGHT`                |
 | `theme`                    | `COYOTE_THEME`                    |
 | `serve_addr`               | `COYOTE_SERVE_ADDR`               |
@@ -97,7 +100,7 @@ The following variable controls Coyote's [Sandbox mode](Sandboxes):
   created.
 - The path is passed verbatim to `sbx create --kit`; it must be a valid sbx kit (containing `spec.yaml`), not just any
   directory.
-- No environment variables map to the new sandbox-mode CLI flags (`--fresh`, `--no-mixins`). These are intentionally 
+- No environment variables map to the sandbox-mode CLI flags (`--fresh`, `--no-mixins`). These are intentionally 
   CLI-only. They're one-time per-invocation decisions, not configuration knobs.
 
 # Logging Related Variables
@@ -114,5 +117,5 @@ can also pass the `--disable-log-colors` flag as well.
 # Miscellaneous Variables
 | Environment Variable | Description                                                                                                                                                                                                                                                                                                                      | Default Value |
 |----------------------|----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|---------------|
-| `AUTO_CONFIRM`       | Bypass all `guard_*` checks in the bash prompt helpers; useful for agent composition and routing                                                                                                                                                                                                                                 |               |
+| `AUTO_CONFIRM`       | Bypass all `guard_*` checks in the bash prompt helpers; useful for agent composition and routing. Can also be enabled for a single invocation by passing `--dangerously-skip-permissions` (Coyote sets `AUTO_CONFIRM=true` for the process and all spawned tools/agents).                                                         |               |
 | `LLM_TOOL_DATA_FILE` | Set automatically by Coyote on Windows. Points to a temporary file containing the JSON tool call data. <br>Tool scripts (`run-tool.sh`, `run-agent.sh`, etc.) read from this file instead of command-line args <br>to avoid JSON escaping issues when data passes through `cmd.exe` → bash. **Not intended to be set by users.** |               |

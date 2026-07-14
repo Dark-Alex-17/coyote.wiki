@@ -521,10 +521,11 @@ Agent nodes (which spawn full sub-agents) intentionally have no
 
 ## rag
 
-Runs a hybrid (vector + keyword) retrieval against a per-node knowledge base
-and writes the result into state. This is how a graph agent does
-Retrieval-Augmented Generation: the `rag` node retrieves context, downstream
-`llm`/`agent` nodes inject it into their prompts via normal templating.
+Runs a hybrid (vector + full-text + optional graph) retrieval against a
+per-node knowledge base and writes the result into state. This is how a
+graph agent does Retrieval-Augmented Generation: the `rag` node retrieves
+context, downstream `llm`/`agent` nodes inject it into their prompts via
+normal templating.
 
 ```yaml
 research_context:
@@ -569,6 +570,18 @@ base is first built):
 - **`chunk_size`:** Document chunk size.
 - **`chunk_overlap`:** Overlap between chunks.
 - **`reranker_model`:** Reranker applied to hybrid-search results.
+- **`extractor_model`:** Chat model for graph-based entity/relationship extraction.
+  When set, a knowledge graph is built at index time and used as an additional
+  retrieval signal alongside vector and BM25. Falls back to the global
+  `rag_extractor_model` config when omitted. See [RAG > Graph-Based RAG](RAG#graph-based-rag)
+  for guidance on model selection.
+- **`extractor_prompt`:** Custom extraction prompt template. Must contain a `__CHUNK__`
+  placeholder. Falls back to `rag_extractor_prompt` then the built-in prompt. Useful for
+  domain-specific entity types (e.g. legal, medical, code). See
+  [RAG > Custom extraction prompt](RAG#custom-extraction-prompt).
+- **`graph_hops`:** Number of graph hops to expand from matched entities at query time
+  (default: `1`). `0` returns only documents directly linked to matched entities with no traversal.
+  Falls back to `rag_graph_hops`. Higher values surface more loosely related documents; keep at `1` for most corpora.
 - **`batch_size`:** Embedding-request batch size.
 
 Each falls back to the app-level `rag_*` config when omitted. **When
@@ -615,9 +628,12 @@ inspected, not run, so knowledge-base building is skipped entirely.)
 
 ### Retrieval
 
-Retrieval at execution time is fast (no re-embedding of the corpus). It's
-the same hybrid vector + keyword search normal Coyote RAG uses. The corpus
-embedding/chunking cost is paid once, at load time.
+Retrieval at execution time is fast (no re-embedding of the corpus). The corpus
+embedding/chunking cost is paid once, at load time. The retrieval strategy
+matches normal Coyote RAG: vector + full-text (BM25) signals are always active,
+and a third graph-based signal is added when an `extractor_model` is set at
+build time. All active signals are fused via RRF; if a `reranker_model` is set,
+it replaces RRF and graph search is not applied.
 
 ---
 
@@ -1522,7 +1538,8 @@ A short, honest list of things that bite people:
 - Built-in graph agents shipped with Coyote:
   [`coder`](https://github.com/Dark-Alex-17/coyote/blob/main/assets/agents/coder) (implement -> verify_build -> verify_tests -> self_review -> fix-loop),
   [`deep-research`](https://github.com/Dark-Alex-17/coyote/blob/main/assets/agents/deep-research) (the canonical reference that exercises every node type),
-  [`librarian`](https://github.com/Dark-Alex-17/coyote/blob/main/assets/agents/librarian) (triage -> parallel doc + OSS search -> synthesize -> trim; a compact illustration of static fan-out with reducers).
+  [`librarian`](https://github.com/Dark-Alex-17/coyote/blob/main/assets/agents/librarian) (triage -> parallel doc + OSS search -> synthesize -> trim; a compact illustration of static fan-out with reducers),
+  [`step-runner`](https://github.com/Dark-Alex-17/coyote/blob/main/assets/agents/step-runner) (orient -> staleness check -> implement via a `coder` agent node -> verify -> edge-case sweep -> handoff -> approval gate; a workflow-enforcement example combining agent nodes, approval gates, script routing, and bounded fix-loops).
   See [Agents > Built-In Agents](Agents#built-in-agents) for descriptions.
 - [Agents](Agents) - non-graph agent system (config.yaml + LLM loop)
 - [Custom Tools](Custom-Tools) - building `tools.sh` / `tools.py` /

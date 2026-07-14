@@ -789,12 +789,21 @@ Coyote comes packaged with some useful built-in agents:
 * `librarian`: A graph-based agent that researches external references. It finds official docs, production OSS examples, 
    and web best practices. The "external grep" sibling of `explore` (which handles internal/codebase grep). Designed to 
    be delegated to by `sisyphus` whenever an unfamiliar library, API, or framework is involved.
-* `oracle`: An agent for high-level architecture, design decisions, and complex debugging
+* `oracle`: An agent for high-level architecture, design decisions, complex debugging, and reviewing implementation 
+   plans before execution (via the `plan-review` skill, returning a `PLAN_REVIEW: OKAY`/`REJECT` verdict)
 * `report-writer`: An agent to polish research findings into clear, citation-preserving final reports
 * `sisyphus`: A powerhouse orchestrator agent for writing complex code and acting as a natural language interface for 
    your codebase (similar to ClaudeCode, Gemini CLI, Codex, or OpenCode). Uses sub-agent spawning to delegate to 
-   `explore`, `librarian`, `coder`, and `oracle`.
+   `explore`, `librarian`, `coder`, `oracle`, and `step-runner`. Also supports plan-driven workflows: authoring phased 
+   implementation plans (via the `plan-authoring` skill), having `oracle` review them, and executing them one reviewed 
+   step at a time.
 * `sql`: A universal SQL agent that enables you to talk to any relational database in natural language
+* `step-runner`: A graph-based agent that executes ONE step of a phased implementation plan (a `plans/` repo authored 
+   with the `plan-authoring` skill) with the step protocol enforced as graph edges: orient from the previous handoff -> 
+   staleness-check the plan -> implement (delegating to `coder`) -> format/lint/build/full-test verification -> edge-case 
+   sweep -> optional independent review (`code-reviewer`) -> evidence-backed handoff -> hard-stop user approval gate. 
+   Returns `STEP_COMPLETE`/`STEP_BLOCKED`/`STEP_REJECTED`/`STEP_FAILED` to the caller. Designed to be delegated to by 
+   `sisyphus`.
 
 Coyote writes these built-in agents to your agents directory on first run and never overwrites them afterward, so any
 edits you make to them are preserved across Coyote updates. To discard your local changes and reinstall the built-in

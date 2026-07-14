@@ -66,6 +66,33 @@ it.
 
 To see complete examples, look at the [bundled built-in skills](https://github.com/Dark-Alex-17/coyote/tree/main/assets/skills).
 
+## Workspace-Local Skills
+
+In addition to global skills, Coyote discovers skills local to the current working directory. Place a skill under `.coyote/skills/`
+in your project root and it becomes available whenever you run Coyote from that directory (or any subdirectory):
+
+```
+<project-root>/
+└── .coyote/
+    └── skills/
+        └── <skill-name>/
+            └── SKILL.md
+```
+
+Workspace skills work identically to global skills; same `SKILL.md` format, same frontmatter fields, same composition rules.
+The only differences are:
+
+- **Discovery:** Coyote scans `.coyote/skills/` in addition to the global skills directory.
+- **Precedence:** If a workspace skill and a global skill share the same name, the workspace version wins.
+- **Scope:** Workspace skills are only visible when running from that directory tree; they do not appear in other projects.
+
+This is useful for project-specific workflows: a `db-migration` skill with your team's migration conventions, a `deploy`
+skill that loads the project's deployment MCP server, or any other task-specific overlay that doesn't belong in your
+global configuration.
+
+Workspace skills can reference MCP servers from both the global `functions/mcp.json` and the workspace `.coyote/mcp.json`
+(see [Workspace-Local MCP Servers](MCP-Servers#workspace-local-mcp-servers)).
+
 ## Frontmatter
 
 The YAML frontmatter at the top of `SKILL.md` is where you declare the skill's metadata and what extra capabilities it
@@ -349,14 +376,24 @@ whitelist — but their processes stay cached for fast re-load.
 
 # Built-in Skills
 
-Coyote ships with four built-in skills, installed automatically on first run:
+Coyote ships with fourteen built-in skills, installed automatically on first run:
 
-| Skill             | Granted tools                                                            | Purpose                                                                 |
-|-------------------|--------------------------------------------------------------------------|-------------------------------------------------------------------------|
-| `git-master`      | `execute_command`                                                        | Atomic commits, rebase methodology, conflict resolution, investigation. |
-| `code-review`     | `fs_read, fs_grep, fs_glob, fs_cat, fs_ls`                               | Correctness/tests/clarity/coupling/footguns review checklist.           |
-| `ai-slop-remover` | none (knowledge-only)                                                    | Detect and remove AI slop from code and prose.                          |
-| `frontend-ui-ux`  | `fs_read, fs_write, fs_patch, fs_grep, fs_glob, fs_cat, fs_ls, fs_mkdir` | Designer-turned-developer crafting UI/UX even without mockups.          |
+| Skill                 | Granted tools / MCP servers                                              | Purpose                                                                     |
+|-----------------------|--------------------------------------------------------------------------|------------------------------------------------------------------------------|
+| `git-master`          | `execute_command`                                                        | Atomic commits, rebase methodology, conflict resolution, investigation.     |
+| `code-review`         | `fs_read, fs_grep, fs_glob, fs_cat, fs_ls`                               | Correctness/tests/clarity/coupling/footguns review checklist.               |
+| `ai-slop-remover`     | none (knowledge-only)                                                    | Detect and remove AI slop from code and prose.                              |
+| `diagnostics`         | `execute_command`                                                        | Systematic troubleshooting of technical issues (services, networking, containers, OS) by running diagnostic commands directly. |
+| `frontend-ui-ux`      | `fs_read, fs_write, fs_patch, fs_grep, fs_glob, fs_cat, fs_ls, fs_mkdir` | Designer-turned-developer crafting UI/UX even without mockups.              |
+| `delegation-protocol` | none (knowledge-only)                                                    | Structured 6-section delegation template and session-continuity rules for sub-agents. |
+| `parallel-research`   | none (knowledge-only)                                                    | Fan-out exploration protocol; parallel research agents without duplicated work. |
+| `oracle-protocol`     | none (knowledge-only)                                                    | Discipline for when and how to consult Oracle.                              |
+| `verification-gates`  | `execute_command`                                                        | Evidence requirements (diagnostics, builds, tests) before claiming completion. |
+| `plan-authoring`      | `fs_read, fs_grep, fs_glob, fs_ls, fs_cat, fs_write`                     | Author executable high-level plans and per-step implementation plans for phased work; defines the plan repo layout and step-plan schema. |
+| `plan-review`         | `fs_read, fs_grep, fs_glob, fs_ls, fs_cat`                               | Adversarial review of implementation plans against executability, verifiability, and completeness standards. |
+| `step-implementation` | `execute_command`                                                        | End-to-end protocol for executing one step of a phased implementation plan. |
+| `handoff-protocol`    | `fs_read, fs_cat, fs_ls, fs_write`                                       | Schema and discipline for writing and reading step handoff documents between implementation steps. |
+| `iwe-knowledge-base`  | MCP server: `iwe`                                                        | Navigate and curate large markdown knowledgebases (plans, specs, notes) via [IWE](https://github.com/iwe-org/iwe) graph tools. Requires the `iwec` binary. |
 
 Each is intentionally short — they're starter templates. Fork them via `.skill <name>` to customize.
 
