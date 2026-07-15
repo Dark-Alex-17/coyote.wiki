@@ -28,9 +28,10 @@ coyote --sandbox --no-mixins
 coyote --sandbox --fresh --no-mixins
 ```
 
-The first run takes a few minutes (building the Coyote sandbox image, installing Rust/uv/build deps, compiling 
-`coyote-ai`). Subsequent attaches to the same sandbox are instant: Your config, vault state, sessions, OAuth tokens, 
-and installed tools persist inside the sandbox until you `sbx rm` it.
+The first run pulls the pre-built Coyote sandbox image from Docker Hub (`darkalex17/coyote`) and creates the sandbox.
+Pull time depends on your connection speed; once the image is cached locally, subsequent sandbox creates are fast.
+Attaches to an existing sandbox are instant: your config, vault state, sessions, OAuth tokens, and installed tools
+persist inside the sandbox until you `sbx rm` it.
 
 Re-running `coyote --sandbox [NAME]` with the same name **re-attaches** to the existing sandbox silently rather than 
 creating a fresh one. `--fresh` and `--no-mixins` are ignored on re-attach (they only affect sandbox creation).
@@ -324,8 +325,8 @@ If something looks wrong, these are your three debugging flags:
 - **You only need filesystem isolation, not network or process isolation**. sandbox mode trades a few minutes of 
   first-run setup and ongoing VM overhead (one Docker daemon per sandbox) for full hypervisor isolation. If you only 
   want to restrict which files Coyote can touch, the existing per-tool permission model is lighter weight.
-- **Fast one-off shell commands**. Sandbox attach is fast on warm sandboxes, but cold-start (image + kit installs) 
-  takes minutes. Plain `coyote --execute "..."` on the host is faster for trivial work.
+- **Fast one-off shell commands**. Sandbox attach is fast on warm sandboxes, but cold-start (first-time image pull)
+  takes time.
 - **You need to interact with host-only resources** (the host's clipboard, host system services, certain GUI 
   integrations). Sandboxes can't see the host beyond the mounted workspace and the proxy-mediated network.
 
