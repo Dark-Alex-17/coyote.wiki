@@ -21,6 +21,7 @@ Below are the most commonly used configuration settings and their corresponding 
 | `model`                    | `COYOTE_MODEL`                    |
 | `temperature`              | `COYOTE_TEMPERATURE`              |
 | `top_p`                    | `COYOTE_TOP_P`                    |
+| `reasoning_effort`         | `COYOTE_REASONING_EFFORT`         |
 | `stream`                   | `COYOTE_STREAM`                   |
 | `save`                     | `COYOTE_SAVE`                     |
 | `editor`                   | `COYOTE_EDITOR`                   |

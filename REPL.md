@@ -226,6 +226,31 @@ the trimmed history.
 > independently of the session message list, so modifying that list could corrupt the graph's execution state.
 > Attempting `.undo` from inside a graph agent will produce an error.
 
+## `.reasoning` - Set the reasoning effort level
+For models that support configurable reasoning (such as `gpt-5.6-sol`, `claude-opus-4-7`, `gemini-3-flash-preview`,
+etc.), you can control how much effort the model applies to each response:
+
+```
+.reasoning <level>
+```
+
+Tab completion shows only the levels supported by the currently active model. Common level sets:
+
+| Provider / Model family        | Supported levels                                |
+|--------------------------------|-------------------------------------------------|
+| Anthropic (most models)        | `low`, `medium`, `high`, `max`                  |
+| Anthropic (`opus-4-7` and up)  | `low`, `medium`, `high`, `xhigh`, `max`         |
+| OpenAI o-series                | `low`, `medium`, `high`                         |
+| OpenAI `gpt-5.5`               | `medium`, `high`, `xhigh`                       |
+| OpenAI `gpt-5.6-*`             | `none`, `low`, `medium`, `high`, `xhigh`, `max` |
+| Gemini 2.5+                    | `minimal`, `low`, `medium`, `high`              |
+
+`.reasoning <level>` is equivalent to `.set reasoning_effort <level>`. To clear the override and return to the
+model's default, run `.set reasoning_effort null`.
+
+> **Note:** Using `.reasoning` inside a graph-based agent is not supported. Graph agents manage their own per-node
+> model configuration and do not expose a top-level reasoning effort toggle.
+
 ## `.copy` - Copy the last response to your clipboard
 If you're trying to copy the last response (like copying some code), you can use the `.copy` command to copy the entire
 last response to your system clipboard:
@@ -247,6 +272,7 @@ The following settings can be adjusted at runtime:
 | `continuation_prompt`      | string  | Custom continuation prompt (supports multi-word values; `null` to reset)                                                                                                    |
 | `temperature`              | float   | Model temperature parameter                                                                                                                                                 |
 | `top_p`                    | float   | Model top-p parameter                                                                                                                                                       |
+| `reasoning_effort`         | string  | Reasoning effort level for models that support it (e.g. `low`, `medium`, `high`); supported levels vary by model; `null` to reset to the model's default                    |
 | `enabled_tools`            | string  | Comma-separated list of enabled tools (e.g. `fs_ls,fs_cat` or `all`); the saved YAML config also accepts a list form                                                        |
 | `enabled_mcp_servers`      | string  | Comma-separated list of enabled MCP servers (e.g. `github,slack` or `all`); the saved YAML config also accepts a list form                                                  |
 | `enabled_skills`           | string  | Comma-separated list of enabled [skills](Skills) (e.g. `git-master,ai-slop-remover`); `null` clears the override                                                            |

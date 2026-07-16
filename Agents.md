@@ -58,6 +58,7 @@ Agent configurations have the following settings available to customize each age
 model: openai:gpt-4o                 # Specify the LLM to use
 temperature: null                    # Set default temperature parameter, range (0, 1)
 top_p: null                          # Set default top-p parameter, with a range of (0, 1) or (0, 2), depending on the model
+reasoning_effort: null               # Set the reasoning effort level for models that support it (e.g. low, medium, high)
 # Agent Metadata Configuration
 agent_session: null                  # Set a session to use when starting the agent. (e.g. temp, default); defaults to globally set agent_session
 # Agent Configuration

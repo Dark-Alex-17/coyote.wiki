@@ -126,6 +126,7 @@ at runtime using the `.set` command or configured in the session's YAML file:
 | `max_auto_continues`       | Global `max_auto_continues` value       | Maximum number of automatic continuations before stopping. Overrides global and role settings.                                  |
 | `inject_todo_instructions` | Global `inject_todo_instructions` value | Inject default todo tool usage instructions into the system prompt. Overrides global and role settings.                         |
 | `continuation_prompt`      | Global `continuation_prompt` value      | Custom prompt used when auto-continuing. Overrides global and role settings.                                                    |
+| `reasoning_effort`         | Global `reasoning_effort` value         | Reasoning effort level for models that support it (e.g. `low`, `medium`, `high`). Only valid when the session's active model declares `reasoning_levels`. |
 | `skills_enabled`           | Global `skills_enabled` value           | Master switch for [skills](Skills) in this session. `.set skills_enabled null` clears the session override.                     |
 | `enabled_skills`           | Inherited via the skill cascade         | The active [skills](Skills) for this session. Accepts either a YAML list or a comma-separated string in the saved session YAML. |
 

@@ -64,6 +64,7 @@ version: "1.0"
 model: anthropic:claude-sonnet-4-6   # default model for llm nodes
 temperature: 0.0                     # default sampling temperature
 top_p: null                          # default sampling top-p
+reasoning_effort: null               # default reasoning effort for llm nodes (model-dependent; e.g. low, medium, high)
 global_tools:                        # global tools available to nodes
   - web_search_coyote.sh
 mcp_servers:                         # MCP servers available to nodes
@@ -421,6 +422,7 @@ grade_research:
   model: anthropic:haiku        # optional override
   temperature: 0.0
   top_p: null
+  reasoning_effort: null        # optional override; model-dependent effort level (e.g. low, medium, high)
   max_attempts: 1               # transient-error retries (default 1)
   max_iterations: 10            # tool-call-loop turn cap (default 10)
   fallback: skip                # routes here if all attempts fail
