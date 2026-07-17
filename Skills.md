@@ -6,7 +6,8 @@ Multiple skills can be loaded at once. They compose, meaning their instructions 
 their declared MCP servers get acquired automatically.
 
 > Skills are *static* curated knowledge packs. For *evolving* facts the LLM curates over time across sessions, 
-> see [Memory](Memory).
+> see [Memory](Memory). For *always-on, human-curated* project rules injected into every prompt, see 
+> [Workspace Instructions](Workspace-Instructions).
 
 Common uses:
 
