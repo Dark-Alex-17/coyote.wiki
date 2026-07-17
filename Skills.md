@@ -138,6 +138,7 @@ your current context with git knowledge, frontend conventions, or any other modu
 
 | Command                                     | Effect                                                                                                                                                            |
 |---------------------------------------------|-------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| `.list skills`                              | List skills available in this context. Applies the same visibility and policy filters as the model-facing `skill__list` tool; loaded skills are marked `(loaded)`. |
 | `.skill loaded`                             | List currently-loaded skills in this session.                                                                                                                     |
 | `.skill load <name>`                        | Load a skill. Validates policy + compatibility, then refreshes the tool scope.                                                                                    |
 | `.skill unload <name>`                      | Unload a loaded skill. Releases any MCP servers it pulled in.                                                                                                     |
