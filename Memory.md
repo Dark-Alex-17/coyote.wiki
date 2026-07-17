@@ -10,24 +10,23 @@ The fastest path is the bootstrap command:
 # Workspace memory (per-project)
 cd /path/to/your/project
 coyote --init-memory workspace
-# → creates ./COYOTE.md with a skeleton
+# → creates <git_root>/.coyote/memory/MEMORY.md with a skeleton (falls back to the
+#   current directory outside a git repo) and appends .coyote/memory/ to .gitignore
 
 # Global memory (per-user, applies everywhere)
 coyote --init-memory global
 # → creates <config_dir>/memory/MEMORY.md
 ```
 
-Then edit the file with anything you want the LLM to remember:
+Then edit the index with anything you want the LLM to remember:
 
 ```markdown
-# Project Memory
+# Workspace Memory Index
 
 This project is a Rust CLI tool. I prefer terse responses and concrete code examples.
 ```
 
 Run coyote in that directory and the memory content is injected into every system prompt automatically. The LLM will see and use the `memory__*` tools to update it over time (when function calling is on).
-
-That's it for "lite mode." For structured memory, see below.
 
 > Memory is **opt-in by file presence** for the read path. If no marker exists on disk, no workspace memory is injected and global memory is loaded only if the global marker exists. `--init-memory` is the explicit consent signal.
 
@@ -40,12 +39,11 @@ That's it for "lite mode." For structured memory, see below.
 Memory has two scopes:
 
 - **Global** (user-level): `~/.config/coyote/memory/` - facts about you that apply everywhere
-- **Workspace** (project-level): `<workspace>/COYOTE.md` (lite) or `<workspace>/.coyote/memory/` (structured)
+- **Workspace** (project-level): `<workspace>/.coyote/memory/`
 
-Memory is **opt-in by workspace**: coyote walks up from your current directory looking for a memory marker. If none is 
-found, no workspace memory is loaded. Global memory is loaded if it exists.
-
-When both a `.coyote/memory/MEMORY.md` and a `COYOTE.md` exist at the same level, the structured layout wins.
+Memory is **opt-in by workspace**: coyote walks up from your current directory looking for a
+`.coyote/memory/MEMORY.md` marker. If none is found, no workspace memory is loaded. Global memory is loaded if it
+exists. A root-level `COYOTE.md` is **not** a memory marker; it is [workspace instructions](Workspace-Instructions).
 
 ### Git-Repo Auto-Bootstrap
 
@@ -78,7 +76,7 @@ without needing tools.
 
 ## Structured Mode
 
-For non-trivial memory, use the structured layout:
+Workspace memory always uses the structured layout:
 
 ```
 <workspace>/.coyote/memory/
@@ -146,11 +144,9 @@ When function calling is enabled, coyote exposes:
 - `memory__lint()`: health-check (orphans, broken `[[wikilinks]]`, oversized files >2K chars, stale files that are 
   superseded or expired, and index descriptions that drifted from the file's own `description:`)
 
-The LLM is instructed to update `MEMORY.md` whenever it writes a new file. Two silent promotions can happen on a 
+The LLM is instructed to update `MEMORY.md` whenever it writes a new file. One silent promotion can happen on a 
 `memory__write(scope=workspace)`:
 
-- **Lite -> structured**: if the workspace is in lite mode (`COYOTE.md` only), the new file goes into 
-  `<workspace>/.coyote/memory/` and `COYOTE.md` is left untouched.
 - **None -> structured (git only)**: if no marker exists anywhere, coyote auto-bootstraps at the git root. See 
   [Git-Repo Auto-Bootstrap](#git-repo-auto-bootstrap).
 
@@ -164,7 +160,7 @@ Memory can be disabled at multiple levels (most specific wins):
 4. **Session**: `memory: false` in the saved session frontmatter (also settable via the session's `set_memory` API)
 5. **Role config**: `memory: false` in role frontmatter
 6. **AppConfig**: `memory: false` in global config
-7. **Workspace presence** (read side): absence of `COYOTE.md` and `.coyote/memory/`. On the write side, 
+7. **Workspace presence** (read side): absence of `.coyote/memory/`. On the write side, 
    `memory__write(scope=workspace)` inside a git repo can auto-create `.coyote/memory/` (see 
    [Git-Repo Auto-Bootstrap](#git-repo-auto-bootstrap) for more information).
 
@@ -215,6 +211,7 @@ explicitly tell the LLM not to write secrets, but treat that as a defense-in-dep
 
 ## See Also
 
+- [Workspace Instructions](Workspace-Instructions): human-curated project instructions (`COYOTE.md`/`AGENTS.md`/`CLAUDE.md`/`GEMINI.md`/etc.)
 - [Sessions](Sessions): per-conversation state
 - [Skills](Skills): modular knowledge packs
 - [Roles](Roles): model behavior customization (supports `memory: false`)

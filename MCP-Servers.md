@@ -42,15 +42,26 @@ Every server entry **must** include a `"type"` field set to one of: `"stdio"`, `
 
 ## Workspace-Local MCP Servers
 
-In addition to the global `functions/mcp.json`, Coyote automatically loads a workspace-local MCP config from `.coyote/mcp.json`
-in the current directory at startup. This lets you ship project-specific MCP servers alongside your code without
-touching your global configuration.
+In addition to the global `functions/mcp.json`, Coyote automatically loads a workspace-local MCP config at startup.
+This lets you ship project-specific MCP servers alongside your code without touching your global configuration.
+
+Coyote checks the following locations in order and loads the **first** file it finds:
+
+1. `.coyote/mcp.json` — the native location
+2. `.coyote/.mcp.json` — Claude-style file name (leading dot) inside the workspace config directory
+3. `.mcp.json` — project root; [Claude Code's project-scope convention](https://code.claude.com/docs/en/mcp)
 
 ```
 <project-root>/
-└── .coyote/
-    └── mcp.json       # same format as functions/mcp.json
+├── .coyote/
+│   └── mcp.json       # same format as functions/mcp.json (preferred)
+└── .mcp.json          # Claude Code-compatible fallback
 ```
+
+This means a repository that only ships a Claude Code `.mcp.json` works with Coyote out of the box. The `.coyote/`
+directory name is also customizable via the `COYOTE_WORKSPACE_CONFIG_DIR`
+[environment variable](Environment-Variables), so you can point Coyote at another tool's config directory
+(e.g. `.cursor/`, which holds an `mcp.json`) entirely.
 
 The workspace file uses the exact same format as the global `functions/mcp.json`, including [Vault](Vault) secret
 interpolation via `{{SECRET_NAME}}` syntax. Workspace server names shadow global ones on collision. This means that
