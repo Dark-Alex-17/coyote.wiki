@@ -823,6 +823,14 @@ available; only the auto-injected prompt text is suppressed.
 # Built-In Agents
 Coyote comes packaged with some useful built-in agents:
 
+* `adversary`: An adversarial plan-conformance reviewer. Where `code-reviewer` asks "is this code good?",
+   `adversary` asks "is this the code the plan asked for — all of it, and only it?". Given a diff plus the
+   task/plan's acceptance criteria, it maps every criterion to evidence in the diff and hunts for silently
+   skipped criteria, scope drift, interface substitution, and requirements that never landed ("the dog that
+   didn't bark"), returning a blocking `ADVERSARIAL_REVIEW: CONFORMS`/`DIVERGES` verdict (via the
+   `adversarial-review` skill). The post-implementation counterpart to `oracle`'s pre-implementation
+   `plan-review`. Designed to be delegated to by `sisyphus` alongside `code-reviewer` (they cover different
+   failure modes: quality vs. conformance).
 * `coder`: An agent to assist you with all your coding tasks
 * `code-reviewer`: A [CodeRabbit](https://coderabbit.ai)-style code reviewer that spawns per-file reviewers using the 
    teammate messaging pattern
@@ -838,9 +846,10 @@ Coyote comes packaged with some useful built-in agents:
 * `report-writer`: An agent to polish research findings into clear, citation-preserving final reports
 * `sisyphus`: A powerhouse orchestrator agent for writing complex code and acting as a natural language interface for 
    your codebase (similar to ClaudeCode, Gemini CLI, Codex, or OpenCode). Uses sub-agent spawning to delegate to 
-   `explore`, `librarian`, `coder`, `oracle`, and `step-runner`. Also supports plan-driven workflows: authoring phased 
-   implementation plans (via the `plan-authoring` skill), having `oracle` review them, and executing them one reviewed 
-   step at a time.
+   `explore`, `librarian`, `coder`, `oracle`, `code-reviewer`, `adversary`, and `step-runner`. On non-trivial work it 
+   runs two complementary independent review passes — `code-reviewer` for code quality and `adversary` for plan 
+   conformance. Also supports plan-driven workflows: authoring phased implementation plans (via the `plan-authoring` 
+   skill), having `oracle` review them, and executing them one reviewed step at a time.
 * `sql`: A universal SQL agent that enables you to talk to any relational database in natural language
 * `step-runner`: A graph-based agent that executes ONE step of a phased implementation plan (a `plans/` repo authored 
    with the `plan-authoring` skill) with the step protocol enforced as graph edges: orient from the previous handoff -> 
