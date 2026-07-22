@@ -287,6 +287,7 @@ The following settings can be adjusted at runtime:
 | `stream`                   | boolean | Enable/disable streaming                                                                                                                                                    |
 | `save`                     | boolean | Enable/disable saving responses                                                                                                                                             |
 | `highlight`                | boolean | Enable/disable syntax highlighting                                                                                                                                          |
+| `raw_markdown`             | boolean | When `true`, render markdown as raw text with syntax highlighting only. When `false` (default), the rich markdown renderer transforms syntax (headings, bold, lists, etc.) into styled terminal output |
 
 ![set](./images/repl/set.gif)
 

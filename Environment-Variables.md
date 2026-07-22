@@ -42,6 +42,7 @@ Below are the most commonly used configuration settings and their corresponding 
 | `rag_extractor_prompt`     | `COYOTE_RAG_EXTRACTOR_PROMPT`     |
 | `rag_graph_hops`           | `COYOTE_RAG_GRAPH_HOPS`           |
 | `highlight`                | `COYOTE_HIGHLIGHT`                |
+| `raw_markdown`             | `COYOTE_RAW_MARKDOWN`             |
 | `theme`                    | `COYOTE_THEME`                    |
 | `serve_addr`               | `COYOTE_SERVE_ADDR`               |
 | `user_agent`               | `COYOTE_USER_AGENT`               |
