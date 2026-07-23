@@ -279,6 +279,8 @@ The following settings can be adjusted at runtime:
 | `enabled_skills`           | string  | Comma-separated list of enabled [skills](Skills) (e.g. `git-master,ai-slop-remover`); `null` clears the override                                                            |
 | `save_session`             | boolean | Whether to auto-save sessions                                                                                                                                               |
 | `compression_threshold`    | integer | Token threshold for session compression                                                                                                                                     |
+| `compression_keep_last`    | integer | Number of recent messages kept visible after compression; `0` (default) compresses all messages                                                                             |
+| `max_tool_result_chars`    | integer | Maximum characters from a single tool result forwarded to the model; `0` or omitted disables the cap                                                                        |
 | `max_output_tokens`        | integer | Maximum output tokens for the current model                                                                                                                                 |
 | `dry_run`                  | boolean | Enable/disable dry run mode                                                                                                                                                 |
 | `function_calling_support` | boolean | Enable/disable function calling                                                                                                                                             |
