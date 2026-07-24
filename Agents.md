@@ -725,16 +725,16 @@ REPL mode when function calling is enabled.
 
 ## User Interaction Available Tools
 
-| Tool             | Description                             | Returns                          |
-|------------------|-----------------------------------------|----------------------------------|
-| `user__ask`      | Present a single-select list of options | The selected option string       |
-| `user__confirm`  | Ask a yes/no question                   | `"yes"` or `"no"`                |
-| `user__input`    | Request free-form text input            | The text entered by the user     |
-| `user__checkbox` | Present a multi-select checkbox list    | Array of selected option strings |
+| Tool              | Description                                                                                                                  | Returns                          |
+|-------------------|------------------------------------------------------------------------------------------------------------------------------|----------------------------------|
+| `user__select`    | Present a list of named options and ask the user to pick exactly one. Use this — not `confirm` — whenever there are 2+ named options to choose between. | The selected option string       |
+| `user__confirm`   | Ask a genuinely binary yes/no question with no other choices. Do NOT use for "A or B?" situations; use `select` instead.   | `"yes"` or `"no"`                |
+| `user__input`     | Collect free-form text from the user when no predefined options exist.                                                       | The text entered by the user     |
+| `user__checkbox`  | Ask the user to pick one or more options from a list (multi-select). Use when multiple answers are valid simultaneously.     | Array of selected option strings |
 
 **Parameters:**
 
-- `user__ask`: `--question "..." --options ["Option A", "Option B", "Option C"]`
+- `user__select`: `--question "..." --options ["Option A", "Option B", "Option C"]`
 - `user__confirm`: `--question "..."`
 - `user__input`: `--question "..."`
 - `user__checkbox`: `--question "..." --options ["Option A", "Option B", "Option C"]`
@@ -747,7 +747,7 @@ checkboxes, and text input fields.
 When a **child agent** (depth > 0) calls a `user__*` tool, it cannot prompt the terminal directly. Instead,
 the request is **automatically escalated** to the root agent:
 
-1. The child agent calls `user__ask(...)` and **blocks**, waiting for a reply
+1. The child agent calls `user__select(...)` and **blocks**, waiting for a reply
 2. The root agent sees a `pending_escalations` notification in its next tool results
 3. The root agent either answers from context or prompts the user itself, then calls
    `agent__reply_escalation` to unblock the child

@@ -354,7 +354,7 @@ approve:
 
 ### The `on_other` field
 
-This field is **required** and easy to miss. Coyote's `user__ask` tool *always*
+This field is **required** and easy to miss. Coyote's `user__select` tool *always*
 gives the user a "type your own answer" option in addition to the listed
 options. There is no way to disable this. Without `on_other`, a user who
 types something other than the listed options would crash the graph at
@@ -1462,7 +1462,7 @@ A short, honest list of things that bite people:
 - **A `rag` node's knowledge base is built once, at load time**. Changing
   a `rag` node's `documents` does not rebuild it. Delete
   `<agent-dir>/<node-id>.yaml` to force a fresh build on next run.
-- **`on_other` is required on every `approval` node** because `user__ask`
+- **`on_other` is required on every `approval` node** because `user__select`
   always permits free-form responses (see [the approval section](#approval)).
 - **`validation` on `input` nodes is length-only**. The grammar is
   `len(input) <op> <integer>` with `<op>` in `> >= < <= ==`. No regex, no
