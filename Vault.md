@@ -125,86 +125,25 @@ If you set up Coyote with one provider and later want to switch, just edit your 
 
 # Vault in Sandboxes
 
-If you run Coyote inside a [Docker Sandbox](Sandboxes), your vault provider determines what (if anything) you need to do
-to make it usable in the sandbox.
+The vault is **not active** inside a [Docker Sandbox](Sandboxes). Coyote injects your LLM API credentials and MCP 
+secrets directly into the sbx global secret store **on your host** before the sandbox starts, using 
+`sbx secret set -g <service>`. Inside the sandbox, the sbx network proxy intercepts outbound HTTP requests and 
+supplies the registered credentials automatically; no vault password file is copied, and no vault provider CLI is 
+installed or configured inside the VM.
 
-## Local provider
+This means:
 
-Nothing is required. Coyote auto-copies your vault password file into the sandbox at the matching location during
-`coyote --sandbox`. Your existing config and encrypted vault.yml come along for the ride. See
-[Sandboxes — Vault Behavior](Sandboxes#vault-behavior) for the exact path-rewriting rules.
+- **No vault password file is copied into the sandbox.**
+- **No vault provider CLI (op, az, aws, gcloud, gopass) is installed or configured in the sandbox.**
+- **Vault management commands are disabled inside the sandbox.** `coyote --add-secret`, `--update-secret`, 
+  `--delete-secret`, `--list-secrets`, and `.vault` REPL commands all return an error. Manage your vault from your 
+  host machine.
+- **Secrets added to your vault after a sandbox was created are not automatically propagated.** See 
+  [Updating a registered secret](Sandboxes#updating-a-registered-secret) for how to push a new value without 
+  recreating the sandbox.
 
-If your `vault_password_file` (or `secrets_provider.password_file`) is set to a path under your *host's* home
-directory (e.g. `/home/atusa/.config/coyote/.password`, `/Users/atusa/...` on macOS, or `C:\Users\atusa\...`
-on Windows), Coyote inside the sandbox automatically retranslates that path to the corresponding
-`/home/agent/...` location at vault initialization time. So your existing config doesn't need to be edited,
-and a `coyote --info` inside the sandbox will still show the original path you configured. You'll see an
-`INFO`-level log line noting the translation if it happens. This means custom password-file locations work
-transparently in the sandbox.
-
-### Windows-host limitation
-
-On Windows hosts, the password file must live under `%USERPROFILE%` (i.e. `C:\Users\<you>\...`). If your
-configured `vault_password_file` points anywhere outside the user profile (e.g. `C:\Program Files\Coyote\vault.txt`), 
-`coyote --sandbox` will refuse to start with a clear error directing you to move the file. The Linux sandbox
-has no way to faithfully represent paths under `C:\Program Files\` or other Windows-only locations, so the file
-copy can't proceed.
-
-Linux and macOS hosts have no such restriction. Vault files outside the home directory are copied verbatim
-into the sandbox at the same absolute path (e.g. `/etc/coyote/.password` → `/etc/coyote/.password` inside
-the sandbox).
-
-## Non-Local providers (one-time re-authentication needed)
-
-For every other provider, Coyote auto-applies a built-in **sbx mixin** that installs the corresponding CLI inside the
-sandbox. The mixin does **not** log you in! You must re-authenticate once per sandbox lifetime:
-
-| Provider              | First-time sandbox auth                                                              |
-|-----------------------|--------------------------------------------------------------------------------------|
-| `local`               | Nothing (password file auto-copied)                                                  |
-| `one_password`        | `sbx exec <sandbox-name> op signin`                                                  |
-| `azure_key_vault`     | `sbx exec <sandbox-name> az login`                                                   |
-| `gopass`              | `sbx exec <sandbox-name> gopass clone <your-git-remote>` (or `gopass setup`)         |
-| `aws_secrets_manager` | `sbx exec <sandbox-name> aws configure sso` (or `aws sso login --profile <profile>`) |
-| `gcp_secret_manager`  | `sbx exec <sandbox-name> gcloud auth application-default login`                      |
-
-Replace `<sandbox-name>` with whatever you passed to `coyote --sandbox <name>` (or the basename of your project
-directory if you used the no-argument form).
-
-### From inside the running Coyote REPL (alternative)
-
-When `coyote --sandbox` is already running and you're at the REPL prompt inside the sandbox, you can run the auth
-command directly with the [`!<command>` shell pass-through](REPL#command---run-an-arbitrary-shell-command) without opening a second terminal:
-
-```
-> !op signin
-> !az login
-> !gopass clone <your-git-remote>
-> !aws configure sso
-> !gcloud auth application-default login
-```
-
-The output streams to your REPL, Ctrl-C cancels, and you stay in the conversation. This is usually quicker than
-exiting Coyote to run `sbx exec <sandbox-name> <command>` from your host shell. Use `sbx exec` when you're not
-already inside the REPL, or when you want to launch an interactive sub-shell to step through a complex login flow.
-
-## Things to know
-
-- **Re-auth is per-sandbox, not per-Coyote-launch.** Once you authenticate, credentials persist inside the sandbox
-  filesystem until you `sbx rm <sandbox-name>`. Reopening the sandbox later does not re-prompt.
-- **`sbx rm <sandbox-name>` wipes all cached credentials.** The next `coyote --sandbox <sandbox-name>` creates a fresh
-  sandbox that requires re-auth.
-- **The built-in mixin installs the CLI but does not pre-configure it.** Users with multiple AWS profiles, Azure
-  subscriptions, GCP projects, or 1Password accounts must run the same `aws configure` / `az account set` /
-  `gcloud config set` / `op account add` they would on a fresh host.
-- **gopass with self-hosted git remotes:** the built-in mixin only allows `github.com` and `gitlab.com` for cloning
-  your store. If you host the store elsewhere (Bitbucket, self-hosted GitLab, etc.), add the relevant host to your
-  own top-level `~/.config/coyote/sbx-mixin.yaml` under `network.allowedDomains`. Without this, `gopass clone` will
-  fail with a network error.
-- **Manual credential transfer is supported as an alternative.** If you'd rather not re-authenticate inside the
-  sandbox, you can `sbx cp ~/.aws <sandbox-name>:/home/agent/.aws` (or equivalent) before starting Coyote. Coyote
-  intentionally does _not_ do this automatically. Re-auth inside the sandbox keeps host state out of the sandbox by
-  default. The choice is yours.
+For the full injection sequence and details on the sandbox first-run wizard, see 
+[Sandboxes: Credentials & Secrets](Sandboxes#credentials--secrets).
 
 # Motivation
 Coyote is intended to be highly configurable and adaptable to many different use cases. This means that users of Coyote
