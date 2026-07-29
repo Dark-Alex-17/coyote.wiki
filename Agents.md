@@ -831,6 +831,13 @@ Coyote comes packaged with some useful built-in agents:
    `adversarial-review` skill). The post-implementation counterpart to `oracle`'s pre-implementation
    `plan-review`. Designed to be delegated to by `sisyphus` alongside `code-reviewer` (they cover different
    failure modes: quality vs. conformance).
+* `architect`: A design-doc orchestrator for large-scale implementation jobs. Consumes a high-level design
+   doc, decomposes it into a quality-gated plan (`gatekeeper` self-containedness gate + `oracle`
+   plan-review) and ~1-engineer-day task files (via the `design-session` and `task-tracking` skills,
+   tracked on disk in a `plans/` directory), spawns one `sisyphus` per task on a single run branch with a
+   per-task `adversary` conformance check, and finishes with ONE draft PR — CI checks watched to green —
+   plus follow-up task files for every manual action the code can't do for itself. Supports opt-in
+   worktree-based parallel task execution.
 * `coder`: An agent to assist you with all your coding tasks
 * `code-reviewer`: A [CodeRabbit](https://coderabbit.ai)-style code reviewer that spawns per-file reviewers using the 
    teammate messaging pattern
@@ -838,6 +845,13 @@ Coyote comes packaged with some useful built-in agents:
 * `deep-research`: A graph-based agent designed to perform deep web research 
 * `explore`: An agent designed to help you explore and understand your codebase
 * `file-reviewer`: An agent designed to perform code-review on a single file (used by the `code-reviewer` agent)
+* `gatekeeper`: A plan self-containedness gate (via the `plan-gatekeeping` skill). Audits a plan against
+   the "sealed container" standard — every question a context-free implementer will hit is either answered
+   inline or delegated via a VERIFIED pointer to the exact code/docs that answer it (where infra code goes,
+   what DB tech, which layout to mirror, exact test commands) — and returns a blocking
+   `PLAN_GATE: SEALED`/`LEAKY` verdict with the missing questions. The pre-implementation context
+   counterpart to `plan-review` (executability) and `adversary` (post-implementation conformance).
+   Designed to be delegated to by `architect`.
 * `librarian`: A graph-based agent that researches external references. It finds official docs, production OSS examples, 
    and web best practices. The "external grep" sibling of `explore` (which handles internal/codebase grep). Designed to 
    be delegated to by `sisyphus` whenever an unfamiliar library, API, or framework is involved.
