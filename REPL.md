@@ -214,6 +214,11 @@ with "Nothing to undo" once the session has no more messages to remove.
 > **Requires an active session.** `.undo` is only available when a session is open. Outside a session, conversation
 > history is not tracked in memory, so there is nothing to walk back.
 
+> **Discarding an interrupted response:** If you pressed Ctrl+C during a streaming response (see
+> [Mid-Stream Interruption](Sessions#mid-stream-interruption)), the partial response was saved to the session.
+> Use `.undo` to remove it and restore your original prompt if you want to start fresh rather than continue from the
+> partial output.
+
 Note that `.undo` only modifies the in-memory session state. The append-only `messages.md` log is not affected.
 If you save the session after undoing (via `.save session` or automatic save-on-exit), the saved file will reflect
 the trimmed history.
