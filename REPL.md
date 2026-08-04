@@ -194,6 +194,26 @@ of the last response.
 
 ![continue](./images/repl/continue.gif)
 
+## `.recover` - Recover from an interrupted agentic session
+
+When a long-running agentic session is interrupted for one reason or another, e.g. by an API error (rate limits,
+network failures, token exhaustion, etc.) or a Ctrl+C during generation, Coyote checkpoints the session state
+at the point of failure. `.recover` lets you resume from that checkpoint without losing the tool calls and
+context accumulated before the error:
+
+```
+.recover [message]
+```
+
+If you don't provide a message, Coyote sends `"Please continue from where you left off."` The model receives the full
+session history up to the interruption, including all completed tool calls and their results, followed by your
+recovery message, and continues from there.
+
+**Requires an active session.** `.recover` is only available when a session is open. Without a session, interrupted
+context is not preserved and there is nothing to recover from.
+
+See [Error Recovery](Sessions#error-recovery) in the sessions documentation for more detail.
+
 ## `.regenerate` - Regenerate the last response
 If ever your response is interrupted, or you want to try generating it again, you can use the `.regenerate` command to do
 this without having to retype your query:

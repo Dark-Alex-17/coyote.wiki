@@ -169,3 +169,38 @@ to remove the last exchange from the session and restore your original prompt fo
 
 > **REPL only.** When running Coyote as a one-shot CLI command (`coyote <prompt>`), Ctrl+C aborts as usual. Mid-stream interruption
 > is a REPL-only feature.
+
+# Error Recovery
+
+During long agentic sessions, errors can interrupt generation mid-chain; e.g. transient API errors (rate
+limits, network failures, token exhaustion, timeouts, etc). Without recovery, all the tool calls and
+context accumulated in the current session would be lost.
+
+When a session is active and an error occurs during generation, Coyote automatically checkpoints the full session
+state, including every completed tool call and its result up to the point of failure, and marks the session as
+recoverable. You can then resume with:
+
+```
+.recover [message]
+```
+
+The model receives:
+- The original user prompt
+- All tool calls and results that completed before the error
+- An `[Response interrupted due to error]` marker as the last assistant turn
+- Your recovery message (defaults to `"Please continue from where you left off."` if omitted)
+
+**How this differs from `.continue`:** `.continue` is for text responses that were cut off mid-generation (e.g.,
+the model hit its output token limit mid-sentence). `.recover` is for agentic chains that were cut off by some
+error, restoring full tool call context so the model can continue the task rather than restart it.
+
+> **Requires an active session.** Without a session, interrupted agentic context is not preserved. If you run
+> long multi-tool tasks, use a session to make them recoverable.
+
+> **Completed turns are preserved; the interrupted turn is not.** Tool calls that fully executed before the error
+> are checkpointed. Any tool call that the model had begun streaming but not yet completed at the moment of failure
+> is not included, meaning the model will need to re-issue it.
+
+> **Ctrl+C during generation also triggers recovery.** If you interrupt a streaming response with Ctrl+C while a
+> session is active, the same checkpoint is written and `.recover` is available afterward. This is also the time
+> when users can inject additional prompts or context to long-running prompts.
