@@ -358,7 +358,7 @@ If you use Coyote's [Sandbox mode](Sandboxes), installing a shared bundle that c
 files is a **privilege escalation event**. Those mixins are auto-discovered and applied silently on your next
 `coyote --sandbox`, granting:
 
-- **Network access** to every domain listed in the mixin's `network.allowedDomains`.
+- **Network access** to every domain listed in the mixin's `permissions.network.allow` (v1: `network.allowedDomains`).
 - **Install commands** run with passwordless sudo inside the sandbox (the agent user has full sudo).
 - **Environment variables** set in `environment.variables`.
 
@@ -373,8 +373,8 @@ unknown sources.
    find /tmp/audit -name 'sbx-mixin.yaml' -exec cat {} +
    ```
 2. **Look specifically at**:
-   - `network.allowedDomains`: What domains are being added to the sandbox's allowlist?
-   - `commands.install`: What commands run with passwordless sudo? Do they pull from a recognized source
+   - `permissions.network.allow` (v1: `network.allowedDomains`): What domains are being added to the sandbox's allowlist?
+   - `setup.install` (v1: `commands.install`): What commands run with passwordless sudo? Do they pull from a recognized source
      (apt repo, official installer, signed release) or arbitrary URLs?
    - `environment.variables`: Do any look like credential exfiltration vectors (`*_API_URL` pointing at unknown
      hosts, `LD_PRELOAD`, etc.)?

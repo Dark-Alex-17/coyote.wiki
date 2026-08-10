@@ -898,16 +898,17 @@ A custom agent that uses `httpie` to call an internal API:
 
 ```yaml
 # <coyote-config-dir>/agents/internal-api-agent/sbx-mixin.yaml
-schemaVersion: "1"
+schemaVersion: "2"
 kind: mixin
 name: agent-internal-api
 description: Installs httpie and allows access to our internal API host
 
-network:
-  allowedDomains:
-    - "internal-api.example.com:443"
+permissions:
+  network:
+    allow:
+      - "internal-api.example.com"
 
-commands:
+setup:
   install:
     - command: |
         sudo apt-get update

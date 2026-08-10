@@ -125,10 +125,12 @@ If you set up Coyote with one provider and later want to switch, just edit your 
 
 # Vault in Sandboxes
 
-The vault is **not active** inside a [Docker Sandbox](Sandboxes). Coyote injects your LLM API credentials and MCP 
-secrets directly into the sbx global secret store **on your host** before the sandbox starts, using 
-`sbx secret set -g <service>`. Inside the sandbox, the sbx network proxy intercepts outbound HTTP requests and 
-supplies the registered credentials automatically; no vault password file is copied, and no vault provider CLI is 
+The vault is **not active** inside a [Docker Sandbox](Sandboxes). Coyote registers your LLM API credentials and MCP 
+secrets with the sbx secret store **on your host** before the sandbox starts. LLM providers under their service 
+name (`sbx secret set anthropic`) and each distinct MCP secret under its kebab-cased secret name 
+(`{{GITHUB_PAT}}` → `sbx secret set github-pat`; any number of secrets per server). Inside the sandbox, 
+header-only secrets are injected into requests by the sbx network proxy, and everything else is exposed as 
+`COYOTE_SECRET_<NAME>` environment variables; no vault password file is copied, and no vault provider CLI is 
 installed or configured inside the VM.
 
 This means:

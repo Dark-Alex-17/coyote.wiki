@@ -61,16 +61,17 @@ Both are auto-discovered by Coyote on every `coyote --sandbox`. No flags or regi
 `sbx-mixin.yaml`:
 
 ```yaml
-schemaVersion: "1"
+schemaVersion: "2"
 kind: mixin
 name: my-httpie-tool
 description: Adds httpie + access to example-api.com for the my-httpie-tool custom tool
 
-network:
-  allowedDomains:
-    - "example-api.com:443"
+permissions:
+  network:
+    allow:
+      - "example-api.com"
 
-commands:
+setup:
   install:
     - command: |
         sudo apt-get update
@@ -86,7 +87,8 @@ path table and the [official sbx mixin reference](https://docs.docker.com/ai/san
 
 - **Custom tools that shell out to host-installed binaries fail in the sandbox** unless those binaries are also
   installed by the tool's mixin (or a global mixin, or the base kit).
-- **Custom tools that hit external APIs fail on DNS resolution** if the domain isn't in any `allowedDomains` block.
+- **Custom tools that hit external APIs fail on DNS resolution** if the domain isn't in any network allow list
+  (`permissions.network.allow`; v1: `network.allowedDomains`).
   The sandbox proxy denies all unlisted traffic.
 - **Mixin install steps run as UID 1000 (the `agent` user) with passwordless sudo.** Don't assume root home paths;
   use `~/` or explicit `/home/agent/` if you need a known location.

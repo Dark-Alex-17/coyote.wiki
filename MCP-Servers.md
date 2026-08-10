@@ -436,25 +436,32 @@ For a full example configuration for an agent, see the [Agent Configuration Exam
 
 # Sandbox Compatibility
 
-If you run Coyote inside a [Sandbox](Sandboxes), MCP servers often need extra setup beyond what works on your
-host because the sandbox's network proxy denies all unlisted domains.
+If you run Coyote inside a [Sandbox](Sandboxes), the sandbox's network proxy denies all unlisted domains. Two
+mechanisms cover most MCP needs automatically:
 
-The bundled `assets/functions/sbx-mixin.yaml` (installed via `coyote --install functions`) already allowlists the
-defaults shipped in the built-in `mcp.json`: github MCP (`api.githubcopilot.com`), atlassian MCP (`mcp.atlassian.com`),
-ddg-search MCP (`duckduckgo.com` + subdomains), plus the npm registry and Docker registries that npx/uvx-based MCP
-servers pull from.
+- **Remote servers are auto-allowed.** At launch, Coyote generates a `coyote-mcp` mixin that adds every remote
+  server `url` from your `mcp.json` to the sandbox's network allow list and declares your MCP secrets as sbx
+  credentials, which are proxy-injected into request headers where possible, exposed as `COYOTE_SECRET_<NAME>`
+  env vars otherwise. Any number of secrets per server is supported, and your `mcp.json` works unmodified inside
+  the sandbox. See [Sandboxes: The generated coyote-mcp mixin](Sandboxes#the-generated-coyote-mcp-mixin).
+- **The bundled `functions/sbx-mixin.yaml`** (installed via `coyote --install functions`) allowlists what the
+  built-in `mcp.json` needs beyond its URLs: the npm registry and Docker registries that npx/uvx/docker-based
+  MCP servers pull from, the ddg-search endpoints, plus the github (`api.githubcopilot.com`) and atlassian
+  (`mcp.atlassian.com`) MCP hosts.
 
-For your own MCP servers, add the relevant domains to a user-level `sbx-mixin.yaml`. Brief example:
+You only need your own mixin for domains Coyote can't derive from `mcp.json`: OAuth authorization hosts,
+registries for custom containerized servers, or URLs hidden inside `args` (e.g. `mcp-remote <url>`). Brief example:
 
 ```yaml
 # ~/.config/coyote/sbx-mixin.yaml
-schemaVersion: "1"
+schemaVersion: "2"
 kind: mixin
 name: my-mcp-domains
-network:
-  allowedDomains:
-    - "api.example-mcp.com:443"
-    - "auth.example-mcp.com:443"
+permissions:
+  network:
+    allow:
+      - "auth.example-mcp.com"
+      - "sso.example-corp.com"
 ```
 
 See [Sandboxes: Extending the Sandbox](Sandboxes#extending-the-sandbox-auto-discovered-mixins) for the full discovery
@@ -462,7 +469,9 @@ path table.
 
 ## Sandbox caveats
 
-- **Containerized MCP servers (`docker run -i ...`) require their image registry to be in `allowedDomains`.** The
+- **Servers whose URL lives in `args` are not auto-allowed** (e.g. `npx mcp-remote https://…`). Coyote only derives
+  egress from each server's `url` field; add such domains to a user mixin.
+- **Containerized MCP servers (`docker run -i ...`) require their image registry in the network allow list.** The
   sandbox's nested Docker daemon needs to pull the image. Declare `ghcr.io`, `registry-1.docker.io`, and
   `auth.docker.io` (or whichever registry you pull from) explicitly. The built-in `functions/sbx-mixin.yaml` already
   covers these for the defaults.
