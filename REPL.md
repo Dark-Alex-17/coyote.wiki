@@ -145,15 +145,15 @@ For more information, see the [Todo System documentation](TODO-System).
 RAG (Retrieval Augmented Generation) enables you to load documents into the LLM so you can ask questions about it or 
 complete tasks using the documents as additional context.
 
-| Command          | Description                                                                  |
-|------------------|------------------------------------------------------------------------------|
-| `.rag`           | Initialize or access a RAG                                                   |
-| `.rag attach <name>` | Attach a RAG to an existing remote [Qdrant](RAG#qdrant--attaching-an-existing-collection) collection (read-only) |
-| `.edit rag-docs` | Add or remove documents from the active RAG using your preferred text editor |
-| `.rebuild rag`   | Rebuild the active RAG from scratch, re-embedding every document             |
-| `.sources rag`   | Show a works-cited of the sources used in the last query                     |
-| `.info rag`      | Display information about the active RAG                                     |
-| `.exit rag`      | Exit the active RAG                                                          |
+| Command              | Description                                                                                                       |
+|----------------------|-------------------------------------------------------------------------------------------------------------------|
+| `.rag`               | Initialize or access a RAG                                                                                        |
+| `.rag attach <name>` | Attach a RAG to an existing remote [Qdrant](RAG#qdrant---attaching-an-existing-collection) collection (read-only) |
+| `.edit rag-docs`     | Add or remove documents from the active RAG using your preferred text editor                                      |
+| `.rebuild rag`       | Rebuild the active RAG from scratch, re-embedding every document                                                  |
+| `.sources rag`       | Show a works-cited of the sources used in the last query                                                          |
+| `.info rag`          | Display information about the active RAG                                                                          |
+| `.exit rag`          | Exit the active RAG                                                                                               |
 
 ![rag](./images/rag/persistent-rag.gif)
 

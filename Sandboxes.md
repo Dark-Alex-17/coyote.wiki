@@ -189,7 +189,7 @@ network policy, and the API key has to reach the server without ever entering th
 When you attach a RAG, Coyote writes a small mixin next to it declaring the host as an allowed domain and the API key
 as a proxy-managed credential. On launch that mixin is discovered alongside the generated `coyote-mcp` one, the key is
 registered with the sbx secret store on your host, and the proxy writes it into the outgoing request header at the
-network edge — the same treatment LLM provider keys get. Queries then behave identically inside and outside the
+network edge (the same treatment LLM provider keys get). Queries then behave identically inside and outside the
 sandbox.
 
 This is also why a RAG's `api_key` must be a `{{SECRET_NAME}}` placeholder rather than the key itself: Coyote reads

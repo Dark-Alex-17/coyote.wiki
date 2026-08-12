@@ -310,7 +310,7 @@ of documents that Coyote supports and how to use custom document loaders, refer 
 Anytime your agent starts up, it will automatically be using the RAG you've defined here.
 
 The first time an agent starts with documents attached, Coyote offers to build the knowledge base and asks which
-[storage driver](RAG#storage-drivers) to store it with — `yaml` (the default, and what Coyote has always done) or
+[storage driver](RAG#storage-drivers) to store it with. `yaml` (the default, and what Coyote has always done) or
 `duckdb`, which keeps the vectors and text on disk so a large corpus doesn't have to be read back into memory on every
 start. The choice is fixed once the knowledge base is built: changing it means removing the agent's built knowledge
 base and letting it rebuild, which re-embeds every document.
