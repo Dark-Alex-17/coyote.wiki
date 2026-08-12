@@ -120,6 +120,37 @@ below for more details on how to customize this.
 Finally, the text snippets that were looked up in RAG are passed to the model as additional context to your prompt, 
 giving the model query-specific context to answer your question.
 
+# Runtime Retrieval
+When a RAG is attached and function calling is enabled, Coyote exposes a `rag__query` built-in tool so the LLM can run
+additional retrieval on-demand during a turn. The up-front injection described in [How It Works](#how-it-works) still
+happens; `rag__query` is a follow-up channel for when the initial context does not cover the question.
+
+## Where it appears
+- **REPL `.rag <name>`:** Added when a RAG is attached, removed on `.exit rag`
+- **Agents with `documents` configured:** Auto-injected at agent init
+- **Graph agents:** Deliberately not exposed; graph agents drive retrieval explicitly via `rag` nodes in the workflow
+
+Use `.info tools` to confirm whether the tool is active for the next request. It is intentionally omitted from
+`.list tools` because it is context-driven, not user-toggleable.
+
+## Signature
+`rag__query({ query: string, top_k?: integer })`
+
+Returns:
+```json
+{
+  "rag_name": "<name>",
+  "count": 3,
+  "chunks": [
+    { "text": "...", "source": "path/or/url" }
+  ]
+}
+```
+
+`top_k` defaults to the RAG's [configured `top_k`](#top-k) when omitted. Retrieval uses the same hybrid path (vector +
+BM25 + optional graph + optional reranker) as up-front injection, so results are consistent whichever way retrieval
+happens.
+
 # Storage Drivers
 Every RAG picks a **storage driver** when it's created. The driver decides where your vectors and document text
 actually live: inside the RAG's own file, in a local database beside it, or in a Qdrant server you already run.

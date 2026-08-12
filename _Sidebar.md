@@ -57,6 +57,7 @@
   - [File Discovery](Workspace-Instructions#file-discovery)
   - [Configuration](Workspace-Instructions#configuration)
 - [RAG](RAG)
+  - [Runtime Retrieval](RAG#runtime-retrieval)
   - [Storage Drivers](RAG#storage-drivers)
   - [Attaching a Qdrant Collection](RAG#qdrant--attaching-an-existing-collection)
   - [Graph-Based RAG](RAG#graph-based-rag)
