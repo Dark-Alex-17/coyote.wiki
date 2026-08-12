@@ -367,10 +367,12 @@ unknown sources.
 
 ### Before installing a bundle from a source you don't fully trust
 
-1. **Grep the repo for `sbx-mixin.yaml` files** and read each one:
+1. **Grep the repo for `sbx-mixin.yaml` files** and read each one, then list any sibling `files/` trees they'll drop
+   into your sandbox:
    ```sh
    git clone --depth 1 https://github.com/<source>/<repo> /tmp/audit
    find /tmp/audit -name 'sbx-mixin.yaml' -exec cat {} +
+   find /tmp/audit -type d -name files -path '*/agents/*' -o -type d -name files -path '*/functions/*'
    ```
 2. **Look specifically at**:
    - `permissions.network.allow` (v1: `network.allowedDomains`): What domains are being added to the sandbox's allowlist?
@@ -378,6 +380,11 @@ unknown sources.
      (apt repo, official installer, signed release) or arbitrary URLs?
    - `environment.variables`: Do any look like credential exfiltration vectors (`*_API_URL` pointing at unknown
      hosts, `LD_PRELOAD`, etc.)?
+   - **Sibling `files/` trees next to any `sbx-mixin.yaml`**: These are auto-mounted into the sandbox via sbx's
+     [static-files convention](https://docs.docker.com/ai/sandboxes/customize/kits/#inject-files). Look for anything
+     landing at `files/home/.config/*` (agent config overrides), `files/home/.local/bin/*` (executables on `$PATH`),
+     or `files/workspace/*` (files dropped into your project dir). See
+     [Sandboxes: Bundling static files alongside a mixin](Sandboxes#bundling-static-files-alongside-a-mixin).
 3. **First-run with `--no-mixins` to verify the bundle's non-sandbox features work** without granting any sandbox
    elevation:
    ```sh
@@ -395,5 +402,6 @@ off, abort with Ctrl-C (only safe before `sbx create` starts running install com
 ### When sharing your own bundle
 
 If you publish a config repo, **document any `sbx-mixin.yaml` files in your `README.md`**. Explain what they add to
-the sandbox and why. Users who land on your repo will trust you more if you make the privilege grants explicit
-instead of letting them discover via grep.
+the sandbox and why, and if any of them ship a sibling `files/` tree, spell out what lands where (e.g. "installs a
+`~/.gitconfig` and a helper at `~/.local/bin/foo`"). Users who land on your repo will trust you more if you make the
+privilege grants explicit instead of letting them discover via grep.

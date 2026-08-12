@@ -895,8 +895,19 @@ Layout:
 <coyote-config-dir>/agents/<my-agent>/
 ├── config.yaml
 ├── tools.sh
-└── sbx-mixin.yaml     # ← gets auto-applied alongside the embedded base kit
+├── sbx-mixin.yaml     # <- gets auto-applied alongside the embedded base kit
+└── files/             # <- optional sibling: dotfiles/scripts/refs auto-mounted into the sandbox
+    └── home/
+        └── .config/my-tool/settings.json
+        workspace/
+        └── .editorconfig
 ```
+
+The sibling `files/` directory is optional. If present, its contents are staged into the mixin's kit and injected into
+the sandbox via [sbx's static-files convention](https://docs.docker.com/ai/sandboxes/customize/kits/#inject-files):
+`files/home/*` lands under `/home/agent/`, `files/workspace/*` lands under the mounted workspace. See
+[Sandboxes: Bundling static files alongside a mixin](Sandboxes#bundling-static-files-alongside-a-mixin) for the
+caveats (symlinks rejected, tree contents hashed into the kit identity, exec bits preserved).
 
 ## Example
 

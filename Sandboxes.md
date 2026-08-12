@@ -354,6 +354,45 @@ Inside the sandbox, `INTERNAL_API_TOKEN` holds the literal string `proxy-managed
 `Authorization: Bearer <token>` header added at the proxy. Use `header:` + `format: "%s"` instead of
 `scheme: bearer` for non-standard headers (exactly one `%s` required, and `format`/`scheme` are mutually exclusive).
 
+### Bundling static files alongside a mixin
+
+For content that doesn't need runtime substitution (dotfiles, tool configs, helper scripts, cheatsheets, reference 
+material, etc.), drop it into a `files/` directory alongside the `sbx-mixin.yaml`. Coyote stages the whole tree into the
+cache-backed kit it hands to `sbx`, and sbx applies its normal
+[static-files convention](https://docs.docker.com/ai/sandboxes/customize/kits/#inject-files): `files/home/*` lands 
+under `/home/agent/`, `files/workspace/*` lands under the mounted workspace, and so on.
+
+```text
+<config-dir>/agents/researcher/
+├── sbx-mixin.yaml
+└── files/
+    ├── home/
+    │   └── .config/my-tool/settings.json     # → /home/agent/.config/my-tool/settings.json
+    └── workspace/
+        └── .editorconfig                     # → <workspace>/.editorconfig
+```
+
+The convention applies to **every** discovery path in the table above: the workspace mixin, per-tool mixins, RAG
+sidecars, and the top-level user mixin can each ship a sibling `files/`. There's no per-source special-casing.
+
+Use `files/` for static content; use the mixin's [`setup.files`](#what-a-mixin-can-declare) entries for content that 
+needs `${WORKDIR}` substitution or has to be generated at startup.
+
+**Caveats:**
+
+- **The `files/` directory must be a sibling of the `sbx-mixin.yaml`, not somewhere else in the config tree.** Coyote 
+  doesn't recurse into arbitrary paths. A tree at `<config-dir>/files/...` with no adjacent mixin is ignored, and a 
+  file (rather than a directory) named `files` next to the mixin is also ignored.
+- **Symlinks inside the tree are rejected with an error** at sandbox-launch time. This is deliberate: a symlink 
+  pointing at `/etc/passwd` in a shared bundle would silently exfiltrate host content into the sandbox. Copy the file 
+  in for real, or reference it via a `setup.files` `content:` entry.
+- **The tree's contents are hashed into the kit identity.** Editing any file under `files/` invalidates the cached kit 
+  dir on the next `coyote --sandbox`, so iteration is safe. No stale content is served from cache.
+- **Executable bits are preserved on Unix.** Scripts placed at e.g. `files/home/.local/bin/my-helper` land runnable 
+  inside the sandbox.
+- **UTF-8 paths only.** A file whose path Coyote can't render as UTF-8 (rare, but possible on some filesystems) is 
+  rejected at wrap time so the kit hash stays deterministic across platforms.
+
 ### Built-in mixins Coyote ships
 
 Coyote already ships mixins for the most common needs. They get auto-applied whenever they're relevant — you don't need to do anything to enable them:

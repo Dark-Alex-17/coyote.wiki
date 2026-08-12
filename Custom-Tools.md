@@ -38,7 +38,10 @@ is meaningful as a portable unit you'd share via [Sharing Configurations](Sharin
 ```
 <coyote-config-dir>/functions/<your-tool-dir>/
 ├── tools.sh
-└── sbx-mixin.yaml
+├── sbx-mixin.yaml
+└── files/                # optional: static resources auto-mounted into the sandbox
+    └── home/
+        └── .config/my-tool/rules.toml
 ```
 
 **Global custom-tools mixin:** Covers all your custom tools at once. Use this when several tools share the same
@@ -48,7 +51,11 @@ binary/domain needs and you don't want to duplicate:
 <coyote-config-dir>/functions/sbx-mixin.yaml
 ```
 
-Both are auto-discovered by Coyote on every `coyote --sandbox`. No flags or registration required.
+Both are auto-discovered by Coyote on every `coyote --sandbox`. No flags or registration required. If you drop a
+sibling `files/` directory next to either mixin, its contents get staged into the mixin's kit and injected into the
+sandbox via sbx's [static-files convention](https://docs.docker.com/ai/sandboxes/customize/kits/#inject-files). See
+[Sandboxes: Bundling static files alongside a mixin](Sandboxes#bundling-static-files-alongside-a-mixin) for the
+caveats.
 
 ### Example: a custom tool that uses `httpie`
 
