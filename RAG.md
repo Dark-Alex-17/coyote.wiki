@@ -130,7 +130,8 @@ actually live: inside the RAG's own file, in a local database beside it, or in a
 | `duckdb` | A `<name>.duckdb` file beside the RAG | The corpus is large enough that re-loading it into memory on every start is annoying |
 | `qdrant` | A collection on a Qdrant server you already run | Something else already built and maintains the collection |
 
-Coyote asks which one you want while creating a RAG with `.rag`:
+Coyote asks which one you want whenever it builds a knowledge base interactively — creating a RAG with `.rag`, an
+[agent](Agents#3-initializing-rag) starting up for the first time, or a [graph agent's](Graph-Agents) `rag` node:
 
 ```text
 ? RAG storage driver:
@@ -168,6 +169,12 @@ Two things are worth knowing before you choose it:
 
 Deleting the RAG removes the `.duckdb` file and its write-ahead log along with it.
 
+A duckdb RAG is **two files**: the `<name>.yaml` and the `<name>.duckdb` beside it. Copy, move or back up both
+together. The YAML deliberately holds no vectors, so a RAG that arrives without its store loads without complaint,
+still lists every indexed document, and answers every query with nothing. Coyote warns when it sees that combination —
+indexed files, empty store — naming the file it expected. If the store is genuinely gone, `.rebuild rag` re-embeds the
+corpus from scratch; `.edit rag-docs` will *not* refill it, because unchanged documents are skipped by hash.
+
 ## qdrant — attaching an existing collection
 The `qdrant` driver connects a RAG to a collection on a Qdrant server you already run. It is **read-only**: Coyote
 queries the collection and never writes to it, so whatever populated it stays the sole owner of its contents. This is
@@ -199,6 +206,11 @@ A collection has to meet two requirements:
   built by LangChain use this name by default.
 
 Point IDs may be integers or UUIDs; both work.
+
+> **A Qdrant on your own machine or network is contacted directly.** If `HTTP_PROXY` or `HTTPS_PROXY` are set in your
+> environment, Coyote still reaches a loopback, private-range or `.local` host without going through the proxy — a
+> proxy that has never heard of your local server would otherwise refuse the connection outright. A remote Qdrant
+> continues to honour whatever your environment configures.
 
 > **Use the same embedding model that built the collection.** Coyote can't detect a mismatch — the dimensions may line
 > up perfectly while the vectors mean entirely different things. The symptom is retrieval that returns confident

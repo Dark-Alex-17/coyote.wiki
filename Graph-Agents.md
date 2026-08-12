@@ -591,8 +591,10 @@ base is first built):
   a `<rag-node-id>.duckdb` file beside the generated knowledge base. An invalid driver is
   rejected when the graph is validated, naming the offending node. Like every field in this
   section it only applies when the knowledge base is *first* built — changing it later has no
-  effect until the knowledge base is deleted and rebuilt. The `qdrant` driver is not available
-  here: attaching a remote collection is an interactive flow (`.rag attach`).
+  effect until the knowledge base is deleted and rebuilt. When the node omits it and the knowledge
+  base is built interactively, Coyote asks which driver to use; setting it here answers that
+  question up front. The `qdrant` driver is not available here: attaching a remote collection is an
+  interactive flow (`.rag attach`).
 
 Each falls back to the app-level `rag_*` config when omitted. **When
 `embedding_model`, `chunk_size`, and `chunk_overlap` are all set, the
