@@ -148,8 +148,9 @@ complete tasks using the documents as additional context.
 | Command          | Description                                                                  |
 |------------------|------------------------------------------------------------------------------|
 | `.rag`           | Initialize or access a RAG                                                   |
+| `.rag attach <name>` | Attach a RAG to an existing remote [Qdrant](RAG#qdrant--attaching-an-existing-collection) collection (read-only) |
 | `.edit rag-docs` | Add or remove documents from the active RAG using your preferred text editor |
-| `.rebuild rag`   | Rebuild the active RAG to accommodate document changes                       |
+| `.rebuild rag`   | Rebuild the active RAG from scratch, re-embedding every document             |
 | `.sources rag`   | Show a works-cited of the sources used in the last query                     |
 | `.info rag`      | Display information about the active RAG                                     |
 | `.exit rag`      | Exit the active RAG                                                          |

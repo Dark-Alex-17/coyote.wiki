@@ -69,8 +69,14 @@ When you define RAG, Coyote will first "build" the RAG. This means that Coyote w
 generate [embeddings](https://huggingface.co/spaces/hesamation/primer-llm-embedding) for that text. This essentially just means that Coyote translates the document into a language 
 the LLM can understand.
 
-These embeddings are stored in an in-memory vector database. Coyote also indexes every document chunk in a full-text
+These embeddings are stored in a vector database — in memory, on disk, or in a remote Qdrant collection, depending on
+the RAG's [storage driver](#storage-drivers). Coyote also indexes every document chunk in a full-text
 search index (BM25) for keyword-based retrieval.
+
+Building costs real time and real money: every chunk is sent to an embedding model, and every chunk is sent again to a
+chat model if graph RAG is enabled. Adding or editing documents with `.edit rag-docs` only processes what actually
+changed, but `.rebuild rag` deliberately re-embeds the entire corpus from scratch — reach for it when a document's
+contents changed underneath Coyote or the knowledge base looks wrong, not as routine maintenance.
 
 If an [extractor model is configured](#graph-based-rag), Coyote additionally runs an LLM-based entity and relationship
 extraction pass over each document chunk and builds a **knowledge graph** of named entities and their connections. This
@@ -113,6 +119,95 @@ below for more details on how to customize this.
 ### 3. Prompt
 Finally, the text snippets that were looked up in RAG are passed to the model as additional context to your prompt, 
 giving the model query-specific context to answer your question.
+
+# Storage Drivers
+Every RAG picks a **storage driver** when it's created. The driver decides where your vectors and document text
+actually live: inside the RAG's own file, in a local database beside it, or in a Qdrant server you already run.
+
+| Driver | Where the vectors live | Reach for it when |
+|--------|------------------------|-------------------|
+| `yaml` *(default)* | In the RAG's own YAML file, loaded into memory on use | You want the simplest thing that works, or several Coyote processes need the same RAG at once |
+| `duckdb` | A `<name>.duckdb` file beside the RAG | The corpus is large enough that re-loading it into memory on every start is annoying |
+| `qdrant` | A collection on a Qdrant server you already run | Something else already built and maintains the collection |
+
+Coyote asks which one you want while creating a RAG with `.rag`:
+
+```text
+? RAG storage driver:
+> yaml   — portable, in-memory HNSW; usable from several Coyote processes at once (default)
+  duckdb — persistent on-disk store; vectors and content survive restarts; HNSW approximate search.
+```
+
+If you don't care, take the default. `yaml` is what Coyote has always done.
+
+> **A RAG's driver is fixed when it's created.** There is no conversion step — switching means deleting the RAG and
+> building it again, which re-embeds every document. Worth a moment's thought before you pick, but not worth agonizing
+> over: for small corpora the difference is not something you'll notice.
+
+## yaml
+The default. Vectors and document text are stored in the RAG's YAML file and read into memory when the RAG is loaded,
+where the HNSW index is built on the fly.
+
+Its useful property is that nothing holds a lock: as many Coyote processes as you like can use the same RAG
+simultaneously. Its cost is startup — a large corpus means a large file to parse every time the RAG is loaded.
+
+## duckdb
+Vectors, document text and the search indexes live in a `<name>.duckdb` file next to the RAG, and stay there between
+runs. Nothing is rebuilt at startup, so loading a large RAG is quick regardless of size.
+
+Two things are worth knowing before you choose it:
+
+* **Concurrency is readers-or-writer.** Several Coyote processes can query the same duckdb RAG at once. While one
+  process is *ingesting* or *rebuilding* it, though, the others can't read it until that finishes. If you routinely
+  run several Coyotes against one RAG and rebuild it often, `yaml` will annoy you less.
+* **First use needs network access.** DuckDB's vector (`vss`) and full-text (`fts`) extensions are downloaded the
+  first time a duckdb RAG is created, then cached and reused. On a machine that's offline from the start, create one
+  duckdb RAG while connected and every later one works offline. Pre-installing them from a DuckDB shell is fiddlier
+  than it sounds — the cache is keyed by DuckDB version, and Coyote bundles its own — so connecting once is much the
+  easier route.
+
+Deleting the RAG removes the `.duckdb` file and its write-ahead log along with it.
+
+## qdrant — attaching an existing collection
+The `qdrant` driver connects a RAG to a collection on a Qdrant server you already run. It is **read-only**: Coyote
+queries the collection and never writes to it, so whatever populated it stays the sole owner of its contents. This is
+the driver to use when another system — a LangChain pipeline, an ingestion job, a colleague's tooling — already
+maintains a collection you'd like to ask questions about.
+
+Because the collection already exists, you don't create this kind of RAG with `.rag`; you *attach* it:
+
+```shell
+.rag attach my-docs
+```
+
+Coyote then walks you through it:
+
+1. **Host** — for example `qdrant.company.com:6333`.
+2. **API key** — Coyote asks whether the instance needs one, then which [Vault](Vault) secret holds it (defaulting to
+   `QDRANT_API_KEY`). If that secret doesn't exist yet you can create it right there, without leaving the wizard. The
+   key itself is never written into the RAG file; only the secret's name is.
+3. **Collection** — Coyote connects, lists what's available, and lets you pick.
+
+It then checks the collection is actually usable and tells you what it found — the vector dimension, and a warning if
+the collection is empty (you can attach anyway, but every query will return nothing until something writes to it).
+
+A collection has to meet two requirements:
+
+* **A single unnamed vector.** Named or multi-vector collections are rejected, because Coyote queries with one unnamed
+  vector and Qdrant would reject every request.
+* **Document text in a `page_content` payload field.** This is the field Coyote reads answers out of. Collections
+  built by LangChain use this name by default.
+
+Point IDs may be integers or UUIDs; both work.
+
+> **Use the same embedding model that built the collection.** Coyote can't detect a mismatch — the dimensions may line
+> up perfectly while the vectors mean entirely different things. The symptom is retrieval that returns confident
+> nonsense, so it's worth checking rather than discovering later.
+
+### Attached RAGs inside a sandbox
+If you run Coyote in a [sandbox](Sandboxes), an attached RAG's host is allow-listed and its API key is handed to the
+sbx proxy automatically, so queries work inside the sandbox exactly as they do outside. See
+[Sandboxes > Credentials & Secrets](Sandboxes#credentials--secrets).
 
 # Supported Document Sources
 Coyote supports a number of document sources that can be used for RAG:

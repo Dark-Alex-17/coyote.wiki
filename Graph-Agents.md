@@ -585,6 +585,14 @@ base is first built):
   (default: `1`). `0` returns only documents directly linked to matched entities with no traversal.
   Falls back to `rag_graph_hops`. Higher values surface more loosely related documents; keep at `1` for most corpora.
 - **`batch_size`:** Embedding-request batch size.
+- **`driver`:** [Storage driver](RAG#storage-drivers) for this node's knowledge base — `yaml`
+  (default) or `duckdb`. Use `duckdb` when the node's corpus is large enough that rebuilding
+  the in-memory index on every agent start is noticeable; it keeps vectors and text on disk in
+  a `<rag-node-id>.duckdb` file beside the generated knowledge base. An invalid driver is
+  rejected when the graph is validated, naming the offending node. Like every field in this
+  section it only applies when the knowledge base is *first* built — changing it later has no
+  effect until the knowledge base is deleted and rebuilt. The `qdrant` driver is not available
+  here: attaching a remote collection is an interactive flow (`.rag attach`).
 
 Each falls back to the app-level `rag_*` config when omitted. **When
 `embedding_model`, `chunk_size`, and `chunk_overlap` are all set, the

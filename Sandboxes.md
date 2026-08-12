@@ -180,6 +180,22 @@ Secrets already registered with `sbx` are silently skipped to keep re-attaches f
 If your LLM client uses **OAuth** instead of an API key (`auth: oauth` in your config), no secret is injected. The 
 sbx proxy handles OAuth natively without a stored key.
 
+### Attached RAG collections
+
+A RAG [attached to a remote Qdrant collection](RAG#qdrant--attaching-an-existing-collection) needs two things to work
+inside a sandbox, and Coyote arranges both without being asked: the collection's host has to be reachable through the
+network policy, and the API key has to reach the server without ever entering the VM.
+
+When you attach a RAG, Coyote writes a small mixin next to it declaring the host as an allowed domain and the API key
+as a proxy-managed credential. On launch that mixin is discovered alongside the generated `coyote-mcp` one, the key is
+registered with the sbx secret store on your host, and the proxy writes it into the outgoing request header at the
+network edge — the same treatment LLM provider keys get. Queries then behave identically inside and outside the
+sandbox.
+
+This is also why a RAG's `api_key` must be a `{{SECRET_NAME}}` placeholder rather than the key itself: Coyote reads
+that placeholder back out to learn which vault secret to hand to sbx. A literal key can't be provisioned, so Coyote
+refuses to load a RAG configured that way and tells you which secret to create.
+
 ### The generated `coyote-mcp` mixin
 
 Alongside secret registration, every non-`--fresh` launch renders a mixin kit named `coyote-mcp` and 
