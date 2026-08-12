@@ -33,6 +33,10 @@
 - [Custom Tools](Custom-Tools)
 - [Custom Bash Tools](Custom-Bash-Tools)
 - [MCP Servers](MCP-Servers)
+  - [Managing from CLI](MCP-Servers#managing-mcp-servers-from-the-cli)
+  - [Workspace-Local Servers](MCP-Servers#workspace-local-mcp-servers)
+  - [OAuth Authentication](MCP-Servers#oauth-authentication)
+  - [Sandbox Compatibility](MCP-Servers#sandbox-compatibility)
 
 ## Agents
 - [Agents](Agents)
