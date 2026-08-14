@@ -449,7 +449,22 @@ for each flow.
 # Extra Settings
 Coyote also lets you customize some extra settings for interacting with APIs:
 
-| Setting           | Description                                           |
-|-------------------|-------------------------------------------------------|
-| `proxy`           | Set a proxy to use                                    |
-| `connect_timeout` | Set the timeout in seconds for connections to the API |
+| Setting           | Description                                                                                                                                                                        | Default |
+|-------------------|--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|---------|
+| `proxy`           | Set a proxy to use                                                                                                                                                                 | -       |
+| `connect_timeout` | Timeout in seconds for *establishing* a connection to the API                                                                                                                      | `10`    |
+| `read_timeout`    | Stall detector: maximum seconds allowed between successive reads from the API before the request is aborted. <br>Streaming-safe; the clock resets on every chunk received, so long streaming responses are fine as long as data keeps flowing. <br>Set to `0` to disable entirely (e.g. for very slow local models or large non-streaming embedding calls). | `300`   |
+
+```yaml
+clients:
+  - type: openai
+    extra:
+      proxy: socks5://127.0.0.1:1080
+      connect_timeout: 10
+      read_timeout: 300
+```
+
+> [!NOTE]
+> Before `read_timeout` existed, a connection that stalled *after* connecting (e.g. a streaming response that
+> silently stopped mid-stream) would hang Coyote indefinitely. The default now aborts any request that goes 300
+> seconds without receiving a single byte.

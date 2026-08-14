@@ -26,6 +26,17 @@ define a CLI.
 * A `# @describe`
 * And a `main` function that writes to `$LLM_OUTPUT`
 
+## Execution Environment
+
+A few things to know about how Coyote runs your tool's subprocess:
+
+* **`stdin` is `/dev/null`.** Tools must not read from standard input. Anything that blocks on stdin (interactive
+  editors, `read` without `</dev/tty`, watch-mode test runners) will see EOF immediately instead of hanging the
+  session. Interactive prompts that genuinely need the user should read from `/dev/tty` directly.
+* **Every tool call has a wall-clock cap** controlled by the `COYOTE_TOOL_TIMEOUT` environment variable
+  (default: `1800` seconds; `0` = unlimited). If the tool exceeds it, the process is killed and a `tool_call_error`
+  is returned to the model, and the session keeps going. See [Environment Variables](Environment-Variables).
+
 The following section explains how you can add parameters to your bash functions and how to test out your scripts.
 
 ---

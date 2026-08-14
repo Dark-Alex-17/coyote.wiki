@@ -130,9 +130,15 @@ nodes:
   graph-step cap. If the same node id is entered more than this many times,
   execution aborts with `Node 'X' visited N times (max_loop_iterations=...)`.
   Default: 100.
-- **`timeout`:** Wall-clock cap on the entire graph run. The executor
-  checks this between every node transition; nodes that block longer than
-  the timeout will still finish before the check fires.
+- **`timeout`:** Wall-clock cap on the entire graph run. Checked before each
+  super-step **and** enforced during super-steps: if the budget elapses while
+  nodes are still running, the in-flight branches are aborted and the run
+  fails with a `timed out after Ns during super-step` error. Note that a
+  graph-level timeout is a hard bail. It does **not** route through node
+  `fallback`s, so any cleanup/reporting nodes are skipped. Prefer per-node
+  `timeout`s on `llm` nodes (which *do* route via `fallback`) as the
+  operative bound, and treat the graph-level `timeout` as a generous
+  backstop.
 - **`initial_state`:** A JSON-compatible object. Values are seeded into
   state before any node runs and are referenced from any node via `{{key}}`
   templates.
@@ -465,6 +471,12 @@ list; an unknown entry is a startup error.
 (success or failure). On failure with no `fallback`, the graph aborts before
 downstream nodes run, so downstream `{{output}}` references never see error
 strings; the upstream cause is reported instead.
+
+A node-level `timeout` counts as a failure like any other: it routes via
+`fallback` when one is set, and fails the graph otherwise. This makes
+per-node `timeout`s the preferred way to bound long-running `llm` nodes.
+Unlike the graph-level `settings.timeout`, a node timeout still gives the
+graph a chance to recover or report through its `fallback` route.
 
 ### Retries (`max_attempts`)
 
