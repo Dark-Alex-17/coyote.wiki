@@ -12,10 +12,12 @@ things like
 * **Tab Autocompletion:** Every command in the REPL (i.e. everything that starts with a `.`) has fuzzy search auto 
   completions. 
   * `.<tab>` to complete REPL commands
+  * `.<tab>` also offers enabled [macros](Macros) (with their descriptions) as top-level custom commands
   * `.model <tab>` to complete chat models
   * `.set <tab>` to complete configuration keys
   * `.set key <tab>` to complete configuration values
   * `.mcp auth <tab>` to complete remote MCP server names
+  * `.macro <tab>` to complete macro names and the `enable`/`disable` subcommands
 * **Multi-Line Prompts:** You can also type prompts that span more than one line to help organize your thoughts. This 
   can be done in the following ways:
   * `Ctrl-o` to open the current input buffer in your preferred editor (either the value of `editor` or `$EDITOR`)
@@ -159,10 +161,23 @@ complete tasks using the documents as additional context.
 
 For more information about RAG in Coyote and how to utilize it, refer to the [rag documentation](RAG).
 
-## `.macro` - Execute a macro
-Macros in Coyote are like "scripts" of commands that can be run in isolated environments; that means they do not use any
-active settings and use the same settings they had when written. They are created/executed using the `.macro <name>` 
-command.
+## `.macro` - Execute or manage a macro
+Macros in Coyote are like "scripts" of commands and they double as Coyote's **custom commands**: any enabled macro can
+be invoked directly as a top-level command (`.my-macro args`), with tab completion alongside the built-ins. By default
+macros run in isolated environments (they don't use any active settings and can't affect your current context), but a
+macro can opt onto your live context with `isolated: false` in its definition.
+
+| Command                   | Description                                                                           |
+|---------------------------|-----------------------------------------------------------------------------------------|
+| `.<name> [args...]`       | Run an enabled macro as a top-level custom command (built-in commands win name collisions) |
+| `.macro <name> [args...]` | Run a macro explicitly; also works for macros shadowed by a built-in command's name        |
+| `.macro <name>`           | If `<name>` doesn't exist, starts the interactive macro creator                            |
+| `.macro enable <name>`    | Add a single macro to the global enabled list                                              |
+| `.macro disable <name>`   | Remove a single macro from the global enabled list                                         |
+
+Availability is scoped with `enabled_macros` (global/role/agent/session, most-specific wins) and macros can also be
+loaded per-project from `.coyote/macros/` in the working directory. `.list macros` shows every macro's source, isolation,
+and state.
 
 ![macro](./images/macros/macros-example.gif)
 
@@ -303,6 +318,7 @@ The following settings can be adjusted at runtime:
 | `enabled_tools`            | string  | Comma-separated list of enabled tools (e.g. `fs_ls,fs_cat` or `all`); the saved YAML config also accepts a list form                                                        |
 | `enabled_mcp_servers`      | string  | Comma-separated list of enabled MCP servers (e.g. `github,slack` or `all`); the saved YAML config also accepts a list form                                                  |
 | `enabled_skills`           | string  | Comma-separated list of enabled [skills](Skills) (e.g. `git-master,ai-slop-remover`); `null` clears the override                                                            |
+| `enabled_macros`           | string  | Comma-separated list of enabled [macros](Macros) at the global level (e.g. `standup,review-work`); `null` clears the list, re-enabling all macros                            |
 | `save_session`             | boolean | Whether to auto-save sessions                                                                                                                                               |
 | `compression_threshold`    | integer | Token threshold for session compression                                                                                                                                     |
 | `compression_keep_last`    | integer | Number of recent messages kept visible after compression; `0` (default) compresses all messages                                                                             |

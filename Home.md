@@ -36,7 +36,7 @@ Coming from [AIChat](https://github.com/sigoden/aichat)? Follow the [migration g
         * [Create Custom Bash Tools](Custom-Bash-Tools)
             * [Bash Prompt Utilities](Bash-Prompt-Helpers)
 * [First-Class MCP Server Support](MCP-Servers): Easily connect and interact with MCP servers for advanced functionality.
-* [Macros](Macros): Automate repetitive tasks and workflows with Coyote "scripts" (macros).
+* [Macros](Macros): Automate repetitive tasks and workflows with Coyote "scripts" (macros), and invoke them as your own custom REPL commands.
 * [RAG](RAG): Retrieval-Augmented Generation for enhanced information retrieval and generation.
 * [Sessions](Sessions): Manage and persist conversational contexts and settings across multiple interactions.
 * [Memory](Memory): Persistent file-based memory that survives across sessions. Bootstrap with `coyote --init-memory [global|workspace]`.
