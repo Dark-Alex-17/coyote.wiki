@@ -23,7 +23,7 @@ Coming from [AIChat](https://github.com/sigoden/aichat)? Follow the [migration g
 * [AIChat Migration Guide](AIChat-Migration): Coming from AIChat? Follow the migration guide to get started.
 * [Installation](Installation): Install Coyote
 * [Getting Started](Getting-Started): Get started with Coyote by doing first-run setup steps, and learn the basics.
-* [Sharing Configurations](Sharing-Configurations): Install bundles of agents, roles, macros, tools, and MCP servers from any git repo, and share your own.
+* [Sharing Configurations](Sharing-Configurations): Install bundles of agents, roles, macros, tools, and MCP servers from any git repo, and share your own. Bundles are Coyote's equivalent of plugins in other CLI agents.
 * [REPL](REPL): Interactive Read-Eval-Print Loop for conversational interactions with LLMs and Coyote.
   * [Custom REPL Prompt](REPL-Prompt): Customize the REPL prompt to provide useful contextual information.
 * [Vault](Vault): Securely store and manage sensitive information such as API keys and credentials.

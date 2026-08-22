@@ -398,6 +398,7 @@ The `.list` command lists the assets of a given kind, making them discoverable w
 | `.list agents`       | List installed agents, with their descriptions when available                                                                                 |
 | `.list rags`         | List all RAGs                                                                                                                                 |
 | `.list macros`       | List all macros                                                                                                                               |
+| `.list bundles`      | List installed bundles with their source, version, ref pin, and drift status (see [Sharing Configurations](Sharing-Configurations))           |
 | `.list skills`       | List skills available in this context, with descriptions and a `(loaded)` marker for active skills                                            |
 | `.list tools`        | List the tools that can be enabled/disabled via `.tool [enable\|disable] <name>` (excludes internal tools; in an agent context, lists the agent's tool pool) |
 | `.list mcp-servers`  | List the MCP servers that can be enabled/disabled via `.mcp [enable\|disable] <name>` (configured servers plus mapping aliases)               |
@@ -418,7 +419,8 @@ when an update ships improved built-ins you want to adopt.
 | `.install functions`  | Reinstall the built-in tool functions (leaves your `mcp.json` alone)           |
 | `.install mcp_config` | Merge new bundled MCP servers into `mcp.json` (existing servers are preserved) |
 
-The same operation is available from the command line: `coyote --install <category>` (e.g. `coyote --install agents`).
+The same operation is available from the command line: `coyote --install-builtins <category>` (e.g.
+`coyote --install-builtins agents`).
 
 `.install` prompts for confirmation before overwriting anything. Assets you created yourself are never touched. Only
 Coyote's own bundled assets are replaced.
@@ -427,22 +429,42 @@ Coyote's own bundled assets are replaced.
 present in your file are added; your existing servers and any custom secret references are left untouched. This
 behaves consistently with the other install categories, which also leave your own customizations alone.
 
-## `.install remote` - Install assets from a git repository
+## `.install <source>` - Install and update bundles
 
-The `.install remote` command installs agents, roles, macros, tools, and MCP servers from any git repository whose
-layout mirrors Coyote's user config directory. This is the primary mechanism for sharing and reusing Coyote configurations.
+Besides category names, `.install` accepts a git source or an installed bundle's name. It installs agents, roles,
+skills, macros, tools, and MCP servers from any git repository whose layout mirrors Coyote's user config directory.
+This is the primary mechanism for sharing and reusing Coyote configurations; an installed repo is tracked as a
+**bundle** you can list, update, and uninstall.
 
-| Command                                         | Description                                                                         |
-|-------------------------------------------------|-------------------------------------------------------------------------------------|
-| `.install remote <git-url>`                     | Install everything the repo provides                                                |
-| `.install remote <git-url>#<ref>`               | Pin to a tag, branch, or commit (e.g. `#v1.0.0`, `#main`)                           |
-| `.install remote <git-url> --filter <category>` | Restrict to one of `agents`, `roles`, `skills`, `macros`, `functions`, `mcp_config` |
-| `.install remote <git-url> --force`             | Skip all conflict prompts; overwrite local files unconditionally                    |
+| Command                                  | Description                                                                         |
+|------------------------------------------|-------------------------------------------------------------------------------------|
+| `.install <git-url>`                     | Install everything the repo provides                                                |
+| `.install <owner>/<repo>`                | Shorthand; expands to `https://github.com/<owner>/<repo>`                           |
+| `.install <owner>/<repo> --git-host <h>` | Expand the shorthand against a different git host                                   |
+| `.install <source>#<ref>`                | Pin to a tag, branch, or commit (e.g. `#v1.0.0`, `#main`)                           |
+| `.install <source> --filter <category>`  | Restrict to one of `agents`, `roles`, `skills`, `macros`, `functions`, `mcp_config` |
+| `.install <source> --force`              | Skip all conflict prompts; overwrite local files unconditionally                    |
+| `.install <bundle-name>`                 | Update an installed bundle from its recorded source                                 |
 
-The CLI equivalent is `coyote --install-from <git-url>` (with `--filter` and `--install-force` accepting the same values).
+The CLI equivalent is `coyote --install <source-or-name>` (with `--git-host`, `--filter`, and `--install-force`
+accepting the same values). Use `.list bundles` to see what's installed and `.uninstall <name>` to remove a bundle.
 
 See [Sharing Configurations](Sharing-Configurations) for the expected repo layout, conflict resolution, secret handling,
 and the [coyote-config-template](https://github.com/Dark-Alex-17/coyote-config-template) starter you can fork.
+
+## `.uninstall` - Uninstall a bundle
+
+The `.uninstall` command removes a bundle installed with `.install`: it deletes the files the bundle owns, removes the
+`mcp.json` entries it added, and drops its record. Files you've modified locally are kept unless you confirm their
+deletion, and anything the bundle never owned is left untouched.
+
+| Command                    | Description                                                                  |
+|----------------------------|------------------------------------------------------------------------------|
+| `.uninstall <name>`        | Uninstall by bundle name (see `.list bundles`)                               |
+| `.uninstall <source-url>`  | Uninstall by the source URL the bundle was installed from                    |
+| `.uninstall <owner>/<repo>`| Match against recorded sources; multiple matches show an interactive selector |
+
+The CLI equivalent is `coyote --uninstall <name>` (add `--yes` to skip confirmation prompts).
 
 ## `.update` - Update Coyote
 

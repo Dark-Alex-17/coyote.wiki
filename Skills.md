@@ -147,7 +147,7 @@ your current context with git knowledge, frontend conventions, or any other modu
 | `.skill <name>`                             | Open the skill in `$EDITOR`. Creates a scaffolded `SKILL.md` if missing.                                                                                          |
 | `.delete skill`                             | Interactive prompt to choose installed skills to delete.                                                                                                          |
 | `.install skills`                           | Reinstall all bundled built-in skills, overwriting existing copies after confirmation.                                                                            |
-| `.install remote <git-url> --filter skills` | Install only `skills/` from a remote repo. See [Sharing Configurations](Sharing-Configurations).                                                                  |
+| `.install <git-url> --filter skills`        | Install only `skills/` from a remote repo. See [Sharing Configurations](Sharing-Configurations).                                                                  |
 | `.set skills_enabled <true\|false\|null>`   | Flip the master switch at runtime. Inside a session this sets the session override; otherwise it updates the global default (`null` restores the default `true`). |
 | `.set enabled_skills <csv\|null>`           | Replace the global default-active skill list at runtime, e.g. `.set enabled_skills git-master,ai-slop-remover`. Use `null` to clear.                              |
 
@@ -158,8 +158,8 @@ your current context with git knowledge, frontend conventions, or any other modu
 | `coyote --list-skills`                        | Print installed skill names, one per line.                                                 |
 | `coyote --skill <NAME>`                       | If the skill exists, load it and proceed to REPL or one-shot. If missing, scaffold + edit. |
 | `coyote --skill <A> --skill <B> [...]`        | Pre-load multiple skills in argument order. All must exist; fails fast if any is missing.  |
-| `coyote --install skills`                     | Reinstall all bundled built-in skills.                                                     |
-| `coyote --install-from <url> --filter skills` | Install only `skills/` from a remote repo.                                                 |
+| `coyote --install-builtins skills`            | Reinstall all bundled built-in skills.                                                     |
+| `coyote --install <url> --filter skills`      | Install only `skills/` from a remote repo.                                                 |
 
 `coyote --skill <name>` composes naturally with `--role`, `--agent`, and a one-shot prompt:
 
@@ -431,9 +431,9 @@ laid out as:
 installs with:
 
 ```shell
-coyote --install-from https://github.com/<owner>/<repo>
+coyote --install <owner>/<repo>
 # or just the skills/:
-coyote --install-from https://github.com/<owner>/<repo> --filter skills
+coyote --install <owner>/<repo> --filter skills
 ```
 
 See [Sharing Configurations](Sharing-Configurations) for the full layout, ref pinning, conflict resolution, and secrets
