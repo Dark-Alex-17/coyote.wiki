@@ -21,7 +21,7 @@ This page covers the expected repository layout, bundle identity, provenance tra
 handling, and how to publish your own bundle.
 
 To see a template repository with all recognized categories, see the
-[coyote-config-template](https://github.com/Dark-Alex-17/coyote-config-template) repository.
+[coyote-bundle-template](https://github.com/Dark-Alex-17/coyote-bundle-template) repository.
 
 ---
 
@@ -451,7 +451,7 @@ To share your Coyote configuration, structure a git repo like the layout above a
 self-hosted Forgejo instance, etc.
 
 The easiest way to start is to **fork the official template repo**:
-[`coyote-config-template`](https://github.com/Dark-Alex-17/coyote-config-template). It includes a working sample of each
+[`coyote-bundle-template`](https://github.com/Dark-Alex-17/coyote-bundle-template). It includes a working sample of each
 asset type plus a `README` describing the customization workflow.
 
 ### Best practices

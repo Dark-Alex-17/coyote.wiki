@@ -450,7 +450,7 @@ The CLI equivalent is `coyote --install <source-or-name>` (with `--git-host`, `-
 accepting the same values). Use `.list bundles` to see what's installed and `.uninstall <name>` to remove a bundle.
 
 See [Sharing Configurations](Sharing-Configurations) for the expected repo layout, conflict resolution, secret handling,
-and the [coyote-config-template](https://github.com/Dark-Alex-17/coyote-config-template) starter you can fork.
+and the [coyote-bundle-template](https://github.com/Dark-Alex-17/coyote-bundle-template) starter you can fork.
 
 ## `.uninstall` - Uninstall a bundle
 
