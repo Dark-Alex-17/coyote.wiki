@@ -11,7 +11,8 @@ their declared MCP servers get acquired automatically.
 
 Common uses:
 
-- **Methodology overlays** ("how to do git surgery", "how to review code").
+- **Methodology overlays** ("how to do git surgery", "how to review code", "how to review state-changing code for
+  transactional integrity"; see the bundled `transactional-integrity` skill).
 - **Toolkit unlocks** that grant a small bundle of tools or MCP servers without changing the active role.
 - **One-shot helpers** that auto-unload after the model finishes a task (see [auto_unload](#auto-unload)).
 
