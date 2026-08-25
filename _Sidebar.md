@@ -36,6 +36,9 @@
   - [Managing from CLI](MCP-Servers#managing-mcp-servers-from-the-cli)
   - [Workspace-Local Servers](MCP-Servers#workspace-local-mcp-servers)
   - [OAuth Authentication](MCP-Servers#oauth-authentication)
+  - [Interacting with MCP Servers](MCP-Servers#interacting-with-mcp-servers)
+  - [Reading Resources](MCP-Servers#reading-resources)
+  - [Prompts](MCP-Servers#prompts)
   - [Sandbox Compatibility](MCP-Servers#sandbox-compatibility)
 
 ## Agents
