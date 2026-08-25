@@ -204,6 +204,15 @@ the model receives:
 This allows the model to understand that an external service failed and take appropriate action (retry, use an 
 alternative approach, or inform the user).
 
+MCP error text shown in your terminal is sanitized (escape sequences are stripped so a misbehaving server cannot
+drive your terminal); the JSON payload the model receives keeps the raw message.
+
+## MCP Tool Result Bounding
+MCP tool results are bounded before they reach the model: text larger than 200 KiB is sliced with a truncation
+marker, images and binary blobs are written to disk (with a metadata object returned in their place) instead of
+being inlined as base64, and oversized structured content is replaced with a truncation marker. In-bounds results
+pass through unchanged. See [MCP Servers: Bounded Tool Results](MCP-Servers#bounded-tool-results) for details.
+
 ## Why This Matters
 Without proper error propagation, models would only know that "something went wrong" without understanding *what*
 went wrong. By including stderr output and detailed error messages, models can:

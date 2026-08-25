@@ -258,7 +258,8 @@ for more examples.
 * `slack`: Interact with Slack using natural language
 
 # Temporary Roles
-Coyote also enables you to create temporary roles that will be discarded once you're finished with them. This is done via 
-the `.prompt/--prompt` command:
+Coyote also enables you to create temporary roles that will be discarded once you're finished with them. This is done via
+the `.temp-role` REPL command (previously named `.prompt`; that name now invokes [MCP server prompts](REPL#prompt---invoke-an-mcp-server-prompt))
+or the `--prompt` CLI flag:
 
 ![prompt role](./images/roles/prompt-role.gif)

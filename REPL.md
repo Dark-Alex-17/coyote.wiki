@@ -18,6 +18,8 @@ things like
   * `.set key <tab>` to complete configuration values
   * `.mcp auth <tab>` to complete remote MCP server names
   * `.macro <tab>` to complete macro names and the `enable`/`disable` subcommands
+  * `.prompt <tab>` to complete MCP servers, then prompt names, then `key=` arguments, queried live from the
+    running servers (see [`.prompt`](#prompt---invoke-an-mcp-server-prompt) below)
 * **Multi-Line Prompts:** You can also type prompts that span more than one line to help organize your thoughts. This 
   can be done in the following ways:
   * `Ctrl-o` to open the current input buffer in your preferred editor (either the value of `editor` or `$EDITOR`)
@@ -71,11 +73,61 @@ Coyote offers the following commands to manage your roles:
 
 For more information about roles in Coyote and how to build them, refer to the [roles documentation](Roles).
 
-## `.prompt` - Set a temporary role using a prompt
-If you need to create a temporary role that you want to discard after use, you use `.prompt`. `.prompt`-based roles 
-cannot be persisted to a file and saved.
+## `.temp-role` - Set a temporary role using a prompt
+If you need to create a temporary role that you want to discard after use, you use `.temp-role`. `.temp-role`-based
+roles cannot be persisted to a file and saved.
+
+> **Renamed from `.prompt`:** this command used to be called `.prompt`. That name now invokes MCP server prompts
+> (see [`.prompt`](#prompt---invoke-an-mcp-server-prompt) below). If you have muscle memory or macros built around
+> `.prompt <text>`, update them to `.temp-role <text>`.
 
 ![prompt-role](./images/roles/prompt-role.gif)
+
+## `.prompt` - Invoke an MCP server prompt
+MCP servers can expose [prompts](MCP-Servers#prompts): named, parameterized message templates that are rendered
+server-side, so the server can embed live data the client never sees. `.prompt` invokes one and submits the rendered
+result as your chat input:
+
+```
+.prompt <server> <name> [key=value ...]
+```
+
+For example:
+
+```
+.prompt github summarize_pr repo=coyote number=42
+```
+
+* **Arguments are named**, matching the prompt's declared argument names (MCP prompt arguments have no positional
+  order). Values containing spaces can be quoted: `key="some value"`.
+* **Missing required arguments are prompted for interactively**, one at a time, before the prompt is fetched.
+* **The result is submitted as your chat input**, exactly as if you had typed it. Multi-message prompts are flattened
+  into a single user message with `[user]` / `[assistant]` labels marking each original message's role. The flattened
+  text is never parsed as a REPL command or shell line, so prompt content beginning with `.` or `!` is chatted
+  verbatim, not executed.
+* **Authentication errors surface here.** If the server's token has expired (or it was never authenticated),
+  `.prompt` reports the auth-required error the same way `mcp_invoke` does; run `.mcp auth <server>` to recover.
+
+Discover available prompts with `.list prompts`, which prints a `server / name / description / args` table across
+all enabled servers.
+
+**Tab completion** is staged and queries the running MCP servers live on every TAB press (bounded by a 2-second
+timeout per query):
+
+| Input                            | Suggestions                                                                                 |
+|----------------------------------|-----------------------------------------------------------------------------------------------|
+| `.prompt <TAB>`                  | Enabled, running servers that advertise the prompts capability                              |
+| `.prompt <server> <TAB>`         | That server's prompt names, with descriptions                                               |
+| `.prompt <server> <name> <TAB>`  | `key=` suggestions for the prompt's arguments, with required ones marked; keys you've already typed are excluded |
+
+An empty completion list is silent by design: it means the server is not running or authenticated, or has no
+prompts, and is not a bug. Completion never starts a server and never triggers an authentication flow; an
+enabled-but-unauthenticated (or stopped) server simply shows nothing at TAB. Auth recovery happens at invocation,
+where `.prompt` surfaces the actual error.
+
+> **Macro shadowing:** built-in commands win name collisions, so a user macro named `prompt` is shadowed by this
+> command. `.list macros` marks it `shadowed (built-in)`, and you can still run it explicitly with
+> `.macro prompt [args...]`.
 
 ## `.skill` - Skill management
 Skills are modular knowledge or capability packs the LLM can load and unload mid-conversation. Multiple skills can be
@@ -400,6 +452,7 @@ The `.list` command lists the assets of a given kind, making them discoverable w
 | `.list macros`       | List all macros                                                                                                                               |
 | `.list bundles`      | List installed bundles with their source, version, ref pin, and drift status (see [Sharing Configurations](Sharing-Configurations))           |
 | `.list skills`       | List skills available in this context, with descriptions and a `(loaded)` marker for active skills                                            |
+| `.list prompts`      | List MCP prompts across all enabled servers (live listing), with each prompt's server, description, and arguments                            |
 | `.list tools`        | List the tools that can be enabled/disabled via `.tool [enable\|disable] <name>` (excludes internal tools; in an agent context, lists the agent's tool pool) |
 | `.list mcp-servers`  | List the MCP servers that can be enabled/disabled via `.mcp [enable\|disable] <name>` (configured servers plus mapping aliases)               |
 

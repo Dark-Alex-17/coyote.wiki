@@ -544,6 +544,143 @@ To pick up new default servers added in a Coyote update, run `coyote --install m
 in the REPL). This **merges** the bundled template into your existing configuration: only servers not already present
 in your file are added; your existing servers and any custom secret references are left untouched.
 
+# Interacting with MCP Servers
+
+Coyote does not flood the model's context with a separate function declaration for every tool an MCP server exposes.
+Instead, each enabled server contributes a small set of **meta-functions** the model uses to discover and invoke the
+server's capabilities on demand:
+
+| Meta-function           | Purpose                                                                                        |
+|-------------------------|------------------------------------------------------------------------------------------------|
+| `mcp_search_<server>`   | Keyword search over the server's catalog of tools, resources, resource templates, and prompts |
+| `mcp_describe_<server>` | Fetch the full schema or metadata for exactly one catalog item                                 |
+| `mcp_invoke_<server>`   | Call a tool on the server                                                                      |
+| `mcp_read_<server>`     | Read a resource (or expand a resource template) from the server                                |
+| `mcp_prompt_<server>`   | Fetch a server-defined prompt, rendered with the given arguments                               |
+
+This keeps the per-server context cost small and constant no matter how large the server is: the model searches for
+what it needs, describes the matching item to get its exact schema, and then invokes, reads, or fetches it.
+
+## The Unified Catalog
+
+`mcp_search_<server>` searches a single catalog spanning everything the server advertises: tools, resources, resource
+templates, and prompts. Every search result carries a `kind` field (`tool`, `resource`, `resource_template`, or
+`prompt`) so the model knows whether to follow up with `mcp_invoke`, `mcp_read`, or `mcp_prompt`. Listings follow
+server-side pagination, so large servers are cataloged completely.
+
+`mcp_describe_<server>` accepts the same `kind` as an optional parameter (default: `tool`). The `tool` parameter
+carries the identifier for every kind: a tool name, a resource URI, a template's URI template, or a prompt name.
+
+* `kind: "tool"` returns the tool's full invocation schema
+* `kind: "resource"` returns the resource's catalog metadata (URI, MIME type, size)
+* `kind: "resource_template"` returns the template and its variables
+* `kind: "prompt"` returns the prompt's name, description, and arguments
+
+Servers can annotate resources with an intended `audience` (`user` and/or `assistant`). Per the MCP spec this is
+advisory metadata, not access control, and Coyote surfaces it on both search results and read results so the model
+(and you) can see who the content was meant for.
+
+## Capability Gating
+
+Servers advertise which capabilities they support (tools, resources, prompts) during the connection handshake, and
+Coyote only emits the meta-functions that make sense for each server:
+
+| Meta-function  | Emitted when...                                                                                                                  |
+|----------------|------------------------------------------------------------------------------------------------------------------------------------|
+| `mcp_search`   | Always (the catalog degrades per kind, so search works with whatever the server supports)                                          |
+| `mcp_describe` | Always (same reason)                                                                                                                |
+| `mcp_invoke`   | The server advertises tools, **or** the handshake info is unavailable (fail-open: a handshake hiccup never strips a working server's tools) |
+| `mcp_read`     | The server advertises resources                                                                                                     |
+| `mcp_prompt`   | The server advertises prompts                                                                                                       |
+
+So a resources-only server still gets `mcp_search`, `mcp_describe`, and `mcp_read`, and never wastes context on an
+`mcp_invoke` or `mcp_prompt` that would always error.
+
+## Reading Resources
+
+`mcp_read_<server>` reads a resource by URI, or expands a resource template with variable values:
+
+| Parameter   | Required | Description                                                                                                                                              |
+|-------------|----------|------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| `uri`       | yes      | The resource URI, or a resource template with `{var}` placeholders                                                                                       |
+| `arguments` | no       | Template variable values. Only [RFC 6570](https://www.rfc-editor.org/rfc/rfc6570) Level 1 simple substitution is supported; values are percent-encoded   |
+| `pattern`   | no       | A regex applied to text content: only matching lines are returned, grep-style, with 2 lines of context and line-number prefixes                          |
+| `offset`    | no       | Byte offset for paging text (default: `0`). When `pattern` is set, offsets refer to the **filtered** stream, not the raw resource                        |
+| `max_bytes` | no       | Maximum text bytes to return (default: `51200`, clamped to `204800`)                                                                                     |
+
+Text content comes back as a structured result with paging metadata:
+
+```json
+{
+  "uri": "file:///var/log/app.log",
+  "mime_type": "text/plain",
+  "text": "...",
+  "truncated": true,
+  "total_bytes": 1048576,
+  "next_offset": 51200,
+  "note": "Content truncated; re-call with offset=51200 to continue (max_bytes is clamped to 204800)"
+}
+```
+
+The `pattern` filter is applied before slicing, so paging walks the filtered stream: `total_bytes` and `next_offset`
+describe the filtered content, and for a multi-megabyte log resource, "lines matching ERROR" is one call instead of
+dozens of pages. When a read returns multiple content items, the paging parameters apply per text item and the whole
+response is additionally capped at 204800 bytes; items beyond the cap are replaced with a marker naming how many were
+omitted.
+
+### Binary Content
+
+Binary content is **never** inlined into model context. Instead:
+
+1. Coyote first attempts a UTF-8 decode of the blob. If it decodes cleanly, it is treated as text and paged inline
+   regardless of the server's claimed MIME type (servers mislabel text constantly).
+2. Genuinely binary content is decoded (up to a 50 MiB ceiling) and written to
+   `<cache_dir>/mcp-resources/<server>/<sha256>.<ext>` with `0600` permissions, and the read returns a
+   self-describing metadata object instead of the bytes:
+
+```json
+{
+  "spilled": true,
+  "path": "/home/you/.cache/coyote/mcp-resources/github/3b0c44...98fb.png",
+  "uri": "resource://github/chart",
+  "mime_type": "image/png",
+  "sniffed": false,
+  "size_bytes": 204812,
+  "sha256": "3b0c44...98fb"
+}
+```
+
+The path is actionable by you, by `execute_command`, by the `fs_*` tools, and by sub-agents, which is more useful
+than base64 the model cannot act on anyway. The spill directory is bounded: when the `mcp-resources/` tree exceeds
+512 MiB, the oldest files are evicted best-effort. Files are content-addressed by SHA-256, so re-reading the same
+content regenerates the identical path. Spilled files are untrusted input: Coyote never executes or auto-opens them.
+
+## Bounded Tool Results
+
+The same content policy bounds `mcp_invoke` tool results before they reach the model:
+
+* Text content larger than 204800 bytes is sliced at a UTF-8 boundary with a truncation note asking the model to
+  re-call with narrower arguments.
+* Image, audio, and embedded binary content is routed through the same spill pipeline as resource reads: written to
+  disk, with the metadata object returned in its place.
+* Oversized structured content (beyond the same 204800-byte ceiling once serialized) is replaced with a truncation
+  marker.
+* Server-supplied metadata strings (URIs, MIME types, and similar) are clamped to 4096 bytes.
+
+In-bounds results pass through byte-identical, so well-behaved servers are unaffected.
+
+## Prompts
+
+Servers that advertise the prompts capability expose named, parameterized message templates rendered server-side.
+Coyote surfaces them in two places:
+
+* **For you:** the [`.prompt` REPL command](REPL#prompt---invoke-an-mcp-server-prompt) invokes a prompt and submits
+  the result as your chat input, and `.list prompts` lists every prompt across enabled servers.
+* **For the model:** the `mcp_prompt_<server>` meta-function takes a `prompt` name and an optional `arguments` object
+  (string values only; prompt arguments have no schemas per the MCP spec) and returns the rendered prompt text as the
+  tool result. Multi-message prompts are flattened into a single block with `[user]` / `[assistant]` labels, and
+  missing required arguments produce an error listing them.
+
 # Coyote Configuration
 MCP servers, like tools, can be used in a handful of contexts:
 * Inside a session
@@ -552,6 +689,9 @@ MCP servers, like tools, can be used in a handful of contexts:
 * Globally (i.e. outside a session, role, or agent)
 
 Each of these has a different configuration and interaction with the global configuration.
+
+Enabling a server in any of these contexts exposes its capability-gated meta-functions to the model; see
+[Interacting with MCP Servers](#interacting-with-mcp-servers) above.
 
 ***Note:** The names of each MCP server referenced in the below configuration properties directly corresponds
 to the names given in the `functions/mcp.json` configuration file. So if you change the name of an MCP server
