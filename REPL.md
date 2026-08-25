@@ -81,7 +81,8 @@ roles cannot be persisted to a file and saved.
 
 > **Renamed from `.prompt`:** this command used to be called `.prompt`. That name now invokes MCP server prompts
 > (see [`.prompt`](#prompt---invoke-an-mcp-server-prompt) below). If you have muscle memory or macros built around
-> `.prompt <text>`, update them to `.temp-role <text>`.
+> `.prompt <text>`, update them to `.temp-role <text>`. The CLI flag followed the same rename: use `--temp-role <text>`
+> (the old `--prompt` flag is unbound and rejected).
 
 ![prompt-role](./images/roles/prompt-role.gif)
 

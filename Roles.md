@@ -260,6 +260,6 @@ for more examples.
 # Temporary Roles
 Coyote also enables you to create temporary roles that will be discarded once you're finished with them. This is done via
 the `.temp-role` REPL command (previously named `.prompt`; that name now invokes [MCP server prompts](REPL#prompt---invoke-an-mcp-server-prompt))
-or the `--prompt` CLI flag:
+or the `--temp-role` CLI flag (previously `--prompt`, which is now unbound):
 
 ![prompt role](./images/roles/prompt-role.gif)
