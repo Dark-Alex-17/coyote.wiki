@@ -67,7 +67,7 @@ description: <description>           # Description of the agent, used in the UI
 version: 1                           # Version of the agent
 # Function Calling Configuration
 mcp_servers:                         # Optional list of MCP servers that the agent utilizes
-  - github                           # Corresponds to the name of an MCP server in the `<coyote-config-dir>/functions/mcp.json` file
+  - github                           # Corresponds to the name of an MCP server in the `<coyote-config-dir>/mcp.json` file
 global_tools:                        # Optional list of additional global tools to enable for the agent; i.e. not tools specific to the agent
   - web_search
   - fs

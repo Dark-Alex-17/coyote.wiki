@@ -211,7 +211,7 @@ At the time of writing, the following files support Coyote secret injection:
 | File Type               | Description                        | Limitations                                                                                                                                |
 |-------------------------|------------------------------------|--------------------------------------------------------------------------------------------------------------------------------------------|
 | `config.yaml`           | The main Coyote configuration file | Cannot use secret injection on the `vault_password_file` field or anywhere inside the `secrets_provider` block                             |
-| `functions/mcp.json`    | The MCP server configuration file  |                                                                                                                                            |
+| `mcp.json`              | The MCP server configuration file  |                                                                                                                                            |
 | `<agent>/tools.<py/sh>` | Tool files for agents              | Specific configuration and only supported for Agents, not all global tools ([see below](#environment-variable-secret-injection-in-agents)) |
 
 

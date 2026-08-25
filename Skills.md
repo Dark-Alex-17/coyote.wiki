@@ -92,7 +92,7 @@ This is useful for project-specific workflows: a `db-migration` skill with your 
 skill that loads the project's deployment MCP server, or any other task-specific overlay that doesn't belong in your
 global configuration.
 
-Workspace skills can reference MCP servers from both the global `functions/mcp.json` and the workspace `.coyote/mcp.json`
+Workspace skills can reference MCP servers from both the global `mcp.json` and the workspace `.coyote/mcp.json`
 (see [Workspace-Local MCP Servers](MCP-Servers#workspace-local-mcp-servers)).
 
 ## Frontmatter
