@@ -635,8 +635,9 @@ Binary content is **never** inlined into model context. Instead:
 1. Coyote first attempts a UTF-8 decode of the blob. If it decodes cleanly, it is treated as text and paged inline
    regardless of the server's claimed MIME type (servers mislabel text constantly).
 2. Genuinely binary content is decoded (up to a 50 MiB ceiling) and written to
-   `<cache_dir>/mcp-resources/<server>/<sha256>.<ext>` with `0600` permissions, and the read returns a
-   self-describing metadata object instead of the bytes:
+   `<cache_dir>/mcp-resources/<server>/<sha256>.<ext>`, with `0600` permissions on POSIX systems. Writes land in a
+   temp file and are renamed into place, so a visible spill file is always complete, even with concurrent readers.
+   The read returns a self-describing metadata object instead of the bytes:
 
 ```json
 {

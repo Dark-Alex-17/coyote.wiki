@@ -18,6 +18,8 @@ things like
   * `.set key <tab>` to complete configuration values
   * `.mcp auth <tab>` to complete remote MCP server names
   * `.macro <tab>` to complete macro names and the `enable`/`disable` subcommands
+  * `.list <tab>` to complete the listable kinds (`roles`, `sessions`, `agents`, `rags`, `macros`, `skills`,
+    `prompts`, `tools`, `mcp-servers`, `bundles`)
   * `.prompt <tab>` to complete MCP servers, then prompt names, then `key=` arguments, queried live from the
     running servers (see [`.prompt`](#prompt---invoke-an-mcp-server-prompt) below)
 * **Multi-Line Prompts:** You can also type prompts that span more than one line to help organize your thoughts. This 
