@@ -541,6 +541,12 @@ For a working example of an orchestrator agent that uses sub-agent spawning, see
 [sisyphus](https://github.com/Dark-Alex-17/coyote/blob/main/assets/agents/sisyphus) agent. For an example of the teammate messaging pattern with parallel sub-agents, 
 see the [code-reviewer](https://github.com/Dark-Alex-17/coyote/blob/main/assets/agents/code-reviewer) agent.
 
+> **Jobs vs. sub-agents:** sub-agents are for work that needs *reasoning*: they run a full LLM loop. To background a
+> single long-running **tool call** (a build, a test suite, a slow MCP invocation), use the
+> [Background Jobs](Background-Jobs) system (`job__*` tools) instead. The two compose one way only: agents may start
+> jobs, but a job can never start an agent or another job. Completion notifications
+> (`system_notifications` entries on the next tool result) cover both systems.
+
 ## Spawning Configuration
 
 | Setting                     | Type              | Default       | Description                                                                    |

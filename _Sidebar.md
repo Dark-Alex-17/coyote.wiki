@@ -53,6 +53,11 @@
   - [State & Templates](Graph-Agents#state-and-template-syntax)
   - [Structured Output](Graph-Agents#structured-output-output_schema)
   - [Limitations](Graph-Agents#limitations--gotchas)
+- [Background Jobs](Background-Jobs)
+  - [Jobs vs. Sub-Agents](Background-Jobs#jobs-vs-sub-agents)
+  - [The Five Tools](Background-Jobs#the-five-tools)
+  - [Push Notifications](Background-Jobs#push-notifications)
+  - [Configuration](Background-Jobs#configuration)
 
 ## Knowledge & Automation
 - [Memory](Memory)

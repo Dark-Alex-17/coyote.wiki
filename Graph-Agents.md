@@ -65,6 +65,8 @@ model: anthropic:claude-sonnet-4-6   # default model for llm nodes
 temperature: 0.0                     # default sampling temperature
 top_p: null                          # default sampling top-p
 reasoning_effort: null               # default reasoning effort for llm nodes (model-dependent; e.g. low, medium, high)
+max_concurrent_jobs: null            # optional; graph-wide [background job](Background-Jobs) budget shared by all llm nodes
+                                     # (jobs themselves are node-local); overrides the global setting, 0 disables
 global_tools:                        # global tools available to nodes
   - web_search_coyote.sh
 mcp_servers:                         # MCP servers available to nodes
