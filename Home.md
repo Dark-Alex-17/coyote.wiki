@@ -7,11 +7,16 @@ on how to create a RAG from this wiki and then ask a question about Coyote:
 
 ---
 
-Coyote is an all-in-one, batteries-included LLM runtime featuring Shell Assistant, CLI & REPL Mode, RAG, AI Tools & 
-Agents, and More.
+Coyote is an **all-in-one, batteries-included LLM runtime** for building, running, and interacting with AI from your terminal.
+It brings together a Shell Assistant, CLI & REPL modes, RAG, tools, agents, MCP, skills, sandboxes, multi-agent workflows, and
+more in a single runtime.
 
-It is designed to include a number of useful agents, roles, macros, and more so users can get up and running with Coyote 
-in as little time as possible.
+Coyote comes ready to use with built-in agents, roles, macros, and tools, so you can get started without assembling an AI stack
+from scratch. When you want to extend it, entire bundles of agents, roles, macros, tools, MCP servers, and other configurations
+can be installed directly from any Git repository.
+
+See [Sharing Configurations](https://github.com/Dark-Alex-17/coyote/wiki/Sharing-Configurations) to learn how to create, install,
+and share Coyote bundles.
 
 ![Agent example](./images/agents/sql.gif)
 
