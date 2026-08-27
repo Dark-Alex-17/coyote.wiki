@@ -7,7 +7,7 @@ on how to create a RAG from this wiki and then ask a question about Coyote:
 
 ---
 
-Coyote is an all-in-one, batteries-included, LLM CLI tool featuring Shell Assistant, CLI & REPL Mode, RAG, AI Tools & 
+Coyote is an all-in-one, batteries-included LLM runtime featuring Shell Assistant, CLI & REPL Mode, RAG, AI Tools & 
 Agents, and More.
 
 It is designed to include a number of useful agents, roles, macros, and more so users can get up and running with Coyote 
