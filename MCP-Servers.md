@@ -150,6 +150,7 @@ over stdin/stdout:
 | `args`    | no       | Arguments passed to the command          |
 | `env`     | no       | Environment variables for the subprocess |
 | `cwd`     | no       | Working directory for the subprocess     |
+| `allowedTools` | no  | Tool-name patterns the model may call (see [Restricting MCP Tools](#restricting-mcp-tools-tool-whitelists)) |
 
 ## HTTP (Streamable HTTP) Servers
 
@@ -174,6 +175,7 @@ For remote MCP servers that support the Streamable HTTP transport:
 | `oauth.clientId`     | no       | OAuth client ID. Omit to use Dynamic Client Registration (auto-registers on first `.mcp auth`)                |
 | `oauth.callbackPort` | no       | Callback port for the OAuth redirect listener. Required when the server enforces a specific redirect URI port |
 | `oauth.redirectHost` | no       | Hostname used in the OAuth redirect URI. Defaults to `127.0.0.1`. Set to `localhost` if the server's registered redirect URI uses that form instead (e.g. some Slack OAuth apps) |
+| `allowedTools`       | no       | Tool-name patterns the model may call (see [Restricting MCP Tools](#restricting-mcp-tools-tool-whitelists))   |
 
 ## SSE Servers
 
@@ -202,6 +204,7 @@ prefer `http` where the server supports it):
 | `oauth.clientId`     | no       | OAuth client ID. Omit to use Dynamic Client Registration (auto-registers on first `.mcp auth`)                |
 | `oauth.callbackPort` | no       | Callback port for the OAuth redirect listener. Required when the server enforces a specific redirect URI port |
 | `oauth.redirectHost` | no       | Hostname used in the OAuth redirect URI. Defaults to `127.0.0.1`. Set to `localhost` if the server's registered redirect URI uses that form instead (e.g. some Slack OAuth apps) |
+| `allowedTools`       | no       | Tool-name patterns the model may call (see [Restricting MCP Tools](#restricting-mcp-tools-tool-whitelists))   |
 
 **Note:** Both `http` and `sse` types use the same underlying transport, which auto-negotiates the
 protocol with the server. The `type` field primarily serves as documentation of which protocol the
@@ -689,6 +692,147 @@ Coyote surfaces them in two places:
   tool result. Multi-message prompts are flattened into a single block with `[user]` / `[assistant]` labels, and
   missing required arguments produce an error listing them.
 
+# Restricting MCP Tools (Tool Whitelists)
+
+Enabling an MCP server exposes everything it advertises. Sometimes that's more than you want: perhaps the model
+should read from GitHub but never mutate it, or a review role should only ever call `get_*` tools. Tool whitelists
+restrict which of a server's tools the model can call, per server, at every configuration level.
+
+## The `allowedTools` Field
+
+Every server entry in `mcp.json` accepts an optional `allowedTools` field: a list of tool-name patterns. When
+present, the model can only call tools matching at least one pattern. When absent, all tools are allowed:
+
+```json
+{
+  "mcpServers": {
+    "github": {
+      "type": "http",
+      "url": "https://api.githubcopilot.com/mcp/",
+      "allowedTools": ["get_*", "list_*", "search_*", "create_pull_request"]
+    }
+  }
+}
+```
+
+> [!WARNING]
+> An empty list is not "no restriction": `"allowedTools": []` blocks **every** tool on the server, and Coyote warns
+> at startup (`MCP server 'github' has an empty "allowedTools" list, so none of its tools will be callable`).
+> Omit the field entirely to allow everything.
+
+## Pattern Syntax
+
+Patterns are simple globs matched against the **entire** tool name, case-sensitively:
+
+| Wildcard | Matches                                |
+|----------|------------------------------------------|
+| `*`      | Any run of characters (including none) |
+| `?`      | Exactly one character                  |
+
+Everything else is literal. `get_*` matches `get_issue` but not `paginated_get`, and a bare `get` matches only a
+tool named exactly `get`. An invalid pattern logs a warning and matches nothing.
+
+## Filter Layers
+
+`allowedTools` is only the outermost layer. Every configuration level can carry its own per-server whitelist map
+(the `mcp_tools` setting), and all active layers apply simultaneously:
+
+| Layer     | Where it's configured                                                               |
+|-----------|---------------------------------------------------------------------------------------|
+| `global`  | `allowedTools` on the server entry in `mcp.json`                                    |
+| `config`  | `mcp_tools:` in the global configuration file                                       |
+| `role`    | `mcp_tools:` in the active [role](Roles)'s metadata header                          |
+| `agent`   | `mcp_tools:` in the active [agent](Agents)'s configuration                          |
+| `session` | `.set mcp_tools.<server>` in the active [session](Sessions)                         |
+| `skill`   | `mcp_tools:` in a loaded [skill](Skills)'s frontmatter (one layer per loaded skill) |
+| `node`    | `mcp_tools:` on an `llm` node in a [graph agent](Graph-Agents)                      |
+
+Layers **intersect**: a tool is callable only if it matches at least one pattern in *every* active layer. A layer
+can therefore only narrow what the other layers allow; e.g. a session can never grant a tool the role's map blocked.
+Two more rules complete the picture:
+
+* A level that doesn't mention a server contributes no layer for that server (no restriction from that level).
+* A level that maps a server to an **empty** pattern list blocks all of that server's tools.
+
+Map keys are server names from `mcp.json`; `mapping_mcp_servers` aliases work anywhere a server name does and
+expand to a layer on each server they map to.
+
+## Blocked Tools Behave as Nonexistent
+
+A blocked tool is invisible to the model: it never appears in `mcp_search_<server>` results, and both
+`mcp_describe_<server>` and `mcp_invoke_<server>` fail with the same error a genuinely missing tool produces:
+
+```
+delete_repo not found in github MCP server catalog
+```
+
+The model cannot distinguish a filtered tool from one that doesn't exist, so it won't waste turns trying to work
+around the policy. Only **tools** are filtered; resources, resource templates, and prompts are unaffected. The
+filter also constrains the model, not you: user-facing surfaces like `.list mcp-servers` and `.prompt` completion
+still show everything.
+
+## Inspecting the Effective Filter
+
+The `.info mcp-server <server>` REPL command shows a running server's transport, capabilities, active filter
+layers, and the per-tool verdict:
+
+```
+> .info mcp-server github
+server         github (http, connected)
+capabilities   tools
+filter layers  global (mcp.json):  get_* | list_* | search_* | create_pull_request
+               role (reviewer):    get_* | search_* | bogus_*
+
+tools (2 allowed / 4 total)
+  ✗ create_pull_request  hidden by role layer
+  ✓ get_issue            get_* (global) ∧ get_* (role)
+  ✗ list_issues          hidden by role layer
+  ✓ search_code          search_* (global) ∧ search_* (role)
+⚠ role pattern 'bogus_*' matches no allowed tools
+```
+
+* ✓ rows show which pattern matched in each layer, joined with `∧`.
+* ✗ rows name the first layer that hid the tool.
+* ⚠ lines flag **dead patterns**: patterns that match none of the server's allowed tools (usually typos). Dead
+  patterns are also logged as warnings when the server's catalog is fetched.
+* With no active filter, the header shows `filter layers  (none — all tools allowed)` and every tool is a bare ✓.
+
+The command errors for servers that are not configured, and for configured servers that aren't running
+(start the server with `.mcp enable <server>` first).
+
+Additionally, `.list mcp-servers` tags every server (or alias) that has at least one active filter layer:
+
+```
+MCP servers:
+  ✓ github [filtered]
+  ✗ slack
+```
+
+## Adjusting Filters at Runtime
+
+The `.set mcp_tools.<server>` REPL command reads and writes the innermost active layer's map: the session if one
+is active, else the agent, else the role, else the global in-memory configuration (the same cascade as the
+`.tool`/`.mcp` toggles):
+
+| Command                              | Effect                                                              |
+|--------------------------------------|-----------------------------------------------------------------------|
+| `.set mcp_tools.github get_*,list_*` | Set this layer's patterns for `github` (comma-separated, no spaces) |
+| `.set mcp_tools.github null`         | Remove the `github` entry from this layer's map (not deny-all)      |
+| `.set mcp_tools null`                | Clear this layer's whole map                                        |
+
+Notes:
+
+* The server must be configured in `mcp.json` (or be a `mapping_mcp_servers` alias) **and** enabled in the current
+  context; otherwise the command is rejected.
+* After setting patterns, Coyote checks them against the server's live tool list and prints a note for any pattern
+  that matches nothing (e.g. `Note: pattern 'get*_' matches no allowed tools on 'github'.`). It's a typo guard, not
+  an error; the pattern is still stored.
+* A deny-all empty list cannot be expressed through `.set`; that state only comes from file configuration (a
+  `server: []` entry, or a bare `server:` null value in YAML frontmatter).
+* Graph agents reject the command entirely: `Graph agents define MCP tool filters per-node via 'mcp_tools:' in
+  graph.yaml`. Use node-level `mcp_tools:` instead (see [Graph Agents](Graph-Agents)).
+* Tab completion offers `mcp_tools.<server>` for every configured server and alias.
+
 # Coyote Configuration
 MCP servers, like tools, can be used in a handful of contexts:
 * Inside a session
@@ -721,6 +865,11 @@ enabled_mcp_servers: null        # Which MCP servers to enable by default.
                                  #   enabled_mcp_servers:
                                  #     - github
                                  #     - slack
+mcp_tools: null                  # Per-server tool whitelists; a map of server name to tool-name
+                                 # patterns (YAML list or comma-separated string per server). See
+                                 # "Restricting MCP Tools (Tool Whitelists)" above. Example:
+                                 #   mcp_tools:
+                                 #     github: get_*,list_*
 ```
 
 A special note about `enabled_mcp_servers`: a user can set this to `all` (or include `all` in the list) to enable all
@@ -739,6 +888,8 @@ When you create a role, you have the following MCP-related configuration options
 ```yaml
 enabled_mcp_servers:           # Which MCP servers the role uses. Accepts either a YAML list (as shown)
   - github                     # or a comma-separated string (e.g. `enabled_mcp_servers: github,slack`).
+mcp_tools:                     # Optional per-server tool whitelists for those servers (each value accepts
+  github: get_*,list_*         # a YAML list or a comma-separated string). See "Restricting MCP Tools" above.
 ```
 
 The values for `mapping_mcp_servers` are inherited from the `[global configuration](#global-configuration)`.
@@ -752,6 +903,8 @@ When you create an agent, you have the following MCP-related configuration optio
 mcp_servers:                 # Which MCP servers the agent uses
   - github
   - docker
+mcp_tools:                   # Optional per-server tool whitelists for those servers (values must be
+  github: [get_*, list_*]    # YAML lists here). See "Restricting MCP Tools (Tool Whitelists)" above.
 ```
 
 The values for `mapping_mcp_servers` are inherited from the [global configuration](#global-configuration).

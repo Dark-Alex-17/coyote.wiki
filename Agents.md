@@ -68,6 +68,10 @@ version: 1                           # Version of the agent
 # Function Calling Configuration
 mcp_servers:                         # Optional list of MCP servers that the agent utilizes
   - github                           # Corresponds to the name of an MCP server in the `<coyote-config-dir>/mcp.json` file
+mcp_tools:                           # Optional per-server tool whitelists for the agent's MCP servers; a map of
+  github:                            # server name -> tool-name patterns (`*`/`?` globs, YAML list values only).
+    - get_*                          # See the MCP Servers wiki page, "Restricting MCP Tools (Tool Whitelists)"
+    - list_*
 global_tools:                        # Optional list of additional global tools to enable for the agent; i.e. not tools specific to the agent
   - web_search
   - fs

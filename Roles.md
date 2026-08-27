@@ -62,6 +62,7 @@ The following table lists the available configuration settings and their default
 | `reasoning_effort`         | `null`                                                         | Reasoning effort level for models that support configurable reasoning. Supported values vary by model (e.g. `low`, `medium`, `high`). See `models.yaml` for per-model levels |
 | `enabled_tools`            | Global setting for `enabled_tools`                             | The tools that this role utilizes. Accepts either a YAML list or a comma-separated string                     |
 | `enabled_mcp_servers`      | Global setting for `enabled_mcp_servers`                       | The MCP servers that this role utilizes. Accepts either a YAML list or a comma-separated string               |
+| `mcp_tools`                | `null` (no role-level filter)                                  | Per-server MCP tool whitelists. A YAML map of server name → tool-name patterns (`*`/`?` globs); each value accepts a YAML list or a comma-separated string, and a bare `null` value blocks all of that server's tools. See [Restricting MCP Tools](MCP-Servers#restricting-mcp-tools-tool-whitelists) |
 | `skills_enabled`           | Global setting for `skills_enabled`                            | Master switch for [skills](Skills) under this role. Set to `false` to hide all skills                         |
 | `enabled_skills`           | Global setting for `enabled_skills`                            | The [skills](Skills) this role activates. Accepts either a YAML list or a comma-separated string              |
 | `auto_continue`            | Global setting for `auto_continue`                             | Enable the [Todo System](TODO-System) auto-continuation for this role                                         |
@@ -69,6 +70,20 @@ The following table lists the available configuration settings and their default
 | `inject_todo_instructions` | Global setting for `inject_todo_instructions`                  | Inject default todo tool usage instructions into the system prompt                                            |
 | `continuation_prompt`      | Global setting for `continuation_prompt`                       | Custom prompt used when auto-continuing                                                                       |
 | `prompt`                   | `null`                                                         | See [Prompt Types](#prompt-types) for detailed usage                                                          | 
+
+**Example: A role restricted to read-only GitHub access**
+```markdown
+---
+enabled_mcp_servers: github
+mcp_tools:
+  github: get_*,list_*,search_*   # a YAML list works too
+---
+```
+
+The `mcp_tools` map stacks with the other filter layers (`allowedTools` in `mcp.json`, session-level `.set` maps,
+etc.) and can only narrow them. Note that sessions do **not** inherit the role's map: the role layer applies on its
+own whenever the role is active, and session-level maps come only from `.set mcp_tools.<server>`. See
+[Restricting MCP Tools](MCP-Servers#restricting-mcp-tools-tool-whitelists) for the full model.
 
 ## Instructions
 The instructions for a role is what you use to tell the model how you want it to behave. This typically consists of one 

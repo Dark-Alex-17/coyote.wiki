@@ -71,6 +71,8 @@ global_tools:                        # global tools available to nodes
   - web_search_coyote.sh
 mcp_servers:                         # MCP servers available to nodes
   - pubmed-search
+mcp_tools:                           # optional; per-server tool whitelists for those servers
+  pubmed-search: [search_*, get_*]   # (YAML list values; see MCP-Servers "Restricting MCP Tools")
 skills_enabled: true                 # optional; master switch for skills in `llm` nodes
 enabled_skills:                      # optional; the *universe* of skills referenceable by any llm node
   - code-review
@@ -117,6 +119,11 @@ nodes:
   set their own. `global_tools` and `mcp_servers` define the tool universe
   that an `llm` node's `tools:` whitelist selects from (a node with no
 `tools:` field gets none of them).
+- **`mcp_tools`:** Optional per-server tool whitelists over the graph's
+  `mcp_servers` (a map of server name -> tool-name patterns). Applies to
+  every node; `llm` nodes can narrow it further with a node-level
+  `mcp_tools:` field (see
+  [The `mcp_tools` field](#the-mcp_tools-field-per-server-tool-patterns)).
 - **`variables`:** Same shape as a normal agent's `variables:` block.
   Each declared variable becomes available to script nodes as the env var
   `LLM_AGENT_VAR_<UPPER_NAME>`, exactly like bash tools called by normal
@@ -460,6 +467,32 @@ Even when `tools` lists entries, the LLM receives **exactly** that set. The
 whitelist is enforced against global tools, agent custom tools, and MCP
 alike. Each entry is validated at startup against the active agent's tool
 list; an unknown entry is a startup error.
+
+### The `mcp_tools` field (per-server tool patterns)
+
+Where `tools:` selects *which servers* a node may use, an optional
+`mcp_tools:` map narrows *which tools inside a server* the node may call:
+
+```yaml
+review:
+  type: llm
+  prompt: "{{diff}}"
+  tools: [mcp:github]
+  mcp_tools:
+    github: [get_*, list_*]    # read-only github for this node
+```
+
+- The node map is one more filter layer stacked on top of the graph-level
+  `mcp_tools:` (and every other active layer). Layers intersect, so a node
+  can only narrow what the graph already allows. See
+  [Restricting MCP Tools](MCP-Servers#restricting-mcp-tools-tool-whitelists)
+  for the full model.
+- Values must be YAML lists (`graph.yaml` does not accept the
+  comma-separated string form).
+- The validator rejects keys naming servers the graph doesn't enable:
+  `llm node 'mcp_tools' references MCP server '<name>' not enabled by this
+  graph`. Keys may also be `mapping_mcp_servers` aliases. When the graph
+  uses `mcp_servers: [all]`, this check is skipped and any key is accepted.
 
 ### Failure routing
 
