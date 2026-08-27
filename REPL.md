@@ -454,7 +454,7 @@ The `.list` command lists the assets of a given kind, making them discoverable w
 | `.list agents`       | List installed agents, with their descriptions when available                                                                                 |
 | `.list rags`         | List all RAGs                                                                                                                                 |
 | `.list macros`       | List all macros                                                                                                                               |
-| `.list bundles`      | List installed bundles with their source, version, ref pin, and drift status (see [Sharing Configurations](Sharing-Configurations))           |
+| `.list bundles`      | List installed bundles with their source, version, ref pin, and drift status (see [Bundles](Bundles))           |
 | `.list skills`       | List skills available in this context, with descriptions and a `(loaded)` marker for active skills                                            |
 | `.list prompts`      | List MCP prompts across all enabled servers (live listing), with each prompt's server, description, and arguments                            |
 | `.list tools`        | List the tools that can be enabled/disabled via `.tool [enable\|disable] <name>` (excludes internal tools; in an agent context, lists the agent's tool pool) |
@@ -506,7 +506,7 @@ This is the primary mechanism for sharing and reusing Coyote configurations; an 
 The CLI equivalent is `coyote --install <source-or-name>` (with `--git-host`, `--filter`, and `--install-force`
 accepting the same values). Use `.list bundles` to see what's installed and `.uninstall <name>` to remove a bundle.
 
-See [Sharing Configurations](Sharing-Configurations) for the expected repo layout, conflict resolution, secret handling,
+See [Bundles](Bundles) for the expected repo layout, conflict resolution, secret handling,
 and the [coyote-bundle-template](https://github.com/Dark-Alex-17/coyote-bundle-template) starter you can fork.
 
 ## `.uninstall` - Uninstall a bundle

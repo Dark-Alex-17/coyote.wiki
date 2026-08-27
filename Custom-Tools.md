@@ -33,7 +33,7 @@ it works on your host.
 Two layouts work:
 
 **Per-tool mixin:** Co-located with the tool itself, applies whenever any sandbox is launched. Use this when the tool
-is meaningful as a portable unit you'd share via [Sharing Configurations](Sharing-Configurations):
+is meaningful as a portable unit you'd share via [Bundles](Bundles):
 
 ```
 <coyote-config-dir>/functions/<your-tool-dir>/
@@ -100,7 +100,7 @@ path table and the [official sbx mixin reference](https://docs.docker.com/ai/san
 - **Mixin install steps run as UID 1000 (the `agent` user) with passwordless sudo.** Don't assume root home paths;
   use `~/` or explicit `/home/agent/` if you need a known location.
 - **When sharing a custom tool, ship its `sbx-mixin.yaml` alongside it.** Without it, recipients will hit silent
-  sandbox failures with no obvious cause. See [Sharing Configurations: Sandbox Implications](Sharing-Configurations#sandbox-implications)
+  sandbox failures with no obvious cause. See [Bundles: Sandbox Implications](Bundles#sandbox-implications)
   for the security implications of a shared mixin.
 
 ## Environment Variables

@@ -149,7 +149,7 @@ your current context with git knowledge, frontend conventions, or any other modu
 | `.skill <name>`                             | Open the skill in `$EDITOR`. Creates a scaffolded `SKILL.md` if missing.                                                                                          |
 | `.delete skill`                             | Interactive prompt to choose installed skills to delete.                                                                                                          |
 | `.install skills`                           | Reinstall all bundled built-in skills, overwriting existing copies after confirmation.                                                                            |
-| `.install <git-url> --filter skills`        | Install only `skills/` from a remote repo. See [Sharing Configurations](Sharing-Configurations).                                                                  |
+| `.install <git-url> --filter skills`        | Install only `skills/` from a remote repo. See [Bundles](Bundles).                                                                  |
 | `.set skills_enabled <true\|false\|null>`   | Flip the master switch at runtime. Inside a session this sets the session override; otherwise it updates the global default (`null` restores the default `true`). |
 | `.set enabled_skills <csv\|null>`           | Replace the global default-active skill list at runtime, e.g. `.set enabled_skills git-master,ai-slop-remover`. Use `null` to clear.                              |
 
@@ -421,7 +421,7 @@ yourself are left untouched.
 
 # Sharing Skills
 
-Skills install via the same [Sharing Configurations](Sharing-Configurations) flow as other Coyote assets. A remote repo
+Skills install via the same [Bundles](Bundles) flow as other Coyote assets. A remote repo
 laid out as:
 
 ```
@@ -439,7 +439,7 @@ coyote --install <owner>/<repo>
 coyote --install <owner>/<repo> --filter skills
 ```
 
-See [Sharing Configurations](Sharing-Configurations) for the full layout, ref pinning, conflict resolution, and secrets
+See [Bundles](Bundles) for the full layout, ref pinning, conflict resolution, and secrets
 handling. Skills follow the standard per-file conflict prompts.
 
 ---

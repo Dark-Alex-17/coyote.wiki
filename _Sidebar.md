@@ -2,7 +2,7 @@
 - [Home](Home)
 - [Installation](Installation)
 - [Getting Started](Getting-Started)
-- [Sharing Configurations](Sharing-Configurations)
+- [Bundles](Bundles)
 - [AIChat Migration](AIChat-Migration)
 
 ## Using Coyote

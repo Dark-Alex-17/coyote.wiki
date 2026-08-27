@@ -132,7 +132,7 @@ Applying 2 sbx mixin(s):
 
 If zero mixins were discovered, you'll see `No sbx mixins discovered.` in the log (no terminal noise).
 
-Skim this log on first launch and after installing any [shared configuration bundle](Sharing-Configurations). It's your 
+Skim this log on first launch and after installing any [shared bundle](Bundles). It's your 
 audit point for what each mixin grants in terms of installs and network domain allowances.
 
 ## Lifecycle: use the sbx CLI
@@ -456,7 +456,7 @@ You can list everything that's about to be applied via the [verbose mixin log](#
 
 ### Sharing mixins with others
 
-A mixin in `<config-dir>/agents/<agent>/sbx-mixin.yaml` travels with the agent if you publish it via the [Sharing Configurations](Sharing-Configurations)
+A mixin in `<config-dir>/agents/<agent>/sbx-mixin.yaml` travels with the agent if you publish it via the [Bundles](Bundles)
 mechanism. See that page for the security implications. Installing a bundle that ships an `sbx-mixin.yaml` grants the 
 included install commands and network domains the next time you `coyote --sandbox`.
 
