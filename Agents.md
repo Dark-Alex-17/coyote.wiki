@@ -856,7 +856,8 @@ Coyote comes packaged with some useful built-in agents:
    doc, decomposes it into a quality-gated plan (`gatekeeper` self-containedness gate + `oracle`
    plan-review) and ~1-engineer-day task files (via the `design-session` and `task-tracking` skills,
    tracked on disk in a `plans/` directory), spawns one `sisyphus` per task on a single run branch with a
-   per-task `adversary` conformance check, and finishes with ONE draft PR — CI checks watched to green —
+   per-task `adversary` conformance check (plus a `probe` usage-pattern check when the task changes
+    consumer-facing surface), and finishes with ONE draft PR, CI checks watched to green,
    plus follow-up task files for every manual action the code can't do for itself. Supports opt-in
    worktree-based parallel task execution.
 * `coder`: An agent to assist you with all your coding tasks
@@ -876,7 +877,8 @@ Coyote comes packaged with some useful built-in agents:
 * `gatekeeper`: A plan self-containedness gate (via the `plan-gatekeeping` skill). Audits a plan against
    the "sealed container" standard, meaning every question a context-free implementer will hit is either answered
    inline or delegated via a VERIFIED pointer to the exact code/docs that answer it (where infra code goes,
-   what DB tech, which layout to mirror, exact test commands), and returns a blocking
+   what DB tech, which layout to mirror, exact test commands, how to boot the service locally from a clean
+    state), and returns a blocking
    `PLAN_GATE: SEALED`/`LEAKY` verdict with the missing questions. The pre-implementation context
    counterpart to `plan-review` (executability) and `adversary` (post-implementation conformance).
    Designed to be delegated to by `architect`.
@@ -885,6 +887,15 @@ Coyote comes packaged with some useful built-in agents:
    be delegated to by `sisyphus` whenever an unfamiliar library, API, or framework is involved.
 * `oracle`: An agent for high-level architecture, design decisions, complex debugging, and reviewing implementation 
    plans before execution (via the `plan-review` skill, returning a `PLAN_REVIEW: OKAY`/`REJECT` verdict)
+* `probe`: A black-box usage-pattern verifier (via the `usage-pattern-testing` skill). Where every other
+   review gate reads text, `probe` verifies *behavior*: it boots the changed code locally from a clean,
+   isolated state and exercises the consumer-facing surface (HTTP APIs, RPCs, CLIs) as a real cold-start
+   consumer. Runs the repo's existing usage suites first (regression check), derives expected behaviors
+   from the SPEC, never the implementation, so the implementer's misreadings can't become its assertions,
+   and authors tests for uncovered patterns in the repo's suite conventions (tools like Hurl/curl/grpcurl
+   are examples, not requirements). Returns a blocking `USAGE_PROBE: PASS`/`FAIL`/`INCONCLUSIVE` verdict;
+   its tests are deliverables adopted as permanent regression coverage. Designed to be delegated to by
+   `sisyphus` and `architect` when a change touches consumer-visible surface.
 * `report-writer`: An agent to polish research findings into clear, citation-preserving final reports
 * `security-reviewer`: A security analyst for code changes (via the `security-review` skill). Traces untrusted data
    from sources to dangerous sinks (injection, committed secrets, authn/authz gaps, path traversal, SSRF, unsafe
@@ -894,10 +905,11 @@ Coyote comes packaged with some useful built-in agents:
    Designed to be delegated to by `sisyphus` alongside `code-reviewer` and `adversary`.
 * `sisyphus`: A powerhouse orchestrator agent for writing complex code and acting as a natural language interface for 
    your codebase (similar to ClaudeCode, Gemini CLI, Codex, or OpenCode). Uses sub-agent spawning to delegate to 
-   `explore`, `librarian`, `coder`, `oracle`, `code-reviewer`, `adversary`, `security-reviewer`, and `step-runner`. On 
-   non-trivial work it runs three complementary independent review passes: `code-reviewer` for code quality, 
+   `explore`, `librarian`, `coder`, `oracle`, `code-reviewer`, `adversary`, `security-reviewer`, `probe`, and `step-runner`. On 
+   non-trivial work it runs up to four complementary independent review passes: `code-reviewer` for code quality, 
    `adversary` for plan conformance, and `security-reviewer` for exploitability when the change touches attack 
-   surface. Also supports plan-driven workflows: authoring phased implementation plans (via the `plan-authoring` 
+   surface, and `probe` for black-box usage-pattern verification when the change touches
+   consumer-facing surface. Also supports plan-driven workflows: authoring phased implementation plans (via the `plan-authoring` 
    skill), having `oracle` review them, and executing them one reviewed step at a time.
 * `sql`: A universal SQL agent that enables you to talk to any relational database in natural language
 * `step-runner`: A graph-based agent that executes ONE step of a phased implementation plan (a `plans/` repo authored 
