@@ -39,6 +39,7 @@
   - [Interacting with MCP Servers](MCP-Servers#interacting-with-mcp-servers)
   - [Reading Resources](MCP-Servers#reading-resources)
   - [Prompts](MCP-Servers#prompts)
+  - [Restricting MCP Tools](MCP-Servers#restricting-mcp-tools-tool-whitelists)
   - [Sandbox Compatibility](MCP-Servers#sandbox-compatibility)
 
 ## Agents
