@@ -550,7 +550,7 @@ Coyote ships with an `mcp.json` file that includes some useful MCP servers:
   and requires the `iwec` binary. Pairs with the built-in `iwe-knowledge-base` [skill](Skills), which enables this server on load.
 
 The `mcp.json` file is created from a bundled template on first run. It is your own configuration to edit freely.
-To pick up new default servers added in a Coyote update, run `coyote --install mcp_config` (or `.install mcp_config`
+To pick up new default servers added in a Coyote update, run `coyote --install mcp-config` (or `.install mcp-config`
 in the REPL). This **merges** the bundled template into your existing configuration: only servers not already present
 in your file are added; your existing servers and any custom secret references are left untouched.
 

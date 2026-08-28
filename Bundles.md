@@ -123,11 +123,11 @@ Restrict an install to a single asset category with `--filter`:
 | `skills`     | `skills/` only                                                                                 |
 | `macros`     | `macros/` only                                                                                 |
 | `functions`  | `functions/tools/` only (does **not** include `mcp.json`)                                      |
-| `mcp_config` | `mcp.json` only (merged)                                                                       |
+| `mcp-config` | `mcp.json` only (merged)                                                                       |
 
 ```sh
 coyote --install <source> --filter agents
-coyote --install <source> --filter mcp_config
+coyote --install <source> --filter mcp-config
 ```
 
 REPL form:
@@ -137,7 +137,7 @@ REPL form:
 ```
 
 Note that `--filter functions` is intentionally narrow. It installs the global tools under `functions/tools/` and
-**not** `mcp.json`. To install just the MCP config, use `--filter mcp_config`. To install both, use no filter.
+**not** `mcp.json`. To install just the MCP config, use `--filter mcp-config`. To install both, use no filter.
 
 Repeated filtered installs of the same bundle merge into a single bundle record, and a later
 [update](#updating-a-bundle) always processes the whole remote, including categories a filtered install excluded.
@@ -213,7 +213,7 @@ How names are kept unambiguous:
   first (a fork or typo-squat is the likely cause); declining aborts before anything is written, and non-interactive
   installs keep the deterministic qualification. Lifecycle commands accept the qualified name.
 - **Category names are reserved.** A bundle cannot be named `agents`, `roles`, `skills`, `macros`, `functions`, or
-  `mcp_config`. A repository or manifest that wants one of those names is owner-qualified at install time (e.g.
+  `mcp-config`. A repository or manifest that wants one of those names is owner-qualified at install time (e.g.
   `x/agents`), so a bundle can never shadow an asset category.
 
 ---
@@ -524,7 +524,7 @@ coyote --install https://github.com/your-org/coyote-config --filter agents
 ### Install only the MCP servers, force-replace conflicts
 
 ```sh
-coyote --install https://github.com/your-org/coyote-config --filter mcp_config --install-force
+coyote --install https://github.com/your-org/coyote-config --filter mcp-config --install-force
 ```
 
 ### See what you have installed, then update one bundle

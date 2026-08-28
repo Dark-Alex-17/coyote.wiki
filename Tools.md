@@ -51,7 +51,7 @@ Details on what configuration, if any, is necessary for each tool can be found i
 Built-in tools are written to your functions directory on first run and never overwritten afterward, so your edits are
 preserved across Coyote updates. To discard local changes and reinstall the built-in tools from the current Coyote build,
 run `coyote --install functions` (or `.install functions` in the REPL). Tools you created yourself are not affected, and
-your `mcp.json` is left untouched. Use `coyote --install mcp_config` to reset that separately.
+your `mcp.json` is left untouched. Use `coyote --install mcp-config` to reset that separately.
 
 ## Sandbox Compatibility
 

@@ -474,7 +474,7 @@ when an update ships improved built-ins you want to adopt.
 | `.install macros`     | Reinstall the built-in macros                                                  |
 | `.install skills`     | Reinstall the built-in skills                                                  |
 | `.install functions`  | Reinstall the built-in tool functions (leaves your `mcp.json` alone)           |
-| `.install mcp_config` | Merge new bundled MCP servers into `mcp.json` (existing servers are preserved) |
+| `.install mcp-config` | Merge new bundled MCP servers into `mcp.json` (existing servers are preserved) |
 
 The same operation is available from the command line: `coyote --install-builtins <category>` (e.g.
 `coyote --install-builtins agents`).
@@ -482,7 +482,7 @@ The same operation is available from the command line: `coyote --install-builtin
 `.install` prompts for confirmation before overwriting anything. Assets you created yourself are never touched. Only
 Coyote's own bundled assets are replaced.
 
-`.install mcp_config` merges the bundled MCP server list into your existing `mcp.json`. Only servers not already
+`.install mcp-config` merges the bundled MCP server list into your existing `mcp.json`. Only servers not already
 present in your file are added; your existing servers and any custom secret references are left untouched. This
 behaves consistently with the other install categories, which also leave your own customizations alone.
 
@@ -499,7 +499,7 @@ This is the primary mechanism for sharing and reusing Coyote configurations; an 
 | `.install <owner>/<repo>`                | Shorthand; expands to `https://github.com/<owner>/<repo>`                           |
 | `.install <owner>/<repo> --git-host <h>` | Expand the shorthand against a different git host                                   |
 | `.install <source>#<ref>`                | Pin to a tag, branch, or commit (e.g. `#v1.0.0`, `#main`)                           |
-| `.install <source> --filter <category>`  | Restrict to one of `agents`, `roles`, `skills`, `macros`, `functions`, `mcp_config` |
+| `.install <source> --filter <category>`  | Restrict to one of `agents`, `roles`, `skills`, `macros`, `functions`, `mcp-config` |
 | `.install <source> --force`              | Skip all conflict prompts; overwrite local files unconditionally                    |
 | `.install <bundle-name>`                 | Update an installed bundle from its recorded source                                 |
 
