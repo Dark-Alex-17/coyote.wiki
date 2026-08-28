@@ -863,13 +863,20 @@ Coyote comes packaged with some useful built-in agents:
    per-task `adversary` conformance check (plus a `probe` usage-pattern check when the task changes
     consumer-facing surface), and finishes with ONE draft PR, CI checks watched to green,
    plus follow-up task files for every manual action the code can't do for itself. Supports opt-in
-   worktree-based parallel task execution.
+   worktree-based parallel task execution. Plans declare a quality bar: `rigor` (poc/prototype/production)
+   plus the `surfaces` being built (rest-api, cli, library, worker, iac, db-migration, frontend, ci-cd, or
+   `other:<label>` via a design-time `librarian` lookup), which flows into every downstream reviewer, with
+   an evidence-cited rejection protocol for convention findings.
 * `coder`: An agent to assist you with all your coding tasks
 * `code-reviewer`: A [CodeRabbit](https://coderabbit.ai)-style code reviewer that spawns per-file reviewers using the 
    teammate messaging pattern and synthesizes their findings into a severity-tagged report. Includes an optional
    operational-history lane (via the `incident-prior-art` skill): git archaeology on guards the diff deletes or
    weakens, plus, when the `prior_art_agent` variable names an incident-historian agent, a sweep of your incident
-   record for past outages the change risks reintroducing.
+   record for past outages the change risks reintroducing. Resolves a quality bar (`rigor` + `surfaces`), which
+   are caller-passed, read from the active plan's frontmatter, or detected from the diff, and runs domain linters
+   (tflint/checkov, hadolint, actionlint, kubeconform) once orchestrator-side, routes the matching
+   surface-review skills into each file-reviewer, and folds below-threshold `[convention]` findings into a
+   `## Deferred by quality bar` section per the rigor level (🔴 findings never fold).
 * `demo`: An example agent to use for reference when learning to create your own agents
 * `deep-research`: A graph-based agent designed to perform deep web research 
 * `explore`: An agent designed to help you explore and understand your codebase
@@ -877,7 +884,11 @@ Coyote comes packaged with some useful built-in agents:
    Reviews with the `code-review` and `ai-slop-remover` skills, and additionally loads the `transactional-integrity`
    skill when the diff touches state-changing code (e.g. DB writes, transactions, queue/webhook/job handlers, retries, or
    external side effects, etc.) to catch atomicity gaps, read-modify-write races, non-idempotent handlers of at-least-once
-   inputs, and dual-writes with no reconciliation.
+   inputs, and dual-writes with no reconciliation. Also loads `logging-discipline` on diffs with operational
+   surface, and, when the orchestrating `code-reviewer`'s surface routing names them, the surface-contract
+   review skills (`rest-api-review`, `cli-review`, `library-review`, `worker-review`, `iac-review`,
+   `migration-review`, `cicd-review`), whose findings carry `[convention]`/`[correctness]` markers used for
+   rigor folding and the evidence-cited rejection protocol downstream.
 * `gatekeeper`: A plan self-containedness gate (via the `plan-gatekeeping` skill). Audits a plan against
    the "sealed container" standard, meaning every question a context-free implementer will hit is either answered
    inline or delegated via a VERIFIED pointer to the exact code/docs that answer it (where infra code goes,
@@ -914,7 +925,11 @@ Coyote comes packaged with some useful built-in agents:
    `adversary` for plan conformance, and `security-reviewer` for exploitability when the change touches attack 
    surface, and `probe` for black-box usage-pattern verification when the change touches
    consumer-facing surface. Also supports plan-driven workflows: authoring phased implementation plans (via the `plan-authoring` 
-   skill), having `oracle` review them, and executing them one reviewed step at a time.
+   skill), having `oracle` review them, and executing them one reviewed step at a time. Handles review findings
+   quality-bar-aware: the plan's `rigor` calibrates which severities block (🔴 always does) and maps to a default
+   `security_posture`; below-threshold `[convention]` findings defer into follow-ups instead of blocking; and a
+   convention finding can be rejected only with cited evidence (a repo convention at file:line or a recorded plan
+   decision). Never 🔴 or `[correctness]` findings.
 * `sql`: A universal SQL agent that enables you to talk to any relational database in natural language
 * `step-runner`: A graph-based agent that executes ONE step of a phased implementation plan (a `plans/` repo authored 
    with the `plan-authoring` skill) with the step protocol enforced as graph edges: orient from the previous handoff -> 
