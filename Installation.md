@@ -102,6 +102,14 @@ Binaries are available on the [releases](https://github.com/Dark-Alex-17/coyote/
 | Linux GNU/MUSL | x86_64, aarch64 |
 | Windows        | x86_64, aarch64 |
 
+#### Linux: GNU or MUSL?
+The MUSL binaries are fully static and run on any distribution. That same static linking, though, means they cannot
+load DuckDB's extensions, so the [duckdb RAG driver](RAG#duckdb) is unavailable in them. The GNU binary supports
+duckdb; it needs a recent glibc and OpenSSL 3 (`libssl.so.3`). The install script checks for both, verifies that the
+downloaded binary actually runs on your system, and falls back to MUSL when the GNU build isn't viable. So taking
+the script's choice is safe. `coyote --update` keeps whichever flavor is already installed. ARM Linux currently
+ships MUSL only, so duckdb is unavailable there for now.
+
 ### Windows Instructions
 To use a binary from the releases page on Windows, do the following:
 

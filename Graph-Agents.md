@@ -633,7 +633,8 @@ base is first built):
   Falls back to `rag_graph_hops`. Higher values surface more loosely related documents; keep at `1` for most corpora.
 - **`batch_size`:** Embedding-request batch size.
 - **`driver`:** [Storage driver](RAG#storage-drivers) for this node's knowledge base. Can be `yaml`
-  (default) or `duckdb`. Use `duckdb` when the node's corpus is large enough that rebuilding
+  (default) or `duckdb` (Note that musl Linux builds cannot load DuckDB's extensions and
+  always use `yaml`). Use `duckdb` when the node's corpus is large enough that rebuilding
   the in-memory index on every agent start is noticeable; it keeps vectors and text on disk in
   a `<rag-node-id>.duckdb` file beside the generated knowledge base. An invalid driver is
   rejected when the graph is validated, naming the offending node. Like every field in this

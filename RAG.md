@@ -172,6 +172,11 @@ Coyote asks which one you want whenever it builds a knowledge base interactively
 
 If you don't care, take the default. `yaml` is what Coyote has always done.
 
+> [!NOTE]
+> On Linux **musl** builds the prompt is skipped entirely: the duckdb driver needs a **gnu** build (musl binaries are
+> statically linked, and a static binary cannot load DuckDB's `vss`/`fts` extensions), so Coyote notes as much and uses
+> `yaml`. See [Installation](Installation#linux-gnu-or-musl) for which flavor you have and how to switch.
+
 > **A RAG's driver is fixed when it's created.** There is no conversion step. Switching means deleting the RAG and
 > building it again, which re-embeds every document. Worth a moment's thought before you pick, but not worth agonizing
 > over: for small corpora the difference is not something you'll notice.
@@ -187,8 +192,12 @@ simultaneously. Its cost is startup: a large corpus means a large file to parse 
 Vectors, document text and the search indexes live in a `<name>.duckdb` file next to the RAG, and stay there between
 runs. Nothing is rebuilt at startup, so loading a large RAG is quick regardless of size.
 
-Two things are worth knowing before you choose it:
+Three things are worth knowing before you choose it:
 
+* **Linux needs the gnu build.** Coyote's musl binaries are statically linked, and a static binary cannot load
+  DuckDB's extensions, so the duckdb driver is unavailable there: the wizard doesn't offer it, and a configuration
+  that names it fails with an explanation. The [install script](Installation#linux-gnu-or-musl) prefers the gnu
+  build automatically on x86_64 glibc systems; ARM Linux ships musl only, so duckdb is currently unavailable there.
 * **Concurrency is readers-or-writer.** Several Coyote processes can query the same duckdb RAG at once. While one
   process is *ingesting* or *rebuilding* it, though, the others can't read it until that finishes. If you routinely
   run several Coyotes against one RAG and rebuild it often, `yaml` will annoy you less.

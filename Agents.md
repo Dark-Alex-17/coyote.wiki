@@ -319,6 +319,10 @@ The first time an agent starts with documents attached, Coyote offers to build t
 start. The choice is fixed once the knowledge base is built: changing it means removing the agent's built knowledge
 base and letting it rebuild, which re-embeds every document.
 
+> [!NOTE]
+> On Linux, `duckdb` requires a gnu build. Musl builds are statically linked and cannot load DuckDB's
+> extensions, so they skip the prompt and use `yaml` ([details](RAG#duckdb)).
+
 When function calling is enabled, an agent with `documents` also gets the [`rag__query`](RAG#runtime-retrieval)
 built-in tool, which lets the LLM run additional retrieval on-demand during a turn (in addition to the up-front
 injection). [Graph agents](Graph-Agents) drive RAG through explicit `rag` nodes instead and do not receive this tool.
