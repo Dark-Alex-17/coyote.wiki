@@ -132,7 +132,7 @@ file. This file is located in the root of the Coyote `config` directory. The loc
 so your config file can be found using the following command:
 
 ```bash
-coyote --info | grep 'config_file' | awk '{print $2}'
+coyote --info | grep '^config_file' | awk '{print $2}'
 ```
 
 Each line in the `visible_tools` array lists a tool.

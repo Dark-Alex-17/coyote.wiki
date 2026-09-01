@@ -37,7 +37,7 @@ The location of the global Coyote configuration varies between systems, so you c
 `config.yaml` file:
 
 ```shell
-coyote --info | grep 'config_file' | awk '{print $2}'
+coyote --info | grep '^config_file' | awk '{print $2}'
 ```
 
 The configuration file consists of a number of settings. To see a full example configuration file with every setting

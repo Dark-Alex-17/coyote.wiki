@@ -6,7 +6,7 @@ or `light.tmTheme`. The location of the Coyote configuration directory varies be
 following command to locate it on your system:
 
 ```shell
-coyote --info | grep 'config_dir' | awk '{print $2}'
+dirname $(coyote --info | grep ^config_file | awk '{print $2}')
 ```
 
 # Themes

@@ -219,7 +219,7 @@ Note that all paths are relative to the Coyote configuration directory. The dire
 running
 
 ```shell
-coyote --info | grep config_dir | awk '{print $2}'
+dirname $(coyote --info | grep ^config_file | awk '{print $2}')
 ```
 
 # Environment Variable Secret Injection in Agents

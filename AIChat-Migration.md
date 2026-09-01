@@ -11,7 +11,7 @@ location of the Coyote configuration directory varies between systems, you can u
 config directory:
 
 ```shell
-coyote --info | grep 'config_dir' | awk '{print $2}'
+dirname $(coyote --info | grep ^config_file | awk '{print $2}')
 ```
 
 Then, you'll need to make the following changes:

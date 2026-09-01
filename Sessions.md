@@ -104,7 +104,7 @@ Session behavior can be configured from the global Coyote configuration file. Th
 systems so you can use the following command to locate it on your system:
 
 ```shell
-coyote --info | grep 'config_file' | awk '{print $2}'
+coyote --info | grep '^config_file' | awk '{print $2}'
 ```
 
 The following settings are available to customize the default behavior of sessions globally:

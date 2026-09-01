@@ -5,7 +5,7 @@ The location of the global Coyote configuration file varies between systems, so 
 locate your configuration file:
 
 ```shell
-coyote --info | grep 'config_file' | awk '{print $2}'
+coyote --info | grep '^config_file' | awk '{print $2}'
 ```
 
 ---

@@ -5,7 +5,7 @@ Coyote also supports defining environment variables via a `.env` file in the Coy
 varies between systems, so you can find the location of your configuration directory using the following command:
 
 ```shell
-coyote --info | grep 'config_dir' | awk '{print $2}'
+dirname $(coyote --info | grep ^config_file | awk '{print $2}')
 ```
 
 ---

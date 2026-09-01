@@ -32,7 +32,7 @@ baked-in registry.
 The file lives in your Coyote configuration directory as `models-override.yaml`. To find your config directory:
 
 ```shell
-coyote --info | grep 'config_dir' | awk '{print $2}'
+dirname $(coyote --info | grep ^config_file | awk '{print $2}')
 ```
 
 The full path is therefore `<coyote-config-dir>/models-override.yaml`. If `$COYOTE_CONFIG_DIR` is set, the file is 

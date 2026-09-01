@@ -277,7 +277,7 @@ We'd first make sure the script is visible in all contexts by ensuring it's in t
 You can find the location of your global `config.yaml` file with the following command:
 
 ```shell
-coyote --info | grep 'config_file' | awk '{print $2}'
+coyote --info | grep '^config_file' | awk '{print $2}'
 ```
 
 Then, we can instruct Coyote to build the script so we can test it out:

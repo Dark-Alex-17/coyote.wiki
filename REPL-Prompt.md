@@ -10,7 +10,7 @@ The location of the global configuration file differs between systems, so you ca
 global configuration file's location:
 
 ```shell
-coyote --info | grep 'config_file' | awk '{print $2}'
+coyote --info | grep '^config_file' | awk '{print $2}'
 ```
 
 # Syntax
