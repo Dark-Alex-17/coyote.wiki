@@ -31,6 +31,7 @@ Below are the most commonly used configuration settings and their corresponding 
 | `compression_threshold`    | `COYOTE_COMPRESSION_THRESHOLD`    |
 | `function_calling_support` | `COYOTE_FUNCTION_CALLING_SUPPORT` |
 | `enabled_tools`            | `COYOTE_ENABLED_TOOLS`            |
+| `tool_timeout`             | `COYOTE_TOOL_TIMEOUT`             |
 | `mcp_server_support`       | `COYOTE_MCP_SERVER_SUPPORT`       |
 | `enabled_mcp_servers`      | `COYOTE_ENABLED_MCP_SERVERS`      |
 | `rag_embedding_model`      | `COYOTE_RAG_EMBEDDING_MODEL`      |
@@ -59,7 +60,7 @@ The following environment variables are available for clients in Coyote:
 | `COYOTE_PLATFORM`                        | Combine with `{client}_API_KEY` to run Coyote without a configuration file. <br>This variable is ignored if a configuration file exists.                                                                                                           |
 | `COYOTE_PATCH_{client}_CHAT_COMPLETIONS` | Patch chat completion requests to models on the corresponding client; Can modify the URL, body, <br>or headers.                                                                                                                                    | 
 | `COYOTE_SHELL`                           | Specify the shell that Coyote should be using when executing commands                                                                                                                                                                              |
-| `COYOTE_TOOL_TIMEOUT`                    | Wall-clock cap in seconds for any single tool-call subprocess (built-in and custom tools alike). <br>When exceeded, the tool process is killed and a `tool_call_error` is returned to the model instead of hanging the session forever. <br>Set to `0` for unlimited. Default: `1800` (30 minutes).                                        |
+| `COYOTE_TOOL_TIMEOUT`                    | Wall-clock cap in seconds for any single tool-call subprocess (built-in and custom tools alike). <br>When exceeded, the tool process is killed and a `tool_call_error` is returned to the model instead of hanging the session forever. <br>Set to `0` for unlimited. Default: `1800` (30 minutes). <br>Counterpart of the `tool_timeout` config key; the environment variable takes precedence.                                        |
 
 # Files and Directory Related Variables
 You can also customize the files and directories that Coyote loads its configuration files from:

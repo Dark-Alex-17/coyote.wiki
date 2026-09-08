@@ -152,6 +152,7 @@ silently abandoned.
 ```yaml
 # config.yaml (global)
 max_concurrent_jobs: 5      # default: 5; 0 disables background jobs entirely
+tool_timeout: 1800          # per-tool-call wall-clock cap in seconds, also applied to process jobs (default: 1800; 0 = unlimited)
 ```
 
 ```yaml
