@@ -729,6 +729,11 @@ their siblings. For a working example of the teammate pattern, see the built-in
 [code-reviewer](https://github.com/Dark-Alex-17/coyote/blob/main/assets/agents/code-reviewer) agent, which spawns file-specific reviewers that share
 cross-cutting findings with each other.
 
+Sub-agents run by [graph agent nodes](Graph-Agents#agent) can also form per-fan-out teams: set `teammates: true` on the
+agent node and concurrent siblings (map branches or same-super-step flagged nodes) get pre-provisioned inboxes, a roster
+block in their prompts, and a `peers` section in `agent__list_running`. See
+[Teammate messaging in fan-outs](Graph-Agents#teammate-messaging-in-fan-outs).
+
 ## Runaway Safeguards
 
 The spawning system includes built-in safeguards to prevent runaway agent chains:
