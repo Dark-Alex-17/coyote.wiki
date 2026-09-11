@@ -212,6 +212,9 @@ looking for more examples.
 * `generate-commit-message` - Generate a Git commit message based on the staged changes in the current directory
 * `record-miss` - Record a code review suite miss into the review miss ledger at `<config_dir>/share/review-misses.md` so that it is not missed
   on future code review suite runs.
+* `record-ruling` - Record a standing ruling (a pre-delegated decision) into `<config_dir>/share/standing-rulings.md`. Agents running
+  with `escalation_policy: autonomous` apply a matching ruling instead of escalating to you, and report every application in the
+  run's `Decisions taken autonomously` digest. Hard triggers (secrets, money movement, destructive actions) can never be delegated.
 
 Built-in macros are written to your macros directory on first run and never overwritten afterward, so your edits are
 preserved across Coyote updates. To discard local changes and reinstall the built-in macros from the current Coyote build,
