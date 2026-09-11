@@ -494,6 +494,7 @@ from normal agents:
 | `LLM_AGENT_VAR_<NAME>`          | One per declared `variables:` entry; uppercased name           |
 | `PATH`                          | Coyote's functions bin dir prepended to the inherited `PATH`   |
 | `CLICOLOR_FORCE`, `FORCE_COLOR` | Both set to `1` so child tools emit ANSI colors                |
+| `COYOTE_CURRENT_MODEL`          | The session's active model in `client:name` form               |
 
 The script's **working directory** is the coyote invocation directory (where
 the user ran `coyote -a <agent> ...`), not the agent directory. This matches

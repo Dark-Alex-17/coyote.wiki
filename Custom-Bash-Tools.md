@@ -37,6 +37,11 @@ A few things to know about how Coyote runs your tool's subprocess:
   environment variable (the environment variable takes precedence; default: `1800` seconds; `0` = unlimited). If the
   tool exceeds it, the process is killed and a `tool_call_error` is returned to the model, and the session keeps
   going. See [Environment Variables](Environment-Variables).
+* **`COYOTE_CURRENT_MODEL` identifies the session's active model.** Every tool subprocess (foreground tool calls and
+  `job__start` background jobs alike) receives the running session's model in `client:name` form (e.g.
+  `claude:claude-opus-5`). Tools can use it to adapt behavior to the model driving the session. The bundled
+  `web_search_coyote.sh` uses it to run native web search on the current model when supported. Read it defensively
+  (`"${COYOTE_CURRENT_MODEL:-}"`); agent-declared `variables:` envs with the same name take precedence.
 
 The following section explains how you can add parameters to your bash functions and how to test out your scripts.
 
