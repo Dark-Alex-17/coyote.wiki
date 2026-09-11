@@ -210,6 +210,8 @@ on how to make your own macros, so be sure to check out the [built-in macro defi
 looking for more examples.
 
 * `generate-commit-message` - Generate a Git commit message based on the staged changes in the current directory
+* `record-miss` - Record a code review suite miss into the review miss ledger at `<config_dir>/share/review-misses.md` so that it is not missed
+  on future code review suite runs.
 
 Built-in macros are written to your macros directory on first run and never overwritten afterward, so your edits are
 preserved across Coyote updates. To discard local changes and reinstall the built-in macros from the current Coyote build,
