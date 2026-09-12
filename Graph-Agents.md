@@ -132,10 +132,12 @@ nodes:
   Each declared variable becomes available to script nodes as the env var
   `LLM_AGENT_VAR_<UPPER_NAME>`, exactly like bash tools called by normal
   agents. Values may be overridden at runtime via
-  `coyote -a <agent> --agent-variable <name> <value> "..."`. For LLM nodes to
-  see a variable inside prompts, seed its value into state (typically via
-  a setup script that reads the env var and writes it into state) so
-  `{{name}}` resolves.
+  `coyote -a <agent> --agent-variable <name> <value> "..."` (or when the
+  graph agent is spawned as a subagent), via `agent__spawn`'s `variables`
+  parameter (see [Passing Agent Variables at Spawn](Agents#passing-agent-variables-at-spawn)).
+  Declared variables are seeded into the initial graph state automatically
+  (resolved value first, then declared default), so `{{name}}` resolves
+  inside `llm` node prompts with no setup script required.
 - **`can_spawn_agents` is declared, or derived when omitted.** When the key
   is absent, a graph agent can spawn dynamic child agents iff its graph
   contains at least one `agent` node; an explicit value overrides that
