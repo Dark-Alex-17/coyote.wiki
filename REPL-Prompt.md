@@ -3,7 +3,7 @@ and `right_prompt` settings in the global Coyote configuration file:
 
 ```yaml
 left_prompt: '{color.red}{model}){color.green}{?session {?agent {agent}>}{session}{?role /}}{!session {?agent {agent}>}}{role}{?rag @{rag}}{color.cyan}{?session )}{!session >}{color.reset} '
-right_prompt: '{color.cyan}{?reasoning_effort [{reasoning_effort}] }{color.purple}{?last_cache_read_tokens ⚡{last_cache_read_tokens} }{?session {?consume_tokens {consume_tokens}({consume_percent}%)}{!consume_tokens {consume_tokens}}}{color.reset}'
+right_prompt: '{color.cyan}{?reasoning_effort [{reasoning_effort}] }{color.purple}{?last_cache_read_tokens ⚡{last_cache_read_tokens} }{?total_cost ${total_cost} }{?session {?consume_tokens {consume_tokens}({consume_percent}%)}{!consume_tokens {consume_tokens}}}{color.reset}'
 ```
 
 > [!NOTE]
@@ -100,6 +100,11 @@ total_input_tokens: 5400          # Cumulative input tokens for the active sessi
 total_output_tokens: 1800         # Cumulative output tokens for the active session
 total_cache_read_tokens: 4100     # Cumulative cache-read tokens for the active session
 total_cache_creation_tokens: 1200 # Cumulative cache-write tokens for the active session
+last_cost: 0.0142              # USD cost of the most recent API call (real usage × the model's catalog prices);
+                               # only set when every billed component has a known price, and hidden until it
+                               # renders as a nonzero 4-decimal amount
+total_cost: 0.3982             # Cumulative USD cost for the active session, accumulated per API call with the
+                               # prices of the model that served each call (accurate across mid-session model switches)
 
 # RAG Variables
 rag: temp                      # The name of the active RAG
