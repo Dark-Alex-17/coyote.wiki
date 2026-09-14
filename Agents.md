@@ -61,6 +61,7 @@ top_p: null                          # Set default top-p parameter, with a range
 reasoning_effort: null               # Set the reasoning effort level for models that support it (e.g. low, medium, high)
 # Agent Metadata Configuration
 agent_session: null                  # Set a session to use when starting the agent. (e.g. temp, default); defaults to globally set agent_session
+compression_model: null              # Model to use when compressing this agent's session (overrides the global compression_model); falls back to the current model with a printed warning if it fails
 # Agent Configuration
 name: <agent-name>                   # Name of the agent, used in the UI and logs
 description: <description>           # Description of the agent, used in the UI
