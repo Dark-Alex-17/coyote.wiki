@@ -1,9 +1,11 @@
 # Model Catalog
 
 Coyote ships with a built-in catalog of models for every supported provider: context window
-sizes, output limits, pricing, capabilities (vision, function calling, reasoning), wire-name
-aliases, and per-model request patches. The catalog is what powers the `.model` tab-completion
-table in the REPL, `--list-models`, token-budget accounting, and cost display.
+sizes, output limits, pricing (including prompt-cache read/write rates (`cache_read_price` /
+`cache_write_price`) where the sources publish them), capabilities (vision, function calling,
+reasoning), wire-name aliases, and per-model request patches. The catalog is what powers the
+`.model` tab-completion table in the REPL, `--list-models`, token-budget accounting, and cost
+display.
 
 This page explains where that data comes from, how it stays fresh automatically, and how to
 control it.

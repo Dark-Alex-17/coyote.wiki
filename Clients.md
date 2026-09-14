@@ -62,6 +62,8 @@ The `models` array lists the available models from the model client. Each one ha
 | `type`                      | *        | `all`       | The type of model. Coyote supports only 3 types of models: <ul><li>`chat`</li><li>`embedding`</li><li>`reranker`</li></ul>                                                                                                                      |
 | `input_price`               |          | `all`       | The cost in USD per 1M tokens for each input sequence; Coyote will keep track of usage costs if this is defined                                                                                                                                 |
 | `output_price`              |          | `all`       | The cost in USD per 1M tokens of the model output; Coyote will keep track of usage costs if this is defined                                                                                                                                     |
+| `cache_read_price`          |          | `all`       | The cost in USD per 1M tokens for reading prompt-cache tokens; populated automatically from the [model catalog](Model-Catalog) where the sources publish it                                                                                     |
+| `cache_write_price`         |          | `all`       | The cost in USD per 1M tokens for writing prompt-cache tokens; populated automatically from the [model catalog](Model-Catalog) where the sources publish it                                                                                     |
 | `patch`                     |          | `all`       | See the [model-specific patch configuration](Patches#model-specific-patches) documentation                                                                                                                                               |
 | `max_input_tokens`          |          | `all`       | The maximum number of input tokens for the model                                                                                                                                                                                              |
 | `max_output_tokens`         |          | `chat`      | The maximum number of output tokens for the model                                                                                                                                                                                             |
@@ -76,6 +78,30 @@ The `models` array lists the available models from the model client. Each one ha
 | `max_tokens_per_chunk`      |          | `embedding` | The maximum chunk size supported by the embedding model                                                                                                                                                                                       |
 | `default_chunk_size`        |          | `embedding` | The default chunk size to use with the given model                                                                                                                                                                                            |
 | `max_batch_size`            |          | `embedding` | The maximum batch size that the given embedding model supports                                                                                                                                                                                |
+
+# Prompt Caching
+
+The Anthropic-protocol clients (i.e. `claude`, `bedrock` (Anthropic models only), and `vertexai` (Claude models)) support
+[Anthropic prompt caching](https://docs.anthropic.com/en/docs/build-with-claude/prompt-caching), and Coyote enables it
+**by default**. Requests automatically place cache breakpoints on the system prompt, the tool definitions, and the two
+most recent user messages, so long sessions and tool-heavy loops re-read the cached prefix each turn instead of paying
+the full input-token price.
+
+Set `prompt_cache: false` on the client to opt out:
+
+```yaml
+clients:
+  - type: claude
+    prompt_cache: false      # Optional - Anthropic prompt caching (default: true)
+```
+
+> [!NOTE]
+> * On Bedrock, cache points are only added for Anthropic models (`anthropic.*` / `*claude*` model IDs); requests for
+>   all other Bedrock models are unaffected.
+> * Cache activity is visible in the REPL: the default right prompt shows a ⚡ segment with the tokens read from cache
+>   on the most recent call (see the [token usage prompt variables](REPL-Prompt#variables)), and `.info session` shows
+>   cumulative cache reads/writes for the session.
+> * Setting `prompt_cache: false` produces request bodies byte-identical to Coyote versions that predate prompt caching.
 
 # Authentication
 
