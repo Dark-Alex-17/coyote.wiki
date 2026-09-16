@@ -247,6 +247,9 @@ For any provider that speaks the OpenAI API shape (`type: openai-compatible`), y
 **Not needed for built-in providers** (Claude, Gemini, OpenAI, xAI-when-using-bundled-defaults): those work with just
 `auth: oauth`, meaning no fields are required. See the [provider-specific notes above](#openai-oauth-note) for details.
 
+The `claude` client can also take an inline `oauth:` block to authenticate against custom endpoints (e.g. a private
+Anthropic-protocol gateway). See [Custom OAuth Endpoints on the Claude Client](#custom-oauth-endpoints-on-the-claude-client).
+
 ### Which flow does my provider use?
 
 Look at your provider's own login docs or CLI for signal words:
@@ -467,6 +470,10 @@ overwrite each other's tokens.
 To prevent accidental collisions, Coyote rejects configuration files with duplicate `name` values across all
 `clients[]` entries at load time. Fixing the underlying single-namespace layout is future work.
 
+Stored tokens carry an **issuer fingerprint** (`token_url` + `client_id`). If you change a client's `oauth:`
+configuration to point at a different issuer, its previously stored tokens are treated as absent and Coyote prompts
+you to re-authenticate. A stale token is never replayed against the wrong endpoint, even across a name collision.
+
 ### Sandbox and headless environments
 
 When Coyote runs inside a sandbox (`coyote --sandbox`), your host OAuth tokens (`~/.cache/coyote/oauth/`) are copied
@@ -481,10 +488,46 @@ authenticate from inside a sandbox:
 
 Recommendation: authenticate on the host first and let the sandbox token copy carry you through.
 
+## Custom OAuth Endpoints on the Claude Client
+
+The `claude` client supports the same inline `oauth:` block as OpenAI-compatible providers. Use it when your Claude
+models are served by something other than Anthropic itself; e.g. a corporate gateway that speaks the Anthropic
+Messages API but issues its own tokens:
+
+```yaml
+clients:
+  - type: claude
+    name: gateway-claude
+    auth: oauth
+    api_base: https://gateway.example/anthropic/v1
+    oauth:
+      client_id: '{{GATEWAY_CLIENT_ID}}'
+      device_authorization_url: https://auth.gateway.example/oauth/device_authorization
+      token_url: https://auth.gateway.example/oauth/token
+      flow: device_code
+      scopes: [claude.chat]
+      resource: https://gateway.example/v1
+```
+
+Behavior notes:
+
+* **Without an `oauth:` block**, `auth: oauth` on a `claude` client uses the stock Claude Pro/Max provider, exactly as
+  before. Adding the block switches that client to generic OAuth against your endpoints; all flows from the
+  [field reference above](#oauth-for-openai-compatible-providers) are supported.
+* **`api_base` is required** alongside an `oauth:` block. Coyote refuses to silently fall back to
+  `https://api.anthropic.com`. A custom-issuer token would be sent to the wrong host.
+* The Claude-Code identification markers (system-prompt prefix and the OAuth `anthropic-beta` header) are only sent to
+  the stock Claude Pro/Max provider, never to custom endpoints.
+* `auth: oauth` must be set for the block to take effect; an `oauth:` block without it is a configuration error, and
+  Coyote fails loudly rather than silently ignoring the block.
+* Tokens minted against custom endpoints are stamped with an [issuer fingerprint](#known-limitation-token-namespacing),
+  so re-pointing a client at a different issuer forces re-authentication instead of replaying the old token.
+
 ## Providers That Support OAuth
 
 **Built-in providers:** (just set `auth: oauth`, no fields required):
-* **Claude:** See [Claude OAuth Note](#oauth-authentication)
+* **Claude:** See [Claude OAuth Note](#oauth-authentication); custom endpoints/gateways are also supported via an
+  inline `oauth:` block (see [Custom OAuth Endpoints on the Claude Client](#custom-oauth-endpoints-on-the-claude-client))
 * **Gemini:** See [Gemini OAuth Note](#gemini-oauth-note)
 * **OpenAI:** See [OpenAI OAuth Note](#openai-oauth-note) (requires ChatGPT Plus or Pro subscription)
 * **xAI:** See [xAI OAuth Note](#xai-oauth-note) (requires SuperGrok or X Premium+ subscription; configured via `type: openai-compatible`, uses bundled defaults)
