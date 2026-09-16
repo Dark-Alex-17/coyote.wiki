@@ -106,6 +106,81 @@ clients:
 >   exports include `total_cost`. Cost is only reported when every billed component has a known price. No estimates.
 > * Setting `prompt_cache: false` produces request bodies byte-identical to Coyote versions that predate prompt caching.
 
+# Wire API (OpenAI Protocol)
+
+The `openai` and `openai-compatible` clients can speak two different OpenAI wire protocols:
+
+* `responses` — the [OpenAI Responses API](https://platform.openai.com/docs/api-reference/responses) (`{api_base}/responses`)
+* `chat` — the classic [Chat Completions API](https://platform.openai.com/docs/api-reference/chat) (`{api_base}/chat/completions`)
+
+Select the wire explicitly with the `wire_api` field on the client:
+
+```yaml
+clients:
+  - type: openai-compatible
+    name: groq
+    api_base: https://api.groq.com/openai/v1
+    api_key: '{{GROQ_API_KEY}}'
+    wire_api: responses      # Optional - Possible values: responses and chat
+```
+
+Any other value is a configuration error and fails loudly at load time.
+
+## Defaults
+
+When `wire_api` is not set, Coyote resolves the wire as follows:
+
+| Client | Default wire |
+|---|---|
+| `openai` with no custom `api_base` (stock `api.openai.com`) | `responses` |
+| `openai` with a custom `api_base` | `chat` |
+| `openai-compatible` | `chat` |
+| `openai` with Codex OAuth (`auth: oauth`, no `api_base`) | `responses` (always) |
+
+An explicit `wire_api` wins everywhere **except** on the Codex OAuth path: the ChatGPT Codex
+backend only speaks the Responses API, so `wire_api: chat` on a Codex OAuth client is a
+configuration error (remove it or configure an `api_base`).
+
+> [!IMPORTANT]
+> **Migration note (default flip):** stock `openai` clients previously used Chat Completions. If
+> you depend on the old wire — e.g. a proxy that only understands `/chat/completions`, or
+> body-inspecting middleware — pin it back with `wire_api: chat` on the client. If you have
+> request patches keyed for the chat wire, see
+> [wire-aware patching](Patches#wire-aware-patching-chat-vs-responses): chat-keyed patches never
+> apply to responses bodies, so they must be migrated to the `responses` patch key to keep working
+> on the new default wire.
+
+## Responses-wire behavior notes
+
+* Coyote requests encrypted reasoning (`include: ["reasoning.encrypted_content"]`, with
+  `store: false`) and replays the returned `reasoning` items on subsequent tool-loop rounds, so
+  reasoning models keep their chain-of-thought across function calls. These reasoning blocks are
+  persisted in session files; **sessions saved by this version cannot be loaded by older Coyote
+  binaries** once they contain them.
+* Tool definitions are sent with `"strict": false` so Coyote's JSON-Schema tool declarations are
+  accepted unmodified. When opting a **third-party** `/v1/responses` endpoint in via
+  `wire_api: responses`, be aware that strict servers may reject the `include`/`strict`
+  parameters as unknown. If that happens, strip the offending parameter with a
+  [responses-keyed client patch](Patches#wire-aware-patching-chat-vs-responses) — e.g. Groq's
+  `/openai/v1/responses` endpoint rejects `include`, and works with:
+
+  ```yaml
+  clients:
+    - type: openai-compatible
+      name: groq
+      api_base: https://api.groq.com/openai/v1
+      wire_api: responses
+      patch:
+        responses:
+          '.*':
+            body:
+              include: null
+  ```
+
+  — or simply stay on `wire_api: chat`.
+* Token usage (including cached input tokens) is reported on the responses wire and feeds the
+  same cost tracking as the chat wire.
+
 # Authentication
 
 Coyote clients support two authentication methods: **API keys** and **OAuth**. Each client entry in your configuration
@@ -185,8 +260,9 @@ fixed by OpenAI's app registration and cannot be changed. Make sure port 1455 is
 
 When `auth: oauth` is set and no `api_base` is configured, Coyote automatically routes all requests through
 `chatgpt.com/backend-api/codex/responses` (the OpenAI Responses API), which is what ChatGPT Plus/Pro subscribers have
-access to. If you later add an `api_key` or a custom `api_base`, Coyote will use the standard `api.openai.com/v1`
-endpoint instead.
+access to. Because the Codex backend only speaks the Responses API, setting `wire_api: chat` on this client is a
+configuration error. If you later add an `api_key` or a custom `api_base`, Coyote will use the standard
+`api.openai.com/v1` endpoint instead (see [Wire API](#wire-api-openai-protocol) for which wire is used).
 
 Example configuration:
 

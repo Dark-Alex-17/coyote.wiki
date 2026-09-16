@@ -126,6 +126,9 @@ clients:
       rerank:                           # For reranker models
         '<regex-pattern>':
           # ... same structure ...
+      responses:                        # For chat models on the responses wire (openai / openai-compatible)
+        '<regex-pattern>':
+          # ... same structure ...
 ```
 
 ## Pattern Matching
@@ -263,6 +266,58 @@ When both patches are present, they're applied in this order:
 
 This means client configuration patches can override model-specific patches if they modify the same parameters.
 
+---
+
+# Wire-Aware Patching (chat vs. responses)
+
+The `openai` and `openai-compatible` clients can speak either the Chat Completions wire or the
+[Responses API wire](Clients#wire-api-openai-protocol). Patches are **wire-aware**: a patch keyed
+for one wire is never merged into a request body for the other. The two wires have different body
+shapes (`messages`/`max_tokens` vs. `input`/`max_output_tokens`), so blindly merging chat-shaped
+keys into a responses body would poison the request.
+
+Concretely:
+
+* **Client patches**: `chat_completions` patches only apply on the chat wire. To patch requests on
+  the responses wire, use the `responses` key (same `<regex>` → `url`/`body`/`headers` shape):
+
+  ```yaml
+  clients:
+    - type: openai
+      api_key: "{{OPENAI_API_KEY}}"
+      patch:
+        chat_completions:
+          'gpt-4.*':
+            body:
+              temperature: 0.5      # chat wire only
+        responses:
+          'gpt-5.*':
+            body:
+              store: false          # responses wire only
+  ```
+
+* **Model patches**: the top-level `patch` keys (`url`/`body`/`headers`) apply to the chat wire
+  only. A `responses:` sub-key applies to the responses wire only:
+
+  ```yaml
+  models:
+    - name: o3
+      type: chat
+      patch:
+        body:
+          temperature: null         # chat wire only
+        responses:
+          body:
+            reasoning:
+              effort: high          # responses wire only
+  ```
+
+> [!IMPORTANT]
+> **Migration note:** the stock `openai` client (no custom `api_base`) now defaults to the
+> responses wire. If you had `patch.chat_completions` blocks or top-level model patches targeting
+> that client, they silently stop matching on the new default wire — migrate them to the
+> `responses` key / sub-key, or pin the old wire with `wire_api: chat` on the client.
+
 # Common Use Cases
 
 ## Removing Unsupported Parameters
@@ -333,6 +388,13 @@ You can also apply patches via environment variables for temporary overrides:
 
 ```bash
 export COYOTE_PATCH_OPENAI_CHAT_COMPLETIONS='{"gpt-4.*":{"body":{"temperature":0.5}}}'
+```
+
+Environment patches are also selected per wire: `COYOTE_PATCH_<CLIENT>_CHAT_COMPLETIONS` applies
+on the chat wire and `COYOTE_PATCH_<CLIENT>_RESPONSES` applies on the responses wire:
+
+```bash
+export COYOTE_PATCH_OPENAI_RESPONSES='{"gpt-5.*":{"body":{"store":true}}}'
 ```
 
 This takes precedence over client configuration patches but not model-specific patches.
