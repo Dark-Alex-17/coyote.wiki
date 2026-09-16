@@ -247,8 +247,8 @@ For any provider that speaks the OpenAI API shape (`type: openai-compatible`), y
 **Not needed for built-in providers** (Claude, Gemini, OpenAI, xAI-when-using-bundled-defaults): those work with just
 `auth: oauth`, meaning no fields are required. See the [provider-specific notes above](#openai-oauth-note) for details.
 
-The `claude` client can also take an inline `oauth:` block to authenticate against custom endpoints (e.g. a private
-Anthropic-protocol gateway). See [Custom OAuth Endpoints on the Claude Client](#custom-oauth-endpoints-on-the-claude-client).
+The `claude`, `openai`, and `gemini` clients can also take an inline `oauth:` block to authenticate against custom
+endpoints (e.g. a private LLM gateway). See [Custom OAuth Endpoints on Built-in Clients](#custom-oauth-endpoints-on-built-in-clients).
 
 ### Which flow does my provider use?
 
@@ -488,11 +488,11 @@ authenticate from inside a sandbox:
 
 Recommendation: authenticate on the host first and let the sandbox token copy carry you through.
 
-## Custom OAuth Endpoints on the Claude Client
+## Custom OAuth Endpoints on Built-in Clients
 
-The `claude` client supports the same inline `oauth:` block as OpenAI-compatible providers. Use it when your Claude
-models are served by something other than Anthropic itself; e.g. a corporate gateway that speaks the Anthropic
-Messages API but issues its own tokens:
+The `claude`, `openai`, and `gemini` clients support the same inline `oauth:` block as OpenAI-compatible providers.
+Use it when your models are served by something other than the stock provider itself; e.g. a corporate gateway that
+speaks the Anthropic Messages API (or the OpenAI / Gemini API shapes) but issues its own tokens:
 
 ```yaml
 clients:
@@ -509,17 +509,28 @@ clients:
       resource: https://gateway.example/v1
 ```
 
+The same shape works with `type: openai` and `type: gemini`. Custom-OAuth requests use each provider's plain REST API
+shape against your `api_base` (chat completions for openai, `generateContent` for gemini, Messages for claude).
+
 Behavior notes:
 
-* **Without an `oauth:` block**, `auth: oauth` on a `claude` client uses the stock Claude Pro/Max provider, exactly as
-  before. Adding the block switches that client to generic OAuth against your endpoints; all flows from the
+* **Without an `oauth:` block**, `auth: oauth` uses the stock provider for that client type (Claude Pro/Max, ChatGPT
+  Plus/Pro Codex, or Google account), exactly as before. Adding the block switches that client to generic OAuth
+  against your endpoints; all flows from the
   [field reference above](#oauth-for-openai-compatible-providers) are supported.
 * **`api_base` is required** alongside an `oauth:` block. Coyote refuses to silently fall back to
-  `https://api.anthropic.com`. A custom-issuer token would be sent to the wrong host.
-* The Claude-Code identification markers (system-prompt prefix and the OAuth `anthropic-beta` header) are only sent to
-  the stock Claude Pro/Max provider, never to custom endpoints.
+  the stock provider host. A custom-issuer token would be sent to the wrong host.
+* Stock-provider artifacts are never sent to custom endpoints:
+  * `claude`: the Claude-Code identification markers (system-prompt prefix and the OAuth `anthropic-beta` header) go
+    only to the stock Claude Pro/Max provider.
+  * `openai`: the ChatGPT Codex backend routing (and its Responses-API request shape) and the `ChatGPT-Account-Id`
+    header apply only to the stock provider. Custom-OAuth clients speak plain `/chat/completions`.
+  * `gemini`: requests are structurally identical in both modes; only the auth header differs (bearer token instead
+    of `x-goog-api-key`).
 * `auth: oauth` must be set for the block to take effect; an `oauth:` block without it is a configuration error, and
   Coyote fails loudly rather than silently ignoring the block.
+* An `oauth:` block supplied by the models catalog (e.g. a synced mirror) behaves the same under `auth: oauth`, but is
+  inert for clients using api-key auth.
 * Tokens minted against custom endpoints are stamped with an [issuer fingerprint](#known-limitation-token-namespacing),
   so re-pointing a client at a different issuer forces re-authentication instead of replaying the old token.
 
@@ -527,9 +538,12 @@ Behavior notes:
 
 **Built-in providers:** (just set `auth: oauth`, no fields required):
 * **Claude:** See [Claude OAuth Note](#oauth-authentication); custom endpoints/gateways are also supported via an
-  inline `oauth:` block (see [Custom OAuth Endpoints on the Claude Client](#custom-oauth-endpoints-on-the-claude-client))
-* **Gemini:** See [Gemini OAuth Note](#gemini-oauth-note)
-* **OpenAI:** See [OpenAI OAuth Note](#openai-oauth-note) (requires ChatGPT Plus or Pro subscription)
+  inline `oauth:` block (see [Custom OAuth Endpoints on Built-in Clients](#custom-oauth-endpoints-on-built-in-clients))
+* **Gemini:** See [Gemini OAuth Note](#gemini-oauth-note); custom endpoints/gateways are also supported via an inline
+  `oauth:` block (see [Custom OAuth Endpoints on Built-in Clients](#custom-oauth-endpoints-on-built-in-clients))
+* **OpenAI:** See [OpenAI OAuth Note](#openai-oauth-note) (requires ChatGPT Plus or Pro subscription); custom
+  endpoints/gateways are also supported via an inline `oauth:` block (see
+  [Custom OAuth Endpoints on Built-in Clients](#custom-oauth-endpoints-on-built-in-clients))
 * **xAI:** See [xAI OAuth Note](#xai-oauth-note) (requires SuperGrok or X Premium+ subscription; configured via `type: openai-compatible`, uses bundled defaults)
 
 **Any OpenAI-compatible provider:** Configured inline via an `oauth:` block. Coyote supports all four common flows:
