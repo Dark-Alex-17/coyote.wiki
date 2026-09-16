@@ -474,6 +474,7 @@ when an update ships improved built-ins you want to adopt.
 | `.install macros`     | Reinstall the built-in macros                                                  |
 | `.install skills`     | Reinstall the built-in skills                                                  |
 | `.install functions`  | Reinstall the built-in tool functions (leaves your `mcp.json` alone)           |
+| `.install hooks`      | Reinstall the built-in example [hook](Hooks) scripts (inert until wired up)    |
 | `.install mcp-config` | Merge new bundled MCP servers into `mcp.json` (existing servers are preserved) |
 
 The same operation is available from the command line: `coyote --install-builtins <category>` (e.g.

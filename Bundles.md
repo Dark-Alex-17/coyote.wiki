@@ -117,12 +117,13 @@ Restrict an install to a single asset category with `--filter`:
 
 | Filter       | Installs                                                                                       |
 |--------------|------------------------------------------------------------------------------------------------|
-| *(omitted)*  | `agents/`, `roles/`, `skills/`, `macros/`, `functions/tools/`, and merges `mcp.json`           |
+| *(omitted)*  | `agents/`, `roles/`, `skills/`, `macros/`, `functions/tools/`, `hooks/`, and merges `mcp.json` |
 | `agents`     | `agents/` only                                                                                 |
 | `roles`      | `roles/` only                                                                                  |
 | `skills`     | `skills/` only                                                                                 |
 | `macros`     | `macros/` only                                                                                 |
 | `functions`  | `functions/tools/` only (does **not** include `mcp.json`)                                      |
+| `hooks`      | `hooks/` only (top-level hook scripts; `agents/<name>/hooks/` and `roles/hooks/` ride the `agents`/`roles` categories) |
 | `mcp-config` | `mcp.json` only (merged)                                                                       |
 
 ```sh
@@ -157,14 +158,18 @@ Coyote recognizes these top-level directories. Anything outside them is ignored.
 │       │   └── (or graph.yaml)   # Graph agent
 │       ├── README.md             # Optional
 │       ├── tools.sh              # Optional agent-local tools
-│       └── scripts/              # Optional graph-node scripts
+│       ├── scripts/              # Optional graph-node scripts
+│       └── hooks/                # Optional hook scripts for this agent's `hooks:` wiring
 ├── roles/
-│   └── <role-name>.md            # Markdown with YAML frontmatter + prompt body
+│   ├── <role-name>.md            # Markdown with YAML frontmatter + prompt body
+│   └── hooks/                    # Optional hook scripts for role `hooks:` wiring
 ├── skills/
 │   └── <skill-name>/             # One subdirectory per skill
 │       └── SKILL.md              # YAML frontmatter + body
 ├── macros/
 │   └── <macro-name>.yaml         # Positional/rest variables + REPL command steps
+├── hooks/                        # Hook scripts, installed into your hooks/ directory
+│   └── *.sh                      # (wire them up yourself under `hooks:` in config.yaml)
 ├── functions/
 │   ├── tools/
 │   │   └── *.sh / *.py / *.ts    # Global tools (auto chmod +x on install)
@@ -182,6 +187,10 @@ A few things to note:
   file wins, mirroring how Coyote resolves the user-scope config location.
 - **`functions/bin/` and `functions/utils/` are not recognized** (compiled at runtime / not in scope for sharing).
 - **The whole `config.yaml`** (global Coyote config) is **not** shared (see [What is not shared](#what-is-not-shared)).
+- **Hook scripts are called out at install time.** For every file a bundle installs under any `hooks/` directory,
+  the installer prints `bundle defines hook script: <path>` — there is no approval prompt, so review what those
+  scripts do; agent/role configs in the bundle may wire them to [events](Hooks). Bundles can never modify your
+  global `hooks:` wiring in `config.yaml`.
 
 ---
 
@@ -212,7 +221,7 @@ How names are kept unambiguous:
   Coyote prints a notice. When a *manifest* declares the colliding name, interactive installs ask for confirmation
   first (a fork or typo-squat is the likely cause); declining aborts before anything is written, and non-interactive
   installs keep the deterministic qualification. Lifecycle commands accept the qualified name.
-- **Category names are reserved.** A bundle cannot be named `agents`, `roles`, `skills`, `macros`, `functions`, or
+- **Category names are reserved.** A bundle cannot be named `agents`, `macros`, `functions`, `skills`, `hooks`, or
   `mcp-config`. A repository or manifest that wants one of those names is owner-qualified at install time (e.g.
   `x/agents`), so a bundle can never shadow an asset category.
 
@@ -440,7 +449,7 @@ If `git` is not on your `PATH`, you'll get a clear error message on the first in
 ## Built-ins are not bundles
 
 `coyote --install-builtins <category>` (REPL: `.install <category>`) reinstalls the assets that ship inside the
-Coyote binary for one category (`agents`, `roles`, `skills`, `macros`, `functions`, `themes`), **overwriting any local
+Coyote binary for one category (`agents`, `macros`, `functions`, `skills`, `hooks`, or `mcp-config`), **overwriting any local
 changes** to those files. Built-in assets are not tracked in the bundle store, don't appear in `--list-bundles`, and
 can't be uninstalled; they're part of Coyote itself.
 
