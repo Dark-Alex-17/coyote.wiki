@@ -279,7 +279,7 @@ keys into a responses body would poison the request.
 Concretely:
 
 * **Client patches**: `chat_completions` patches only apply on the chat wire. To patch requests on
-  the responses wire, use the `responses` key (same `<regex>` → `url`/`body`/`headers` shape):
+  the responses wire, use the `responses` key (same `<regex>` -> `url`/`body`/`headers` shape):
 
   ```yaml
   clients:
@@ -315,7 +315,7 @@ Concretely:
 > [!IMPORTANT]
 > **Migration note:** the stock `openai` client (no custom `api_base`) now defaults to the
 > responses wire. If you had `patch.chat_completions` blocks or top-level model patches targeting
-> that client, they silently stop matching on the new default wire — migrate them to the
+> that client, they silently stop matching on the new default wire. Migrate them to the
 > `responses` key / sub-key, or pin the old wire with `wire_api: chat` on the client.
 
 # Common Use Cases

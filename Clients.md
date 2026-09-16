@@ -110,8 +110,8 @@ clients:
 
 The `openai` and `openai-compatible` clients can speak two different OpenAI wire protocols:
 
-* `responses` — the [OpenAI Responses API](https://platform.openai.com/docs/api-reference/responses) (`{api_base}/responses`)
-* `chat` — the classic [Chat Completions API](https://platform.openai.com/docs/api-reference/chat) (`{api_base}/chat/completions`)
+* `responses`: The [OpenAI Responses API](https://platform.openai.com/docs/api-reference/responses) (`{api_base}/responses`)
+* `chat`: The classic [Chat Completions API](https://platform.openai.com/docs/api-reference/chat) (`{api_base}/chat/completions`)
 
 Select the wire explicitly with the `wire_api` field on the client:
 
@@ -130,12 +130,12 @@ Any other value is a configuration error and fails loudly at load time.
 
 When `wire_api` is not set, Coyote resolves the wire as follows:
 
-| Client | Default wire |
-|---|---|
-| `openai` with no custom `api_base` (stock `api.openai.com`) | `responses` |
-| `openai` with a custom `api_base` | `chat` |
-| `openai-compatible` | `chat` |
-| `openai` with Codex OAuth (`auth: oauth`, no `api_base`) | `responses` (always) |
+| Client                                                      | Default wire         |
+|-------------------------------------------------------------|----------------------|
+| `openai` with no custom `api_base` (stock `api.openai.com`) | `responses`          |
+| `openai` with a custom `api_base`                           | `chat`               |
+| `openai-compatible`                                         | `chat`               |
+| `openai` with Codex OAuth (`auth: oauth`, no `api_base`)    | `responses` (always) |
 
 An explicit `wire_api` wins everywhere **except** on the Codex OAuth path: the ChatGPT Codex
 backend only speaks the Responses API, so `wire_api: chat` on a Codex OAuth client is a
@@ -143,8 +143,8 @@ configuration error (remove it or configure an `api_base`).
 
 > [!IMPORTANT]
 > **Migration note (default flip):** stock `openai` clients previously used Chat Completions. If
-> you depend on the old wire — e.g. a proxy that only understands `/chat/completions`, or
-> body-inspecting middleware — pin it back with `wire_api: chat` on the client. If you have
+> you depend on the old wire, e.g. a proxy that only understands `/chat/completions`, or
+> body-inspecting middleware, pin it back with `wire_api: chat` on the client. If you have
 > request patches keyed for the chat wire, see
 > [wire-aware patching](Patches#wire-aware-patching-chat-vs-responses): chat-keyed patches never
 > apply to responses bodies, so they must be migrated to the `responses` patch key to keep working
@@ -161,8 +161,8 @@ configuration error (remove it or configure an `api_base`).
   accepted unmodified. When opting a **third-party** `/v1/responses` endpoint in via
   `wire_api: responses`, be aware that strict servers may reject the `include`/`strict`
   parameters as unknown. If that happens, strip the offending parameter with a
-  [responses-keyed client patch](Patches#wire-aware-patching-chat-vs-responses) — e.g. Groq's
-  `/openai/v1/responses` endpoint rejects `include`, and works with:
+  [responses-keyed client patch](Patches#wire-aware-patching-chat-vs-responses) (e.g. Groq's
+  `/openai/v1/responses` endpoint rejects `include`), and works with:
 
   ```yaml
   clients:
@@ -177,7 +177,7 @@ configuration error (remove it or configure an `api_base`).
               include: null
   ```
 
-  — or simply stay on `wire_api: chat`.
+  or simply stay on `wire_api: chat`.
 * Token usage (including cached input tokens) is reported on the responses wire and feeds the
   same cost tracking as the chat wire.
 
