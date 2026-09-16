@@ -188,7 +188,7 @@ A few things to note:
 - **`functions/bin/` and `functions/utils/` are not recognized** (compiled at runtime / not in scope for sharing).
 - **The whole `config.yaml`** (global Coyote config) is **not** shared (see [What is not shared](#what-is-not-shared)).
 - **Hook scripts are called out at install time.** For every file a bundle installs under any `hooks/` directory,
-  the installer prints `bundle defines hook script: <path>` — there is no approval prompt, so review what those
+  the installer prints `bundle defines hook script: <path>`. There is no approval prompt, so review what those
   scripts do; agent/role configs in the bundle may wire them to [events](Hooks). Bundles can never modify your
   global `hooks:` wiring in `config.yaml`.
 
