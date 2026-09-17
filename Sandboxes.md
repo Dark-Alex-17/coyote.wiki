@@ -325,10 +325,14 @@ on every `coyote --sandbox`:
 | `<config-dir>>/functions/sbx-mixin.yaml`       | Mixin for global custom tools                             |
 | `<config-dir>/functions/<tool>/sbx-mixin.yaml` | Per-custom-tool mixin (alphabetical)                      |
 | `<config-dir>/agents/<agent>/sbx-mixin.yaml`   | Per-agent mixin (alphabetical), applied for every sandbox |
+| `<config-dir>/agents/<agent>/hooks/*.sbx-mixin.yaml` | Sidecar mixins next to an agent's [hook](Hooks) scripts   |
+| `<config-dir>/hooks/*.sbx-mixin.yaml`          | Sidecar mixins next to your global [hook](Hooks) scripts  |
 | `<workspace-root>/.coyote/sbx-mixin.yaml`      | Workspace mixin (walk-up search from cwd)                 |
 
-> Coyote does not recursively scan for `sbx-mixin.yaml` anywhere else. These five paths are the whole surface, meaning 
-> anything outside is ignored.
+> Coyote does not recursively scan for `sbx-mixin.yaml` anywhere else. These paths (plus the RAG-driver sidecars
+> described below) are the whole surface, meaning anything outside is ignored. Hook-directory mixins let a hook script
+> that runs inside the sandbox declare its own installs and network needs, and roles enjoy the same shape: sidecar
+> `*.sbx-mixin.yaml` files in `roles/` and `roles/hooks/` are discovered too.
 
 The `<workspace-root>` walk follows the same convention as [Memory](Memory): Coyote walks up from your current directory
 looking for the first ancestor containing `.coyote/sbx-mixin.yaml`. Use this to ship per-project sandbox extensions in 

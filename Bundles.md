@@ -453,6 +453,11 @@ Coyote binary for one category (`agents`, `macros`, `functions`, `skills`, `hook
 changes** to those files. Built-in assets are not tracked in the bundle store, don't appear in `--list-bundles`, and
 can't be uninstalled; they're part of Coyote itself.
 
+The `hooks` category is gentler than the rest: it refreshes all three hook locations (`hooks/`, `roles/hooks/`, and
+`agents/<name>/hooks/`) and **prompts per conflicting file** (`keep`/`replace`/`keep-all`/`replace-all`/`abort`)
+instead of overwriting outright; non-interactive runs keep your local edits. See
+[Built-in example hooks](Hooks#built-in-example-hooks).
+
 Passing a category name to `--install` never reinstalls built-ins by accident; it errors and points you at
 `--install-builtins` (and, if you also have a bundle by that name, at `--update-bundle`).
 

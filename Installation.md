@@ -117,6 +117,10 @@ To use a binary from the releases page on Windows, do the following:
 2. Use 7-Zip or TarTool to unpack the Tar file.
 3. Run the executable `coyote.exe`!
 
+> Note: Coyote bootstraps its runtime on a dedicated 16 MiB-stack thread at startup, so it is unaffected by Windows'
+> comparatively small default main-thread stack. If an older build ever crashed instantly on launch with a
+> stack-overflow error (`0xC00000FD`), updating fixes it; no configuration is needed.
+
 ### Linux/MacOS Instructions
 To use a binary from the releases page on Linux/MacOS, do the following:
 

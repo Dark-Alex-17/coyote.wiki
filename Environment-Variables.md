@@ -117,9 +117,14 @@ the environment of every hook process (which ones are present depends on the eve
 | `COYOTE_LLM_DURATION_MS`   | Request duration, on `llm.request.completed`                                                                                                                    |
 | `COYOTE_LLM_ERROR_KIND`    | `aborted`, `api_error`, or `other`, on `llm.request.failed`                                                                                                     |
 | `COYOTE_LLM_STATUS`        | The HTTP status code, on `llm.request.failed` with kind `api_error`                                                                                             |
-| `COYOTE_LLM_ERROR`         | The request's error text, on `llm.request.failed`                                                                                                               |
+| `COYOTE_LLM_ERROR`         | The request's error text (the immediate error only, like `COYOTE_TOOL_ERROR`), on `llm.request.failed`                                                          |
 | `COYOTE_AGENT_ID`          | The agent run's id (spawn id, or `top-<name>-<nonce>` for top-level runs), on `agent.*` events                                                                  |
 | `COYOTE_AGENT_ERROR`       | The agent run's error text, on `agent.failed`                                                                                                                   |
+| `COYOTE_ESCALATION_ID`     | The escalation's id (stable across both events for one escalation), on `escalation.*` events                                                                    |
+| `COYOTE_ESCALATION_FROM_AGENT_ID` | The **asking** agent's id, on `escalation.*` events                                                                                                      |
+| `COYOTE_ESCALATION_FROM_AGENT_NAME` | The **asking** agent's name, on `escalation.*` events                                                                                                  |
+| `COYOTE_ESCALATION_QUESTION` | The escalated question text, on `escalation.*` events                                                                                                         |
+| `COYOTE_ESCALATION_REPLY`  | The submitted reply text, on `escalation.answered`                                                                                                              |
 | `COYOTE_NODE_ID`           | The graph node's id, on `graph.node.*` events                                                                                                                   |
 | `COYOTE_NODE_TYPE`         | The graph node's type, on `graph.node.*` events                                                                                                                 |
 | `COYOTE_NODE_DURATION_MS`  | Node duration, on `graph.node.completed` / `graph.node.failed`                                                                                                  |
@@ -129,8 +134,8 @@ the environment of every hook process (which ones are present depends on the eve
 | `COYOTE_JOB_ERROR`         | The job's error text, on `job.failed`                                                                                                                           |
 
 Additionally, the bundled example hook `log-events.sh` **reads** `COYOTE_HOOK_LOG`. The log file it appends event
-snapshots to (default: `/tmp/coyote-hooks.log`). See [Hooks](Hooks) for the full contract, and `COYOTE_HOOKS_DIR`
-above for relocating the `hooks/` directory itself.
+snapshots to (default: `${XDG_STATE_HOME:-$HOME/.local/state}/coyote/hooks.log`). See [Hooks](Hooks) for the full
+contract, and `COYOTE_HOOKS_DIR` above for relocating the `hooks/` directory itself.
 
 # Sandbox Related Variables
 The following variable controls Coyote's [Sandbox mode](Sandboxes):

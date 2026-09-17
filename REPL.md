@@ -474,14 +474,16 @@ when an update ships improved built-ins you want to adopt.
 | `.install macros`     | Reinstall the built-in macros                                                  |
 | `.install skills`     | Reinstall the built-in skills                                                  |
 | `.install functions`  | Reinstall the built-in tool functions (leaves your `mcp.json` alone)           |
-| `.install hooks`      | Reinstall the built-in example [hook](Hooks) scripts (inert until wired up)    |
+| `.install hooks`      | Refresh the built-in [hook](Hooks) scripts across all three hook locations, prompting per conflicting file (inert until wired up) |
 | `.install mcp-config` | Merge new bundled MCP servers into `mcp.json` (existing servers are preserved) |
 
 The same operation is available from the command line: `coyote --install-builtins <category>` (e.g.
 `coyote --install-builtins agents`).
 
 `.install` prompts for confirmation before overwriting anything. Assets you created yourself are never touched. Only
-Coyote's own bundled assets are replaced.
+Coyote's own bundled assets are replaced. The `hooks` category additionally prompts per conflicting file
+(`keep`/`replace`/`keep-all`/`replace-all`/`abort`) instead of overwriting local edits outright; non-interactive runs
+keep your edits.
 
 `.install mcp-config` merges the bundled MCP server list into your existing `mcp.json`. Only servers not already
 present in your file are added; your existing servers and any custom secret references are left untouched. This
