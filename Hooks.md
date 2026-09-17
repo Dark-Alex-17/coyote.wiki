@@ -195,18 +195,18 @@ Every event carries this **base environment**:
 | `COYOTE_SESSION_ID`      | The session **name**, when a session is active. Re-read at each event; it can change after a save or rename. |
 | `COYOTE_AGENT_NAME`      | The active agent's name, when one is present                                                                 |
 
-The 26 events, and the extra variables each one adds:
+The 31 events, and the extra variables each one adds:
 
 | Event                   | Fires when                                                                 | Extra env vars                                                                                                               |
 |-------------------------|----------------------------------------------------------------------------|------------------------------------------------------------------------------------------------------------------------------|
-| `turn.started`          | A user message starts processing (REPL, `--headless`, or one-shot command) | -                                                                                                                            |
-| `turn.completed`        | The turn finished successfully                                             | -                                                                                                                            |
-| `turn.interrupted`      | The turn was cancelled with Ctrl-C                                         | -                                                                                                                            |
-| `turn.failed`           | The turn errored (not a Ctrl-C)                                            | `COYOTE_ERROR`                                                                                                               |
-| `session.started`       | A **new** session is created                                               | -                                                                                                                            |
-| `session.resumed`       | An **existing** session is loaded instead of a new one being created       | -                                                                                                                            |
-| `session.ended`         | The active session is exited                                               | -                                                                                                                            |
-| `session.compressed`    | A session compression **succeeded** (failures fire nothing)                | -                                                                                                                            |
+| `turn.started`          | A user message starts processing (REPL, `--headless`, or one-shot command) | `COYOTE_ROLE`&nbsp;†                                                                                                         |
+| `turn.completed`        | The turn finished successfully                                             | `COYOTE_ROLE`&nbsp;†                                                                                                         |
+| `turn.interrupted`      | The turn was cancelled with Ctrl-C                                         | `COYOTE_ROLE`&nbsp;†                                                                                                         |
+| `turn.failed`           | The turn errored (not a Ctrl-C)                                            | `COYOTE_ERROR`, `COYOTE_ROLE`&nbsp;†                                                                                         |
+| `session.started`       | A **new** session is created                                               | `COYOTE_ROLE`&nbsp;†                                                                                                         |
+| `session.resumed`       | An **existing** session is loaded instead of a new one being created       | `COYOTE_ROLE`&nbsp;†                                                                                                         |
+| `session.ended`         | The active session is exited                                               | `COYOTE_ROLE`&nbsp;†                                                                                                         |
+| `session.compressed`    | A session compression **succeeded** (failures fire nothing)                | `COYOTE_ROLE`&nbsp;†                                                                                                         |
 | `tool.started`          | A tool call begins, after its name and arguments are resolved              | `COYOTE_TOOL_NAME`, `COYOTE_HOOK_PAYLOAD_FILE`                                                                               |
 | `tool.completed`        | The tool returned without error                                            | `COYOTE_TOOL_NAME`, `COYOTE_TOOL_DURATION_MS`, `COYOTE_HOOK_PAYLOAD_FILE`                                                    |
 | `tool.failed`           | The tool errored, or the call failed before it could run                   | `COYOTE_TOOL_NAME`, `COYOTE_TOOL_ERROR`, `COYOTE_HOOK_PAYLOAD_FILE`&nbsp;*                                                   |
@@ -225,9 +225,19 @@ The 26 events, and the extra variables each one adds:
 | `job.started`           | A [background job](Background-Jobs) is started                             | `COYOTE_JOB_ID`, `COYOTE_TOOL_NAME`                                                                                          |
 | `job.completed`         | The job finished successfully                                              | `COYOTE_JOB_ID`, `COYOTE_TOOL_NAME`                                                                                          |
 | `job.failed`            | The job failed                                                             | `COYOTE_JOB_ID`, `COYOTE_TOOL_NAME`, `COYOTE_JOB_ERROR`                                                                      |
+| `rag.sync.started`      | A RAG knowledge base starts a real document sync (build or rebuild)        | `COYOTE_RAG_NAME`, `COYOTE_RAG_PATH`                                                                                         |
+| `rag.sync.completed`    | The sync finished and the knowledge base was saved                         | + `COYOTE_RAG_DOC_COUNT`                                                                                                     |
+| `rag.sync.failed`       | The sync errored or was cancelled mid-sync                                 | `COYOTE_RAG_NAME`, `COYOTE_RAG_PATH`, `COYOTE_ERROR`                                                                         |
+| `mcp.server.connected`  | An MCP server was actually spawned and connected                           | `COYOTE_MCP_SERVER`, `COYOTE_MCP_TRANSPORT`, `COYOTE_MCP_RECONNECT` (reconnects only)                                        |
+| `mcp.server.failed`     | An MCP server spawn or connect failed                                      | `COYOTE_MCP_SERVER`, `COYOTE_MCP_TRANSPORT`, `COYOTE_ERROR`, `COYOTE_MCP_AUTH_REQUIRED` (auth failures only)                 |
 
 \* A tool call that fails **before** its arguments are resolved (unknown tool, malformed arguments) fires `tool.failed`
 with `COYOTE_TOOL_NAME` and `COYOTE_TOOL_ERROR` but no payload file.
+
+† Every `turn.*` and `session.*` event carries `COYOTE_ROLE` with the active role's name, and only those two
+families do. The name is resolved **at fire time** (a mid-session `.role` switch shows up on the next event), covers
+roles held by the session and temp roles alike, and the variable is **omitted entirely** when no role is active.
+`session.ended` fires while the role is still attached, so it carries the role the session ended with.
 
 ## Turn events
 
@@ -329,6 +339,41 @@ and graph approval/user-input nodes.
 Graph nodes in a parallel super-step fire `graph.node.*` concurrently, expect interleaving. `COYOTE_NODE_TYPE` is the
 node's type (`llm`, `agent`, `tool`, `end`, ...), and `COYOTE_NODE_ROUTE` on `graph.node.completed` names the route
 taken out of the node, when one was decided.
+
+## RAG sync events
+
+`rag.sync.*` brackets every **real document sync** (the expensive part of building or rebuilding a RAG knowledge
+base) no matter which door it goes through: an agent's RAG built on `--agent` startup, graph `rag` node builds,
+the REPL's `.rag` (both the temp RAG and a named RAG that isn't built yet), `.edit rag-docs`, `.rebuild rag`, and a
+CLI `--rag` run. One sync fires exactly one `rag.sync.started` and then exactly one of `rag.sync.completed` (with
+`COYOTE_RAG_DOC_COUNT`, the number of files in the knowledge base) or `rag.sync.failed` (with `COYOTE_ERROR`).
+Cancelling a sync with Ctrl-C counts as a failure: the knowledge base was not (re)built.
+
+What does **not** fire `rag.sync.*`: loading an already-built knowledge base from disk, a warm in-process cache hit
+(agents and graph nodes share built RAGs within a run), and attaching to an external RAG database with `.rag attach`.
+Only a sync that actually ingests documents reports anything.
+
+## MCP server events
+
+`mcp.server.connected` fires when an MCP server is **actually spawned** (stdio) or connected (http/sse), and never when
+a live, already-connected server is handed out again. Extra variables:
+
+- `COYOTE_MCP_SERVER`: the server's configured name.
+- `COYOTE_MCP_TRANSPORT`: `stdio`, `http`, or `sse`.
+- `COYOTE_MCP_RECONNECT`: `true` when the same server was connected earlier in this process and died or was dropped,
+  so this spawn is a reconnect. **Omitted entirely** on a first connect.
+
+`mcp.server.failed` fires when a spawn or connect attempt fails, with `COYOTE_ERROR` and:
+
+- `COYOTE_MCP_AUTH_REQUIRED`: `true` when the failure is an authentication problem (e.g. an OAuth server with no
+  stored token, so `coyote --auth-mcp <server>` would fix it). **Omitted** on every other kind of failure.
+
+Because servers are shared and reused within a process, these events track real connection churn, not usage: an
+agent reusing a sibling's live server fires nothing.
+
+**Known limitation:** servers started at boot from `mcp.json`'s startup list connect before any hook scope exists,
+so those boot-time connects fire no `mcp.server.*` events. Connects made on demand after startup (agent MCP tools,
+`.mcp` REPL usage, sub-agent spawns) all report normally.
 
 ---
 
