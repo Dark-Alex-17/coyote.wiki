@@ -99,39 +99,39 @@ You can also customize the location of full agent configurations using the follo
 the environment of every hook process (which ones are present depends on the event; see the
 [event catalog](Hooks#event-catalog) for the per-event breakdown):
 
-| Environment Variable       | Description                                                                                                                                                     |
-|----------------------------|-----------------------------------------------------------------------------------------------------------------------------------------------------------------|
-| `COYOTE_EVENT`             | The dotted event name that fired, e.g. `turn.completed` (set on every event)                                                                                    |
-| `COYOTE_HOOK_NAME`         | The `name:` of the hook being run (set on every event)                                                                                                          |
-| `COYOTE_CONFIG_DIR`        | The Coyote configuration directory (set on every event)                                                                                                         |
-| `COYOTE_EVENT_TIMESTAMP`   | When the event fired, RFC 3339 UTC (set on every event)                                                                                                         |
-| `COYOTE_SESSION_ID`        | The active session's name, when a session is present                                                                                                            |
-| `COYOTE_AGENT_NAME`        | The active agent's name, when an agent is present                                                                                                               |
-| `COYOTE_ERROR`             | The turn's error text, on `turn.failed`                                                                                                                         |
-| `COYOTE_TOOL_NAME`         | The tool name (prefixes intact, e.g. `user__select`, `mcp_invoke_github`), on `tool.*` and `job.*` events                                                       |
-| `COYOTE_TOOL_DURATION_MS`  | Tool wall-clock duration, on `tool.completed`                                                                                                                   |
-| `COYOTE_TOOL_ERROR`        | The tool's error text, on `tool.failed`                                                                                                                         |
-| `COYOTE_HOOK_PAYLOAD_FILE` | Path to a temporary read-only JSON file holding the tool call's arguments, on `tool.*` events. See [the payload file](Hooks#the-payload-file-tool-events-only). |
-| `COYOTE_LLM_PROVIDER`      | The LLM client name, on `llm.request.*` events                                                                                                                  |
-| `COYOTE_LLM_MODEL`         | The model id, on `llm.request.*` events                                                                                                                         |
-| `COYOTE_LLM_DURATION_MS`   | Request duration, on `llm.request.completed`                                                                                                                    |
-| `COYOTE_LLM_ERROR_KIND`    | `aborted`, `api_error`, or `other`, on `llm.request.failed`                                                                                                     |
-| `COYOTE_LLM_STATUS`        | The HTTP status code, on `llm.request.failed` with kind `api_error`                                                                                             |
-| `COYOTE_LLM_ERROR`         | The request's error text (the immediate error only, like `COYOTE_TOOL_ERROR`), on `llm.request.failed`                                                          |
-| `COYOTE_AGENT_ID`          | The agent run's id (spawn id, or `top-<name>-<nonce>` for top-level runs), on `agent.*` events                                                                  |
-| `COYOTE_AGENT_ERROR`       | The agent run's error text, on `agent.failed`                                                                                                                   |
-| `COYOTE_ESCALATION_ID`     | The escalation's id (stable across both events for one escalation), on `escalation.*` events                                                                    |
-| `COYOTE_ESCALATION_FROM_AGENT_ID` | The **asking** agent's id, on `escalation.*` events                                                                                                      |
-| `COYOTE_ESCALATION_FROM_AGENT_NAME` | The **asking** agent's name, on `escalation.*` events                                                                                                  |
-| `COYOTE_ESCALATION_QUESTION` | The escalated question text, on `escalation.*` events                                                                                                         |
-| `COYOTE_ESCALATION_REPLY`  | The submitted reply text, on `escalation.answered`                                                                                                              |
-| `COYOTE_NODE_ID`           | The graph node's id, on `graph.node.*` events                                                                                                                   |
-| `COYOTE_NODE_TYPE`         | The graph node's type, on `graph.node.*` events                                                                                                                 |
-| `COYOTE_NODE_DURATION_MS`  | Node duration, on `graph.node.completed` / `graph.node.failed`                                                                                                  |
-| `COYOTE_NODE_ROUTE`        | The route taken out of the node (when known), on `graph.node.completed`                                                                                         |
-| `COYOTE_NODE_ERROR`        | The node's error text, on `graph.node.failed`                                                                                                                   |
-| `COYOTE_JOB_ID`            | The background job's id, on `job.*` events                                                                                                                      |
-| `COYOTE_JOB_ERROR`         | The job's error text, on `job.failed`                                                                                                                           |
+| Environment Variable                | Description                                                                                                                                                     |
+|-------------------------------------|-----------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| `COYOTE_EVENT`                      | The dotted event name that fired, e.g. `turn.completed` (set on every event)                                                                                    |
+| `COYOTE_HOOK_NAME`                  | The `name:` of the hook being run (set on every event)                                                                                                          |
+| `COYOTE_CONFIG_DIR`                 | The Coyote configuration directory (set on every event)                                                                                                         |
+| `COYOTE_EVENT_TIMESTAMP`            | When the event fired, RFC 3339 UTC (set on every event)                                                                                                         |
+| `COYOTE_SESSION_ID`                 | The active session's name, when a session is present                                                                                                            |
+| `COYOTE_AGENT_NAME`                 | The active agent's name, when an agent is present                                                                                                               |
+| `COYOTE_ERROR`                      | The turn's error text, on `turn.failed`                                                                                                                         |
+| `COYOTE_TOOL_NAME`                  | The tool name (prefixes intact, e.g. `user__select`, `mcp_invoke_github`), on `tool.*` and `job.*` events                                                       |
+| `COYOTE_TOOL_DURATION_MS`           | Tool wall-clock duration, on `tool.completed`                                                                                                                   |
+| `COYOTE_TOOL_ERROR`                 | The tool's error text, on `tool.failed`                                                                                                                         |
+| `COYOTE_HOOK_PAYLOAD_FILE`          | Path to a temporary read-only JSON file holding the tool call's arguments, on `tool.*` events. See [the payload file](Hooks#the-payload-file-tool-events-only). |
+| `COYOTE_LLM_PROVIDER`               | The LLM client name, on `llm.request.*` events                                                                                                                  |
+| `COYOTE_LLM_MODEL`                  | The model id, on `llm.request.*` events                                                                                                                         |
+| `COYOTE_LLM_DURATION_MS`            | Request duration, on `llm.request.completed`                                                                                                                    |
+| `COYOTE_LLM_ERROR_KIND`             | `aborted`, `api_error`, or `other`, on `llm.request.failed`                                                                                                     |
+| `COYOTE_LLM_STATUS`                 | The HTTP status code, on `llm.request.failed` with kind `api_error`                                                                                             |
+| `COYOTE_LLM_ERROR`                  | The request's error text (the immediate error only, like `COYOTE_TOOL_ERROR`), on `llm.request.failed`                                                          |
+| `COYOTE_AGENT_ID`                   | The agent run's id (spawn id, or `top-<name>-<nonce>` for top-level runs), on `agent.*` events                                                                  |
+| `COYOTE_AGENT_ERROR`                | The agent run's error text, on `agent.failed`                                                                                                                   |
+| `COYOTE_ESCALATION_ID`              | The escalation's id (stable across both events for one escalation), on `escalation.*` events                                                                    |
+| `COYOTE_ESCALATION_FROM_AGENT_ID`   | The **asking** agent's id, on `escalation.*` events                                                                                                             |
+| `COYOTE_ESCALATION_FROM_AGENT_NAME` | The **asking** agent's name, on `escalation.*` events                                                                                                           |
+| `COYOTE_ESCALATION_QUESTION`        | The escalated question text, on `escalation.*` events                                                                                                           |
+| `COYOTE_ESCALATION_REPLY`           | The submitted reply text, on `escalation.answered`                                                                                                              |
+| `COYOTE_NODE_ID`                    | The graph node's id, on `graph.node.*` events                                                                                                                   |
+| `COYOTE_NODE_TYPE`                  | The graph node's type, on `graph.node.*` events                                                                                                                 |
+| `COYOTE_NODE_DURATION_MS`           | Node duration, on `graph.node.completed` / `graph.node.failed`                                                                                                  |
+| `COYOTE_NODE_ROUTE`                 | The route taken out of the node (when known), on `graph.node.completed`                                                                                         |
+| `COYOTE_NODE_ERROR`                 | The node's error text, on `graph.node.failed`                                                                                                                   |
+| `COYOTE_JOB_ID`                     | The background job's id, on `job.*` events                                                                                                                      |
+| `COYOTE_JOB_ERROR`                  | The job's error text, on `job.failed`                                                                                                                           |
 
 Additionally, the bundled example hook `log-events.sh` **reads** `COYOTE_HOOK_LOG`. The log file it appends event
 snapshots to (default: `${XDG_STATE_HOME:-$HOME/.local/state}/coyote/hooks.log`). See [Hooks](Hooks) for the full

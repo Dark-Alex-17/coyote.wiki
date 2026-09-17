@@ -319,15 +319,15 @@ To add applications, network allowances, environment variables, or files to your
 provides, drop an `sbx-mixin.yaml` file at any of these locations and Coyote will discover and apply it automatically 
 on every `coyote --sandbox`:
 
-| Discovery path                                 | Purpose                                                   |
-|------------------------------------------------|-----------------------------------------------------------|
-| `<config-dir>/sbx-mixin.yaml`                  | Top-level user mixin. Applies to every sandbox you launch |
-| `<config-dir>>/functions/sbx-mixin.yaml`       | Mixin for global custom tools                             |
-| `<config-dir>/functions/<tool>/sbx-mixin.yaml` | Per-custom-tool mixin (alphabetical)                      |
-| `<config-dir>/agents/<agent>/sbx-mixin.yaml`   | Per-agent mixin (alphabetical), applied for every sandbox |
+| Discovery path                                       | Purpose                                                   |
+|------------------------------------------------------|-----------------------------------------------------------|
+| `<config-dir>/sbx-mixin.yaml`                        | Top-level user mixin. Applies to every sandbox you launch |
+| `<config-dir>>/functions/sbx-mixin.yaml`             | Mixin for global custom tools                             |
+| `<config-dir>/functions/<tool>/sbx-mixin.yaml`       | Per-custom-tool mixin (alphabetical)                      |
+| `<config-dir>/agents/<agent>/sbx-mixin.yaml`         | Per-agent mixin (alphabetical), applied for every sandbox |
 | `<config-dir>/agents/<agent>/hooks/*.sbx-mixin.yaml` | Sidecar mixins next to an agent's [hook](Hooks) scripts   |
-| `<config-dir>/hooks/*.sbx-mixin.yaml`          | Sidecar mixins next to your global [hook](Hooks) scripts  |
-| `<workspace-root>/.coyote/sbx-mixin.yaml`      | Workspace mixin (walk-up search from cwd)                 |
+| `<config-dir>/hooks/*.sbx-mixin.yaml`                | Sidecar mixins next to your global [hook](Hooks) scripts  |
+| `<workspace-root>/.coyote/sbx-mixin.yaml`            | Workspace mixin (walk-up search from cwd)                 |
 
 > Coyote does not recursively scan for `sbx-mixin.yaml` anywhere else. These paths (plus the RAG-driver sidecars
 > described below) are the whole surface, meaning anything outside is ignored. Hook-directory mixins let a hook script

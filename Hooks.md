@@ -123,12 +123,12 @@ When an agent context is active (a top-level `--agent` run or any spawned sub-ag
 default. The agent's `global_hooks` list is a whitelist of global hooks, where each entry is either an exact name or
 one of four wildcard forms:
 
-| Entry form       | Admits                                                              |
-|------------------|----------------------------------------------------------------------|
+| Entry form       | Admits                                                                 |
+|------------------|------------------------------------------------------------------------|
 | `<event>.<name>` | Exactly one global hook on exactly one event (`turn.completed.notify`) |
-| `<event>.*`      | Every global hook on that event (`tool.failed.*`)                    |
-| `*.<name>`       | The hook with that name on every event (`*.notify`)                  |
-| `*` or `*.*`     | Every global hook on every event                                     |
+| `<event>.*`      | Every global hook on that event (`tool.failed.*`)                      |
+| `*.<name>`       | The hook with that name on every event (`*.notify`)                    |
+| `*` or `*.*`     | Every global hook on every event                                       |
 
 - An **absent or empty** `global_hooks` means the agent runs **no** global hooks (except
   [escalation events](#escalation-events), which are never gated).
@@ -197,34 +197,34 @@ Every event carries this **base environment**:
 
 The 26 events, and the extra variables each one adds:
 
-| Event                   | Fires when                                                                 | Extra env vars                                                                       |
-|-------------------------|----------------------------------------------------------------------------|--------------------------------------------------------------------------------------|
-| `turn.started`          | A user message starts processing (REPL, `--headless`, or one-shot command) | -                                                                                    |
-| `turn.completed`        | The turn finished successfully                                             | -                                                                                    |
-| `turn.interrupted`      | The turn was cancelled with Ctrl-C                                         | -                                                                                    |
-| `turn.failed`           | The turn errored (not a Ctrl-C)                                            | `COYOTE_ERROR`                                                                       |
-| `session.started`       | A **new** session is created                                               | -                                                                                    |
-| `session.resumed`       | An **existing** session is loaded instead of a new one being created       | -                                                                                    |
-| `session.ended`         | The active session is exited                                               | -                                                                                    |
-| `session.compressed`    | A session compression **succeeded** (failures fire nothing)                | -                                                                                    |
-| `tool.started`          | A tool call begins, after its name and arguments are resolved              | `COYOTE_TOOL_NAME`, `COYOTE_HOOK_PAYLOAD_FILE`                                       |
-| `tool.completed`        | The tool returned without error                                            | `COYOTE_TOOL_NAME`, `COYOTE_TOOL_DURATION_MS`, `COYOTE_HOOK_PAYLOAD_FILE`            |
-| `tool.failed`           | The tool errored, or the call failed before it could run                   | `COYOTE_TOOL_NAME`, `COYOTE_TOOL_ERROR`, `COYOTE_HOOK_PAYLOAD_FILE`&nbsp;*           |
-| `llm.request.started`   | Any LLM request begins                                                     | `COYOTE_LLM_PROVIDER`, `COYOTE_LLM_MODEL`                                            |
-| `llm.request.completed` | The request succeeded                                                      | + `COYOTE_LLM_DURATION_MS`                                                           |
-| `llm.request.failed`    | The request failed or was aborted                                          | + `COYOTE_LLM_ERROR_KIND`, `COYOTE_LLM_ERROR`, `COYOTE_LLM_STATUS` (api errors only) |
-| `agent.started`         | An agent run begins                                                        | `COYOTE_AGENT_ID`                                                                    |
-| `agent.completed`       | The agent run finished successfully                                        | `COYOTE_AGENT_ID`                                                                    |
-| `agent.interrupted`     | The agent run was interrupted or cancelled                                 | `COYOTE_AGENT_ID`                                                                    |
-| `agent.failed`          | The agent run failed                                                       | `COYOTE_AGENT_ID`, `COYOTE_AGENT_ERROR`                                              |
+| Event                   | Fires when                                                                 | Extra env vars                                                                                                               |
+|-------------------------|----------------------------------------------------------------------------|------------------------------------------------------------------------------------------------------------------------------|
+| `turn.started`          | A user message starts processing (REPL, `--headless`, or one-shot command) | -                                                                                                                            |
+| `turn.completed`        | The turn finished successfully                                             | -                                                                                                                            |
+| `turn.interrupted`      | The turn was cancelled with Ctrl-C                                         | -                                                                                                                            |
+| `turn.failed`           | The turn errored (not a Ctrl-C)                                            | `COYOTE_ERROR`                                                                                                               |
+| `session.started`       | A **new** session is created                                               | -                                                                                                                            |
+| `session.resumed`       | An **existing** session is loaded instead of a new one being created       | -                                                                                                                            |
+| `session.ended`         | The active session is exited                                               | -                                                                                                                            |
+| `session.compressed`    | A session compression **succeeded** (failures fire nothing)                | -                                                                                                                            |
+| `tool.started`          | A tool call begins, after its name and arguments are resolved              | `COYOTE_TOOL_NAME`, `COYOTE_HOOK_PAYLOAD_FILE`                                                                               |
+| `tool.completed`        | The tool returned without error                                            | `COYOTE_TOOL_NAME`, `COYOTE_TOOL_DURATION_MS`, `COYOTE_HOOK_PAYLOAD_FILE`                                                    |
+| `tool.failed`           | The tool errored, or the call failed before it could run                   | `COYOTE_TOOL_NAME`, `COYOTE_TOOL_ERROR`, `COYOTE_HOOK_PAYLOAD_FILE`&nbsp;*                                                   |
+| `llm.request.started`   | Any LLM request begins                                                     | `COYOTE_LLM_PROVIDER`, `COYOTE_LLM_MODEL`                                                                                    |
+| `llm.request.completed` | The request succeeded                                                      | + `COYOTE_LLM_DURATION_MS`                                                                                                   |
+| `llm.request.failed`    | The request failed or was aborted                                          | + `COYOTE_LLM_ERROR_KIND`, `COYOTE_LLM_ERROR`, `COYOTE_LLM_STATUS` (api errors only)                                         |
+| `agent.started`         | An agent run begins                                                        | `COYOTE_AGENT_ID`                                                                                                            |
+| `agent.completed`       | The agent run finished successfully                                        | `COYOTE_AGENT_ID`                                                                                                            |
+| `agent.interrupted`     | The agent run was interrupted or cancelled                                 | `COYOTE_AGENT_ID`                                                                                                            |
+| `agent.failed`          | The agent run failed                                                       | `COYOTE_AGENT_ID`, `COYOTE_AGENT_ERROR`                                                                                      |
 | `escalation.raised`     | A sub-agent escalates a question for user input                            | `COYOTE_ESCALATION_ID`, `COYOTE_ESCALATION_FROM_AGENT_ID`, `COYOTE_ESCALATION_FROM_AGENT_NAME`, `COYOTE_ESCALATION_QUESTION` |
-| `escalation.answered`   | A reply is submitted for a pending escalation                              | + `COYOTE_ESCALATION_REPLY`                                                          |
-| `graph.node.started`    | A graph node begins executing                                              | `COYOTE_NODE_ID`, `COYOTE_NODE_TYPE`                                                 |
-| `graph.node.completed`  | The node finished                                                          | + `COYOTE_NODE_DURATION_MS`, `COYOTE_NODE_ROUTE` (when known)                        |
-| `graph.node.failed`     | The node failed                                                            | + `COYOTE_NODE_DURATION_MS`, `COYOTE_NODE_ERROR`                                     |
-| `job.started`           | A [background job](Background-Jobs) is started                             | `COYOTE_JOB_ID`, `COYOTE_TOOL_NAME`                                                  |
-| `job.completed`         | The job finished successfully                                              | `COYOTE_JOB_ID`, `COYOTE_TOOL_NAME`                                                  |
-| `job.failed`            | The job failed                                                             | `COYOTE_JOB_ID`, `COYOTE_TOOL_NAME`, `COYOTE_JOB_ERROR`                              |
+| `escalation.answered`   | A reply is submitted for a pending escalation                              | + `COYOTE_ESCALATION_REPLY`                                                                                                  |
+| `graph.node.started`    | A graph node begins executing                                              | `COYOTE_NODE_ID`, `COYOTE_NODE_TYPE`                                                                                         |
+| `graph.node.completed`  | The node finished                                                          | + `COYOTE_NODE_DURATION_MS`, `COYOTE_NODE_ROUTE` (when known)                                                                |
+| `graph.node.failed`     | The node failed                                                            | + `COYOTE_NODE_DURATION_MS`, `COYOTE_NODE_ERROR`                                                                             |
+| `job.started`           | A [background job](Background-Jobs) is started                             | `COYOTE_JOB_ID`, `COYOTE_TOOL_NAME`                                                                                          |
+| `job.completed`         | The job finished successfully                                              | `COYOTE_JOB_ID`, `COYOTE_TOOL_NAME`                                                                                          |
+| `job.failed`            | The job failed                                                             | `COYOTE_JOB_ID`, `COYOTE_TOOL_NAME`, `COYOTE_JOB_ERROR`                                                                      |
 
 \* A tool call that fails **before** its arguments are resolved (unknown tool, malformed arguments) fires `tool.failed`
 with `COYOTE_TOOL_NAME` and `COYOTE_TOOL_ERROR` but no payload file.
@@ -240,7 +240,7 @@ fire `turn.*`. Their traffic shows up under `llm.request.*`, `tool.*`, and `agen
 ## Session events
 
 `session.started` and `session.resumed` are two halves of the same boundary: whenever a session becomes active,
-exactly one of them fires — `session.started` when the session is newly created, `session.resumed` when an existing
+exactly one of them fires: `session.started` when the session is newly created, `session.resumed` when an existing
 session is loaded instead. Both fire in the same set of places, so a hook wired to both sees every session
 activation.
 
@@ -264,13 +264,13 @@ On `llm.request.failed`, `COYOTE_LLM_ERROR_KIND` is one of:
 - `api_error`: The provider returned an error status; `COYOTE_LLM_STATUS` carries the HTTP status code.
 - `other`: Anything else (network failures, parse errors, ...).
 
-`COYOTE_LLM_ERROR` carries the **immediate** error message in every failed case — the same shape as
+`COYOTE_LLM_ERROR` carries the **immediate** error message in every failed case, the same shape as
 `COYOTE_TOOL_ERROR`, without the underlying cause chain.
 
 ## Agent events
 
 The `agent.*` cadence is **one bracket per agent run, never per message**: `agent.started` once when the run begins,
-then exactly one terminal event — `agent.completed`, `agent.interrupted`, or `agent.failed` — when it ends.
+then exactly one terminal event, `agent.completed`, `agent.interrupted`, or `agent.failed`, when it ends.
 
 - A headless `--agent` run fires `agent.started` once when the run dispatches and its terminal event when it ends.
   Inspection invocations that don't dispatch the agent (e.g. `--info`, `--list-sessions`) fire nothing.
@@ -294,12 +294,12 @@ then exactly one terminal event — `agent.completed`, `agent.interrupted`, or `
 
 - **Ctrl-C during an agent's turn** (top-level `--agent` runs, `--execute`, macros, and the REPL agent context alike)
   closes the bracket as interrupted.
-- **Cancellation is interruption.** A spawned sub-agent cancelled via `agent__cancel` — or swept up when a REPL
-  Ctrl-C recursively cancels everything a turn spawned — fires `agent.interrupted`, not `agent.failed`.
+- **Cancellation is interruption.** A spawned sub-agent cancelled via `agent__cancel`, or swept up when a REPL
+  Ctrl-C recursively cancels everything a turn spawned, fires `agent.interrupted`, not `agent.failed`.
 - **Graph agent nodes** make the same distinction: a node whose sub-agent was aborted fires `agent.interrupted`
   where an actual failure would have fired `agent.failed`.
 - **Deliberate exits are not interruptions.** Switching away from a REPL agent context (`.agent` back to none, or
-  `exit`) and pressing Ctrl-C/Ctrl-D at an **idle** REPL prompt close the bracket as `agent.completed` — nothing was
+  `exit`) and pressing Ctrl-C/Ctrl-D at an **idle** REPL prompt close the bracket as `agent.completed` because nothing was
   in flight to interrupt. The shell-assistant `e`(xit) path likewise always closes as a completion.
 
 ## Escalation events
@@ -309,19 +309,19 @@ When a spawned sub-agent needs input it cannot get for itself (a `user__*` quest
 `escalation.raised` fires when the question is queued; `escalation.answered` fires when a reply is submitted.
 
 - Both events carry `COYOTE_ESCALATION_ID` (stable per escalation), plus `COYOTE_ESCALATION_FROM_AGENT_ID`,
-  `COYOTE_ESCALATION_FROM_AGENT_NAME`, and `COYOTE_ESCALATION_QUESTION` describing the **asking** agent — on both
+  `COYOTE_ESCALATION_FROM_AGENT_NAME`, and `COYOTE_ESCALATION_QUESTION` describing the **asking** agent, on both
   events, even though the *answer* is submitted by a different context. Matching `COYOTE_ESCALATION_ID` values pair a
   question with its reply.
 - `escalation.answered` adds `COYOTE_ESCALATION_REPLY`. "Answered" means a reply was **submitted**: the event fires
   even if the asker had already timed out or been cancelled by the time the reply arrived.
 - **Escalation events are never gated.** Global hooks on `escalation.raised`/`escalation.answered` run even inside
-  agent contexts, with no `global_hooks` entry required — these hooks exist precisely so *you* hear about a child
+  agent contexts, with no `global_hooks` entry required. These hooks exist precisely so *you* hear about a child
   asking for help, so requiring every agent to whitelist them would silence exactly the events they were set up for.
   Role- and agent-scoped hooks on these events resolve normally, and no `global_hooks` wildcard can narrow the
   exemption.
 
 What does **not** fire escalation events: an escalation that times out or is dropped because the parent cancelled it
-(nobody answered), the root agent's own direct `user__*` prompts (nothing escalates — hook `tool.started` for those),
+(nobody answered), the root agent's own direct `user__*` prompts (nothing escalates; hook `tool.started` for those),
 and graph approval/user-input nodes.
 
 ## Graph node events
@@ -357,7 +357,7 @@ containing **exactly the tool's arguments object** (flat JSON, the same object t
 ## Recipe: escalation notifications
 
 When you run Coyote unattended (or just in another tmux window), the moment it needs *you* is when a sub-agent
-escalates a question. Hook `escalation.raised` globally — escalation events bypass the agent whitelist, so this works
+escalates a question. Hook `escalation.raised` globally; escalation events bypass the agent whitelist, so this works
 with **no `global_hooks` opt-in** on any agent, no matter how deep the spawn tree:
 
 ```yaml
@@ -370,13 +370,13 @@ hooks:
 
 ```sh
 #!/usr/bin/env bash
-# hooks/escalation-ping.sh — notify when a sub-agent is waiting on input
+# hooks/escalation-ping.sh: notify when a sub-agent is waiting on input
 notify-send "coyote needs input" \
   "${COYOTE_ESCALATION_FROM_AGENT_NAME:-agent}: ${COYOTE_ESCALATION_QUESTION:-—}"
 ```
 
 For the root agent's **own** `user__*` prompts (which never escalate and therefore don't fire escalation events), or
-for per-tool granularity, the tool-event variant still works — hook `tool.started` and filter on the tool-name
+for per-tool granularity, the tool-event variant still works. Hook `tool.started` and filter on the tool-name
 prefix:
 
 ```yaml
@@ -389,7 +389,7 @@ hooks:
 
 ```sh
 #!/usr/bin/env bash
-# hooks/user-tool-ping.sh — notify only when coyote is asking the user something
+# hooks/user-tool-ping.sh: notify only when coyote is asking the user something
 case "${COYOTE_TOOL_NAME:-}" in
   user__*) notify-send "coyote needs input" "${COYOTE_TOOL_NAME}" ;;
 esac
@@ -435,7 +435,7 @@ Install semantics:
   through the rest of the refresh across all three locations. In a non-interactive shell, conflicts resolve to
   `keep`.
 - **Removed scripts are cleaned up.** A hidden manifest tracks which files Coyote itself installed, so a script a
-  release stops shipping is removed on the next refresh — including the hooks of a built-in agent that no longer
+  release stops shipping is removed on the next refresh, including the hooks of a built-in agent that no longer
   exists. Files you created yourself in any `hooks/` directory are never touched.
 - **Executable bits are by extension (Unix only).** Files with a recognized script extension are installed `0755`;
   anything else is written plain, so support files next to your scripts stay non-executable. On Windows there are no
@@ -496,5 +496,5 @@ Also currently out of scope: session-scoped hooks, per-graph-node hooks, and hoo
 
 Hooks run via `cmd /C`, with the command line passed verbatim to `cmd`. Payload files are created under the per-user
 `%TEMP%` directory; that per-user isolation is the protection boundary (no extra ACLs are applied). Executable-bit
-handling is Unix-only — installs succeed on Windows without it, so make sure the command line itself is runnable
+handling is Unix-only, installs succeed on Windows without it, so make sure the command line itself is runnable
 (e.g. `bash hooks\notify.sh` if you rely on shell scripts).

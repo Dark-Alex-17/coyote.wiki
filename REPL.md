@@ -468,14 +468,14 @@ directory on first run and are **not** overwritten afterward, so your local edit
 command force-overwrites a category of bundled assets with the versions packaged in the current Coyote build. This is useful
 when an update ships improved built-ins you want to adopt.
 
-| Command               | Description                                                                    |
-|-----------------------|--------------------------------------------------------------------------------|
-| `.install agents`     | Reinstall the built-in agents                                                  |
-| `.install macros`     | Reinstall the built-in macros                                                  |
-| `.install skills`     | Reinstall the built-in skills                                                  |
-| `.install functions`  | Reinstall the built-in tool functions (leaves your `mcp.json` alone)           |
+| Command               | Description                                                                                                                       |
+|-----------------------|-----------------------------------------------------------------------------------------------------------------------------------|
+| `.install agents`     | Reinstall the built-in agents                                                                                                     |
+| `.install macros`     | Reinstall the built-in macros                                                                                                     |
+| `.install skills`     | Reinstall the built-in skills                                                                                                     |
+| `.install functions`  | Reinstall the built-in tool functions (leaves your `mcp.json` alone)                                                              |
 | `.install hooks`      | Refresh the built-in [hook](Hooks) scripts across all three hook locations, prompting per conflicting file (inert until wired up) |
-| `.install mcp-config` | Merge new bundled MCP servers into `mcp.json` (existing servers are preserved) |
+| `.install mcp-config` | Merge new bundled MCP servers into `mcp.json` (existing servers are preserved)                                                    |
 
 The same operation is available from the command line: `coyote --install-builtins <category>` (e.g.
 `coyote --install-builtins agents`).
