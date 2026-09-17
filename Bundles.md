@@ -140,6 +140,10 @@ REPL form:
 Note that `--filter functions` is intentionally narrow. It installs the global tools under `functions/tools/` and
 **not** `mcp.json`. To install just the MCP config, use `--filter mcp-config`. To install both, use no filter.
 
+Similarly, `--filter hooks` only covers the bundle's **top-level** `hooks/` directory (global hooks). Per-agent and
+per-role hooks (`agents/<name>/hooks/`, `roles/hooks/`) are part of their owning asset and ride `--filter agents`
+and `--filter roles` respectively.
+
 Repeated filtered installs of the same bundle merge into a single bundle record, and a later
 [update](#updating-a-bundle) always processes the whole remote, including categories a filtered install excluded.
 
