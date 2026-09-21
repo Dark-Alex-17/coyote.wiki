@@ -944,7 +944,9 @@ Coyote comes packaged with some useful built-in agents:
    worktree-based parallel task execution. Plans declare a quality bar: `rigor` (poc/prototype/production)
    plus the `surfaces` being built (rest-api, cli, library, worker, iac, db-migration, frontend, ci-cd, or
    `other:<label>` via a design-time `librarian` lookup), which flows into every downstream reviewer, with
-   an evidence-cited rejection protocol for convention findings.
+   an evidence-cited rejection protocol for convention findings. When a design hinges on deep external
+   unknowns, it escalates research from a `librarian` lookup to a full `deep-research` spawn (always
+   with `autonomy: autonomous`, so the child never stalls on its approval gate).
 * `coder`: An agent to assist you with all your coding tasks
 * `code-reviewer`: A [CodeRabbit](https://coderabbit.ai)-style graph-based review orchestrator. This is the deterministic
    shell around LLM review judgment. Scripts resolve the diff, the quality bar (`rigor` + `surfaces`: caller-passed,
@@ -961,7 +963,16 @@ Coyote comes packaged with some useful built-in agents:
    never grades its own homework. Optional lanes: operational history (`prior_art_agent`), org context
    (`org_context_agent`), and a downstream-consumers sweep (`consumers_root`/`github_org`).
 * `demo`: An example agent to use for reference when learning to create your own agents
-* `deep-research`: A graph-based agent designed to perform deep web research 
+* `deep-research`: A graph-based deep-investigation agent for questions that deserve hours, not minutes.
+   Plans the investigation, decomposes it into research questions, and fans each question out to its own
+   `librarian` running at `research_depth: deep`, then vets the combined sources (dead links, paywalled
+   citations) and runs a critique -> re-research reflexion loop until the critique passes or the
+   `reflexion_budget` variable (default `2`) is spent; raise it to let the report churn longer. An
+   `autonomy` variable governs the final gate: `supervised` (default) pauses for your approval and
+   feedback on the report; `autonomous` skips the human gate and returns the report plus the source
+   check. Set it whenever it's spawned as a subagent so an unattended run never parks on an approval
+   prompt. Designed to be delegated to by `sisyphus` and `architect` as the top rung of the research
+   ladder: `librarian` (standard) -> `librarian` (deep) -> `deep-research`.
 * `domain-reviewer`: A domain-slice review leader (used by the `code-reviewer` graph). Where `file-reviewer`
    reviews one file in isolation, `domain-reviewer` reviews a group of RELATED changed files (e.g. the DB migration
    plus the queries that use it, the routes plus their handlers, etc.) as one coherent unit: guard symmetry across the
@@ -999,7 +1010,10 @@ Coyote comes packaged with some useful built-in agents:
    Designed to be delegated to by `architect`.
 * `librarian`: A graph-based agent that researches external references. It finds official docs, production OSS examples, 
    and web best practices. The "external grep" sibling of `explore` (which handles internal/codebase grep). Designed to 
-   be delegated to by `sisyphus` whenever an unfamiliar library, API, or framework is involved.
+   be delegated to by `sisyphus` whenever an unfamiliar library, API, or framework is involved. A
+   `research_depth` variable (`standard`/`deep`) sets the effort ceiling: `deep` roughly triples the
+   search/OSS-example/fetch budgets and the source quota (and extends the graph timeout to match) for
+   exhaustive coverage; the mode `deep-research` uses for every one of its research lanes.
 * `oracle`: An agent for high-level architecture, design decisions, complex debugging, and reviewing implementation 
    plans before execution (via the `plan-review` skill, returning a `PLAN_REVIEW: OKAY`/`REJECT` verdict)
 * `probe`: A black-box usage-pattern verifier (via the `usage-pattern-testing` skill). Where every other
@@ -1031,7 +1045,7 @@ Coyote comes packaged with some useful built-in agents:
    Designed to be delegated to by `sisyphus` alongside `code-reviewer` and `adversary`.
 * `sisyphus`: A powerhouse orchestrator agent for writing complex code and acting as a natural language interface for 
    your codebase (similar to ClaudeCode, Gemini CLI, Codex, or OpenCode). Uses sub-agent spawning to delegate to 
-   `explore`, `librarian`, `coder`, `oracle`, `review-gauntlet`, `code-reviewer`, `adversary`, `security-reviewer`, `probe`, `step-runner`, and `whetstone`. On 
+   `explore`, `librarian`, `deep-research`, `coder`, `oracle`, `review-gauntlet`, `code-reviewer`, `adversary`, `security-reviewer`, `probe`, `step-runner`, and `whetstone`. On 
    non-trivial work it runs the review stack, preferably as ONE `review-gauntlet` spawn (the done gate
    that machine-parses every lane's verdict), else as up to four individual review passes: `code-reviewer` for code quality, 
    `adversary` for plan conformance, and `security-reviewer` for exploitability when the change touches attack 
