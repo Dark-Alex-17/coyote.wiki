@@ -47,6 +47,7 @@ available settings are listed below:
 | `name`   | The name of the client (e.g. `openai`, `gemini`, etc.)                                                     |
 | `auth`   | Authentication method: `oauth` for OAuth, or omit to use `api_key` (see [Authentication](#authentication)) |
 | `models` | See the [model settings](#model-settings) documentation below                                              |
+| `extend_models` | Merge the `models` entries on top of the [model catalog](Model-Catalog) for this client instead of replacing it (see [Extending vs. replacing the catalog](#extending-vs-replacing-the-catalog)). Optional, default `false` |
 | `patch`  | See the [client patch configuration](Patches#client-configuration-patches) documentation                   |
 | `extra`  | See the [extra settings](#extra-settings) documentation below                                              |
 
@@ -78,6 +79,47 @@ The `models` array lists the available models from the model client. Each one ha
 | `max_tokens_per_chunk`      |          | `embedding` | The maximum chunk size supported by the embedding model                                                                                                                                                                                       |
 | `default_chunk_size`        |          | `embedding` | The default chunk size to use with the given model                                                                                                                                                                                            |
 | `max_batch_size`            |          | `embedding` | The maximum batch size that the given embedding model supports                                                                                                                                                                                |
+
+## Extending vs. replacing the catalog
+
+By default, listing any models in a client's `models` array **replaces** the client's
+[model catalog](Model-Catalog) list entirely. The client offers exactly the models you
+enumerate and nothing else. That's the right behavior when the endpoint only serves a few
+specific models (e.g. a gateway exposing three fine-tunes), but it's inconvenient when you just
+want to *add* a model, for example, when a corporate gateway that serves everything Anthropic
+does plus a custom `auto-claude` route.
+
+Set `extend_models: true` to merge instead:
+
+```yaml
+clients:
+  - type: claude
+    name: gateway-claude
+    api_base: https://gateway.example.com/v1
+    extend_models: true
+    models:
+      - name: auto-claude
+        max_input_tokens: 200000
+        supports_function_calling: true
+```
+
+The client now lists the full claude catalog **plus** `auto-claude` (custom entries are
+appended after the catalog models). Because the definition lives in your `config.yaml`, it
+survives catalog syncs and version upgrades, unlike hand edits to `models-override.yaml`,
+which is machine-owned and rewritten wholesale by every sync.
+
+Merge semantics and edge cases:
+
+* **Collisions merge field-wise.** A config entry whose `name` and `type` match a catalog model
+  overrides just the fields you set; unset fields inherit the catalog values.
+* **Boolean capabilities can only be turned on, not off.** Flags like `supports_vision` merge
+  with OR, so `supports_vision: false` on a catalog model that declares vision is ignored. To
+  disable a capability, use the default replace mode and define the model fully yourself.
+* **An empty `models` list behaves as if the flag were unset**. You get the catalog, exactly
+  like today.
+* **No matching catalog provider -> config models only.** If the client resolves to no catalog
+  provider (e.g. an `openai-compatible` client whose `name` doesn't start with any catalog
+  provider's name), there is nothing to extend and the config entries are used alone, silently.
 
 # Prompt Caching
 

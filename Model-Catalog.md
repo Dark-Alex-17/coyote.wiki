@@ -37,6 +37,12 @@ and unknown `client:model` names still work. They're created on the fly with fam
 quirks applied (so a brand-new `claude:claude-*` model inherits the right request behavior on
 day zero).
 
+By default, inline client models *replace* the catalog list for that client; set
+`extend_models: true` on the client entry to merge them on top of the catalog instead; see
+[Extending vs. replacing the catalog](Clients#extending-vs-replacing-the-catalog). Never
+hand-edit `models-override.yaml` to add models: it's a machine-owned cache and every sync
+rewrites it wholesale.
+
 ## Configuration
 
 Three keys in `config.yaml` control syncing:
