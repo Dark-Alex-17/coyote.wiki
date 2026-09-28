@@ -10,13 +10,78 @@ Sessions can be temporary, or can be saved so you can continue conversations at 
 > Sessions persist *one conversation*. For facts that should survive across all sessions (e.g., user preferences, 
 > project constraints, accumulated feedback), see [Memory](Memory).
 
-Saved sessions are stored in the `sessions` subdirectory of the Coyote configuration directory. The location of the 
-`sessions` directory varies by system, so you can use the following command to find the `sessions` directory if you need 
-it:
+Saved sessions are stored in the `sessions` subdirectory of the Coyote configuration directory (agent sessions live 
+under `agents/<agent-name>/sessions` instead). The location of the `sessions` directory varies by system, so you can 
+use the following command to find the `sessions` directory if you need it:
 
 ```shell
 coyote --info | grep 'sessions_dir' | awk '{print $2}'
 ```
+
+Sessions can also be saved into the current workspace instead of the global configuration directory; see 
+[Workspace Sessions](#workspace-sessions) below.
+
+# Workspace Sessions
+
+In addition to the global `sessions` directory, Coyote reads and writes sessions local to the current working 
+directory, mirroring the layout of the global configuration directory under `.coyote/`:
+
+```
+<project-root>/
+└── .coyote/
+    ├── sessions/
+    │   └── <name>.yaml                 # workspace session (no agent)
+    └── agents/
+        └── <agent-name>/
+            └── sessions/
+                └── <name>.yaml         # workspace session for that agent
+```
+
+This works the same way as [workspace-local MCP servers](MCP-Servers#workspace-local-mcp-servers), 
+[skills](Skills#workspace-local-skills), and [macros](Macros#workspace-macros): the workspace is the current working 
+directory (Coyote does not walk up to a git root), and the `.coyote/` directory name follows 
+`COYOTE_WORKSPACE_CONFIG_DIR` (see [Environment Variables](Environment-Variables)). The `COYOTE_SESSIONS_DIR` override 
+only affects the *global* sessions directory.
+
+## Scope
+
+Every session has a **scope**: `global` or `workspace`. The scope is recorded when a session is loaded and is shown as 
+the `scope` line of `.info session`. It is not written into the session file itself; the file format is identical in 
+both locations.
+
+- **Loading** (`.session <name>`, `--session <name>`, `.agent <name> <session>`): if `<name>` exists in the workspace, 
+  the workspace copy is loaded and **shadows** any global session of the same name. Otherwise the global copy is 
+  loaded. A name that exists nowhere creates a new **global** session.
+- **Saving**: `.save session` with no flag re-saves the session wherever it currently lives. The same is true of 
+  auto-save on exit (`save_session: true`), so a workspace session stays in the workspace for its whole lifetime.
+- **Re-homing**: `.save session [name] --workspace` or `.save session [name] --global` saves the session into the given 
+  scope and moves the live session there, so every subsequent save, auto-save, and `.fork` follows the new scope. The 
+  file in the old scope is left in place. If the file you just saved is shadowed by a same-named session in the other 
+  scope, Coyote prints a warning telling you which copy `.session <name>` will load.
+- **Forking**: `.fork [name]` creates the fork in the same scope as the session being forked. Fork names must be 
+  unused in *both* scopes.
+- **Temporary sessions** are always global. To keep one in the workspace, name it first: 
+  `.save session <name> --workspace`.
+
+## Listing and completion
+
+- `.list sessions` shows one row per session file with its `scope`; a global session hidden behind a workspace twin is 
+  marked `shadowed`.
+- `--list-sessions` (CLI) prints the merged, de-duplicated names across both scopes, one per line.
+- <kbd>Tab</kbd> completion for `.session`, `.agent <name>`, and the `--session` CLI flag offers sessions from both 
+  scopes, labeled `workspace` or `global`. Completion for `.save session` offers the `--workspace` and `--global` flags.
+- `.delete session` lists both copies of a twin separately (`<name> (workspace)` / `<name> (global)`) so you can pick 
+  exactly which file to remove.
+
+## Things to keep in mind
+
+> **Workspace sessions live inside your working directory.** A session file contains the full conversation, including tool 
+> output and any data you pasted. Coyote does not modify your `.gitignore` if you're in a git repository; add
+> `.coyote/sessions/` (and `.coyote/agents/*/sessions/`) yourself if the project is shared.
+
+> **Session names come from the repository when the working directory is a git repository.** Because workspace session
+> files can be committed, a checked-out project can ship sessions that shadow your own global sessions of the same name.
+> `.info session` always tells you which scope the active session came from.
 
 # Usage
 When you use a session in Coyote, you can either persist it or discard it once you're done. Sessions you discard are then
@@ -45,7 +110,8 @@ When you exit a temporary session with `save_session: true`, Coyote:
    (e.g., `20260508T120838-discuss-rust-error-handling.yaml`).
 
 For agent sessions, auto-saved sessions are stored in the agent's own session directory under `_/` (e.g., 
-`~/.config/coyote/agents/<agent-name>/sessions/_/`).
+`~/.config/coyote/agents/<agent-name>/sessions/_/`). For a [workspace session](#workspace-sessions), the `_/` 
+subdirectory is created inside the workspace sessions directory instead.
 
 ## Auto-Naming
 
@@ -66,7 +132,8 @@ session list:
 To access auto-saved sessions, prefix your query with `_/`:
 
 - **`.session _/` + <kbd>Tab</kbd> (REPL)**: **Will** show auto-saved sessions in completions, since Coyote looks in the 
-  `_/` subdirectory when it sees this prefix.
+  `_/` subdirectory when it sees this prefix. Both the workspace and the global `_/` directories are searched, and each 
+  completion is labeled with its scope.
 - **`.session _/<name>` (REPL)**: Loads a specific auto-saved session. For example: 
   `.session _/20260508T120838-discuss-rust-error-handling`.
 

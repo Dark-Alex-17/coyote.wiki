@@ -162,13 +162,14 @@ Use the following commands to manage sessions in Coyote:
 | `.compress session` | Compress the session messages using the `summarization_prompt` setting in the global config |
 | `.info session`     | Display information about the active session                                                |
 | `.edit session`     | Open the active session's configuration in your preferred text editor                       |
-| `.save session`     | Save the active session to a `session` configuration file                                   |
-| `.fork`             | Fork the active session into a new named copy (`.fork [name]`)                              |
+| `.save session`     | Save the active session to a `session` configuration file (`.save session [name] [--workspace\|--global]`; without a flag the session is re-saved where it lives) |
+| `.fork`             | Fork the active session into a new named copy in the same scope (`.fork [name]`)            |
 | `.exit session`     | Exit the active session                                                                     |
 
 ![sessions](./images/sessions/sessions-example.gif)
 
-For more information on sessions and how to use them in Coyote, refer to the [sessions documentation](Sessions).
+For more information on sessions, including workspace-local sessions and the `--workspace`/`--global` flags, refer to 
+the [sessions documentation](Sessions).
 
 ## `.agent` - Chat with an AI agent
 Coyote lets you build OpenAI GPT-style agents. The following commands let you interact with and manage your agents in 
