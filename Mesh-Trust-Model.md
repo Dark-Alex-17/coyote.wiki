@@ -1,6 +1,7 @@
 The [Coyote Mesh](Mesh) is closed by default. A fresh trust list trusts nobody, nothing removes a record on its own,
 and every request a peer makes passes the trust gate before anything else looks at it. The list lives in one file,
-`<COYOTE_CONFIG_DIR>/mesh/trust.yaml`, written atomically and not created until the first grant.
+`<COYOTE_CONFIG_DIR>/mesh/trust.yaml`, written atomically and not created until the first change to it (a deny or a
+block counts as much as a grant).
 
 ## Two tiers
 
@@ -33,6 +34,14 @@ side, and only when that peer's identity is already on your trust list at some t
 session of an identity whose other destination you trusted. A complete stranger is refused silently and leaves no
 trace at all. A blocked identity is dropped silently too.
 
+The two cases look different from both ends. An identity your list has never seen is dropped before its request is
+even decoded: your side prints nothing, fires no hook and records nothing, and the requester hears no reply at all,
+so its `.mesh status` waits out the 30 s request timeout and prints
+`No response to the mesh request /status within 30.0s. A status request is answered live or not at all; nothing queues it for later.`
+An identity that is on your list, at any tier, asking from an instance you have not trusted is refused out loud: the
+requester reads `The mesh peer refused the request: no access (0xf1). ...` and your side prints the knock line
+below. A knock is registered only by a refused direct request; nothing posts one to a propagation node.
+
 There is no `.mesh knock` verb; the way to ask for trust is to try a request (for example `.mesh status`) after the
 other side has trusted one of your destinations, or to exchange hashes out of band and `.mesh trust` each other.
 
@@ -44,12 +53,10 @@ trust: .mesh trust <destination> | who: .mesh info <destination> | silence: .mes
 ```
 
 The name and intro are peer-supplied; quotes inside them become apostrophes so peer text cannot pose as the frame.
+With no `display_name` announced the line opens `A peer (identity <hash>) knocks from instance <hash>`.
 Knocks are kept in `<COYOTE_CACHE_DIR>/mesh/knocks.jsonl`: 256 entries at most, 16 per identity, retained for
 `knock_retention_hours`. Per identity, 3 knocks land back to back and then one per 10 minutes. `.mesh knocks` lists
 them and `.mesh trust --prune` drops the expired ones.
-
-A knock whose direct link fails is posted to a propagation node, like a message. In this build nothing fetches it
-back: fetching held messages is not triggered by any command or schedule.
 
 ## deny, block, untrust, prune
 
@@ -58,7 +65,7 @@ back: fetching held messages is not triggered by any command or schedule.
 | `.mesh deny <destination>`  | one instance         | Not contacted and its messages refused, even if its identity is trusted; its own trust record, if any, is kept so you see what the deny overrides |
 | `.mesh undeny <destination>`| one instance         | Lifts the deny; standing is then whatever the rest of the list says                                                         |
 | `.mesh block <identity>`    | whole identity       | Knocks dropped without a word; every trust record for it, identity and instances alike, removed. Works on an identity the list has never seen |
-| `.mesh unblock <identity>`  | whole identity       | Lifts only the block: `It is not trusted; `.mesh trust` grants that.`                                                      |
+| `.mesh unblock <identity>`  | whole identity       | Lifts only the block: `` `It is not trusted; `.mesh trust` grants that.` ``                                                |
 | `.mesh untrust <destination>` | one instance       | Forgets the instance; the identity record stays                                                                             |
 | `.mesh untrust --identity <identity>` | identity + bound instances | Dry run first, then `--confirm untrust-<short>`                                                             |
 | `.mesh trust --prune [--older-than 30d]` | stale instances | Dry run lists trusted instances not heard from in the period and prints `prune-<N>`; identities are never pruned; expired knocks are dropped too |
@@ -94,11 +101,12 @@ prints). It runs only while no node on this config dir is running in any process
 `mesh/identity.key.lock`, and a holder in another process is refused with
 `A mesh node on this config dir is running in a Coyote process ...`.
 
-What happens: the old private key is destroyed, the old hash is appended to `mesh/identity.predecessors.jsonl`, and
-the instance id is unchanged, so the node announces a new destination under the new identity. Every peer that trusted
-you now sees a stranger (or a key-change mark, if they held a destination grant) and has to `.mesh trust` again after
-verifying the new hash out of band. Your own trust list is unchanged. `.mesh info` shows the retired identities under
-`identity predecessors`.
+What happens: the old private key is replaced (the new key is renamed over the old file, so a backup you made earlier
+still holds the old identity until peers re-trust), the old hash is appended to `mesh/identity.predecessors.jsonl`,
+and the instance id is unchanged, so the node announces a new destination under the new identity. Every peer that
+trusted you now sees a stranger (or a key-change mark, if they held a destination grant) and has to `.mesh trust`
+again after verifying the new hash out of band. Your own trust list is unchanged. `.mesh info` shows the retired
+identities under `identity predecessors`.
 
 ## Identity file protection
 
@@ -108,13 +116,15 @@ DACL is widened; the remedy and the caveats are on [Mesh Platform Support](Mesh-
 
 Two processes cannot run the same session's node: the instance lock under `<COYOTE_CACHE_DIR>/mesh/` refuses the
 second with
-`This session already has mesh enabled in another Coyote process (pid N). Run `.mesh on --fresh` here to join the mesh with a new ephemeral destination, or turn mesh off in the other process first.`
+`` `This session already has mesh enabled in another Coyote process (pid N). Run `.mesh on --fresh` here to join the mesh with a new ephemeral destination, or turn mesh off in the other process first.` ``
 
 ## Everything a peer sends is data
 
 Names, intros, titles and message bodies are peer-supplied text. The REPL says so in its footers, the tool
-descriptions say so to the model, and the envoy's instructions say so to the envoy. Nothing a peer writes changes
-what this node does.
+descriptions say so to the model, and the envoy's instructions say so to the envoy. What bounds the envoy
+mechanically: read-only tools confined to the working directory with a name deny-list, an empty `global_tools`
+list, a 30 s kill on every tool call, the peer-spend budget and a fresh child context per job. Inside those bounds
+the envoy's behaviour is prompt-level instruction, and peer text is one of its inputs.
 
 Related guards:
 

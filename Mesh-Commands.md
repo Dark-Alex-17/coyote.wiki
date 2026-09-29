@@ -32,8 +32,9 @@ rotation persist under `<COYOTE_CONFIG_DIR>/mesh/`. Nothing under `.mesh` touche
 | `undeny`    | `.mesh undeny <destination> [--yes]`                                                                                                                                                    | Lift a deny on one instance (the identity-level counterpart is unblock)                          | on          |
 | `rotate`    | `.mesh rotate [--dry-run\|--confirm rotate-<identity-short>]`                                                                                                                           | Mint a new mesh identity while the node is off; peers must re-trust the new one                  | off         |
 
-The "Node" column says whether the node has to be running. A verb that needs it answers `Mesh is off. Run `.mesh on` first.`
-while it is off; the trust verbs say `Mesh is off, so the trust list cannot be changed. Run `.mesh on` first.` instead.
+The "Node" column says whether the node has to be running. A verb that needs it answers
+`` `Mesh is off. Run `.mesh on` first.` `` while it is off; the trust verbs say
+`` `Mesh is off, so the trust list cannot be changed. Run `.mesh on` first.` `` instead.
 
 ## Conventions
 
@@ -44,9 +45,9 @@ while it is off; the trust verbs say `Mesh is off, so the trust list cannot be c
   token (`rotate-<short>`, `prune-<N>`, `untrust-<short>`) that you pass back with `--confirm`. They reject `--yes`:
   `` `.mesh rotate` takes `--confirm rotate-<identity-short>` from a dry run, not `--yes`. ``
 - **Hashes are 32 hex characters**, as `.mesh peers` lists them. Anything else is refused:
-  `'<token>' is not a destination hash: expected 32 hex characters, as `.mesh peers` lists them.`
-- **Unknown verbs** answer `Unknown .mesh command '<verb>'. Type `.mesh` for the list.`; a verb given a token it does
-  not take answers `Unexpected '<token>'.` followed by its usage.
+  `` `'<token>' is not a destination hash: expected 32 hex characters, as `.mesh peers` lists them.` ``
+- **Unknown verbs** answer `` `Unknown .mesh command '<verb>'. Type `.mesh` for the list.` ``; a verb given a token
+  it does not take answers `Unexpected '<token>'.` followed by its usage.
 - **Peer text is data.** Names, intros, titles and message bodies are peer-supplied; the footers say so.
 
 ## Joining and leaving
@@ -91,16 +92,17 @@ Mesh is on for this session.
 Turn it off with `.mesh off`.
 ```
 
-`.mesh on` when the node is already on answers
-`Mesh is already on in this process. Run `.mesh off` first, then `.mesh on` to start it again with the current settings.`
+With `--fresh` the first line reads `Mesh is on for this session (fresh id).` `.mesh on` when the node is already on
+answers
+`` `Mesh is already on in this process. Run `.mesh off` first, then `.mesh on` to start it again with the current settings.` ``
 A second process trying to start the same session's node is refused by the instance lock with a
-`Run `.mesh on --fresh` here to join the mesh with a new ephemeral destination` remedy.
+`` `Run `.mesh on --fresh` here to join the mesh with a new ephemeral destination` `` remedy.
 
 ### `.mesh off`
 
 Asks `Turn mesh off? Peers lose this node and the mesh__* tools leave the tool catalog.`; declining prints
-`Mesh stays on.`. On success: `Mesh is off for this session. Run `.mesh on` to join again.`. When the node is already
-off it prints `Mesh is already off for this session.`
+`Mesh stays on.`. On success: `` `Mesh is off for this session. Run `.mesh on` to join again.` ``. When the node is
+already off it prints `Mesh is already off for this session.`
 
 ## Looking around
 
@@ -160,7 +162,7 @@ either `node off` or the node facts:
 `.mesh info <destination>` needs the node on and prints `destination:`, `identity:`, `name:`, `trust:`, `protocol:`,
 `hops:`, `last seen:`, then `knocked: no` or `knocked: <age>, intro: <text>`, and the footer
 `Names and intros are peer-supplied text.` A destination in neither the peer table nor the knock cache is refused:
-`Destination <hash> has not been heard from: it is not in the peer table and has not knocked. Run `.mesh peers` or `.mesh knocks` to see who has.`
+`` `Destination <hash> has not been heard from: it is not in the peer table and has not knocked. Run `.mesh peers` or `.mesh knocks` to see who has.` ``
 
 ## The status card and the brief
 
@@ -181,16 +183,19 @@ served: 0s ago
 ```
 
 `.mesh status "objective"` sets the objective override for this session, node on or off:
-`Objective set to "<objective>" for this session; peers see it in this node's status card and brief. `.mesh status clear` removes it.`
+`` `Objective set to "<objective>" for this session; peers see it in this node's status card and brief. `.mesh status clear` removes it.` ``
 `.mesh status clear` prints `Objective override cleared; the card shows the session's own objective.`
 
 `.mesh status <destination>` asks a trusted peer for its card (`Asking <dest8> for its status card; Ctrl-C cancels...`)
 and renders it in the same shape. Only trusted destinations are asked:
-`<dest8> is untrusted in this node's trust list; `.mesh peers` shows the standing. Status is only requested from trusted destinations.`
+`` `<dest8> is untrusted in this node's trust list; `.mesh peers` shows the standing. Status is only requested from trusted destinations.` ``
 A peer whose announce has not been heard since this node started is refused with
-`Destination <hash> cannot be reached yet: its announce has not been heard since this node started. Wait for it to announce, or check `.mesh peers`.`
-A peer that has not trusted you refuses the request:
+`` `Destination <hash> cannot be reached yet: its announce has not been heard since this node started. Wait for it to announce, or check `.mesh peers`.` ``
+A peer that has your identity on its list but has not trusted this instance refuses the request:
 `The mesh peer refused the request: no access (0xf1). A status request is answered live or not at all; nothing queues it for later.`
+A peer that has never trusted anything of your identity drops the request without a reply, and after 30 s you read
+`No response to the mesh request /status within 30.0s. A status request is answered live or not at all; nothing queues it for later.`
+(see [Knocks](Mesh-Trust-Model#knocks)).
 
 ### `.mesh brief`
 
@@ -239,17 +244,18 @@ An asked question reads `open` or `answered, awaiting collect`. Empty lists prin
 `.mesh answer <id> "text"` prints `Sending your answer to <dest8> over the mesh...` and then either `Answered <id8>.`
 for a question a peer escalated to you, or `Sent <id8> to <dest8> as a reply to <id8> (via direct|store-and-forward).`
 as a follow-up on a question this node asked. An unknown id is refused:
-`No open question has id <id>. `.mesh pending` lists the ones this node knows about.`
+`` `No open question has id <id>. `.mesh pending` lists the ones this node knows about.` ``
 
 ### `.mesh reply`
 
 `.mesh reply <destination> "text"` previews `This sends your text to <name> (<dest8>, trust: trusted) over the mesh.`,
 asks `Send it?` (declining prints `Nothing was sent.`) and reports `Sent <id8> to <dest8> (via direct|store-and-forward).`
 Only trusted destinations are contacted:
-`<dest8> is untrusted in this node's trust list; `.mesh peers` shows the standing. Nothing is sent to a destination this node does not trust.`
+`` `<dest8> is untrusted in this node's trust list; `.mesh peers` shows the standing. Nothing is sent to a destination this node does not trust.` ``
 A destination not in the peer table is refused with
-`Destination <hash> has not been heard from: it is not in the peer table. Only peers this node has heard announce can be contacted; check `.mesh peers`.`
-`--yes` counts only as the first word after the destination; anywhere else it is text to send.
+`` `Destination <hash> has not been heard from: it is not in the peer table. Only peers this node has heard announce can be contacted; check `.mesh peers`.` ``
+`--yes` counts either directly before the destination or as the first word after it; anywhere else it is text to
+send.
 
 ### `.mesh broadcast`
 
@@ -265,7 +271,7 @@ Bulletin <id8>: 1 delivered, 1 store-and-forward, 1 unreachable, 0 refused.
 ```
 
 With no trusted peer reachable:
-`No trusted peer has a known path right now; nothing was sent. `.mesh peers` lists what this node has heard from.`
+`` `No trusted peer has a known path right now; nothing was sent. `.mesh peers` lists what this node has heard from.` ``
 
 ## Trust
 
@@ -311,12 +317,12 @@ asks `Block <id8>?` and prints `Blocked <id8>.` followed by `Removed N trust rec
 hashes when any were. `--note "text"` records why.
 
 `.mesh unblock <identity>` previews `This lifts the block on identity <id8>, so it may knock again; trust is not restored.`,
-asks `Unblock <id8>?` and prints `Unblocked <id8>. It is not trusted; `.mesh trust` grants that.`
+asks `Unblock <id8>?` and prints `` `Unblocked <id8>. It is not trusted; `.mesh trust` grants that.` ``
 
 ### `.mesh deny` and `.mesh undeny`
 
 `.mesh deny <destination>` previews
-`This denies instance <dest8>: it is not contacted and its messages are refused, even if its identity is trusted. To silence a whole identity's knocks, use `.mesh block <identity>` instead.`,
+`` `This denies instance <dest8>: it is not contacted and its messages are refused, even if its identity is trusted. To silence a whole identity's knocks, use `.mesh block <identity>` instead.` ``,
 asks `Deny <dest8>?` and prints `Denied <dest8>.` `--note "text"` records why.
 
 `.mesh undeny <destination>` previews
@@ -326,7 +332,7 @@ asks `Deny <dest8>?` and prints `Denied <dest8>.` `--note "text"` records why.
 ### `.mesh rotate`
 
 Refused while the node is on:
-`Mesh is on. Run `.mesh off` first; the identity is rotated only while no session's node on this config dir is running, then `.mesh on` announces the new one.`
+`` `Mesh is on. Run `.mesh off` first; the identity is rotated only while no session's node on this config dir is running, then `.mesh on` announces the new one.` ``
 Bare `.mesh rotate` is the dry run:
 
 ```text
@@ -347,12 +353,12 @@ Predecessors recorded: 1. Run .mesh on to announce the new identity; peers must 
 ```
 
 A node running in another process on the same config dir refuses both the dry run and the rotation:
-`A mesh node on this config dir is running in a Coyote process ...; the identity is rotated only while no session's node on this config dir is running. Run `.mesh off` in every Coyote session that shares this config dir (the holder may be another process), then rotate again.`
+`` `A mesh node on this config dir is running in a Coyote process ...; the identity is rotated only while no session's node on this config dir is running. Run `.mesh off` in every Coyote session that shares this config dir (the holder may be another process), then rotate again.` ``
 
 ## Where `.mesh` is refused
 
 **Macros.** A macro step that literally starts with `.mesh` is refused when the macro loads, and `.list macros` shows
-it as `invalid (step N '...': literal `.mesh` steps are refused at load; the runtime guard covers the rest)`. A step
+it as `` `invalid (step N '...': literal `.mesh` steps are refused at load; the runtime guard covers the rest)` ``. A step
 that only becomes `.mesh` after `{{interpolation}}` is refused when it runs with
 `Cannot perform this operation because you are in a macro`. `coyote --macro` is covered the same way. See
 [Macros](Macros).

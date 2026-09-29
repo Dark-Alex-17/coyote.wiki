@@ -137,8 +137,9 @@ Additionally, the bundled example hook `log-events.sh` **reads** `COYOTE_HOOK_LO
 snapshots to (default: `${XDG_STATE_HOME:-$HOME/.local/state}/coyote/hooks.log`). See [Hooks](Hooks) for the full
 contract, and `COYOTE_HOOKS_DIR` above for relocating the `hooks/` directory itself.
 
-The `mesh.*` events set `COYOTE_MESH_*` variables in the same way; they are hook payload variables only, not
-configuration, and are listed under [Mesh events](Hooks#mesh-events).
+No `COYOTE_MESH_*` variable overrides a `mesh:` config key. The `COYOTE_MESH_*` names are either hook payload
+variables set by the `mesh.*` events, listed under [Mesh events](Hooks#mesh-events), or test-suite switches
+(`COYOTE_MESH_INTEROP*`, `COYOTE_MESH_FUZZ_*`), listed under [How it is verified](Mesh#how-it-is-verified).
 
 # Sandbox Related Variables
 The following variable controls Coyote's [Sandbox mode](Sandboxes):

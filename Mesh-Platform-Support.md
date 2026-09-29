@@ -6,7 +6,7 @@ unix permission bits and Windows ACLs.
 
 | Platform | How the key is protected                                   | What is refused                                                                           |
 |----------|------------------------------------------------------------|-------------------------------------------------------------------------------------------|
-| unix     | `0600` file inside a `0700` `mesh/` directory              | A key readable by others: `Mesh identity file '<path>' is readable by other users (mode <mode>). A private key other users can read must not be used. Run `chmod 600 <path>` and try again.` |
+| unix     | `0600` file inside a `0700` `mesh/` directory              | A key readable by others: `` `Mesh identity file '<path>' is readable by other users (mode <mode>). A private key other users can read must not be used. Run `chmod 600 <path>` and try again.` `` |
 | Windows  | Created owner-only with a protected, single-ACE DACL       | A widened DACL or a wrong owner; the refusal ends with the curative remedy below           |
 
 On Windows the refusal reads:
@@ -57,11 +57,14 @@ namespace suite are unix- and Linux-only; see [How it is verified](Mesh#how-it-i
   mesh:
     enabled: true
     announce: true
+    display_name: w1          # w2 on the other machine
     interfaces:
       - type: private
         host: <relay>
         port: 4242
   ```
+
+  The display name is what the knock line in step 10 quotes and what `.mesh peers` shows in place of a hash.
 
 - Optionally, a global hook on every `mesh.*` event that appends `%COYOTE_EVENT%` and the `COYOTE_MESH_*` variables
   to a file, to check the hook column below. See [Hooks](Hooks#mesh-events).
@@ -77,7 +80,9 @@ namespace suite are unix- and Linux-only; see [How it is verified](Mesh#how-it-i
    nothing inherited. No FAT32/exFAT warning on NTFS. Hook log: `mesh.started` with
    `COYOTE_MESH_INTERFACES=private`.
 3. W2: the same with `.session w2`.
-   Expect: within a few seconds `.mesh peers` on each machine lists the other with trust `untrusted`. Hook:
+   Expect: within a few seconds `.mesh peers` on W1 lists `w2` with trust `untrusted`. W2 does not list W1 yet: the
+   relay does not replay W1's announce, and Coyote re-announces every 15 minutes, so W2 lists `w1` only when that
+   heartbeat lands (up to 15 minutes). Wait until both `.mesh peers` show the other before step 4. Hook on each:
    `mesh.peer.discovered` with `COYOTE_MESH_FIRST_SEEN=true`.
 4. W2: `.mesh status <W1-destination>`.
    Expect: refused locally with `... Status is only requested from trusted destinations.`
@@ -85,27 +90,37 @@ namespace suite are unix- and Linux-only; see [How it is verified](Mesh#how-it-i
    Expect: `Trust <short>?`, then `Trusted <dest-short> (identity <id-short>) - added.` Hook: `mesh.trust.granted`
    with `COYOTE_MESH_TRUST_TIER=destination`.
 6. W2: `.mesh status <W1-destination>` again.
-   Expect: `The mesh peer refused the request: no access (0xf1). A status request is answered live or not at all; nothing queues it for later.`
-   On W1 nothing is printed and `.mesh knocks` shows `No knocks.`: a stranger's refused request leaves no trace.
+   Expect: `Asking <short> for its status card; Ctrl-C cancels...`, then after the 30 s request timeout
+   `No response to the mesh request /status within 30.0s. A status request is answered live or not at all; nothing queues it for later.`
+   W1 drops the request silently because W2's identity is not on its list at any tier: nothing is printed there,
+   no hook fires, and `.mesh knocks` shows `No knocks. An untrusted node that wants in appears here.`
 7. W1: `.mesh trust <W2-destination>`.
 8. W2: `.mesh status <W1-destination>`.
    Expect: the card (`name:`, `objective:`, `state:`, ..., `served:`).
 9. W2: `.mesh reply <W1-destination> "hello from w2"`.
    Expect: `Sent <id8> to <dest8> (via direct).` W1's envoy answers (a model call on W1); W2 prints
-   `[mesh:reply] <w1> replies: ...` and `.mesh inbox` on W2 shows `[reply] from ...`. Hooks: `mesh.message.sent` on
+   `[mesh:reply] w1 replies: ...` and `.mesh inbox` on W2 shows `[reply] from ...`. Hooks: `mesh.message.sent` on
    W2 with `COYOTE_MESH_VIA=direct`; `mesh.message.received` on W1 with `COYOTE_MESH_ROUTED=envoy`.
 10. Knock check. W2: `.mesh off`, `.mesh on --fresh` (a new destination under the same identity), then
     `.mesh status <W1-destination>`.
-    Expect: refused with `no access (0xf1)` again, but now W1 prints
+    Expect: first
+    `` `Destination <hash> cannot be reached yet: its announce has not been heard since this node started. Wait for it to announce, or check `.mesh peers`.` ``
+    because the rejoined W2 has a fresh transport and has not heard W1's announce yet (`.mesh peers` still lists
+    `w1` from the saved peer table, but that is not a route). Wait for W1's next heartbeat (`last seen` for `w1`
+    refreshes, up to 15 minutes), then repeat the request. Expect W2 to see
+    `The mesh peer refused the request: no access (0xf1). A status request is answered live or not at all; nothing queues it for later.`
+    and W1 to print
     `"w2" (identity <hash>) knocks from instance <hash>` with the `trust: | who: | silence:` line, and `.mesh knocks`
-    lists it: W2's identity is on W1's list through the step 7 grant. Hook: `mesh.knock.received` with
-    `COYOTE_MESH_VIA=direct`. W1: `.mesh trust <new W2 destination>` clears it.
+    lists it: W2's identity is on W1's list through the step 7 grant, but the new instance is not, which is the one
+    case that is refused out loud and registers a knock. Hook: `mesh.knock.received` with `COYOTE_MESH_VIA=direct`.
+    W1: `.mesh trust <new W2 destination>` clears it.
 11. Rotation check. W2: `.mesh off`, `.mesh rotate` (the dry run prints its block), `.mesh rotate --confirm rotate-<short>`,
     `.mesh on`.
-    Expect on W1: `.mesh peers` shows W2's trusted instance with the `key changed: announced under identity ...`
+    Expect on W1, once W2's announce lands (W1 hears it at once; W2 again needs W1's next heartbeat before it can
+    contact W1): `.mesh peers` shows W2's trusted instance with the `key changed: announced under identity ...`
     marker and `.mesh info` reads `key changes  1 trusted instance(s) announced under another identity; see .mesh peers`.
     W1: `.mesh trust <W2-destination>` clears the mark (`... key-change mark is cleared.`).
 12. Both: `.mesh off`.
-    Expect: `Mesh is off for this session. Run `.mesh on` to join again.` Hook: `mesh.stopped`.
+    Expect: `` `Mesh is off for this session. Run `.mesh on` to join again.` `` Hook: `mesh.stopped`.
 
 Record per step: pass or fail, plus the observed lines.

@@ -23,6 +23,10 @@ The recipe below runs one with `rnsd`; the
 [propagation node container](https://github.com/Dark-Alex-17/coyote/blob/main/deployment/propagation-node/README.md)
 doubles as a relay, since it is a transport node too.
 
+"Private" means network reachability, not access control. The relay authenticates nobody: anyone who can reach port
+4242 joins it and sees every announce (with `display_name`, if set). The firewall or VPN in front of the port is the
+boundary; Coyote's trust list decides who gets a status card or a message, and nothing else.
+
 ### 3. Global: `type: public`
 
 `public` has the same wire shape as `private`, but the relay is a community transport node, so your announce is
@@ -38,10 +42,12 @@ This node will be WORLD-VISIBLE through public node.example.com:4242 (world-visi
 Coyote ships no list of community nodes. Addresses rot silently, and publishing them would assert an availability
 this project does not control; `public` therefore needs a `host` and `port` you chose. The upstream starting points
 are the Reticulum manual's
+[Bootstrapping connectivity](https://markqvist.github.io/Reticulum/manual/gettingstartedfast.html#bootstrapping-connectivity)
+and
 [Connect to the distributed backbone](https://markqvist.github.io/Reticulum/manual/gettingstartedfast.html#connect-to-the-distributed-backbone)
-section and the [community resources](https://github.com/markqvist/Reticulum#community-resources) listed by the
-maintainer. The historical public testnet entry point was decommissioned upstream, so check those pages rather than
-older posts.
+sections, which name the community directories, and the [Reticulum README](https://github.com/markqvist/Reticulum)'s
+community links. The historical public testnet entry point was decommissioned upstream, so check those pages rather
+than older posts.
 
 ## Two instances on one machine
 
@@ -59,6 +65,8 @@ python3 -m venv /tmp/rns-relay && /tmp/rns-relay/bin/pip install rns
 [reticulum]
   enable_transport = True
   share_instance = No
+  # otherwise Reticulum holds back a burst of announces from new identities
+  ingress_control = No
 [interfaces]
   [[TCP Server]]
     type = TCPServerInterface
@@ -93,13 +101,18 @@ COYOTE_CONFIG_DIR=/tmp/mesh-b COYOTE_CACHE_DIR=/tmp/mesh-b-cache coyote
 
 In each: `.session <name>`, then `.mesh on`. Then:
 
-1. `.mesh peers` in B lists A once A's announce lands (and vice versa).
+1. `.mesh peers` in B lists A once A's announce lands (and vice versa). The side that joined second is listed at once;
+   the side that joined first is listed only after its next heartbeat announce, up to 15 minutes later (see the
+   gotchas below). Wait until both tables show the other before going on.
 2. `.mesh status <A-destination>` in B is refused locally until B trusts A:
    `... Status is only requested from trusted destinations.`
-3. `.mesh trust <A-destination>` in B. Now B's request reaches A, and A refuses it:
-   `The mesh peer refused the request: no access (0xf1). A status request is answered live or not at all; nothing queues it for later.`
-   A shows nothing: B's identity is not on A's list, so B is a stranger and a stranger's refused request leaves no
-   trace. This refusal is correct behaviour, not a fault.
+3. `.mesh trust <A-destination>` in B. Now B's request reaches A, and A drops it without a word: B's identity is not
+   on A's list at any tier, so B is a stranger, and a stranger's request is neither answered nor recorded. B waits
+   out the 30 s request timeout and prints
+   `No response to the mesh request /status within 30.0s. A status request is answered live or not at all; nothing queues it for later.`
+   A prints nothing and its `.mesh knocks` stays empty. This silence is correct behaviour, not a fault; a
+   `no access (0xf1)` refusal is what a peer gets when its identity is already on the list but the requesting
+   instance is not (see [Knocks](Mesh-Trust-Model#knocks)).
 4. `.mesh trust <B-destination>` in A.
 5. `.mesh status <A-destination>` in B renders A's card.
 6. `.mesh reply <A-destination> "text"` in B round-trips: A's envoy answers (a model call on A) and B prints a
@@ -107,23 +120,44 @@ In each: `.session <name>`, then `.mesh on`. Then:
 
 Relay gotchas:
 
-- The relay does not replay cached announces to a late joiner; nodes ask for paths themselves. Wait for the next
-  announce or restart the node.
-- `ingress_control = No` on the relay avoids Reticulum holding back a brand-new identity's first announce.
+- The relay does not replay cached announces to a late joiner, and Coyote never requests a path: a node learns a
+  peer's route only from an announce it hears after its own start. Coyote announces at join and then every 15
+  minutes, so the node that joined last can contact the earlier one only after the earlier one's next announce (at
+  most 15 minutes; `last seen` in `.mesh peers` refreshes when it lands), while the earlier joiner can contact the
+  late one at once. Until then `.mesh status` says
+  `` `Destination <hash> cannot be reached yet: its announce has not been heard since this node started. Wait for it to announce, or check `.mesh peers`.` ``
+  The transport is built afresh on every `.mesh on`, so `.mesh off` followed by `.mesh on` forgets every route and
+  starts the wait again.
+- `ingress_control = No` on the relay keeps Reticulum from holding back a burst of announces from new identities.
 - `lan` nodes need IPv6 duplicate-address detection to finish (about 2 s after link-up) before they are heard.
 
 ## Propagation nodes
 
-An LXMF [propagation node](https://github.com/markqvist/LXMF#propagation-nodes) is store-and-forward: a message or
-knock that cannot be delivered over a direct link is posted to one, which holds it until the recipient fetches it.
+An LXMF [propagation node](https://github.com/markqvist/LXMF#propagation-nodes) is store-and-forward: a message that
+cannot be delivered over a direct link is posted to one, which holds it until the recipient fetches it. Knocks never
+take this path; a knock is registered only by a refused direct request.
 Coyote is never a propagation node itself; the
 [deployment/propagation-node](https://github.com/Dark-Alex-17/coyote/blob/main/deployment/propagation-node/README.md)
 directory builds one from the reference daemon, `lxmd`, for a private team network.
 
+The container is `python:3.12-slim` with `rns==1.5.2` and `lxmf==0.9.6` pinned, `lxmd` as the entrypoint, and
+everything on the `/data` volume: the config, the `allowed` file, the identity and the message storage. A fresh
+volume mints a fresh node identity, so copy the whole `/data` to move the node, and never run two copies of it. It
+publishes TCP 4242 and runs with `enable_transport = Yes`, so it doubles as the `type: private` relay above; the
+shipped config sets `[propagation] enable_node = yes`, `auth_required = yes` and `autopeer = no`, so the node never
+replicates its store to another propagation node. `auth_required` reads `/data/lxmd/allowed`: one Reticulum
+identity hash per line, 32 hex characters and nothing else on the line, LF or CRLF, read once at start. The hash to
+list is a Coyote node's `identity:` line from `.mesh on` or `.mesh info`, not its destination. An empty list fails
+closed: every fetch is answered no-access. `auth_required` gates fetching only; posting is stamp-gated and open to
+anyone who reaches 4242, and so is relaying, so the same rule as for the relay applies: the firewall or VPN in front
+of the port is the boundary, not Coyote's trust list.
+
 In this build Coyote discovers propagation nodes from their announces (`.mesh info` lists them under
 `propagation_nodes`, nearest by hops first) and posts to one when a peer's direct link fails (the send reports
-`via: store_and_forward`). Fetching held messages back is not triggered by any command or schedule, so a message
-parked on the node is not picked up yet. An operator-pinned node is not supported either; the nearest by hops is used.
+`via: "store_and_forward"` in the tool result, `(via store-and-forward)` on the REPL line and
+`COYOTE_MESH_VIA=store-and-forward` to hooks). Fetching held messages back is not triggered by any command or
+schedule, so a message parked on the node is not picked up yet. An operator-pinned node is not supported either;
+the nearest by hops is used.
 
 ## Identity portability
 

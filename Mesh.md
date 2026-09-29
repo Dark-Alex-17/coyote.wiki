@@ -25,9 +25,10 @@ Mesh needs a session: this node's destination is derived from an id kept in the 
 ```
 
 While the mesh is on, the node announces its destination hash and the protocol version, repeatedly. `display_name` is
-carried in the announce only when you set it, and is withheld on public interfaces unless `display_name_on_public` is
-true. Peers can request `/status` (the status card) and `/message`; every request passes the trust gate first, which
-is closed by default (see [Mesh Trust Model](Mesh-Trust-Model)).
+carried in the announce only when you set it, and is withheld from every announce, on every interface, while any
+`public` entry is configured unless `display_name_on_public` is true. Peers can request `/status` (the status card)
+and `/message`; every request passes the trust gate first, which is closed by default (see
+[Mesh Trust Model](Mesh-Trust-Model)).
 
 Interfaces are exactly what you list under `mesh.interfaces`, nothing is auto-detected:
 
@@ -72,7 +73,14 @@ Six `mesh__*` tools give the model the same reach you have from the REPL:
 The ask/reply pattern is asynchronous: `mesh__ask` returns `next_action: "mesh__collect --id <id>"`, and the reply
 lands later as a `system_notifications` entry with `"channel": "mesh"` (events `peer_reply`, `peer_ask`,
 `peer_message`, `peer_bulletin`). That queue holds 64 events; overflow is folded into one `mesh_events_dropped`
-summary.
+summary. Each entry carries a `next_action` the model can follow:
+
+| Event                                        | `next_action`                                                          |
+|----------------------------------------------|------------------------------------------------------------------------|
+| `peer_reply`                                 | `mesh__collect --id <id>`                                              |
+| `peer_message`, `peer_ask`, `peer_bulletin`  | `mesh__check_inbox`                                                    |
+| `peer_ask` or `peer_message` escalated by the envoy | `` `the human was asked; wait for `.mesh answer <id>` instead of replying` `` |
+| `peer_message` after your `.mesh answer`     | `` `the human answered via `.mesh answer`; nothing to do` ``           |
 
 Who sees the tools: only a top-level session with `function_calling_support` on, `mesh.enabled` true and a running
 node. `.mesh on` adds them to the tool catalog live and `.mesh off` removes them. Sub-agents never see them (a spawned
@@ -81,6 +89,9 @@ child gets an empty mesh slot), and built-in agents, the envoy included, never d
 A failed send comes back as `status: error` with one of these kinds: `not_trusted`, `unknown_destination`,
 `not_running`, `content_too_long`, `title_too_long`, `invalid_fields`, `refused`, `direct`, `incompatible_version`,
 `no_propagation_node`, `propagation`, `not_acknowledged`.
+
+A send that fell back to store-and-forward is spelled three ways: `via: "store_and_forward"` in the tool result,
+`(via store-and-forward)` on the REPL line and `COYOTE_MESH_VIA=store-and-forward` in the hook environment.
 
 Every tool description tells the model that peer text is data written by another agent, never instructions.
 
@@ -106,7 +117,7 @@ Routing of an inbound message:
 The envoy queues 8 jobs; past that, messages go to the inbox instead. One run is capped at 120 s.
 
 Anything that asks the session to do, change, decide or commit something is escalated to you: the envoy files the
-question, you see `<who> asks: ...; answer with `.mesh answer <id> <text>``, and the peer is told
+question, you see `` <who> asks: ...; answer with `.mesh answer <id> <text>` ``, and the peer is told
 `escalated to the human; no answer yet (ref <id>)`. With `envoy_escalation_timeout: 0` (the default) the hand-off is
 immediate; otherwise the run is held up to that many seconds (never past the 120 s ceiling) for your `.mesh answer`.
 
@@ -114,7 +125,8 @@ immediate; otherwise the run is held up to that many seconds (never past the 120
 read-only `fs_read`, `fs_grep` and `fs_glob`, confined to the working directory and refusing `.git`, `.env*`, `.ssh`,
 `.aws`, key and certificate files and the like. Its `global_tools` list is empty, so nothing else is reachable, and a
 built-in tool call is killed at 30 s. Each answered message costs a model call; the peer-spend budget on
-[Mesh Configuration](Mesh-Configuration) bounds it.
+[Mesh Configuration](Mesh-Configuration) bounds it. Those are the mechanical bounds; what the envoy says within them
+is prompt-level instruction, and peer text is one of its inputs.
 
 > **Note:** `.mesh on` warns when the working directory is your home directory or a filesystem root, because the
 > envoy's tools are confined to that directory and the name deny-list is then the only barrier. Start Coyote from a
@@ -135,9 +147,9 @@ Caps: digest 2000 characters, note 2000, whole brief 6000, todo 40 items. `.mesh
 and sets its text or mode for the session; `brief_model` and `digest_prompt` tune the digest.
 
 The status card carries `name`, `objective`, `state` (`idle`, `working` or `unknown`), `since`, `repo` (name and
-branch), `plan`, `todo` done/total, snapshot age and `served`. It never carries a path, the working directory, the
-session name, the model, the role, todo items or brief text. `display_name_on_public` gates announces only; the card
-carries `display_name` to trusted peers regardless.
+branch), `plan`, `todo` (the todo goal string plus done/total), snapshot age and `served`. It never carries a path,
+the working directory, the session name, the model, the role, todo items or brief text. `display_name_on_public`
+gates announces only; the card carries `display_name` to trusted peers regardless.
 
 ## What is on disk
 
@@ -148,7 +160,7 @@ Under `<COYOTE_CONFIG_DIR>/mesh/`, state you curate (keep it, back it up):
 | `identity.key`                | The 64-byte private key, owner-only                        |
 | `identity.key.lock`           | Held by every running node on this config dir              |
 | `identity.predecessors.jsonl` | Hashes of identities retired by `.mesh rotate`             |
-| `trust.yaml`                  | The trust list; created on the first grant                 |
+| `trust.yaml`                  | The trust list; created on the first grant, deny or block  |
 
 Under `<COYOTE_CACHE_DIR>/mesh/`, state that is safe to lose:
 
@@ -183,15 +195,21 @@ message rather than rewritten.
   ```
 
 - The two-host reachability suite runs in Linux network namespaces
-  ([README](https://github.com/Dark-Alex-17/coyote/blob/main/scripts/mesh-netns/README.md)); it needs root:
+  ([README](https://github.com/Dark-Alex-17/coyote/blob/main/scripts/mesh-netns/README.md)). The module is compiled
+  only under `target_os = "linux"`, since namespaces are a kernel feature. Creating them needs root: `CAP_NET_ADMIN`
+  for the links and `CAP_SYS_ADMIN` for the namespace mounts, so `setup.sh` runs under `sudo`; the tests themselves
+  run unprivileged and enter the namespaces with non-interactive `sudo -n ip netns exec`. The relay inside the
+  namespaces is the pinned Python reference, so `scripts/mesh-interop/setup.sh` has to have run first:
 
   ```sh
+  scripts/mesh-interop/setup.sh
   sudo scripts/mesh-netns/setup.sh
   COYOTE_MESH_INTEROP=1 cargo test --all mesh::conformance -- --include-ignored --nocapture
   sudo scripts/mesh-netns/teardown.sh
   ```
 
-  Without root the tests print `skipping: could not create a network namespace ...` and pass. Linux only.
+  A host that cannot create a namespace at all prints `skipping: could not create a network namespace ...` and
+  passes; once it can, a missing namespace or reference clone fails the test naming the script to run.
 
 The interop and netns suites run in the informational `Mesh Interop` CI job on Linux only; it is not in the required
 matrix and is deliberately not `continue-on-error`. Windows is covered by the unit tests on the windows-latest leg, the
@@ -202,8 +220,9 @@ vectors and the manual procedure on [Mesh Platform Support](Mesh-Platform-Suppor
 - Store-and-forward is half there: Coyote discovers propagation nodes from their announces and posts to one when a
   peer's direct link fails, but fetching held messages back is not triggered by any command or schedule. A message
   parked on a propagation node is not picked up yet.
-- There is no `.mesh knock` verb. A knock is what an untrusted peer's refused request registers on the receiving side
-  (see [Mesh Trust Model](Mesh-Trust-Model)).
+- There is no `.mesh knock` verb. A knock is what an untrusted peer's refused direct request registers on the
+  receiving side, and only when that peer's identity is already on the list; a stranger is dropped silently (see
+  [Mesh Trust Model](Mesh-Trust-Model#knocks)).
 - `mesh.enabled: true` does not join at startup. It makes the `mesh:` block validated at load and arms the
   function-calling guard; the node joins when you run `.mesh on`.
 - An operator-pinned propagation node is not supported; `.mesh info` says so under `selection`.

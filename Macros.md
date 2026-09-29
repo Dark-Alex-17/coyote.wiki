@@ -197,7 +197,7 @@ The `state` column of `.list macros` tells you exactly why a macro is or isn't i
 | `invalid`            | The definition file failed to parse (the reason is shown), the name is reserved, or a step literally starts with `.mesh` |
 
 > **Note:** [Mesh](Mesh) commands are refused in macros. A step that literally starts with `.mesh` makes the macro
-> invalid at load, shown as `invalid (step N '...': literal `.mesh` steps are refused at load; the runtime guard covers the rest)`.
+> invalid at load, shown as `` `invalid (step N '...': literal `.mesh` steps are refused at load; the runtime guard covers the rest)` ``.
 > A step that only becomes `.mesh` through `{{interpolation}}` is refused when it runs with
 > `Cannot perform this operation because you are in a macro`. `coyote --macro` behaves the same. See
 > [Mesh Commands](Mesh-Commands#where-mesh-is-refused).

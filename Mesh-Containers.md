@@ -49,6 +49,10 @@ The config dir holds the identity and trust list; the cache dir holds the peer t
 instance locks. Two containers on one host need two of each, exactly like two instances on one machine (see
 [Mesh Deployment](Mesh-Deployment)).
 
+"Private" is about reachability, not access control: the relay authenticates nobody, so anyone who can reach its
+port joins it and sees every announce. Keep the relay behind the firewall or VPN; Coyote's trust list is what gates
+status cards and messages.
+
 ## `type: lan` inside a container
 
 The AutoInterface is IPv6 link-local multicast on `:42671` (discovery `29716`), which does not cross the Docker
@@ -72,3 +76,4 @@ The relay-and-store-and-forward daemon has its own image under
 [deployment/propagation-node](https://github.com/Dark-Alex-17/coyote/blob/main/deployment/propagation-node/README.md).
 It publishes `4242` and keeps its identity on a volume, so it doubles as the `private` relay above. What Coyote does
 and does not do with propagation nodes in this build is on [Mesh Deployment](Mesh-Deployment#propagation-nodes).
+Like the relay, it authenticates nobody for transport or posting; its `allowed` list gates fetching only.

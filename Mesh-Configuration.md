@@ -112,9 +112,17 @@ Enforcement happens at two points:
    charged after the run, so runs in flight can overshoot a ceiling by at most `peer_max_concurrent` runs before the
    next is refused.
 
-A refused message that arrived by store-and-forward is still filed in the inbox for you, without an envoy run; on a
-live link it is not filed and the refusal travels in the reply. The peer gets one typed refusal per identity per reason
-per hour, and the REPL shows one folded line per identity per reason per hour. On the wire the refusal is
+What the two points do with a refused message differs:
+
+- **Message admission** (`rate_limited`). On a live link the message is not filed anywhere and the sender's request
+  is answered with the `throttled (0xf6)` code, so it reads `The peer refused the message: throttled (0xf6)` and
+  can retry. A message that arrived by store-and-forward is filed in your inbox without an envoy run, and the
+  sender gets one typed refusal reply per identity per reason per hour.
+- **Envoy run reservation** (`peer_concurrency`, `token_ceiling`, `cost_ceiling`, and the envoy's own `envoy_busy`
+  and `envoy_stopping`). The message is always filed in your inbox for you to read, and the sender always gets a
+  reply carrying the typed reason.
+
+Either way the REPL shows one folded line per identity per reason per hour. A typed refusal travels as
 `fields: {"refusal": "<reason>", "retry_after_secs": N}`; capacity refusals say to retry in 120 s.
 
 | Reason             | What the peer reads                                                                                      |
