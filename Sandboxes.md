@@ -516,9 +516,25 @@ If something looks wrong, these are your three debugging flags:
 - **You need to interact with host-only resources** (the host's clipboard, host system services, certain GUI 
   integrations). Sandboxes can't see the host beyond the mounted workspace and the proxy-mediated network.
 
+## Mesh inside a sandbox
+
+The [Coyote Mesh](Mesh) works inside a sandbox with two adjustments:
+
+- `type: lan` reaches nothing outside the sandbox VM. The AutoInterface is link-local multicast and does not cross
+  `sbx`. Use `type: private` or `type: public` pointing at a relay instead (see [Mesh Deployment](Mesh-Deployment)).
+- The relay has to be allowed through the egress policy: add its `host:port` to a mixin's `permissions.network.allow`.
+  A bare host means HTTPS on 443, so a relay on any other port has to be written `host:port`, as in
+  [What a mixin can declare](#what-a-mixin-can-declare).
+
+Whether the sandbox egress proxy passes Reticulum's raw TCP end to end has not been verified yet; treat a relay that
+never appears in `.mesh peers` as that question first. The mesh state (identity, trust list, peer table, locks) lives
+under the sandbox's config and cache directories like everything else Coyote keeps there. Running the published image
+outside `sbx` is on [Mesh Containers](Mesh-Containers).
+
 ## See Also
 
 - [Docker Sandboxes: Official Docs](https://docs.docker.com/ai/sandboxes/)
 - [Vault](Vault): How Coyote's vault works; vault management is disabled inside sandboxes
 - [Environment Variables](Environment-Variables): Including `COYOTE_SANDBOX_KIT`
 - [Clients](Clients#authentication): Auth flows you may need to redo inside the sandbox for OAuth providers
+- [Mesh](Mesh): Coyote instances discovering and messaging each other; see [Mesh inside a sandbox](#mesh-inside-a-sandbox)

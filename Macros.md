@@ -194,7 +194,13 @@ The `state` column of `.list macros` tells you exactly why a macro is or isn't i
 | `locked`             | Excluded by a role/agent/session `enabled_macros` list (the owning config is shown); edit that config |
 | `missing`            | Named in an `enabled_macros` list but not installed                                                   |
 | `shadowed (built-in)`| The name collides with a built-in command; invocable only via `.macro <name>`                         |
-| `invalid`            | The definition file failed to parse (the reason is shown), or the name is reserved                    |
+| `invalid`            | The definition file failed to parse (the reason is shown), the name is reserved, or a step literally starts with `.mesh` |
+
+> **Note:** [Mesh](Mesh) commands are refused in macros. A step that literally starts with `.mesh` makes the macro
+> invalid at load, shown as `invalid (step N '...': literal `.mesh` steps are refused at load; the runtime guard covers the rest)`.
+> A step that only becomes `.mesh` through `{{interpolation}}` is refused when it runs with
+> `Cannot perform this operation because you are in a macro`. `coyote --macro` behaves the same. See
+> [Mesh Commands](Mesh-Commands#where-mesh-is-refused).
 
 # Naming Rules
 The macro's file name is its command name. Two constraints:

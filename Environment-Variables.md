@@ -68,8 +68,8 @@ You can also customize the files and directories that Coyote loads its configura
 
 | Environment Variable   | Description                                                                                                                                                                            | Default Value                     |
 |------------------------|----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|-----------------------------------|
-| `COYOTE_CONFIG_DIR`    | Customize the location of the Coyote configuration directory.                                                                                                                          | `<user-config-dir>/coyote`        |
-| `COYOTE_CACHE_DIR`     | Customize the location of the Coyote cache directory. Used for the log file, OAuth tokens, the embedded sbx kit cache, and the embedded sbx vault-provider mixin cache.                | `<user-cache-dir>/coyote`         |
+| `COYOTE_CONFIG_DIR`    | Customize the location of the Coyote configuration directory. Also holds the [mesh](Mesh) identity and trust list (`mesh/`).                                                            | `<user-config-dir>/coyote`        |
+| `COYOTE_CACHE_DIR`     | Customize the location of the Coyote cache directory. Used for the log file, OAuth tokens, the embedded sbx kit cache, the embedded sbx vault-provider mixin cache, and the [mesh](Mesh) peer table, knocks, correlations and instance locks (`mesh/`). | `<user-cache-dir>/coyote`         |
 | `COYOTE_ENV_FILE`      | Customize the location of the `.env` file to load at startup.                                                                                                                          | `<coyote-config-dir>/.env`        |
 | `COYOTE_CONFIG_FILE`   | Customize the location of the global `config.yaml` configuration file.                                                                                                                 | `<coyote-config-dir>/config.yaml` |
 | `COYOTE_ROLES_DIR`     | Customize the location of the `roles` directory.                                                                                                                                       | `<coyote-config-dir>/roles`       |
@@ -136,6 +136,9 @@ the environment of every hook process (which ones are present depends on the eve
 Additionally, the bundled example hook `log-events.sh` **reads** `COYOTE_HOOK_LOG`. The log file it appends event
 snapshots to (default: `${XDG_STATE_HOME:-$HOME/.local/state}/coyote/hooks.log`). See [Hooks](Hooks) for the full
 contract, and `COYOTE_HOOKS_DIR` above for relocating the `hooks/` directory itself.
+
+The `mesh.*` events set `COYOTE_MESH_*` variables in the same way; they are hook payload variables only, not
+configuration, and are listed under [Mesh events](Hooks#mesh-events).
 
 # Sandbox Related Variables
 The following variable controls Coyote's [Sandbox mode](Sandboxes):

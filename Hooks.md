@@ -195,7 +195,7 @@ Every event carries this **base environment**:
 | `COYOTE_SESSION_ID`      | The session **name**, when a session is active. Re-read at each event; it can change after a save or rename. |
 | `COYOTE_AGENT_NAME`      | The active agent's name, when one is present                                                                 |
 
-The 31 events, and the extra variables each one adds:
+The 43 events, and the extra variables each one adds:
 
 | Event                   | Fires when                                                                 | Extra env vars                                                                                                               |
 |-------------------------|----------------------------------------------------------------------------|------------------------------------------------------------------------------------------------------------------------------|
@@ -230,6 +230,18 @@ The 31 events, and the extra variables each one adds:
 | `rag.sync.failed`       | The sync errored or was cancelled mid-sync                                 | `COYOTE_RAG_NAME`, `COYOTE_RAG_PATH`, `COYOTE_ERROR`                                                                         |
 | `mcp.server.connected`  | An MCP server was actually spawned and connected                           | `COYOTE_MCP_SERVER`, `COYOTE_MCP_TRANSPORT`, `COYOTE_MCP_RECONNECT` (reconnects only)                                        |
 | `mcp.server.failed`     | An MCP server spawn or connect failed                                      | `COYOTE_MCP_SERVER`, `COYOTE_MCP_TRANSPORT`, `COYOTE_ERROR`, `COYOTE_MCP_AUTH_REQUIRED` (auth failures only)                 |
+| `mesh.started`          | This session's [mesh](Mesh) node joined                                    | `COYOTE_MESH_INSTANCE_ID`, `COYOTE_MESH_DESTINATION`, `COYOTE_MESH_IDENTITY`, `COYOTE_MESH_INTERFACES`                       |
+| `mesh.stopped`          | The node left                                                              | same as `mesh.started`                                                                                                       |
+| `mesh.peer.discovered`  | A peer's announce was filed (throttled; see below)                         | `COYOTE_MESH_PEER_DESTINATION`, `COYOTE_MESH_PEER_IDENTITY`, `COYOTE_MESH_PEER_NAME` (omitted when absent), `COYOTE_MESH_HOPS`, `COYOTE_MESH_PEER_PROTOCOL_VERSION`, `COYOTE_MESH_PEER_COMPATIBLE`, `COYOTE_MESH_FIRST_SEEN` |
+| `mesh.knock.received`   | An untrusted peer whose identity is on the trust list knocked              | `COYOTE_MESH_PEER_IDENTITY`, `COYOTE_MESH_PEER_DESTINATION`, `COYOTE_MESH_PEER_NAME` (omitted when absent), `COYOTE_MESH_KNOCK_INTRO` (omitted when absent), `COYOTE_MESH_VIA` |
+| `mesh.trust.granted`    | `.mesh trust` added or updated a record                                    | `COYOTE_MESH_TRUST_TIER`, `COYOTE_MESH_PEER_IDENTITY`, `COYOTE_MESH_PEER_DESTINATION` (destination tier only)                |
+| `mesh.trust.revoked`    | A record was removed by untrust, block or prune                            | `COYOTE_MESH_TRUST_TIER`, `COYOTE_MESH_PEER_IDENTITY` (omitted when absent), `COYOTE_MESH_PEER_DESTINATION` (omitted when absent), `COYOTE_MESH_TRUST_REASON` |
+| `mesh.message.received` | A peer message, ask or reply arrived                                       | `COYOTE_MESH_MESSAGE_KIND`, `COYOTE_MESH_MESSAGE_ID`, `COYOTE_MESH_IN_REPLY_TO` (omitted when absent), `COYOTE_MESH_PEER_IDENTITY`, `COYOTE_MESH_PEER_DESTINATION`, `COYOTE_MESH_MESSAGE_TITLE` (omitted when absent), `COYOTE_MESH_VIA`, `COYOTE_MESH_ROUTED` |
+| `mesh.bulletin.received`| A peer bulletin arrived                                                    | `COYOTE_MESH_MESSAGE_KIND`, `COYOTE_MESH_MESSAGE_ID`, `COYOTE_MESH_PEER_IDENTITY`, `COYOTE_MESH_PEER_DESTINATION`, `COYOTE_MESH_MESSAGE_TITLE` (omitted when absent), `COYOTE_MESH_VIA` |
+| `mesh.message.sent`     | This node sent a message, ask or reply                                     | `COYOTE_MESH_MESSAGE_KIND`, `COYOTE_MESH_MESSAGE_ID`, `COYOTE_MESH_PEER_DESTINATION` (omitted when absent), `COYOTE_MESH_VIA`  |
+| `mesh.message.failed`   | A send failed                                                              | `COYOTE_MESH_MESSAGE_KIND`, `COYOTE_MESH_MESSAGE_ID`, `COYOTE_MESH_PEER_DESTINATION` (omitted when absent), `COYOTE_MESH_ERROR_CLASS`, `COYOTE_MESH_ERROR` |
+| `mesh.bulletin.sent`    | A broadcast finished                                                       | `COYOTE_MESH_MESSAGE_ID`, `COYOTE_MESH_RECIPIENTS`, `COYOTE_MESH_DELIVERED`, `COYOTE_MESH_STORED`, `COYOTE_MESH_UNREACHABLE`, `COYOTE_MESH_REFUSED` |
+| `mesh.brief.updated`    | The brief served to peers changed                                          | `COYOTE_MESH_BRIEF_SOURCE`, `COYOTE_MESH_BRIEF_CHARS`                                                                        |
 
 \* A tool call that fails **before** its arguments are resolved (unknown tool, malformed arguments) fires `tool.failed`
 with `COYOTE_TOOL_NAME` and `COYOTE_TOOL_ERROR` but no payload file.
@@ -374,6 +386,89 @@ agent reusing a sibling's live server fires nothing.
 **Known limitation:** servers started at boot from `mcp.json`'s startup list connect before any hook scope exists,
 so those boot-time connects fire no `mcp.server.*` events. Connects made on demand after startup (agent MCP tools,
 `.mcp` REPL usage, sub-agent spawns) all report normally.
+
+## Mesh events
+
+The twelve `mesh.*` events report what this session's [Coyote Mesh](Mesh) node does: joining and leaving, peers heard,
+knocks, trust changes, messages in and out, broadcasts and brief updates. Every variable is a hash, an enum, a count
+or a short peer-supplied string. Message content, the wire `fields`, the brief text and the private key are never
+present: an allow-list of variables per event is enforced when the hook fires, and nothing outside it gets through.
+No mesh event writes a payload file.
+
+`mesh.started` / `mesh.stopped`:
+
+- `COYOTE_MESH_INSTANCE_ID`: this session's mesh instance id.
+- `COYOTE_MESH_DESTINATION`: the destination hash peers address.
+- `COYOTE_MESH_IDENTITY`: this config dir's identity hash.
+- `COYOTE_MESH_INTERFACES`: `lan`, `private` and/or `public`, comma-joined in config order.
+
+`mesh.peer.discovered`:
+
+- `COYOTE_MESH_PEER_DESTINATION`, `COYOTE_MESH_PEER_IDENTITY`: the peer's hashes.
+- `COYOTE_MESH_PEER_NAME`: the peer's display name. **Omitted** when it announced none.
+- `COYOTE_MESH_HOPS`: hop count to the peer.
+- `COYOTE_MESH_PEER_PROTOCOL_VERSION`, `COYOTE_MESH_PEER_COMPATIBLE`: the peer's mesh protocol version and `true`
+  or `false` for whether this node can talk to it.
+- `COYOTE_MESH_FIRST_SEEN`: `true` on a peer's first sighting, `false` on a refresh.
+
+`mesh.knock.received`:
+
+- `COYOTE_MESH_PEER_IDENTITY`, `COYOTE_MESH_PEER_DESTINATION`: who knocked, from which instance.
+- `COYOTE_MESH_PEER_NAME`: **omitted** when absent.
+- `COYOTE_MESH_KNOCK_INTRO`: the knocker's text, at most 200 characters. **Omitted** when absent.
+- `COYOTE_MESH_VIA`: `direct` or `store-and-forward`.
+
+`mesh.trust.granted` / `mesh.trust.revoked`:
+
+- `COYOTE_MESH_TRUST_TIER`: `identity` or `destination`.
+- `COYOTE_MESH_PEER_IDENTITY`: always set on a grant; **omitted** on a revocation when the record carried none.
+- `COYOTE_MESH_PEER_DESTINATION`: set for destination-tier records. **Omitted** for identity-tier ones.
+- `COYOTE_MESH_TRUST_REASON` (revoked only): `untrust`, `block` or `prune`.
+
+`mesh.message.received` / `mesh.bulletin.received`:
+
+- `COYOTE_MESH_MESSAGE_KIND`: `message`, `ask` or `reply`; always `bulletin` on `mesh.bulletin.received`.
+- `COYOTE_MESH_MESSAGE_ID`: the peer's message id.
+- `COYOTE_MESH_IN_REPLY_TO` (message only): the id this message answers. **Omitted** when absent.
+- `COYOTE_MESH_PEER_IDENTITY`, `COYOTE_MESH_PEER_DESTINATION`: the sender.
+- `COYOTE_MESH_MESSAGE_TITLE`: the subject line, at most 120 characters. **Omitted** when absent.
+- `COYOTE_MESH_VIA`: `direct` or `store-and-forward`.
+- `COYOTE_MESH_ROUTED` (message only): `envoy` when the envoy took it, `inbox` when it went to the inbox.
+
+`mesh.message.sent` / `mesh.message.failed`:
+
+- `COYOTE_MESH_MESSAGE_KIND`, `COYOTE_MESH_MESSAGE_ID`: what was sent.
+- `COYOTE_MESH_PEER_DESTINATION`: the recipient. **Omitted** when the failure happened before one was resolved.
+- `COYOTE_MESH_VIA` (sent only): `direct` or `store-and-forward`.
+- `COYOTE_MESH_ERROR_CLASS` (failed only): one of the send error kinds listed on [Mesh](Mesh#talking-to-peers-tools).
+- `COYOTE_MESH_ERROR` (failed only): the error text, at most 512 characters.
+
+`mesh.bulletin.sent`:
+
+- `COYOTE_MESH_MESSAGE_ID`: the bulletin's id.
+- `COYOTE_MESH_RECIPIENTS`, `COYOTE_MESH_DELIVERED`, `COYOTE_MESH_STORED`, `COYOTE_MESH_UNREACHABLE`,
+  `COYOTE_MESH_REFUSED`: integer tallies.
+
+`mesh.brief.updated`:
+
+- `COYOTE_MESH_BRIEF_SOURCE`: `user` when you set the brief text, `digest` when the model refreshed the digest.
+- `COYOTE_MESH_BRIEF_CHARS`: the brief's length in characters.
+
+Mesh events are node-level, so they resolve **global hooks only**. An agent's `global_hooks` whitelist is not
+consulted, even for `mesh.message.sent`, `mesh.message.failed` and `mesh.bulletin.sent` triggered by an agent's
+`mesh__*` tool call, and `COYOTE_SESSION_ID`, `COYOTE_AGENT_NAME` and `COYOTE_ROLE` are not set. The base variables
+`COYOTE_EVENT`, `COYOTE_CONFIG_DIR`, `COYOTE_EVENT_TIMESTAMP` and `COYOTE_HOOK_NAME` are.
+
+`mesh.peer.discovered` fires for every peer, trusted or not, but is throttled: a new peer always fires; a re-announce
+fires only on a visible change (name, protocol version or hop count) or every 900 s; and at most 16 fires per second
+get through overall. A first sighting dropped by the rate cap shows up on the peer's next refresh with
+`COYOTE_MESH_FIRST_SEEN=false`.
+
+Ordering: `mesh.peer.discovered` and `mesh.knock.received` can precede `mesh.started`, and `mesh.brief.updated` can
+fire while the mesh is off.
+
+**Peer-supplied values.** `COYOTE_MESH_PEER_NAME`, `COYOTE_MESH_KNOCK_INTRO` and `COYOTE_MESH_MESSAGE_TITLE` are text
+another node chose. Quote them in scripts and never `eval` them.
 
 ---
 
