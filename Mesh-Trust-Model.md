@@ -114,9 +114,13 @@ The identity is a 64-byte private key. On unix it is written `0600` in a `0700` 
 readable by others, with a `chmod 600` remedy. On Windows it is created with an owner-only DACL and refused when that
 DACL is widened; the remedy and the caveats are on [Mesh Platform Support](Mesh-Platform-Support).
 
-Two processes cannot run the same session's node: the instance lock under `<COYOTE_CACHE_DIR>/mesh/` refuses the
-second with
+Two processes sharing a cache dir cannot run the same session's node: the instance lock under
+`<COYOTE_CACHE_DIR>/mesh/` refuses the second with
 `` `This session already has mesh enabled in another Coyote process (pid N). Run `.mesh on --fresh` here to join the mesh with a new ephemeral destination, or turn mesh off in the other process first.` ``
+The lock is per cache dir while the instance id lives in the session file under the config dir, so two processes
+with the same config dir and session but different cache dirs (a `coyote --sandbox` copy, a second container with
+its own cache, two machines sharing one config dir) are not refused, and both announce the same destination. Use
+`.mesh on --fresh` on one side, or a different session.
 
 ## Everything a peer sends is data
 

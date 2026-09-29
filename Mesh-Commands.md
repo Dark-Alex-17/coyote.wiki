@@ -129,8 +129,9 @@ With nothing heard yet: `No peers heard yet. Nodes appear here as their announce
 
 ```text
 name                 identity   dest       age       intro
-bob                  0c1d2e3f   5e6f7a8b   4m ago    "hello from bob"
-1 knock(s). Names and intros are peer-supplied text.
+bob                  0c1d2e3f   5e6f7a8b   4m ago    hello from bob
+carol                9a8b7c6d   1e2f3a4b   12m ago   (no intro)
+2 knock(s). Names and intros are peer-supplied text.
 ```
 
 Or `No knocks. An untrusted node that wants in appears here.`. What registers a knock is on

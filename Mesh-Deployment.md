@@ -55,10 +55,11 @@ This recipe runs a local relay and two Coyote instances that talk through it. Th
 all; only the digest and the envoy make model calls, so any `clients:` block that loads is enough.
 
 **The relay.** Install Reticulum into a virtualenv and write a config that enables transport and listens on
-loopback:
+loopback. `rnsd --config` names a directory, and the file inside it is called `config`:
 
 ```sh
-python3 -m venv /tmp/rns-relay && /tmp/rns-relay/bin/pip install "rns==1.5.2"
+python3 -m venv ~/rns-relay && ~/rns-relay/bin/pip install "rns==1.5.2"
+mkdir -p ~/rns-relay/config
 ```
 
 `rns==1.5.2` is the version the interop suite is verified against.
@@ -67,25 +68,26 @@ python3 -m venv /tmp/rns-relay && /tmp/rns-relay/bin/pip install "rns==1.5.2"
 [reticulum]
   enable_transport = True
   share_instance = No
-  # otherwise Reticulum holds back a burst of announces from new identities
-  ingress_control = No
 [interfaces]
   [[TCP Server]]
     type = TCPServerInterface
     interface_enabled = True
     listen_ip = 127.0.0.1
     listen_port = 4242
+    # otherwise Reticulum holds back a burst of announces from new identities
+    ingress_control = No
 ```
 
 ```sh
-/tmp/rns-relay/bin/rnsd --config <dir> -v
+~/rns-relay/bin/rnsd --config ~/rns-relay/config -v
 ```
 
-**Two config dirs.** Each holds a `config.yaml` with your real `clients:` block plus:
+**Two config dirs.** Keep them under your home directory: each holds your API keys and, once the node has joined,
+its identity key. Each `config.yaml` carries your real `clients:` block plus:
 
 ```yaml
 mesh:
-  enabled: true
+  enabled: true    # validated at load; the node still joins with .mesh on
   announce: true
   interfaces:
     - type: private
@@ -97,8 +99,9 @@ mesh:
 correlations, so both are split per instance:
 
 ```sh
-COYOTE_CONFIG_DIR=/tmp/mesh-a COYOTE_CACHE_DIR=/tmp/mesh-a-cache coyote
-COYOTE_CONFIG_DIR=/tmp/mesh-b COYOTE_CACHE_DIR=/tmp/mesh-b-cache coyote
+mkdir -p ~/mesh-a ~/mesh-a-cache ~/mesh-b ~/mesh-b-cache
+COYOTE_CONFIG_DIR=$HOME/mesh-a COYOTE_CACHE_DIR=$HOME/mesh-a-cache coyote
+COYOTE_CONFIG_DIR=$HOME/mesh-b COYOTE_CACHE_DIR=$HOME/mesh-b-cache coyote
 ```
 
 In each: `.session <name>`, then `.mesh on`. Then:
@@ -134,7 +137,8 @@ Relay gotchas:
   `` `Destination <hash> cannot be reached yet: its announce has not been heard since this node started. Wait for it to announce, or check `.mesh peers`.` ``
   The transport is built afresh on every `.mesh on`, so `.mesh off` followed by `.mesh on` forgets every route and
   starts the wait again.
-- `ingress_control = No` on the relay keeps Reticulum from holding back a burst of announces from new identities.
+- `ingress_control = No` on the relay's TCP server interface keeps Reticulum from holding back a burst of announces
+  from new identities. It is a per-interface setting; under `[reticulum]` it is never read.
 - `lan` nodes need IPv6 duplicate-address detection to finish (about 2 s after link-up) before they are heard.
 
 ## Propagation nodes
@@ -146,10 +150,11 @@ Coyote is never a propagation node itself; the
 [deployment/propagation-node](https://github.com/Dark-Alex-17/coyote/blob/main/deployment/propagation-node/README.md)
 directory builds one from the reference daemon, `lxmd`, for a private team network.
 
-The container is `python:3.12-slim` with `rns==1.5.2` and `lxmf==0.9.6` pinned, `lxmd` as the entrypoint, and
-everything on the `/data` volume: the config, the `allowed` file, the identity and the message storage. A fresh
-volume mints a fresh node identity, so copy the whole `/data` to move the node, and never run two copies of it. It
-publishes TCP 4242 and runs with `enable_transport = Yes`, so it doubles as the `type: private` relay above; the
+The container is `python:3.12-slim` with `rns==1.5.2` and `lxmf==0.9.6` pinned, an entrypoint that seeds the
+volume on first start and then runs `lxmd`, and everything on the `/data` volume: the config, the `allowed` file,
+the identity and the message storage. A fresh volume mints a fresh node identity, so copy the whole `/data` to move
+the node, and never run two copies of it. It publishes TCP 4242 and runs with `enable_transport = Yes`, so it
+doubles as the `type: private` relay above; the
 shipped config sets `[propagation] enable_node = yes`, `auth_required = yes` and `autopeer = no`, so the node never
 replicates its store to another propagation node. `auth_required` reads `/data/lxmd/allowed`: one Reticulum
 identity hash per line, 32 hex characters and nothing else on the line, LF or CRLF, read once at start. The hash to

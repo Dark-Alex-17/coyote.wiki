@@ -422,6 +422,10 @@ No mesh event writes a payload file.
 
 - `mesh.trust.granted` fires only when `.mesh trust` adds a record. Trusting a destination or identity that is
   already trusted updates the record (a new label, a cleared key-change mark) and fires nothing.
+- `mesh.trust.revoked` fires once per record that was actually granting trust: an untrust or block of an identity
+  fires for the identity tier only if that row granted identity-tier trust, plus once per destination record it
+  removed. Removing an identity row that granted nothing fires nothing, and neither do `deny`, `undeny` or
+  `unblock`.
 - `COYOTE_MESH_TRUST_TIER`: `identity` or `destination`.
 - `COYOTE_MESH_PEER_IDENTITY`: always set on a grant; **omitted** on a revocation when the record carried none.
 - `COYOTE_MESH_PEER_DESTINATION`: set for destination-tier records. **Omitted** for identity-tier ones.

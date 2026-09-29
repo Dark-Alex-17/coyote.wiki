@@ -38,7 +38,7 @@ reaches the host, so a relay listening on the host takes:
 
 ```yaml
 mesh:
-  enabled: true
+  enabled: true    # validated at load; the node still joins with .mesh on
   interfaces:
     - type: private
       host: host.docker.internal
@@ -48,9 +48,11 @@ mesh:
 The config dir holds the identity and `trust.yaml`; the cache dir holds the peer table, knocks, correlations and
 instance locks. Two containers sharing one config dir do start, since the lock a running node holds on the identity
 key is shared; with different sessions they run as two destinations of one identity. What collides is one cache dir
-together with one session: the instance lock is per session, so a second container using the same session on the
-same cache dir is refused. Two separate identities need two config dirs, exactly like two instances on one machine
-(see [Mesh Deployment](Mesh-Deployment)).
+together with one session: the instance lock is per session and per cache dir, so a second container using the same
+session on the same cache dir is refused. The same session on two cache dirs is not refused: both containers
+announce one destination, since the instance id lives in the session file under the shared config dir. Give each
+container its own session, or `.mesh on --fresh` in one of them. Two separate identities need two config dirs,
+exactly like two instances on one machine (see [Mesh Deployment](Mesh-Deployment)).
 
 "Private" is about reachability, not access control: the relay authenticates nobody, so anyone who can reach its
 port joins it and sees every announce. Keep the relay behind the firewall or VPN; Coyote's trust list is what gates

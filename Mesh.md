@@ -147,9 +147,10 @@ Caps: digest 2000 characters, note 2000, whole brief 6000, todo 40 items. `.mesh
 and sets its text or mode for the session; `brief_model` and `digest_prompt` tune the digest.
 
 The status card carries `name`, `objective`, `state` (`idle`, `working` or `unknown`), `since`, `repo` (name and
-branch), `plan`, `todo` (the todo goal string plus done/total), snapshot age and `served`. It never carries a path,
-the working directory, the session name, the model, the role, todo items or brief text. `display_name_on_public`
-gates announces only; the card carries `display_name` to trusted peers regardless.
+branch), `plan`, `todo` (the todo goal string plus done/total), snapshot age and `served`. It never carries a full
+path or the working directory; `repo` is the repository directory's basename. Nor does it carry the session name,
+the model, the role, todo items or brief text. `display_name_on_public` gates announces only; the card carries
+`display_name` to trusted peers regardless.
 
 ## What is on disk
 
@@ -166,7 +167,7 @@ Under `<COYOTE_CACHE_DIR>/mesh/`, state that is safe to lose:
 
 | File                          | Purpose                                                    |
 |-------------------------------|------------------------------------------------------------|
-| `<instance_id>.lock`          | One process per session node                               |
+| `<instance_id>.lock`          | One process per session node per cache dir                 |
 | `peers.json`                  | The peer table                                             |
 | `knocks.jsonl` (+ `.lock`)    | The knock cache                                            |
 | `pending-<instance_id>.jsonl` | Questions this node asked                                  |
@@ -176,8 +177,9 @@ Under `<COYOTE_CACHE_DIR>/mesh/`, state that is safe to lose:
 Same config dir, same identity: copy the `mesh/` directory to move an identity, and two machines sharing one config dir
 share one identity. Every store carries a schema version; a store written by a newer Coyote is refused with an upgrade
 message rather than rewritten. `coyote --sandbox` without `--fresh` copies the host config dir, `mesh/` included, into
-the sandbox, so a node started inside it runs under the host's identity and trust list; see
-[Sandboxes](Sandboxes#mesh-inside-a-sandbox).
+the sandbox, so a node started inside it runs under the host's identity and trust list, and under the host's instance
+id and destination too if the same session is named; the lock is in the cache dir, which is not copied, so run
+`.mesh on --fresh` inside the sandbox when the host node is also on. See [Sandboxes](Sandboxes#mesh-inside-a-sandbox).
 
 ## How it is verified
 
