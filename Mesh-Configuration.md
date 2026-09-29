@@ -120,7 +120,7 @@ What the two points do with a refused message differs:
   sender gets one typed refusal reply per identity per reason per hour.
 - **Envoy run reservation** (`peer_concurrency`, `token_ceiling`, `cost_ceiling`, and the envoy's own `envoy_busy`
   and `envoy_stopping`). The message is always filed in your inbox for you to read, and the sender always gets a
-  reply carrying the typed reason.
+  reply for the reasons above.
 
 Either way the REPL shows one folded line per identity per reason per hour. A typed refusal travels as
 `fields: {"refusal": "<reason>", "retry_after_secs": N}`; capacity refusals say to retry in 120 s.

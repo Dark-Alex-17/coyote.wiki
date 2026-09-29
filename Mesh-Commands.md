@@ -298,6 +298,8 @@ prints `Nothing was changed.` when declined.
   `90m`.
 
 `--label "text"` stores your own label on the record; the prune and untrust dry runs list records by it.
+Trusting an instance or identity that is blocked is refused:
+`` `Identity <identity> is blocked. Run `.mesh unblock <identity>` first if you want to trust it.` ``
 
 ### `.mesh untrust`
 
@@ -318,6 +320,7 @@ hashes when any were. `--note "text"` records why.
 
 `.mesh unblock <identity>` previews `This lifts the block on identity <id8>, so it may knock again; trust is not restored.`,
 asks `Unblock <id8>?` and prints `` `Unblocked <id8>. It is not trusted; `.mesh trust` grants that.` ``
+An identity that is not blocked is refused: `Identity <identity> is not blocked, so there is nothing to unblock.`
 
 ### `.mesh deny` and `.mesh undeny`
 
@@ -328,6 +331,7 @@ asks `Deny <dest8>?` and prints `Denied <dest8>.` `--note "text"` records why.
 `.mesh undeny <destination>` previews
 `This lifts the deny on instance <dest8>; its standing is then whatever the rest of the trust list says.`, asks
 `Undeny <dest8>?` and prints `Undenied <dest8>.`
+A destination that is not denied is refused: `Destination <destination> is not denied, so there is nothing to undeny.`
 
 ### `.mesh rotate`
 
@@ -357,8 +361,9 @@ A node running in another process on the same config dir refuses both the dry ru
 
 ## Where `.mesh` is refused
 
-**Macros.** A macro step that literally starts with `.mesh` is refused when the macro loads, and `.list macros` shows
-it as `` `invalid (step N '...': literal `.mesh` steps are refused at load; the runtime guard covers the rest)` ``. A step
+**Macros.** A macro step that literally starts with `.mesh` (after any leading whitespace or `:::` fence) is refused
+when the macro loads, and `.list macros` shows it as
+`` `invalid (step N '...': literal `.mesh` steps are refused at load; the runtime guard covers the rest)` ``. A step
 that only becomes `.mesh` after `{{interpolation}}` is refused when it runs with
 `Cannot perform this operation because you are in a macro`. `coyote --macro` is covered the same way. See
 [Macros](Macros).

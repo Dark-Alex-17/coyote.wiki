@@ -7,18 +7,21 @@ unix permission bits and Windows ACLs.
 | Platform | How the key is protected                                   | What is refused                                                                           |
 |----------|------------------------------------------------------------|-------------------------------------------------------------------------------------------|
 | unix     | `0600` file inside a `0700` `mesh/` directory              | A key readable by others: `` `Mesh identity file '<path>' is readable by other users (mode <mode>). A private key other users can read must not be used. Run `chmod 600 <path>` and try again.` `` |
-| Windows  | Created owner-only with a protected, single-ACE DACL       | A widened DACL or a wrong owner; the refusal ends with the curative remedy below           |
+| Windows  | Created owner-only with a protected, single-ACE DACL       | A widened DACL or a wrong owner; the refusal carries the curative remedy below            |
 
 On Windows the refusal reads:
 
 ```text
-A private key whose permissions cannot be vouched for must not be used. Run <remedy> and try again, or delete the file to mint a new identity; any trust other peers hold for the old identity is lost.
+Mesh identity file '<path>' <problem>. A private key whose permissions cannot be vouched for must not be used. Run <remedy> and try again, or delete the file to mint a new identity; any trust other peers hold for the old identity is lost.
 ```
 
-where `<remedy>` is up to three commands, printed separately because PowerShell 5.1 has no `&&`:
+where `<problem>` is one of `is owned by another user`, `has no DACL, so every user can read it`,
+`inherits permissions from its directory`,
+`carries an access-control entry that is not a plain allow for the current user` or `grants access to nobody`, and
+`<remedy>` is up to three commands, printed separately because PowerShell 5.1 has no `&&`:
 
 1. `takeown /F "<path>"`, only when another user owns the file. It has to run from an elevated (Administrator)
-   prompt; the refusal says so when this step is included.
+   prompt; the refusal appends a note saying so when this step is included.
 2. `icacls "<path>" /reset`
 3. `icacls "<path>" /inheritance:r /grant:r *<your SID>:F`
 
@@ -35,9 +38,11 @@ Default directories on Windows: the config dir is `%APPDATA%\coyote`, so the key
 
 ## What is covered where
 
-Windows behaviour is covered by the unit tests on the windows-latest CI leg (the DACL tests included), the
-platform-independent conformance vectors, and the manual procedure below. The Python interop matrix and the network
-namespace suite are unix- and Linux-only; see [How it is verified](Mesh#how-it-is-verified).
+Windows behaviour is covered by the unit tests on the windows-latest CI leg, the platform-independent conformance
+vectors, the fuzz harness, and the manual procedure below. The windows-latest leg runs the non-runtime unit tests
+(codecs, stores, trust, identity, the DACL tests included); the tests that start a node or drive a live link are
+unix-only, since they use unix-only loopback fixtures. The Python interop matrix and the network namespace suite are
+unix- and Linux-only; see [How it is verified](Mesh#how-it-is-verified).
 
 ## Manual two-machine Windows verification
 
@@ -49,8 +54,10 @@ namespace suite are unix- and Linux-only; see [How it is verified](Mesh#how-it-i
 - Two Windows machines, W1 and W2, on one network.
 - A relay both can reach: the
   [propagation node container](https://github.com/Dark-Alex-17/coyote/blob/main/deployment/propagation-node/README.md)
-  on any host, or `pip install rns` and `rnsd --config <dir>` on W1 with the relay config from
-  [Mesh Deployment](Mesh-Deployment#two-instances-on-one-machine) and `listen_ip = 0.0.0.0`.
+  on any host, or `pip install "rns==1.5.2"` (the version the interop suite is verified against) and
+  `rnsd --config <dir>` on W1 with the relay config from
+  [Mesh Deployment](Mesh-Deployment#two-instances-on-one-machine) and `listen_ip = 0.0.0.0` (the relay
+  authenticates nobody: keep 4242 firewalled to W1 and W2).
 - Coyote on both, each with a `config.yaml` carrying `function_calling_support: true` and:
 
   ```yaml
@@ -95,12 +102,18 @@ namespace suite are unix- and Linux-only; see [How it is verified](Mesh#how-it-i
    W1 drops the request silently because W2's identity is not on its list at any tier: nothing is printed there,
    no hook fires, and `.mesh knocks` shows `No knocks. An untrusted node that wants in appears here.`
 7. W1: `.mesh trust <W2-destination>`.
+   Expect: `Trust <short>?`, then `Trusted <dest-short> (identity <id-short>) - added.` Hook: `mesh.trust.granted`
+   with `COYOTE_MESH_TRUST_TIER=destination`.
 8. W2: `.mesh status <W1-destination>`.
    Expect: the card (`name:`, `objective:`, `state:`, ..., `served:`).
 9. W2: `.mesh reply <W1-destination> "hello from w2"`.
-   Expect: `Sent <id8> to <dest8> (via direct).` W1's envoy answers (a model call on W1); W2 prints
-   `[mesh:reply] w1 replies: ...` and `.mesh inbox` on W2 shows `[reply] from ...`. Hooks: `mesh.message.sent` on
-   W2 with `COYOTE_MESH_VIA=direct`; `mesh.message.received` on W1 with `COYOTE_MESH_ROUTED=envoy`.
+   Expect: `This sends your text to w1 (<dest8>, trust: trusted) over the mesh.`, then `Send it?` (or pass `--yes`),
+   then `Sent <id8> to <dest8> (via direct).` W1's envoy answers (a model call on W1) with a reply carrying
+   `in_reply_to`; W2 asked no question (only `mesh__ask` opens one), so it delivers the answer as a message: W2
+   prints `[mesh:message] w1 says: ...` and `.mesh inbox` on W2 shows
+   `[message] from w1 (<dest8>) via direct at HH:MM UTC: ... (reply to <id8>)`. `[mesh:reply]` and `[reply]` appear
+   only for answers to `mesh__ask` questions. Hooks: `mesh.message.sent` on W2 with `COYOTE_MESH_VIA=direct`;
+   `mesh.message.received` on W1 with `COYOTE_MESH_ROUTED=envoy`.
 10. Knock check. W2: `.mesh off`, `.mesh on --fresh` (a new destination under the same identity), then
     `.mesh status <W1-destination>`.
     Expect: first
@@ -119,7 +132,8 @@ namespace suite are unix- and Linux-only; see [How it is verified](Mesh#how-it-i
     Expect on W1, once W2's announce lands (W1 hears it at once; W2 again needs W1's next heartbeat before it can
     contact W1): `.mesh peers` shows W2's trusted instance with the `key changed: announced under identity ...`
     marker and `.mesh info` reads `key changes  1 trusted instance(s) announced under another identity; see .mesh peers`.
-    W1: `.mesh trust <W2-destination>` clears the mark (`... key-change mark is cleared.`).
+    W1: `.mesh trust <W2's post-rotation destination>` clears the mark (`... key-change mark is cleared.`); read it
+    from `.mesh peers` on W1 or the `destination:` row of `.mesh on` on W2.
 12. Both: `.mesh off`.
     Expect: `` `Mesh is off for this session. Run `.mesh on` to join again.` `` Hook: `mesh.stopped`.
 

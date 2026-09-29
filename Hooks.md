@@ -614,8 +614,9 @@ Concretely:
 
 - Installing a bundle (or using an agent or role) that defines hooks means trusting its author with command
   execution on your machine.
-- Event context can include model-influenced values (tool names, error text, escalation questions). The bundled
-  `notify.sh` shows the defensive pattern: sanitize anything you interpolate into another interpreter.
+- Event context can include model-influenced values (tool names, error text, escalation questions) and, on `mesh.*`
+  events, text chosen by a remote node (peer name, knock intro, message title). The bundled `notify.sh` shows the
+  defensive pattern: sanitize anything you interpolate into another interpreter.
 - Hook env snapshots can contain whatever Coyote's process environment contains. If you log them, filter. The
   bundled `log-events.sh` excludes `COYOTE_SECRET_*` by default.
 

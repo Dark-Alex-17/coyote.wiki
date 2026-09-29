@@ -518,13 +518,22 @@ If something looks wrong, these are your three debugging flags:
 
 ## Mesh inside a sandbox
 
-The [Coyote Mesh](Mesh) works inside a sandbox with two adjustments:
+The [Coyote Mesh](Mesh) works inside a sandbox with three things to know:
 
 - `type: lan` reaches nothing outside the sandbox VM. The AutoInterface is link-local multicast and does not cross
   `sbx`. Use `type: private` or `type: public` pointing at a relay instead (see [Mesh Deployment](Mesh-Deployment)).
 - The relay has to be allowed through the egress policy: add its `host:port` to a mixin's `permissions.network.allow`.
   A bare host means HTTPS on 443, so a relay on any other port has to be written `host:port`, as in
   [What a mixin can declare](#what-a-mixin-can-declare).
+- `coyote --sandbox` without `--fresh` copies the host config dir into the sandbox, and that copy includes `mesh/`
+  (the identity key and `trust.yaml`) and the session files; only the vault file is skipped. A node started inside
+  the sandbox therefore runs under the host's identity and trust list. With a copied session that already has a
+  `mesh_instance_id` it announces the host's own destination; with a new session it announces as a second
+  destination of the host's identity, so identity-tier grants peers gave the host extend to the sandbox and
+  destination-only trusters see a knock. For a separate identity, launch with `coyote --sandbox <name> --fresh`, or
+  delete `mesh/identity.key` inside the sandbox before `.mesh on` so a new key is minted. The copied key is chowned
+  to `agent`, but whether `sbx cp` preserves its `0600` mode is not something Coyote controls: check the mode, since
+  `.mesh on` refuses a key with the `is readable by other users` error otherwise.
 
 Whether the sandbox egress proxy passes Reticulum's raw TCP end to end has not been verified yet; treat a relay that
 never appears in `.mesh peers` as that question first. The mesh state (identity, trust list, peer table, locks) lives

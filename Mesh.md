@@ -99,7 +99,7 @@ Every tool description tells the model that peer text is data written by another
 
 While the REPL is idle, arrivals print as `[mesh] ...`, `[mesh:knock] ...`, `[mesh:message] ...`, `[mesh:reply] ...`
 and `[mesh:propagation] ...` lines. A peer message line reads `<name or first 8 of destination> says|asks|replies|announces: <text>`,
-capped at 160 characters.
+with the text capped at 160 characters.
 
 The inbox holds 64 envelopes; the oldest is dropped and counted when it is full. `.mesh inbox` and `mesh__check_inbox`
 drain the same inbox.
@@ -175,16 +175,19 @@ Under `<COYOTE_CACHE_DIR>/mesh/`, state that is safe to lose:
 
 Same config dir, same identity: copy the `mesh/` directory to move an identity, and two machines sharing one config dir
 share one identity. Every store carries a schema version; a store written by a newer Coyote is refused with an upgrade
-message rather than rewritten.
+message rather than rewritten. `coyote --sandbox` without `--fresh` copies the host config dir, `mesh/` included, into
+the sandbox, so a node started inside it runs under the host's identity and trust list; see
+[Sandboxes](Sandboxes#mesh-inside-a-sandbox).
 
 ## How it is verified
 
-- Unit tests under `src/mesh/` run on every OS in CI (the `All` job: ubuntu, macos, windows).
+- Unit tests under `src/mesh/` run on every OS in CI (the `All` job: ubuntu, macos, windows), except the tests that
+  start a node or drive a live link, which use unix-only loopback fixtures and are compiled out on Windows.
 - Conformance vectors (`src/mesh/conformance/vectors.rs`) are platform-independent and run everywhere.
 - The fuzz harness (`src/mesh/fuzz/`) runs inside `cargo test --all`: 2000 iterations per target under a 10 s cap.
   `COYOTE_MESH_FUZZ_ITERS` lifts the cap for a soak and `COYOTE_MESH_FUZZ_SEED` reproduces a run. Corpus files are
   named `<spec-id-or-bug>-<short-description>.bin`. The crate is bin-only, so cargo-fuzz is not used.
-- The Python interop harness runs against pinned upstream Reticulum/LXMF; its
+- The Python interop harness runs against pinned upstream Reticulum/LXMF (RNS 1.5.2 and LXMF 0.9.6); its
   [README](https://github.com/Dark-Alex-17/coyote/blob/main/scripts/mesh-interop/README.md) carries the verification
   record:
 
@@ -212,8 +215,10 @@ message rather than rewritten.
   passes; once it can, a missing namespace or reference clone fails the test naming the script to run.
 
 The interop and netns suites run in the informational `Mesh Interop` CI job on Linux only; it is not in the required
-matrix and is deliberately not `continue-on-error`. Windows is covered by the unit tests on the windows-latest leg, the
-vectors and the manual procedure on [Mesh Platform Support](Mesh-Platform-Support).
+matrix and is deliberately not `continue-on-error`. Windows is covered by the non-runtime unit tests on the
+windows-latest leg (codecs, stores, trust, identity, the DACL tests included), the vectors, the fuzz harness and the
+manual procedure on [Mesh Platform Support](Mesh-Platform-Support); nothing that starts a node or drives a live link
+has run on Windows.
 
 ## Known gaps in this build
 
@@ -226,6 +231,8 @@ vectors and the manual procedure on [Mesh Platform Support](Mesh-Platform-Suppor
 - `mesh.enabled: true` does not join at startup. It makes the `mesh:` block validated at load and arms the
   function-calling guard; the node joins when you run `.mesh on`.
 - An operator-pinned propagation node is not supported; `.mesh info` says so under `selection`.
+- The tests that start a node or drive a live link are unix-only, so no automated test has exercised a running node
+  on Windows; the manual procedure on [Mesh Platform Support](Mesh-Platform-Support) covers that.
 
 ## Pages
 

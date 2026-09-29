@@ -45,9 +45,12 @@ mesh:
       port: 4242
 ```
 
-The config dir holds the identity and trust list; the cache dir holds the peer table, knocks, correlations and
-instance locks. Two containers on one host need two of each, exactly like two instances on one machine (see
-[Mesh Deployment](Mesh-Deployment)).
+The config dir holds the identity and `trust.yaml`; the cache dir holds the peer table, knocks, correlations and
+instance locks. Two containers sharing one config dir do start, since the lock a running node holds on the identity
+key is shared; with different sessions they run as two destinations of one identity. What collides is one cache dir
+together with one session: the instance lock is per session, so a second container using the same session on the
+same cache dir is refused. Two separate identities need two config dirs, exactly like two instances on one machine
+(see [Mesh Deployment](Mesh-Deployment)).
 
 "Private" is about reachability, not access control: the relay authenticates nobody, so anyone who can reach its
 port joins it and sees every announce. Keep the relay behind the firewall or VPN; Coyote's trust list is what gates

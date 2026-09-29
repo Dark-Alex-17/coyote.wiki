@@ -58,8 +58,10 @@ all; only the digest and the envoy make model calls, so any `clients:` block tha
 loopback:
 
 ```sh
-python3 -m venv /tmp/rns-relay && /tmp/rns-relay/bin/pip install rns
+python3 -m venv /tmp/rns-relay && /tmp/rns-relay/bin/pip install "rns==1.5.2"
 ```
+
+`rns==1.5.2` is the version the interop suite is verified against.
 
 ```text
 [reticulum]
@@ -115,8 +117,12 @@ In each: `.session <name>`, then `.mesh on`. Then:
    instance is not (see [Knocks](Mesh-Trust-Model#knocks)).
 4. `.mesh trust <B-destination>` in A.
 5. `.mesh status <A-destination>` in B renders A's card.
-6. `.mesh reply <A-destination> "text"` in B round-trips: A's envoy answers (a model call on A) and B prints a
-   `[mesh:reply]` line.
+6. `.mesh reply <A-destination> "text"` in B previews `This sends your text to ...` and asks `Send it?` (or pass
+   `--yes`); after `Sent <id8> to <dest8> (via direct).` the message round-trips: A's envoy answers (a model call on
+   A) with a reply that carries `in_reply_to`. B opened no question for it, since only `mesh__ask` does, so B
+   delivers the answer as a message: the idle line is `[mesh:message] <A's name> says: ...` and `.mesh inbox` on B
+   shows `[message] from <A's name> (<dest8>) via direct at HH:MM UTC: ... (reply to <id8>)`. `[mesh:reply]` and
+   `[reply]` are only ever printed for answers to `mesh__ask` questions.
 
 Relay gotchas:
 
@@ -165,10 +171,13 @@ The identity is the `mesh/` directory under the config dir. Same config dir, sam
 move an identity to another machine, and know that two machines sharing one config dir share one identity. The
 instance id lives in the session file, so a session file copied along with the identity announces the same
 destination as the original; join with `.mesh on --fresh` on one side when that is not what you want.
+`coyote --sandbox` without `--fresh` copies the host config dir, `mesh/` included, into the sandbox, so a node started
+inside it runs under the host's identity and trust list; see [Sandboxes](Sandboxes#mesh-inside-a-sandbox).
 
 ## Success looks like
 
 Both nodes list each other in `.mesh peers` as `trusted`, `.mesh status <destination>` renders the other side's card
-within a few seconds, and a `.mesh reply` produces a `[mesh:reply]` line on the sender and a `mesh.message.received`
-hook event on the receiver. Containers are on [Mesh Containers](Mesh-Containers); Windows machines on
-[Mesh Platform Support](Mesh-Platform-Support).
+within a few seconds, and a `.mesh reply` produces a `mesh.message.received` hook event on the receiver and, once the
+receiver's envoy has answered, a `[mesh:message] <name> says: ...` line on the sender (the answer is a reply on the
+wire, but the sender asked no question, so it lands as a message). Containers are on [Mesh Containers](Mesh-Containers);
+Windows machines on [Mesh Platform Support](Mesh-Platform-Support).
