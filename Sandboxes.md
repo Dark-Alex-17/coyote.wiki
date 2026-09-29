@@ -528,15 +528,15 @@ The [Coyote Mesh](Mesh) works inside a sandbox with three things to know:
 - `coyote --sandbox` without `--fresh` copies the host config dir into the sandbox, and that copy includes `mesh/`
   (the identity key and `trust.yaml`) and the session files; only the vault file is skipped. A node started inside
   the sandbox therefore runs under the host's identity and trust list. With a copied session that already has a
-  `mesh_instance_id` it announces the host's own destination. The instance lock that would refuse this lives in
-  the cache dir, which is not copied, so if the host's node is also on, two nodes announce one destination: turn the
-  host's mesh off first, use a different session, or `.mesh on --fresh` in the sandbox. With a new session it
-  announces as a second destination of the host's identity, so identity-tier grants peers gave the host extend to
-  the sandbox and destination-only trusters see a knock. For a separate identity, create the sandbox with `--fresh`
-  (ignored on re-attach), or on an existing sandbox delete `mesh/identity.key` inside it before `.mesh on` so a new
-  key is minted. The copied key is chowned to `agent`, but whether `sbx cp` preserves its `0600` mode is not
-  something Coyote controls: check the mode, since `.mesh on` refuses a key with the `is readable by other users`
-  error otherwise.
+  `mesh_instance_id` it announces the host's own destination. The instance lock that would refuse this lives under
+  the cache dir's `mesh/`, which is not copied (only OAuth tokens are carried over from the cache dir), so if the
+  host's node is also on, two nodes announce one destination: turn the host's mesh off first, use a different
+  session, or `.mesh on --fresh` in the sandbox. With a new session it announces as a second destination of the
+  host's identity, so identity-tier grants peers gave the host extend to the sandbox and destination-only trusters
+  see a knock. For a separate identity, create the sandbox with `--fresh` (ignored on re-attach), or on an existing
+  sandbox delete `mesh/identity.key` inside it before `.mesh on` so a new key is minted. The copied key is chowned
+  to `agent`, but whether `sbx cp` preserves its `0600` mode is not something Coyote controls: check the mode, since
+  `.mesh on` refuses a key with the `is readable by other users` error otherwise.
 
 Whether the sandbox egress proxy passes Reticulum's raw TCP end to end has not been verified yet; treat a relay that
 never appears in `.mesh peers` as that question first. The mesh state (identity, trust list, peer table, locks) lives

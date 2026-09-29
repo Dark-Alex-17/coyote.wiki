@@ -150,6 +150,7 @@ still carries the name to trusted peers either way, because it reaches trusted d
 | `COYOTE_CACHE_DIR`  | `mesh/peers.json`, `mesh/knocks.jsonl`, the pending and inbound correlations, the instance locks, `mesh/propagation.json` |
 
 There is no `--config-dir` flag; the directories are chosen by these environment variables (or `XDG_CONFIG_HOME` /
-`XDG_CACHE_HOME`). Two instances on one machine need both split, since the identity lives in one and the instance
-lock in the other; the recipe is on [Mesh Deployment](Mesh-Deployment). See also
+`XDG_CACHE_HOME`). Two instances on one machine need both split: the config dir so each has its own identity, and the
+cache dir so they do not write the same `peers.json`, `knocks.jsonl` and `propagation.json` (the instance lock alone
+would not force this, since it is keyed by instance id); the recipe is on [Mesh Deployment](Mesh-Deployment). See also
 [Environment Variables](Environment-Variables#files-and-directory-related-variables).

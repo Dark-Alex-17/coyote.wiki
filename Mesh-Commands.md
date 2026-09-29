@@ -38,8 +38,9 @@ The "Node" column says whether the node has to be running. A verb that needs it 
 
 ## Conventions
 
-- **Confirmations default to No.** Every verb that changes something previews the change and asks. Without a terminal
-  on stdin there is no prompt; the verb fails with
+- **Confirmations default to No.** Every verb that sends something or changes the trust list or identity previews the
+  change and asks; session-only settings (the objective override, the brief text and mode) apply at once. Without a
+  terminal on stdin there is no prompt; the verb fails with
   `... Standard input is not a terminal, so there is no prompt to answer; pass --yes to confirm.` so pass `--yes`.
 - **Tokens instead of `--yes`.** `rotate`, `trust --prune` and `untrust --identity` are dry runs by default and print a
   token (`rotate-<short>`, `prune-<N>`, `untrust-<short>`) that you pass back with `--confirm`. They reject `--yes`:

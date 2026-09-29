@@ -178,8 +178,9 @@ Same config dir, same identity: copy the `mesh/` directory to move an identity, 
 share one identity. Every store carries a schema version; a store written by a newer Coyote is refused with an upgrade
 message rather than rewritten. `coyote --sandbox` without `--fresh` copies the host config dir, `mesh/` included, into
 the sandbox, so a node started inside it runs under the host's identity and trust list, and under the host's instance
-id and destination too if the same session is named; the lock is in the cache dir, which is not copied, so run
-`.mesh on --fresh` inside the sandbox when the host node is also on. See [Sandboxes](Sandboxes#mesh-inside-a-sandbox).
+id and destination too if the same session is named; the lock lives under the cache dir's `mesh/`, which is not copied
+(only OAuth tokens are carried over from the cache dir), so run `.mesh on --fresh` inside the sandbox when the host
+node is also on. See [Sandboxes](Sandboxes#mesh-inside-a-sandbox).
 
 ## How it is verified
 

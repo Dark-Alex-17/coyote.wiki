@@ -62,7 +62,7 @@ python3 -m venv ~/rns-relay && ~/rns-relay/bin/pip install "rns==1.5.2"
 mkdir -p ~/rns-relay/config
 ```
 
-`rns==1.5.2` is the version the interop suite is verified against.
+`rns==1.5.2` is the version the interop suite is verified against. Save this as `~/rns-relay/config/config`:
 
 ```text
 [reticulum]
