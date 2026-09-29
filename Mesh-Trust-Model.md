@@ -1,0 +1,124 @@
+The [Coyote Mesh](Mesh) is closed by default. A fresh trust list trusts nobody, nothing removes a record on its own,
+and every request a peer makes passes the trust gate before anything else looks at it. The list lives in one file,
+`<COYOTE_CONFIG_DIR>/mesh/trust.yaml`, written atomically and not created until the first grant.
+
+## Two tiers
+
+| Tier            | Command                             | What it means                                                                                   |
+|-----------------|-------------------------------------|-------------------------------------------------------------------------------------------------|
+| **destination** | `.mesh trust <destination>`         | Trusts one instance, bound to the identity that proved it announced that destination            |
+| **identity**    | `.mesh trust --identity <identity>` | Trusts every instance that identity announces, now or later (the record carries `all destinations`) |
+
+The identity behind a destination grant comes from the peer's own announce (or its knock), never from what you type.
+A destination record allows only the identity it was bound to; the same destination announced under another key is a
+stranger.
+
+Precedence when a request arrives, in order:
+
+1. destination denied -> refuse
+2. identity blocked -> refuse
+3. destination trusted, bound to this identity -> allow
+4. identity trusted for all destinations -> allow
+5. otherwise -> refuse (default closed)
+
+What a grant gives the peer: it can fetch your status card, send you messages and ask your envoy questions. Your own
+outbound is gated too. `.mesh reply` and `mesh__send` refuse a destination you do not trust
+(`Nothing is sent to a destination this node does not trust.`), and `.mesh status <destination>` only asks trusted
+destinations.
+
+## Knocks
+
+A knock is not something a peer sends on purpose. It is what an untrusted peer's refused request registers on your
+side, and only when that peer's identity is already on your trust list at some tier: typically another instance or
+session of an identity whose other destination you trusted. A complete stranger is refused silently and leaves no
+trace at all. A blocked identity is dropped silently too.
+
+There is no `.mesh knock` verb; the way to ask for trust is to try a request (for example `.mesh status`) after the
+other side has trusted one of your destinations, or to exchange hashes out of band and `.mesh trust` each other.
+
+Each knock is announced once per identity per session, as two lines:
+
+```text
+"<name>" (identity <hash>) knocks from instance <hash>: "<intro>"
+trust: .mesh trust <destination> | who: .mesh info <destination> | silence: .mesh block <identity>
+```
+
+The name and intro are peer-supplied; quotes inside them become apostrophes so peer text cannot pose as the frame.
+Knocks are kept in `<COYOTE_CACHE_DIR>/mesh/knocks.jsonl`: 256 entries at most, 16 per identity, retained for
+`knock_retention_hours`. Per identity, 3 knocks land back to back and then one per 10 minutes. `.mesh knocks` lists
+them and `.mesh trust --prune` drops the expired ones.
+
+A knock whose direct link fails is posted to a propagation node, like a message. In this build nothing fetches it
+back: fetching held messages is not triggered by any command or schedule.
+
+## deny, block, untrust, prune
+
+| Verb                        | Scope                | Effect                                                                                                                      |
+|-----------------------------|----------------------|-----------------------------------------------------------------------------------------------------------------------------|
+| `.mesh deny <destination>`  | one instance         | Not contacted and its messages refused, even if its identity is trusted; its own trust record, if any, is kept so you see what the deny overrides |
+| `.mesh undeny <destination>`| one instance         | Lifts the deny; standing is then whatever the rest of the list says                                                         |
+| `.mesh block <identity>`    | whole identity       | Knocks dropped without a word; every trust record for it, identity and instances alike, removed. Works on an identity the list has never seen |
+| `.mesh unblock <identity>`  | whole identity       | Lifts only the block: `It is not trusted; `.mesh trust` grants that.`                                                      |
+| `.mesh untrust <destination>` | one instance       | Forgets the instance; the identity record stays                                                                             |
+| `.mesh untrust --identity <identity>` | identity + bound instances | Dry run first, then `--confirm untrust-<short>`                                                             |
+| `.mesh trust --prune [--older-than 30d]` | stale instances | Dry run lists trusted instances not heard from in the period and prints `prune-<N>`; identities are never pruned; expired knocks are dropped too |
+
+The preview and result strings are on [Mesh Commands](Mesh-Commands#trust).
+
+## Key changes
+
+When a trusted instance is announced (or knocks, or requests) under a different identity than the one its record is
+bound to, the record is marked. The grant stays with the old key and the new key is a stranger; nothing is trusted on
+your behalf. The mark is surfaced once as an idle line:
+
+```text
+instance <label or dest8> is bound to identity <old> but was announced under identity <new>; its grant stays with the old key and the new key is a stranger. If the peer rotated, verify the new identity out of band and run .mesh trust <new destination> ; otherwise .mesh block <new>
+```
+
+and stays visible under the row in `.mesh peers` (`key changed: announced under identity ...`) and in the
+`key changes` row of `.mesh info`. It says "announced under", not "rotated": anyone who has heard an instance id can
+announce it under their own key, so verify out of band before trusting the new destination.
+
+The mark is cleared by `.mesh trust <destination>` of the old or the new destination, by
+`.mesh trust --identity` of the new identity, or by `.mesh block` of it.
+
+> **Note:** An identity-tier grant (`--identity`) carries no instance binding, so a rotation of that identity is
+> refused but never marked or surfaced. Use destination grants when you want the notice; the `--identity` preview
+> says so.
+
+## Rotation
+
+`.mesh rotate` mints a new identity for this config dir. It is a dry run by default and takes
+`--confirm rotate-<short>` from that dry run (see [Mesh Commands](Mesh-Commands#mesh-rotate) for the block it
+prints). It runs only while no node on this config dir is running in any process: each running node holds
+`mesh/identity.key.lock`, and a holder in another process is refused with
+`A mesh node on this config dir is running in a Coyote process ...`.
+
+What happens: the old private key is destroyed, the old hash is appended to `mesh/identity.predecessors.jsonl`, and
+the instance id is unchanged, so the node announces a new destination under the new identity. Every peer that trusted
+you now sees a stranger (or a key-change mark, if they held a destination grant) and has to `.mesh trust` again after
+verifying the new hash out of band. Your own trust list is unchanged. `.mesh info` shows the retired identities under
+`identity predecessors`.
+
+## Identity file protection
+
+The identity is a 64-byte private key. On unix it is written `0600` in a `0700` `mesh/` directory and refused when
+readable by others, with a `chmod 600` remedy. On Windows it is created with an owner-only DACL and refused when that
+DACL is widened; the remedy and the caveats are on [Mesh Platform Support](Mesh-Platform-Support).
+
+Two processes cannot run the same session's node: the instance lock under `<COYOTE_CACHE_DIR>/mesh/` refuses the
+second with
+`This session already has mesh enabled in another Coyote process (pid N). Run `.mesh on --fresh` here to join the mesh with a new ephemeral destination, or turn mesh off in the other process first.`
+
+## Everything a peer sends is data
+
+Names, intros, titles and message bodies are peer-supplied text. The REPL says so in its footers, the tool
+descriptions say so to the model, and the envoy's instructions say so to the envoy. Nothing a peer writes changes
+what this node does.
+
+Related guards:
+
+- The [peer-spend budget](Mesh-Configuration#the-peer-spend-budget) caps what one identity can make your envoy spend.
+- A macro step starting with `.mesh` is refused, so a shared macro cannot grant trust; see [Mesh Commands](Mesh-Commands#where-mesh-is-refused).
+- `display_name_on_public` withholds your display name from announces when a public interface is configured; the
+  status card still carries it, but only to peers you trust.
