@@ -146,7 +146,7 @@ still carries the name to trusted peers either way, because it reaches trusted d
 
 | Variable            | Holds                                                                      |
 |---------------------|----------------------------------------------------------------------------|
-| `COYOTE_CONFIG_DIR` | `mesh/identity.key`, `mesh/identity.predecessors.jsonl`, `mesh/trust.yaml` |
+| `COYOTE_CONFIG_DIR` | `mesh/identity.key`, `mesh/identity.key.lock`, `mesh/identity.predecessors.jsonl`, `mesh/trust.yaml` |
 | `COYOTE_CACHE_DIR`  | `mesh/peers.json`, `mesh/knocks.jsonl`, the pending and inbound correlations, the instance locks, `mesh/propagation.json` |
 
 There is no `--config-dir` flag; the directories are chosen by these environment variables (or `XDG_CONFIG_HOME` /
