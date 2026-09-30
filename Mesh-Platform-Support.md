@@ -46,8 +46,8 @@ unix- and Linux-only; see [How it is verified](Mesh#how-it-is-verified).
 
 ## Manual two-machine Windows verification
 
-> **Note:** This procedure has not been executed in the run that produced this page. The result is to be recorded in
-> the pull request that ships it.
+> **Note:** This procedure has not been executed in the run that produced this page.
+> The result is to be recorded in the pull request that ships it.
 
 ### Setup
 
