@@ -3,8 +3,8 @@ default, so a `config.yaml` without a `mesh:` block is the same as the block bel
 
 ```yaml
 mesh:
-  enabled: false                 # Validate the mesh block at load and arm the function-calling guard (default: false). Nothing leaves the machine while this is false
-  announce: true                 # Announce this node so peers can see it (default: true); false = outbound-only, see peers without being seen
+  enabled: false                 # Join the mesh when the REPL starts (default: false); one-shot runs (--macro, a prompt on the command line) never join. Nothing leaves the machine while this is false
+  announce: true                 # Announce this node so peers can see it (default: true); false = outbound-only, see peers without being seen; also turns the automatic propagation sync off (.mesh fetch still works)
   display_name: null             # Opt-in plaintext label carried in the announce (default: null = nothing but the protocol version is announced)
   display_name_on_public: false  # Also carry display_name when any interface is type public (default: false; public presence is world-visible)
   interfaces:                    # Interfaces the node joins. Exactly what is listed here and nothing else; there is no auto-detection and no fallback between types (default: a single lan entry)
@@ -25,14 +25,15 @@ mesh:
   peer_max_messages_per_hour: 60 # Messages accepted from one sending identity per hour, in fixed hourly windows kept in memory (default: 60; 1 or more)
   peer_max_tokens_per_hour: 100000 # Model tokens one sending identity can cost per hour, counted after each envoy run (default: 100000; 1 or more)
   peer_max_cost_usd_per_hour: 0  # USD one sending identity can cost per hour, enforced only when the envoy model's prices are known (default: 0 = no cost ceiling)
+  propagation_sync_interval_secs: 300 # Seconds between automatic fetches of the messages a propagation node holds for this node; the first fetch runs once a propagation node is heard after the node joins (default: 300; 0 = fetch only on .mesh fetch; at most 31536000); off while `announce` is false
 ```
 
 ## Keys
 
 | Key                          | Type                     | Default          | Meaning                                                                                                        | Checked                     |
 |------------------------------|--------------------------|------------------|----------------------------------------------------------------------------------------------------------------|-----------------------------|
-| `enabled`                    | bool                     | `false`          | Validates the block at load and arms the function-calling guard. Does not join; `.mesh on` does                | -                           |
-| `announce`                   | bool                     | `true`           | Announce this node. `false` = outbound-only: see peers without being seen                                      | -                           |
+| `enabled`                    | bool                     | `false`          | Joins the mesh when the REPL starts (the `.mesh on --yes` path); validates the block at load and arms the function-calling guard | -                   |
+| `announce`                   | bool                     | `true`           | Announce this node. `false` = outbound-only: see peers without being seen, and no automatic propagation sync   | -                           |
 | `display_name`               | string or null           | `null`           | Plaintext label in the announce and the status card. At most 64 bytes, no control or invisible characters      | at `.mesh on`               |
 | `display_name_on_public`     | bool                     | `false`          | Carry `display_name` in announces even when a `public` interface is configured                                 | -                           |
 | `interfaces`                 | list                     | `[{type: lan}]`  | `{type: lan}` (no host or port) or `{type: private\|public, host, port}` with port 1-65535                       | at parse; count when enabled |
@@ -46,9 +47,11 @@ mesh:
 | `peer_max_messages_per_hour` | count                    | `60`             | Messages accepted from one identity per hour                                                                   | >= 1 when enabled           |
 | `peer_max_tokens_per_hour`   | count                    | `100000`         | Model tokens one identity can cost per hour                                                                    | >= 1 when enabled           |
 | `peer_max_cost_usd_per_hour` | number                   | `0`              | USD one identity can cost per hour; `0` = no ceiling                                                           | finite and >= 0 when enabled |
+| `propagation_sync_interval_secs` | seconds              | `300`            | Seconds between automatic fetches from a propagation node; the first runs once a node is heard after the join; `0` = only on `.mesh fetch`; off while `announce` is false | <= 31536000 when enabled |
 
 `.mesh info` prints every row as loaded; `digest_prompt` shows `default` or `custom` (the prompt body is never printed)
-and a zero cost ceiling shows `0 (off)`.
+and a zero cost ceiling shows `0 (off)`; a zero sync interval shows `0 (manual)`, and one made inert by `announce: false`
+shows `300 (off: announce is false)`.
 
 Unknown keys inside `mesh:` are ignored, like unknown keys elsewhere in `config.yaml`. Interface entries are the
 exception: an unknown key inside one is refused.
@@ -76,6 +79,7 @@ The rest is checked only when `enabled` is true: at load, at `.mesh on`, and at 
 | two `lan` entries                        | `mesh.interfaces lists lan more than once; only one lan interface can be bound per process`                                 |
 | a count key at `0`                       | `mesh.<key> is 0, which is out of range; use 1 or more`                                                                     |
 | a negative or non-finite cost ceiling    | `mesh.peer_max_cost_usd_per_hour is <value>, which is out of range; use 0 (no ceiling) or a positive amount`                |
+| a sync interval over one year            | `mesh.propagation_sync_interval_secs is <value>, which is out of range; use 0 (manual) or up to 31536000 (one year)`         |
 
 `display_name` is checked when `.mesh on` encodes the announce:
 `mesh.display_name is N bytes, which is over the 64-byte limit announces carry; shorten it in config.yaml` and
@@ -83,10 +87,26 @@ The rest is checked only when `enabled` is true: at load, at `.mesh on`, and at 
 
 ## `enabled`
 
-`enabled: true` does two things: the whole block is validated when the config loads, and the function-calling guard
-below is armed. It does not join the mesh. The node joins when you run `.mesh on`, which sets `enabled` for the
-session only and never writes it back to `config.yaml`. With `enabled: false`, `.mesh on` still works: it validates
-the block as if `enabled` were true and joins for the session.
+`enabled: true` does three things: the whole block is validated when the config loads, the function-calling guard
+below is armed, and the REPL joins the mesh before its first prompt. The join is the `.mesh on --yes` path: it prints
+`mesh.enabled is true in config.yaml: joining the mesh for this session (`.mesh off` leaves it).`, then the same
+disclosure of what leaves the machine, and asks nothing. A precondition that `.mesh on` would refuse (no session, for
+example) is printed as the same error and the mesh stays off; the REPL goes on. Only the REPL joins: `coyote --macro`
+and a prompt given on the command line never start a node, so nothing outlives the command. The mesh needs a session,
+so start the REPL with `--session <name>` (or bare `--session` for the temporary one); without it the REPL prints
+`Mesh needs a session: ...` at start and `.mesh on` joins once `.session <name>` has run.
+
+`.mesh on` sets `enabled` for the session only and never writes it back to `config.yaml`. With `enabled: false`,
+`.mesh on` still works: it validates the block as if `enabled` were true and joins for the session.
+
+## `propagation_sync_interval_secs`
+
+How often the node fetches what a propagation node holds for it; see [`.mesh fetch`](Mesh-Commands#mesh-fetch) for
+what each fetch prints. Sideband and NomadNet, the reference LXMF clients, sync every 12 and 6 hours; a REPL that is
+being talked to waits 5 minutes. `0` turns the automatic fetch off, including the one at join; `.mesh fetch` still works.
+Each automatic fetch identifies this node to the nearest propagation node heard (the node picks itself; there is no
+operator pin yet), so a node with `announce: false`, which is meant to be unseen, never fetches on its own: only
+`.mesh fetch`, which is you contacting a node, does. The `.mesh on` preview says which of the three applies.
 
 ## Function calling
 

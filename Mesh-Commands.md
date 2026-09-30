@@ -31,6 +31,8 @@ rotation persist under `<COYOTE_CONFIG_DIR>/mesh/`. Nothing under `.mesh` touche
 | `deny`      | `.mesh deny <destination> [--yes] [--note "text"]`                                                                                                                                      | Refuse one instance: deny stops one destination being contacted, where block silences a whole identity | on    |
 | `undeny`    | `.mesh undeny <destination> [--yes]`                                                                                                                                                    | Lift a deny on one instance (the identity-level counterpart is unblock)                          | on          |
 | `rotate`    | `.mesh rotate [--dry-run\|--confirm rotate-<identity-short>]`                                                                                                                           | Mint a new mesh identity while the node is off; peers must re-trust the new one                  | off         |
+| `fetch`     | `.mesh fetch`                                                                                                                                                                           | Fetch the messages a propagation node holds for this node now                                    | on          |
+| `knock`     | `.mesh knock <destination> [--yes] [--intro "text"]`                                                                                                                                   | Ask an untrusted peer to trust this instance, with an optional intro                             | on, heard destination only |
 
 The "Node" column says whether the node has to be running. A verb that needs it answers
 `` `Mesh is off. Run `.mesh on` first.` `` while it is off; the trust verbs say
@@ -61,6 +63,7 @@ The preview names everything that leaves the machine before anything does:
 Joining the mesh for session 'dev' (this session only; config.yaml is not changed).
 What leaves this machine:
   announce: this node's destination hash and protocol version, repeated while the mesh is on
+  propagation sync: this node identifies itself to the nearest propagation node heard, at join and every 300 s; .mesh fetch runs one now
   display name: none
   status card and brief: this session's objective, state, repo and todo, served to trusted peers on request
 To whom:
@@ -68,7 +71,9 @@ To whom:
 Turn it off again with `.mesh off`.
 ```
 
-With `announce: false` the first line reads `announce: nothing until you contact a peer (announce: false)`. A display
+With `announce: false` the first line reads `announce: nothing until you contact a peer (announce: false)` and the
+sync line `propagation sync: off (announce: false); .mesh fetch runs one`; with `propagation_sync_interval_secs: 0`
+it reads `propagation sync: off (propagation_sync_interval_secs: 0); .mesh fetch runs one`. A display
 name shows as `display name: '<name>' on lan and private interfaces; withheld on public ones`, or
 `display name: '<name>', on every interface including public ones` with `display_name_on_public: true`. `--fresh` adds
 `fresh id: this session gets a new mesh id and destination; peers that trusted the old destination must trust the new one`.
@@ -136,7 +141,7 @@ carol                9a8b7c6d   1e2f3a4b   12m ago   (no intro)
 ```
 
 Or `No knocks. An untrusted node that wants in appears here.`. What registers a knock is on
-[Mesh Trust Model](Mesh-Trust-Model); there is no verb to send one.
+[Mesh Trust Model](Mesh-Trust-Model); `.mesh knock` sends one.
 
 ### `.mesh info`
 
@@ -274,6 +279,58 @@ Bulletin <id8>: 1 delivered, 1 store-and-forward, 1 unreachable, 0 refused.
 
 With no trusted peer reachable:
 `` `No trusted peer has a known path right now; nothing was sent. `.mesh peers` lists what this node has heard from.` ``
+
+### `.mesh fetch`
+
+The node fetches what a propagation node holds for it on its own: once a propagation node is heard after it joins
+(the node table is not kept across restarts, so it waits for an announce; until then it checks every 15 seconds without
+printing anything) and then every `mesh.propagation_sync_interval_secs` seconds (default 300; `0` and `announce: false` both turn this off, see
+[Mesh Configuration](Mesh-Configuration#propagation_sync_interval_secs)). While the
+REPL is idle a fetch that brought something in prints one `[mesh:propagation] synced 1 message from <node8>: 1 delivered`
+line (duplicates, discarded and deferred counts are added when non-zero); a fetch that found nothing prints nothing, and
+a fetch that failed prints `[mesh:propagation] sync from <node8> failed: <reason>` once, not again until the reason
+changes or a fetch succeeds. `.mesh fetch` runs one now, prints
+`Asking the nearest propagation node for held messages; Ctrl-C cancels...` before the network call and then either
+`Nothing held for this node at <node8>.` or
+`Fetched from <node8>: N listed, N wanted, N received, N delivered, N duplicates, N discarded, N deferred.`
+While the automatic fetch is running it prints `A sync is already running; wait for it to finish.` and succeeds; a
+fetch held by another Coyote process of the same identity is reported the same way. With no propagation node heard
+yet it is an error:
+`` `No LXMF propagation node has announced itself on the mesh yet, so there is nothing to fetch from. ...` ``.
+Fetched peer messages land in the inbox like any other; a message whose sender has not announced since this node
+started is kept on the propagation node until it has been seen on three fetches and at least 15 minutes (one peer
+heartbeat) have passed since the first; then it is dropped. While a body is waiting like that the node fetches again
+after 15 seconds, then 30, 60 and so on up to the interval. With more than 64 messages held, the next page is fetched
+shortly after the last (`.mesh fetch` says `More may be held; run .mesh fetch again.`); a fetch that found only
+messages already processed says `Nothing new held for this node at <node8>: N listed, all already processed.`, and one
+the node listed messages for but served none of says
+`<node8> lists N messages for this node and N were asked for, but none were served; run .mesh fetch again or check the node's logs.`
+After a Coyote restart the first fetch waits for the propagation node's next announce; `.mesh fetch` is refused until then too.
+
+### `.mesh knock`
+
+`.mesh knock <destination> [--intro "text"]` asks a peer that has not trusted this instance to do so (what the peer
+sees is on [Mesh Trust Model](Mesh-Trust-Model#knocks)). The destination has to be in the peer table; an untrusted
+destination is fine (a knock is for a peer that has not trusted us), but one you have denied, or whose identity you
+have blocked, is refused with the trust refusal and the tail
+`A knock is not sent to a destination this node has denied or an identity it has blocked; `.mesh undeny` / `.mesh unblock` lift that.`
+It previews
+`This knocks on <name> (<dest8>, trust: untrusted) so it can trust this instance, with intro "text"; if the peer is unreachable the knock is stored with a propagation node.`
+(or `without an intro`), asks `Knock?` (declining prints `Nothing was sent.`), prints
+`Knocking on <dest8>; Ctrl-C cancels...` before the network call and reports
+`Knocked on <dest8> directly; the peer decides whether to trust this instance.` or
+`Knocked on <dest8> via store-and-forward; a propagation node holds the knock until the peer fetches it.`
+The intro is capped at 200 characters:
+`` `The knock intro is N characters, above the 200-character limit` ``.
+A destination not in the peer table is refused with
+`` `Destination <hash> has not been heard from: it is not in the peer table. Only peers this node has heard announce can be contacted; check `.mesh peers`.` ``
+and one heard before this node started, whose announce the transport has not seen since, with
+`` `Destination <hash> cannot be reached yet: its announce has not been heard since this node started. Wait for it to announce, or check `.mesh peers`.` ``
+An unreachable peer with no propagation node heard is an error:
+`` `The peer is unreachable and no propagation node is known yet to hold the knock for it. Run `.mesh peers` to see which nodes this Coyote has heard from.` ``
+
+A peer that refuses a message from an untrusted instance answers
+`` `The peer does not trust this instance and refused the message; `.mesh knock <destination>` asks it to` ``.
 
 ## Trust
 

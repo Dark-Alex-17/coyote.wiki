@@ -62,7 +62,7 @@ unix- and Linux-only; see [How it is verified](Mesh#how-it-is-verified).
 
   ```yaml
   mesh:
-    enabled: true    # validated at load; the node still joins with .mesh on
+    enabled: true    # the REPL joins at start when a session is open; started without --session it prints the no-session refusal and step 2 joins
     announce: true
     display_name: w1          # w2 on the other machine
     interfaces:

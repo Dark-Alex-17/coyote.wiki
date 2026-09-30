@@ -144,8 +144,8 @@ Relay gotchas:
 ## Propagation nodes
 
 An LXMF [propagation node](https://github.com/markqvist/LXMF#propagation-nodes) is store-and-forward: a message that
-cannot be delivered over a direct link is posted to one, which holds it until the recipient fetches it. Knocks never
-take this path; a knock is registered only by a refused direct request.
+cannot be delivered over a direct link is posted to one, which holds it until the recipient fetches it. A `.mesh knock`
+whose peer is unreachable takes the same path.
 Coyote is never a propagation node itself; the
 [deployment/propagation-node](https://github.com/Dark-Alex-17/coyote/blob/main/deployment/propagation-node/README.md)
 directory builds one from the reference daemon, `lxmd`, for a private team network.
@@ -166,9 +166,12 @@ of the port is the boundary, not Coyote's trust list.
 In this build Coyote discovers propagation nodes from their announces (`.mesh info` lists them under
 `propagation_nodes`, nearest by hops first) and posts to one when a peer's direct link fails (the send reports
 `via: "store_and_forward"` in the tool result, `(via store-and-forward)` on the REPL line and
-`COYOTE_MESH_VIA=store-and-forward` to hooks). Fetching held messages back is not triggered by any command or
-schedule, so a message parked on the node is not picked up yet. An operator-pinned node is not supported either;
-the nearest by hops is used.
+`COYOTE_MESH_VIA=store-and-forward` to hooks). Held messages are fetched back automatically: once a propagation node
+is heard after the node joins and then every `mesh.propagation_sync_interval_secs` seconds (default 300; `0` and
+`announce: false` both leave only `.mesh fetch`), and `.mesh fetch` runs one now (see
+[Mesh Commands](Mesh-Commands#mesh-fetch)). The node table is not kept across restarts, so after a restart the first
+fetch waits for the node's next announce (up to `announce_interval`, 30 minutes with the shipped `lxmd.config`). An
+operator-pinned node is not supported; the nearest by hops is used.
 
 ## Identity portability
 

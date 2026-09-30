@@ -1,6 +1,7 @@
 Coyote Mesh lets Coyote instances discover and message each other over [Reticulum](https://reticulum.network/)/LXMF.
 It is off by default: with `mesh.enabled: false` nothing initialises, no socket opens and no identity is minted. A node
-joins the mesh per session with `.mesh on`, and both sides need `function_calling_support: true` because every message
+joins the mesh per session with `.mesh on`, or when the REPL starts with `mesh.enabled: true` in `config.yaml`, and
+both sides need `function_calling_support: true` because every message
 travels through tools.
 
 This wiki describes how to run and operate a node. The wire format is normative in
@@ -225,14 +226,10 @@ has run on Windows.
 
 ## Known gaps in this build
 
-- Store-and-forward is half there: Coyote discovers propagation nodes from their announces and posts to one when a
-  peer's direct link fails, but fetching held messages back is not triggered by any command or schedule. A message
-  parked on a propagation node is not picked up yet.
-- There is no `.mesh knock` verb. A knock is what an untrusted peer's refused direct request registers on the
-  receiving side, and only when that peer's identity is already on the list; a stranger is dropped silently (see
-  [Mesh Trust Model](Mesh-Trust-Model#knocks)).
-- `mesh.enabled: true` does not join at startup. It makes the `mesh:` block validated at load and arms the
-  function-calling guard; the node joins when you run `.mesh on`.
+- The propagation node table is not kept across restarts: after a restart the first automatic fetch waits for a
+  node's next announce, and a held message whose sender has not announced since the restart is kept on the node until
+  three fetches and at least one peer heartbeat (15 minutes) have passed, then dropped (the sender's public key, which
+  the fetch needs to verify it, is not persisted either).
 - An operator-pinned propagation node is not supported; `.mesh info` says so under `selection`.
 - The tests that start a node or drive a live link are unix-only, so no automated test has exercised a running node
   on Windows; the manual procedure on [Mesh Platform Support](Mesh-Platform-Support) covers that.
