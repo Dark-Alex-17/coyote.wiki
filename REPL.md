@@ -355,6 +355,18 @@ last response to your system clipboard:
 
 ![copy](./images/repl/copy.gif)
 
+## `.redraw` - Redraw the screen after terminal glitches
+Terminal multiplexers can mangle the viewport without Coyote knowing: Zellij, for example, wipes a pane's visible rows
+when a stacked pane collapses and expands again, leaving you staring at a blank screen with the last response gone.
+`.redraw` gets it back:
+
+- `.redraw` clears the screen and reprints the last turn of the conversation (your prompt, any tool-call summaries, and
+  the final response).
+- `.redraw session` clears the screen and replays the whole session, exactly as if you had just loaded it.
+
+Ctrl+L only clears the screen; `.redraw` clears it *and* brings the content back. In both cases the old screen is
+scrolled into the terminal's scrollback rather than erased, so nothing you could still scroll up to is lost.
+
 ## `.set` - Adjust runtime settings
 You can use `.set` to adjust select settings at runtime. This is useful when you're experimenting with settings and want
 to know how they'll affect Coyote. To persist the changes you make, be sure to update them in the global configuration 
