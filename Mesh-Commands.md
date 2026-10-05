@@ -626,8 +626,8 @@ when nothing changed. An untrusted destination is refused with the trust refusal
 `Nothing is fetched from a destination this node does not trust.`
 
 TAB offers: the trusted destinations whose last status card lists the `fetch` capability (labelled `… · fetch`;
-every trusted destination while no card has been heard), then the paths of the last `mesh__list` or
-`.mesh shares --peer` listing from that peer, then `--if-sha256 `.
+every trusted destination while no card has been heard), then the paths of the last `mesh__list` listing from that
+peer, then `--if-sha256 `.
 
 ## Where `.mesh` is refused
 

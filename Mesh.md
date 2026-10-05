@@ -1,4 +1,4 @@
-SCOPE - Session Coordination & Presence Exchange. SCOPE is a peer protocol by which running LLM sessions announce
+SCOPE — Session Coordination & Presence Exchange. SCOPE is a peer protocol by which running LLM sessions announce
 presence, share status, and exchange messages on their owners' behalf, over Reticulum, without a broker. Coyote is the
 reference implementation of SCOPE, and "mesh" is Coyote's name for its SCOPE feature.
 

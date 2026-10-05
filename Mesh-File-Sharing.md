@@ -267,8 +267,8 @@ A path outside the wire grammar is refused before the request:
 The bytes are never printed.
 
 TAB offers: trusted destinations whose last status card lists the `fetch` capability, labelled `… · fetch` (every
-trusted destination while no card has been heard), then the paths of the last `mesh__list` or `.mesh shares --peer`
-listing from that peer, then `--if-sha256 `.
+trusted destination while no card has been heard), then the paths of the last `mesh__list` listing from that peer,
+then `--if-sha256 `.
 
 ### `--attach` on `.mesh reply` and `.mesh answer`
 
