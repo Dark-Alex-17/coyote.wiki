@@ -140,7 +140,7 @@ nothing today.
 The per-message inline total is 98304 bytes, which is why the key cannot exceed it.
 
 `inbox_dir` moves the staging inbox. Files peers send inline and files this node fetches land under
-`<inbox_dir>/<instance id>/<first 8 hex of the peer's destination>/<path>`; nothing is ever served from the inbox,
+`<inbox_dir>/<instance id>/<peer's full destination hash, lowercase>/<path>`; nothing is ever served from the inbox,
 but keep it outside any workspace you share all the same, and outside any tree you would rather not have peer-written
 files appear in. Nothing sweeps it: staged files stay until `.mesh inbox --purge-files` or you remove them.
 

@@ -315,9 +315,9 @@ TAB offers: `--purge-files`, then `--yes` and `--dry-run` (each dropped once the
 ## The staging inbox
 
 Every file that arrives, inline with a message or by `.mesh fetch`/`mesh__fetch`, lands under
-`<cache_dir>/mesh/inbox/<instance_id>/<peer-dest8>/<path>`, where `<peer-dest8>` is the first 8 hex of the peer's
-destination hash and `<path>` is the path as the peer named it. `mesh.fetch.inbox_dir` moves the root to
-`<inbox_dir>/<instance_id>/…`; keep it outside any workspace you share (see
+`<cache_dir>/mesh/inbox/<instance_id>/<peer-dest32>/<path>`, where `<peer-dest32>` is the peer's full destination
+hash, 32 lowercase hex characters, and `<path>` is the path as the peer named it. `mesh.fetch.inbox_dir` moves the
+root to `<inbox_dir>/<instance_id>/…`; keep it outside any workspace you share (see
 [Mesh Configuration](Mesh-Configuration)). A file with the same sha256 already staged is reused; different bytes
 under the same name get a `<stem>-<first 8 hex of its sha256><ext>` sibling, and if both are taken the file is
 dropped. Writes go through a `.tmp-<uuid>` sibling and a hard link, so nothing already there is overwritten.

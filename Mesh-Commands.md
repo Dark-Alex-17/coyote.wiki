@@ -259,7 +259,7 @@ One line per waiting message, then the inbox is empty:
 
 ```text
 [message] from bob (5e6f7a8b) via direct at 14:02 UTC: build status: the CI run is green
-  file: ci.log (2048 B) staged at <cache_dir>/mesh/inbox/<instance id>/5e6f7a8b/ci.log
+  file: ci.log (2048 B) staged at <cache_dir>/mesh/inbox/<instance id>/5e6f7a8b9c0d1e2f5e6f7a8b9c0d1e2f/ci.log
 [reply] from alice (1a2b3c4d) via store-and-forward at 14:05 UTC: yes, merged (reply to 7c9d2e1f)
 answered awaiting collect: 7c9d2e1f
 ```
