@@ -105,6 +105,7 @@
   - [Commands](Mesh-Commands)
   - [Configuration](Mesh-Configuration)
   - [Trust Model](Mesh-Trust-Model)
+  - [File Sharing](Mesh-File-Sharing)
   - [Deployment](Mesh-Deployment)
   - [Containers](Mesh-Containers)
   - [Platform Support](Mesh-Platform-Support)

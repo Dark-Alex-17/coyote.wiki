@@ -38,11 +38,12 @@ Default directories on Windows: the config dir is `%APPDATA%\coyote`, so the key
 
 ## What is covered where
 
-Windows behaviour is covered by the unit tests on the windows-latest CI leg, the platform-independent conformance
-vectors, the fuzz harness, and the manual procedure below. The windows-latest leg runs the non-runtime unit tests
-(codecs, stores, trust, identity, the DACL tests included); the tests that start a node or drive a live link are
-unix-only, since they use unix-only loopback fixtures. The Python interop matrix and the network namespace suite are
-unix- and Linux-only; see [How it is verified](Mesh#how-it-is-verified).
+Windows mesh behaviour is covered by the unit tests, the platform-independent vectors and manual verification, not by
+the Python interop matrix. The windows-latest CI leg runs the non-runtime unit tests (codecs, stores, trust, identity,
+the DACL tests included), the conformance vectors and the fuzz harness; the tests that start a node or drive a live
+link are unix-only, since they use unix-only loopback fixtures. The Python interop harness is unix-only and the
+network namespace suite Linux-only, and the `Mesh Interop` CI job that runs them runs on Linux only; the manual
+procedure below is what stands in for them. See [How it is verified](Mesh#how-it-is-verified).
 
 ## Manual two-machine Windows verification
 

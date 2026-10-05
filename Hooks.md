@@ -195,7 +195,7 @@ Every event carries this **base environment**:
 | `COYOTE_SESSION_ID`      | The session **name**, when a session is active. Re-read at each event; it can change after a save or rename. |
 | `COYOTE_AGENT_NAME`      | The active agent's name, when one is present                                                                 |
 
-The 43 events, and the extra variables each one adds:
+The 46 events, and the extra variables each one adds:
 
 | Event                   | Fires when                                                                 | Extra env vars                                                                                                               |
 |-------------------------|----------------------------------------------------------------------------|------------------------------------------------------------------------------------------------------------------------------|
@@ -242,6 +242,9 @@ The 43 events, and the extra variables each one adds:
 | `mesh.message.failed`   | A send failed                                                              | `COYOTE_MESH_MESSAGE_KIND`, `COYOTE_MESH_MESSAGE_ID`, `COYOTE_MESH_PEER_DESTINATION` (omitted when absent), `COYOTE_MESH_ERROR_CLASS`, `COYOTE_MESH_ERROR` |
 | `mesh.bulletin.sent`    | A broadcast finished                                                       | `COYOTE_MESH_MESSAGE_ID`, `COYOTE_MESH_RECIPIENTS`, `COYOTE_MESH_DELIVERED`, `COYOTE_MESH_STORED`, `COYOTE_MESH_UNREACHABLE`, `COYOTE_MESH_REFUSED` |
 | `mesh.brief.updated`    | The brief served to peers changed                                          | `COYOTE_MESH_BRIEF_SOURCE`, `COYOTE_MESH_BRIEF_CHARS`                                                                        |
+| `mesh.fetch.served`     | A peer fetched a file this node serves                                     | `COYOTE_MESH_PEER_IDENTITY`, `COYOTE_MESH_PEER_DESTINATION`, `COYOTE_MESH_SIZE`, `COYOTE_MESH_HASH_PREFIX`                   |
+| `mesh.access.requested` | A trusted peer asked for paths this node does not share                    | `COYOTE_MESH_PEER_IDENTITY`, `COYOTE_MESH_PEER_DESTINATION`, `COYOTE_MESH_ACCESS_ID`, `COYOTE_MESH_PATH_COUNT`               |
+| `mesh.access.decided`   | `.mesh grant` or `.mesh refuse` answered an access request                 | `COYOTE_MESH_PEER_IDENTITY`, `COYOTE_MESH_PEER_DESTINATION`, `COYOTE_MESH_ACCESS_ID`, `COYOTE_MESH_DECISION`                 |
 
 \* A tool call that fails **before** its arguments are resolved (unknown tool, malformed arguments) fires `tool.failed`
 with `COYOTE_TOOL_NAME` and `COYOTE_TOOL_ERROR` but no payload file.
@@ -389,11 +392,11 @@ so those boot-time connects fire no `mcp.server.*` events. Connects made on dema
 
 ## Mesh events
 
-The twelve `mesh.*` events report what this session's [Coyote Mesh](Mesh) node does: joining and leaving, peers heard,
-knocks, trust changes, messages in and out, broadcasts and brief updates. Every variable is a hash, an enum, a count
-or a short peer-supplied string. Message content, the wire `fields`, the brief text and the private key are never
-present: an allow-list of variables per event is enforced when the hook fires, and nothing outside it gets through.
-No mesh event writes a payload file.
+The fifteen `mesh.*` events report what this session's [Coyote Mesh](Mesh) node does: joining and leaving, peers heard,
+knocks, trust changes, messages in and out, broadcasts, brief updates, files served and access requests asked and
+decided. Every variable is a hash, an enum, a count or a short peer-supplied string. Message content, the wire
+`fields`, the brief text, file paths, file contents and the private key are never present: an allow-list of variables
+per event is enforced when the hook fires, and nothing outside it gets through. No mesh event writes a payload file.
 
 `mesh.started` / `mesh.stopped`:
 
@@ -421,11 +424,13 @@ No mesh event writes a payload file.
 `mesh.trust.granted` / `mesh.trust.revoked`:
 
 - `mesh.trust.granted` fires only when `.mesh trust` adds a record. Trusting a destination or identity that is
-  already trusted updates the record (a new label, a cleared key-change mark) and fires nothing.
+  already trusted updates the record (a new label, a cleared key-change mark, a lifted refusal) and fires nothing.
 - `mesh.trust.revoked` fires once per record that was actually granting trust: an untrust or block of an identity
   fires for the identity tier only if that row granted identity-tier trust, plus once per destination record it
-  removed. Removing an identity row that granted nothing fires nothing, and neither do `deny`, `undeny` or
-  `unblock`.
+  removed. Removing an identity row that granted nothing fires nothing. Nor does a refusal: `untrust` or `forget`
+  on an instance of an identity trusted for all keeps the record and writes a refusal, which fires nothing, as do the
+  record it binds for an instance that had none, a lift of that refusal by `.mesh trust`, `unblock` and every dry
+  run. A hook learns of a refusal only from `.mesh` output.
 - `COYOTE_MESH_TRUST_TIER`: `identity` or `destination`.
 - `COYOTE_MESH_PEER_IDENTITY`: always set on a grant; **omitted** on a revocation when the record carried none.
 - `COYOTE_MESH_PEER_DESTINATION`: set for destination-tier records. **Omitted** for identity-tier ones.
@@ -459,6 +464,19 @@ No mesh event writes a payload file.
 
 - `COYOTE_MESH_BRIEF_SOURCE`: `user` when you set the brief text, `digest` when the model refreshed the digest.
 - `COYOTE_MESH_BRIEF_CHARS`: the brief's length in characters.
+
+`mesh.fetch.served`:
+
+- `COYOTE_MESH_PEER_IDENTITY`, `COYOTE_MESH_PEER_DESTINATION`: who fetched.
+- `COYOTE_MESH_SIZE`: the file's size in bytes.
+- `COYOTE_MESH_HASH_PREFIX`: the first 8 hex characters of the file's sha256. The path is not carried.
+
+`mesh.access.requested` / `mesh.access.decided`:
+
+- `COYOTE_MESH_PEER_IDENTITY`, `COYOTE_MESH_PEER_DESTINATION`: who asked.
+- `COYOTE_MESH_ACCESS_ID`: the request's id, the one `.mesh grant` and `.mesh refuse` take.
+- `COYOTE_MESH_PATH_COUNT` (requested only): how many paths the request names; the paths themselves are not carried.
+- `COYOTE_MESH_DECISION` (decided only): `granted` or `denied`.
 
 Mesh events are node-level, so they resolve **global hooks only**. An agent's `global_hooks` whitelist is not
 consulted, even for `mesh.message.sent`, `mesh.message.failed` and `mesh.bulletin.sent` triggered by an agent's

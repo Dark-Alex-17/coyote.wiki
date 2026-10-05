@@ -168,8 +168,8 @@ In this build Coyote discovers propagation nodes from their announces (`.mesh in
 `via: "store_and_forward"` in the tool result, `(via store-and-forward)` on the REPL line and
 `COYOTE_MESH_VIA=store-and-forward` to hooks). Held messages are fetched back automatically: once a propagation node
 is heard after the node joins and then every `mesh.propagation_sync_interval_secs` seconds (default 300; `0` and
-`announce: false` both leave only `.mesh fetch`), and `.mesh fetch` runs one now (see
-[Mesh Commands](Mesh-Commands#mesh-fetch)). The node table is not kept across restarts, so after a restart the first
+`announce: false` both leave only `.mesh sync`), and `.mesh sync` runs one now (see
+[Mesh Commands](Mesh-Commands#mesh-sync)). The node table is not kept across restarts, so after a restart the first
 fetch waits for the node's next announce (up to `announce_interval`, 30 minutes with the shipped `lxmd.config`). An
 operator-pinned node is not supported; the nearest by hops is used.
 

@@ -1,12 +1,15 @@
 The `mesh:` block of `config.yaml` says how this Coyote joins and behaves on the [Coyote Mesh](Mesh). Every key has a
-default, so a `config.yaml` without a `mesh:` block is the same as the block below with `enabled: false`.
+default, so a `config.yaml` without a `mesh:` block is the same as the block below with `enabled: false`. The wire
+format these keys drive is specified in
+[docs/mesh/PROTOCOL.md](https://github.com/Dark-Alex-17/coyote/blob/main/docs/mesh/PROTOCOL.md).
 
 ```yaml
 mesh:
   enabled: false                 # Join the mesh when the REPL starts (default: false); one-shot runs (--macro, a prompt on the command line) never join. Nothing leaves the machine while this is false
-  announce: true                 # Announce this node so peers can see it (default: true); false = outbound-only, see peers without being seen; also turns the automatic propagation sync off (.mesh fetch still works)
+  announce: true                 # Announce this node so peers can see it (default: true); false = outbound-only, see peers without being seen; also turns the automatic propagation sync off (`.mesh sync` still works)
   display_name: null             # Opt-in plaintext label carried in the announce (default: null = nothing but the protocol version is announced)
   display_name_on_public: false  # Also carry display_name when any interface is type public (default: false; public presence is world-visible)
+  about: null                    # One human-written line (up to 200 characters) on what this node's envoy can help with; carried on the status card to trusted peers only, never in the announce (default: null = nothing)
   interfaces:                    # Interfaces the node joins. Exactly what is listed here and nothing else; there is no auto-detection and no fallback between types (default: a single lan entry)
     - type: lan                  # lan = link-local only (Reticulum AutoInterface). Does not cross sbx, WireGuard, Tailscale or OpenVPN; only one process per host can bind it
     # - type: private            # private = TCP client to a relay your team runs; requires host + port
@@ -25,7 +28,11 @@ mesh:
   peer_max_messages_per_hour: 60 # Messages accepted from one sending identity per hour, in fixed hourly windows kept in memory (default: 60; 1 or more)
   peer_max_tokens_per_hour: 100000 # Model tokens one sending identity can cost per hour, counted after each envoy run (default: 100000; 1 or more)
   peer_max_cost_usd_per_hour: 0  # USD one sending identity can cost per hour, enforced only when the envoy model's prices are known (default: 0 = no cost ceiling)
-  propagation_sync_interval_secs: 300 # Seconds between automatic fetches of the messages a propagation node holds for this node; the first fetch runs once a propagation node is heard after the node joins (default: 300; 0 = fetch only on .mesh fetch; at most 31536000); off while `announce` is false
+  propagation_sync_interval_secs: 300 # Seconds between automatic fetches of the messages a propagation node holds for this node; the first fetch runs once a propagation node is heard after the node joins (default: 300; 0 = fetch only on `.mesh sync`; at most 31536000); off while `announce` is false
+  fetch:                         # File sharing between trusted peers
+    inline_max_bytes: 65536      # Largest file a peer may attach inline to a message; larger files are dropped by the receiver (default: 65536; must be 1 to 98304, the per-message total)
+    max_bytes: 4194304           # Largest file this node serves to a peer that fetches it; a larger one is refused (default: 4194304; must be 1 to 4194304, 4 MiB; served limit is currently capped near 1 MiB by a transport workaround, see below)
+    inbox_dir: null              # Absolute directory where files peers send inline, and files this node fetches, are staged, under <inbox_dir>/<instance id>; keep it outside any workspace you share, or peers could fetch each other's staged files (default: null = <cache dir>/mesh/inbox/<instance id>)
 ```
 
 ## Keys
@@ -36,6 +43,7 @@ mesh:
 | `announce`                   | bool                     | `true`           | Announce this node. `false` = outbound-only: see peers without being seen, and no automatic propagation sync   | -                           |
 | `display_name`               | string or null           | `null`           | Plaintext label in the announce and the status card. At most 64 bytes, no control or invisible characters      | at `.mesh on`               |
 | `display_name_on_public`     | bool                     | `false`          | Carry `display_name` in announces even when a `public` interface is configured                                 | -                           |
+| `about`                      | string or null           | `null`           | One human-written line on what this node's envoy can help with; carried on the status card to trusted peers only, never in the announce | <= 200 characters when enabled |
 | `interfaces`                 | list                     | `[{type: lan}]`  | `{type: lan}` (no host or port) or `{type: private\|public, host, port}` with port 1-65535                       | at parse; count when enabled |
 | `brief`                      | `auto`, `manual`, `off`  | `auto`           | What the envoy serves; see [The brief](Mesh#the-brief)                                                         | at parse                    |
 | `digest_prompt`              | string or null           | `null`           | Prompt for the session digest; null or blank uses the built-in prompt                                          | -                           |
@@ -47,11 +55,15 @@ mesh:
 | `peer_max_messages_per_hour` | count                    | `60`             | Messages accepted from one identity per hour                                                                   | >= 1 when enabled           |
 | `peer_max_tokens_per_hour`   | count                    | `100000`         | Model tokens one identity can cost per hour                                                                    | >= 1 when enabled           |
 | `peer_max_cost_usd_per_hour` | number                   | `0`              | USD one identity can cost per hour; `0` = no ceiling                                                           | finite and >= 0 when enabled |
-| `propagation_sync_interval_secs` | seconds              | `300`            | Seconds between automatic fetches from a propagation node; the first runs once a node is heard after the join; `0` = only on `.mesh fetch`; off while `announce` is false | <= 31536000 when enabled |
+| `propagation_sync_interval_secs` | seconds              | `300`            | Seconds between automatic fetches from a propagation node; the first runs once a node is heard after the join; `0` = only on `.mesh sync`; off while `announce` is false | <= 31536000 when enabled |
+| `fetch.inline_max_bytes`     | bytes                    | `65536`          | Largest file a peer may attach inline to a message; larger files are dropped by the receiver                   | 1 to 98304 when enabled     |
+| `fetch.max_bytes`            | bytes                    | `4194304`        | Largest file this node serves to a peer that fetches it; a larger one is refused. See [fetch](#fetch) for the ceiling this build applies under it | 1 to 4194304 when enabled |
+| `fetch.inbox_dir`            | absolute path or null    | `null`           | Where files peers send inline and files this node fetches are staged, under `<inbox_dir>/<instance id>`; `null` = `<cache dir>/mesh/inbox/<instance id>` | absolute when set and enabled |
 
-`.mesh info` prints every row as loaded; `digest_prompt` shows `default` or `custom` (the prompt body is never printed)
-and a zero cost ceiling shows `0 (off)`; a zero sync interval shows `0 (manual)`, and one made inert by `announce: false`
-shows `300 (off: announce is false)`.
+`.mesh info` prints every row as loaded, `about`, `fetch.inline_max_bytes`, `fetch.max_bytes` and `fetch.inbox_dir`
+included; `digest_prompt` shows `default` or `custom` (the prompt body is never printed) and a zero cost ceiling shows
+`0 (off)`; a zero sync interval shows `0 (manual)`, and one made inert by `announce: false` shows
+`300 (off: announce is false)`.
 
 Unknown keys inside `mesh:` are ignored, like unknown keys elsewhere in `config.yaml`. Interface entries are the
 exception: an unknown key inside one is refused.
@@ -80,6 +92,10 @@ The rest is checked only when `enabled` is true: at load, at `.mesh on`, and at 
 | a count key at `0`                       | `mesh.<key> is 0, which is out of range; use 1 or more`                                                                     |
 | a negative or non-finite cost ceiling    | `mesh.peer_max_cost_usd_per_hour is <value>, which is out of range; use 0 (no ceiling) or a positive amount`                |
 | a sync interval over one year            | `mesh.propagation_sync_interval_secs is <value>, which is out of range; use 0 (manual) or up to 31536000 (one year)`         |
+| `about` over 200 characters              | `mesh.about is <n> characters, which is over the cap; use 200 or fewer`                                                     |
+| `fetch.inline_max_bytes` out of range    | `mesh.fetch.inline_max_bytes is <value>, which is out of range; use 1 to 98304`                                             |
+| `fetch.max_bytes` out of range           | `mesh.fetch.max_bytes is <value>, which is out of range; use 1 to 4194304`                                                  |
+| a relative `fetch.inbox_dir`             | `mesh.fetch.inbox_dir is '<value>', which is not absolute; use an absolute path`                                            |
 
 `display_name` is checked when `.mesh on` encodes the announce:
 `mesh.display_name is N bytes, which is over the 64-byte limit announces carry; shorten it in config.yaml` and
@@ -101,12 +117,32 @@ so start the REPL with `--session <name>` (or bare `--session` for the temporary
 
 ## `propagation_sync_interval_secs`
 
-How often the node fetches what a propagation node holds for it; see [`.mesh fetch`](Mesh-Commands#mesh-fetch) for
-what each fetch prints. Sideband and NomadNet, the reference LXMF clients, sync every 12 and 6 hours; a REPL that is
-being talked to waits 5 minutes. `0` turns the automatic fetch off, including the one at join; `.mesh fetch` still works.
+How often the node fetches what a propagation node holds for it; see [`.mesh sync`](Mesh-Commands#mesh-sync) for
+what each sync prints. Sideband and NomadNet, the reference LXMF clients, sync every 12 and 6 hours; a REPL that is
+being talked to waits 5 minutes. `0` turns the automatic fetch off, including the one at join; `.mesh sync` still works.
 Each automatic fetch identifies this node to the nearest propagation node heard (the node picks itself; there is no
 operator pin yet), so a node with `announce: false`, which is meant to be unseen, never fetches on its own: only
-`.mesh fetch`, which is you contacting a node, does. The `.mesh on` preview says which of the three applies.
+`.mesh sync`, which is you contacting a node, does. The `.mesh on` preview says which of the three applies.
+
+## `fetch`
+
+The three `fetch.*` keys bound file sharing; the share set, grants and the verbs are on
+[Mesh File Sharing](Mesh-File-Sharing).
+
+`max_bytes` is what this node is willing to serve, but the limit a request is held to in this build is
+`min(max_bytes, 1048447)`, about 1 MiB: the pinned transport never gets the second Resource segment onto the wire from
+a node that does not broadcast, so a served file has to fit one segment. A larger file is refused as `too_large` with
+the limit actually applied, and a pre-flight on `.mesh grant` says `it is <size> and this node serves at most <limit> bytes`.
+The ceiling goes with the upstream fix; `max_bytes` then applies alone. Raising `max_bytes` above the ceiling changes
+nothing today.
+
+`inline_max_bytes` is the other direction: the largest file a peer may attach inline to a message this node receives.
+The per-message inline total is 98304 bytes, which is why the key cannot exceed it.
+
+`inbox_dir` moves the staging inbox. Files peers send inline and files this node fetches land under
+`<inbox_dir>/<instance id>/<first 8 hex of the peer's destination>/<path>`; nothing is ever served from the inbox,
+but keep it outside any workspace you share all the same, and outside any tree you would rather not have peer-written
+files appear in. Nothing sweeps it: staged files stay until `.mesh inbox --purge-files` or you remove them.
 
 ## Function calling
 
@@ -166,8 +202,11 @@ still carries the name to trusted peers either way, because it reaches trusted d
 
 | Variable            | Holds                                                                      |
 |---------------------|----------------------------------------------------------------------------|
-| `COYOTE_CONFIG_DIR` | `mesh/identity.key`, `mesh/identity.key.lock`, `mesh/identity.predecessors.jsonl`, `mesh/trust.yaml` |
-| `COYOTE_CACHE_DIR`  | `mesh/peers.json`, `mesh/knocks.jsonl`, the pending and inbound correlations, the instance locks, `mesh/propagation.json` |
+| `COYOTE_CONFIG_DIR` | `mesh/identity.key`, `mesh/identity.key.lock`, `mesh/identity.predecessors.jsonl`, `mesh/trust.yaml`, `mesh/shares.yaml` (the global share rules) |
+| `COYOTE_CACHE_DIR`  | `mesh/peers.json`, `mesh/knocks.jsonl`, the pending and inbound correlations, the instance locks, `mesh/propagation.json`, `mesh/grants-<instance_id>.jsonl` (one-off grants), `mesh/inbox/<instance_id>/` (the staging inbox, unless `fetch.inbox_dir` moves it) |
+
+The workspace share rules are in neither: `<workspace root>/.coyote/mesh-shares.yaml`, where
+`COYOTE_WORKSPACE_CONFIG_DIR` renames the `.coyote` part.
 
 There is no `--config-dir` flag; the directories are chosen by these environment variables (or `XDG_CONFIG_HOME` /
 `XDG_CACHE_HOME`). Two instances on one machine need both split: the config dir so each has its own identity, and the

@@ -1,7 +1,7 @@
 The [Coyote Mesh](Mesh) is closed by default. A fresh trust list trusts nobody, nothing removes a record on its own,
 and every request a peer makes passes the trust gate before anything else looks at it. The list lives in one file,
-`<COYOTE_CONFIG_DIR>/mesh/trust.yaml`, written atomically and not created until the first change to it (a deny or a
-block counts as much as a grant).
+`<COYOTE_CONFIG_DIR>/mesh/trust.yaml`, written atomically and not created until the first change to it (a refusal or
+a block counts as much as a grant).
 
 ## Two tiers
 
@@ -22,8 +22,9 @@ Precedence when a request arrives, in order:
 4. identity trusted for all destinations -> allow
 5. otherwise -> refuse (default closed)
 
-What a grant gives the peer: it can fetch your status card, send you messages and ask your envoy questions. Your own
-outbound is gated too. `.mesh reply` and `mesh__send` refuse a destination you do not trust
+What a grant gives the peer: it can fetch your status card, send you messages, ask your envoy questions, fetch the
+files in your share set and ask you for others with an access request (see [Mesh File Sharing](Mesh-File-Sharing)).
+Your own outbound is gated too. `.mesh reply` and `mesh__send` refuse a destination you do not trust
 (`Nothing is sent to a destination this node does not trust.`), and `.mesh status <destination>` only asks trusted
 destinations.
 
@@ -62,17 +63,34 @@ them and `.mesh trust --prune` drops the expired ones.
 
 ## deny, block, untrust, prune
 
-| Verb                        | Scope                | Effect                                                                                                                      |
-|-----------------------------|----------------------|-----------------------------------------------------------------------------------------------------------------------------|
-| `.mesh deny <destination>`  | one instance         | Not contacted and its messages refused, even if its identity is trusted; its own trust record, if any, is kept so you see what the deny overrides |
-| `.mesh undeny <destination>`| one instance         | Lifts the deny; standing is then whatever the rest of the list says                                                         |
-| `.mesh block <identity>`    | whole identity       | Knocks dropped without a word; every trust record for it, identity and instances alike, removed. Works on an identity the list has never seen |
-| `.mesh unblock <identity>`  | whole identity       | Lifts only the block: `` `It is not trusted; `.mesh trust` grants that.` ``                                                |
-| `.mesh untrust <destination>` | one instance       | Forgets the instance; the identity record stays                                                                             |
-| `.mesh untrust --identity <identity>` | identity + bound instances | Dry run first, then `--confirm untrust-<short>`                                                             |
-| `.mesh trust --prune [--older-than 30d]` | stale instances | Dry run lists trusted instances not heard from in the period and prints `prune-<N>`; identities are never pruned; expired knocks are dropped too |
+There is no peer-level `deny` verb: `.mesh deny` is a share rule (see [Mesh File Sharing](Mesh-File-Sharing)). A
+refusal of one instance is written by `untrust` (or its alias `forget`), and what it does depends on how the identity
+behind the instance is trusted:
 
-The preview and result strings are on [Mesh Commands](Mesh-Commands#trust).
+| Verb                                     | Scope                      | Effect                                                                                                                      |
+|------------------------------------------|----------------------------|-----------------------------------------------------------------------------------------------------------------------------|
+| `.mesh untrust <destination>`, identity trusted for all | one instance | Writes a refusal and keeps the record (label, note, since): the identity stays trusted, this instance is refused and not contacted. `.mesh trust <destination>` lifts the refusal |
+| `.mesh untrust <destination>`, plain identity | one instance           | Forgets the instance: the record and any refusal on it go; the identity record stays                                        |
+| `.mesh untrust <destination>`, no record yet | one instance           | An instance known only from the peer table under an identity trusted for all gets a record bound to that identity, refused, in one step |
+| `.mesh untrust --identity <identity>`    | identity + bound instances | Dry run first, then `--confirm untrust-<short>`; the instance records go and their refusals with them                      |
+| `.mesh block <identity>`                 | whole identity             | Knocks dropped without a word; every trust record for it, identity and instances alike, removed; refusals on its instances are left in place. Works on an identity the list has never seen |
+| `.mesh unblock <identity>`               | whole identity             | Lifts only the block: `` `It is not trusted; `.mesh trust` grants that.` `` An instance refusal left by the block is not lifted |
+| `.mesh trust --prune [--older-than 30d]` | stale instances            | Dry run lists trusted instances not heard from in the period and prints `prune-<N>`; refused records and identities are never pruned; expired knocks are dropped too |
+
+A refusal without a record is the one shape only `block` leaves behind (an instance you had refused, then its identity
+blocked; the block removes the record and leaves the refusal). `untrust` on it says
+`Destination <destination> is refused and its identity is not trusted; `.mesh trust <destination>` lifts that once the peer is heard.`
+The remedy is `.mesh trust <destination>` after the peer has announced or knocked since this node started; a peer not
+heard since the restart gets the ordinary `is not in the peer table and has not knocked` error instead.
+
+The precedence list above is unchanged by any of this: a refused destination is refused before its identity's
+standing is looked at. The preview and result strings are on [Mesh Commands](Mesh-Commands#trust).
+
+Hook silence: `mesh.trust.granted` fires for a new destination record or a new identity grant, and
+`mesh.trust.revoked` for a record `untrust` removed, a `block` or a `prune` (`COYOTE_MESH_TRUST_REASON` says which).
+A refusal written by `untrust` or `forget`, a record bound by it, a lift by `.mesh trust` on an intact record,
+`unblock` and a dry run fire nothing. A hook author learns of a refusal only from `.mesh` output, never from
+`mesh.trust.*`; see [Hooks](Hooks#mesh-events).
 
 ## Key changes
 
@@ -108,13 +126,20 @@ still holds the old identity until peers re-trust), the old hash is appended to 
 and the instance id is unchanged, so the node announces a new destination under the new identity. Every peer that
 trusted you now sees a stranger (or a key-change mark, if they held a destination grant) and has to `.mesh trust`
 again after verifying the new hash out of band. Your own trust list is unchanged. `.mesh info` shows the retired
-identities under `identity predecessors`.
+identities under `identity predecessors`. The verb's output is on [Mesh Commands](Mesh-Commands#mesh-rotate).
 
 ## Identity file protection
 
 The identity is a 64-byte private key. On unix it is written `0600` in a `0700` `mesh/` directory and refused when
 readable by others, with a `chmod 600` remedy. On Windows it is created with an owner-only DACL and refused when that
 DACL is widened; the remedy and the caveats are on [Mesh Platform Support](Mesh-Platform-Support).
+
+Every mesh store, the key, `trust.yaml`, the predecessors file, the share files and the grant store alike, is written
+to a regular file only. A path that is a symlink is refused before anything is written:
+
+```text
+'<path>' is a symlink; mesh state is written only to regular files. Replace the link with the file it points to and try again.
+```
 
 Two processes sharing a cache dir cannot run the same session's node: the instance lock under
 `<COYOTE_CACHE_DIR>/mesh/` refuses the second with

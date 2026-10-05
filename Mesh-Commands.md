@@ -2,11 +2,13 @@
 rule every verb follows:
 
 ```text
-Mesh commands (nothing here writes config.yaml; trust and rotate persist under the mesh/ directory):
+Mesh commands (nothing here writes config.yaml; trust, rotate and share rules persist under the mesh/ directory, share rules also in the workspace file):
 ```
 
-Joining, brief mode and the objective override are session-scoped and forgotten when the session ends. Trust and
-rotation persist under `<COYOTE_CONFIG_DIR>/mesh/`. Nothing under `.mesh` touches `config.yaml`.
+Joining, brief mode and the objective override are session-scoped and forgotten when the session ends. Trust,
+rotation and share rules persist under `<COYOTE_CONFIG_DIR>/mesh/`; share rules also live in the workspace file
+`<workspace root>/.coyote/mesh-shares.yaml`. Nothing under `.mesh` touches `config.yaml`. The wire protocol behind
+the verbs is [docs/mesh/PROTOCOL.md](https://github.com/Dark-Alex-17/coyote/blob/main/docs/mesh/PROTOCOL.md).
 
 ## The verbs
 
@@ -19,39 +21,54 @@ rotation persist under `<COYOTE_CONFIG_DIR>/mesh/`. Nothing under `.mesh` touche
 | `info`      | `.mesh info [<destination>]`                                                                                                                                                            | Show the mesh settings and this node, or one peer                                                | bare form works off; peer form on |
 | `status`    | `.mesh status ["objective"\|clear\|<destination>]`                                                                                                                                      | Show this node's status card, set its objective, or fetch a peer's card                          | own card and fetch on; set and clear work off |
 | `brief`     | `.mesh brief [set "text"\|clear\|auto\|manual\|off]`                                                                                                                                    | Show the brief peers receive, or set its text or mode                                            | either      |
-| `inbox`     | `.mesh inbox`                                                                                                                                                                           | Drain the peer messages waiting for this node                                                    | either      |
+| `inbox`     | `.mesh inbox [--purge-files [--yes\|--dry-run]]`                                                                                                                                        | Drain the peer messages waiting for this node                                                    | drain works either; `--purge-files` on |
 | `pending`   | `.mesh pending`                                                                                                                                                                         | List the questions this node asked and the ones peers escalated to you                           | on          |
-| `answer`    | `.mesh answer <id> "text"`                                                                                                                                                              | Answer an escalated question, or follow up on one this node asked                                | on          |
-| `reply`     | `.mesh reply <destination> [--yes] "text"`                                                                                                                                              | Send your own text to one peer, bypassing the model                                              | on, trusted destination only |
+| `answer`    | `.mesh answer <id> "text" [--attach <path> [--force]]`                                                                                                                                  | Answer an escalated question, or follow up on one this node asked                                | on          |
+| `reply`     | `.mesh reply <destination> [--yes] "text" [--attach <path> [--force]]`                                                                                                                  | Send your own text to one peer, bypassing the model                                              | on, trusted destination only |
 | `broadcast` | `.mesh broadcast [--yes] "text"`                                                                                                                                                        | Send a bulletin to every trusted peer with a known path                                          | on          |
 | `trust`     | `.mesh trust <destination> [--yes] [--label "text"] \| --identity <identity> [--yes] [--label "text"] \| --prune [--older-than 30d] [--dry-run\|--confirm prune-<N>]`                   | Trust one instance, or every instance of an identity, or prune stale trusted instances           | on          |
-| `untrust`   | `.mesh untrust <destination> [--yes] \| --identity <identity> [--dry-run\|--confirm untrust-<identity-short>]`                                                                          | Forget a trusted instance, or an identity together with every instance bound to it               | on          |
-| `block`     | `.mesh block <identity> [--yes] [--note "text"]`                                                                                                                                        | Silence a whole identity: its knocks are dropped and its trust removed                           | on          |
+| `untrust`   | `.mesh untrust <destination> [--yes\|--dry-run] \| --identity <identity> [--dry-run\|--confirm untrust-<identity-short>]`                                                               | Forget a trusted instance, or an identity with every instance bound to it; `untrust` forgets (an instance of an identity trusted for all is refused instead), `block` remembers and refuses | on |
+| `forget`    | `.mesh forget <destination> [--yes\|--dry-run] \| --identity <identity> [--dry-run\|--confirm untrust-<identity-short>]`                                                                | alias of `untrust`: forget this peer                                                             | on          |
+| `block`     | `.mesh block <identity> [--yes] [--note "text"]`                                                                                                                                        | Refuse every instance of an identity, including ones you trusted, and drop its knocks; `block` remembers where `untrust` only forgets | on |
 | `unblock`   | `.mesh unblock <identity> [--yes]`                                                                                                                                                      | Lift a block so the identity may knock again                                                     | on          |
-| `deny`      | `.mesh deny <destination> [--yes] [--note "text"]`                                                                                                                                      | Refuse one instance: deny stops one destination being contacted, where block silences a whole identity | on    |
-| `undeny`    | `.mesh undeny <destination> [--yes]`                                                                                                                                                    | Lift a deny on one instance (the identity-level counterpart is unblock)                          | on          |
 | `rotate`    | `.mesh rotate [--dry-run\|--confirm rotate-<identity-short>]`                                                                                                                           | Mint a new mesh identity while the node is off; peers must re-trust the new one                  | off         |
-| `fetch`     | `.mesh fetch`                                                                                                                                                                           | Fetch the messages a propagation node holds for this node now                                    | on          |
-| `knock`     | `.mesh knock <destination> [--yes] [--intro "text"]`                                                                                                                                   | Ask an untrusted peer to trust this instance, with an optional intro                             | on, heard destination only |
+| `sync`      | `.mesh sync`                                                                                                                                                                            | Sync the messages a propagation node holds for this node now                                     | on          |
+| `knock`     | `.mesh knock <destination> [--yes] [--intro "text"]`                                                                                                                                    | Ask an untrusted peer to trust this instance, with an optional intro                             | on, heard destination only |
+| `allow`     | `.mesh allow docs/** [--peer <identity\|destination>] [--force] [--global\|--workspace] [--yes\|--dry-run]`                                                                             | Share files matching a pattern with every trusted peer, or with one peer                         | on          |
+| `deny`      | `.mesh deny "src/vault/*" [--global\|--workspace] [--yes\|--dry-run]`                                                                                                                   | Never share files matching a pattern, whatever `allow` says; a share rule, not a peer refusal (that is `untrust`) | on |
+| `unshare`   | `.mesh unshare docs/** [--global\|--workspace] [--yes\|--dry-run]`                                                                                                                      | Remove the allow or deny share rule that holds a pattern                                         | on          |
+| `shares`    | `.mesh shares [--peer <identity\|destination>] [--effective]`                                                                                                                           | List the share rules and the file each came from, or the files a peer can fetch                  | either      |
+| `grant`     | `.mesh grant <id> [--standing [--global\|--workspace]] [--for 30m\|2h\|1d]`                                                                                                             | Grant a peer's access request: once for a while, or standing in the share list                   | on          |
+| `refuse`    | `.mesh refuse <id>`                                                                                                                                                                     | Refuse a peer's access request                                                                   | on          |
+| `fetch`     | `.mesh fetch <destination> <path> [--if-sha256 <hex>]`                                                                                                                                  | Fetch one file a trusted peer shares into this node's staging inbox                              | on, trusted destination only |
 
 The "Node" column says whether the node has to be running. A verb that needs it answers
 `` `Mesh is off. Run `.mesh on` first.` `` while it is off; the trust verbs say
 `` `Mesh is off, so the trust list cannot be changed. Run `.mesh on` first.` `` instead.
 
+The seven file verbs and `--attach` are explained on [Mesh File Sharing](Mesh-File-Sharing); the sections below
+give each its messages.
+
 ## Conventions
 
-- **Confirmations default to No.** Every verb that sends something or changes the trust list or identity previews the
-  change and asks; session-only settings (the objective override, the brief text and mode) apply at once. Without a
-  terminal on stdin there is no prompt; the verb fails with
+- **Confirmations default to No.** Every verb that sends something or changes the trust list, the share rules or
+  the identity previews the change and asks; session-only settings (the objective override, the brief text and
+  mode) apply at once. Without a terminal on stdin there is no prompt; the verb fails with
   `... Standard input is not a terminal, so there is no prompt to answer; pass --yes to confirm.` so pass `--yes`.
-- **Tokens instead of `--yes`.** `rotate`, `trust --prune` and `untrust --identity` are dry runs by default and print a
-  token (`rotate-<short>`, `prune-<N>`, `untrust-<short>`) that you pass back with `--confirm`. They reject `--yes`:
+- **Tokens instead of `--yes`.** `rotate`, `trust --prune` and `untrust --identity` (or `forget --identity`) are
+  dry runs by default and print a token (`rotate-<short>`, `prune-<N>`, `untrust-<short>`) that you pass back with
+  `--confirm`. They reject `--yes`:
   `` `.mesh rotate` takes `--confirm rotate-<identity-short>` from a dry run, not `--yes`. ``
+- **`--dry-run`**, where a verb takes it, prints what would happen and then `This was a dry run; nothing changed.`
 - **Hashes are 32 hex characters**, as `.mesh peers` lists them. Anything else is refused:
   `` `'<token>' is not a destination hash: expected 32 hex characters, as `.mesh peers` lists them.` ``
-- **Unknown verbs** answer `` `Unknown .mesh command '<verb>'. Type `.mesh` for the list.` ``; a verb given a token
-  it does not take answers `Unexpected '<token>'.` followed by its usage.
-- **Peer text is data.** Names, intros, titles and message bodies are peer-supplied; the footers say so.
+- **Unknown verbs** answer `` `Unknown .mesh command '<verb>'. Type `.mesh` for the list.` ``; it does not point at
+  `sync` for the old propagation-fetch spelling, since `.mesh fetch` is now the file verb and a bare `.mesh fetch`
+  prints that verb's usage. A verb given a token it does not take answers `Unexpected '<token>'.` followed by its
+  usage.
+- **TAB completion** knows every verb name and, per verb, the flags and the data rows it takes (peers, knocks,
+  trust records, share patterns, pending ids); each section below says what it offers.
+- **Peer text is data.** Names, intros, titles, message bodies and file paths are peer-supplied; the footers say so.
 
 ## Joining and leaving
 
@@ -63,7 +80,7 @@ The preview names everything that leaves the machine before anything does:
 Joining the mesh for session 'dev' (this session only; config.yaml is not changed).
 What leaves this machine:
   announce: this node's destination hash and protocol version, repeated while the mesh is on
-  propagation sync: this node identifies itself to the nearest propagation node heard, at join and every 300 s; .mesh fetch runs one now
+  propagation sync: this node identifies itself to the nearest propagation node heard, at join and every 300 s; .mesh sync runs one now
   display name: none
   status card and brief: this session's objective, state, repo and todo, served to trusted peers on request
 To whom:
@@ -72,10 +89,13 @@ Turn it off again with `.mesh off`.
 ```
 
 With `announce: false` the first line reads `announce: nothing until you contact a peer (announce: false)` and the
-sync line `propagation sync: off (announce: false); .mesh fetch runs one`; with `propagation_sync_interval_secs: 0`
-it reads `propagation sync: off (propagation_sync_interval_secs: 0); .mesh fetch runs one`. A display
+sync line `propagation sync: off (announce: false); .mesh sync runs one`; with `propagation_sync_interval_secs: 0`
+it reads `propagation sync: off (propagation_sync_interval_secs: 0); .mesh sync runs one`. A display
 name shows as `display name: '<name>' on lan and private interfaces; withheld on public ones`, or
-`display name: '<name>', on every interface including public ones` with `display_name_on_public: true`. `--fresh` adds
+`display name: '<name>', on every interface including public ones` with `display_name_on_public: true`. When the
+share rules resolve to any file, a line
+`` `files: N path(s) are shared with trusted peers (`.mesh shares`)` `` follows (`at least N` or `1000 or more` when the
+walk was cut short). `--fresh` adds
 `fresh id: this session gets a new mesh id and destination; peers that trusted the old destination must trust the new one`.
 A `private` interface is announced to `the nodes joined to that relay`; a `public` one to
 `anyone on the internet who reaches that relay`.
@@ -104,11 +124,15 @@ answers
 A second process trying to start the same session's node is refused by the instance lock with a
 `` `Run `.mesh on --fresh` here to join the mesh with a new ephemeral destination` `` remedy.
 
+TAB offers: `--yes`, `--fresh`.
+
 ### `.mesh off`
 
 Asks `Turn mesh off? Peers lose this node and the mesh__* tools leave the tool catalog.`; declining prints
 `Mesh stays on.`. On success: `` `Mesh is off for this session. Run `.mesh on` to join again.` ``. When the node is
 already off it prints `Mesh is already off for this session.`
+
+TAB offers: `--yes`.
 
 ## Looking around
 
@@ -121,7 +145,8 @@ alice                1a2b3c4d   9f8e7d6c   trusted       1  12s ago
 2 peer(s). Names are peer-supplied text. Full hashes: `.mesh info <dest>`.
 ```
 
-Trust is one of `trusted`, `untrusted`, `denied`, `blocked`. `(stale)` marks a peer whose announce has not been heard
+Trust is one of `trusted`, `untrusted`, `denied`, `blocked`; `denied` is an instance `.mesh untrust` refused while
+its identity stays trusted. `(stale)` marks a peer whose announce has not been heard
 for two heartbeats. A peer running an incompatible protocol version gets a second, indented line. A trusted instance
 that was announced under another identity gets a marker line:
 
@@ -130,6 +155,8 @@ that was announced under another identity gets a marker line:
 ```
 
 With nothing heard yet: `No peers heard yet. Nodes appear here as their announces arrive.`
+
+TAB offers: nothing; the verb takes no arguments.
 
 ### `.mesh knocks`
 
@@ -143,10 +170,13 @@ carol                9a8b7c6d   1e2f3a4b   12m ago   (no intro)
 Or `No knocks. An untrusted node that wants in appears here.`. What registers a knock is on
 [Mesh Trust Model](Mesh-Trust-Model); `.mesh knock` sends one.
 
+TAB offers: nothing.
+
 ### `.mesh info`
 
 The bare form works with the node off. It prints every `mesh:` key as loaded (`digest_prompt` shows `default` or
-`custom`, a zero cost ceiling shows `0 (off)`), then a `reach` row derived from the interfaces (`this link-local segment only`,
+`custom`, a zero cost ceiling shows `0 (off)`; the `about`, `fetch.inline_max_bytes`, `fetch.max_bytes` and
+`fetch.inbox_dir` rows are among them), then a `reach` row derived from the interfaces (`this link-local segment only`,
 `the configured relay and the peers it reaches`, `world-visible via a community node (public interface)`, or both), then
 either `node off` or the node facts:
 
@@ -170,6 +200,8 @@ either `node off` or the node facts:
 `hops:`, `last seen:`, then `knocked: no` or `knocked: <age>, intro: <text>`, and the footer
 `Names and intros are peer-supplied text.` A destination in neither the peer table nor the knock cache is refused:
 `` `Destination <hash> has not been heard from: it is not in the peer table and has not knocked. Run `.mesh peers` or `.mesh knocks` to see who has.` ``
+
+TAB offers: the peer-table rows, then the knock-cache rows.
 
 ## The status card and the brief
 
@@ -204,6 +236,8 @@ A peer that has never trusted anything of your identity drops the request withou
 `No response to the mesh request /status within 30.0s. A status request is answered live or not at all; nothing queues it for later.`
 (see [Knocks](Mesh-Trust-Model#knocks)).
 
+TAB offers: the peer-table rows and `clear`.
+
 ### `.mesh brief`
 
 Bare `.mesh brief` prints `brief mode: <auto|manual|off>` and the brief as peers receive it, or
@@ -215,6 +249,8 @@ with the node on or off:
 - `.mesh brief auto|manual|off`:
   `Brief mode is <mode> for this session; config.yaml is not changed. It takes effect at the next turn boundary.`
 
+TAB offers: `set `, `clear`, `auto`, `manual`, `off`.
+
 ## Messages
 
 ### `.mesh inbox`
@@ -223,17 +259,28 @@ One line per waiting message, then the inbox is empty:
 
 ```text
 [message] from bob (5e6f7a8b) via direct at 14:02 UTC: build status: the CI run is green
+  file: ci.log (2048 B) staged at <cache_dir>/mesh/inbox/<instance id>/5e6f7a8b/ci.log
 [reply] from alice (1a2b3c4d) via store-and-forward at 14:05 UTC: yes, merged (reply to 7c9d2e1f)
 answered awaiting collect: 7c9d2e1f
 ```
 
 The kind is `message`, `ask`, `reply` or `bulletin`; `via` is `direct` or `store-and-forward`; the title, when any,
-precedes the content. With nothing waiting: `Inbox is empty.` If the inbox overflowed since the last drain, a warning
-follows: `WARNING: N peer message(s) were dropped because the inbox was full.`
+precedes the content. A message's parts follow it indented: `text: <text>`, `data: N bytes`, or
+`file: <name> (<size> B) staged at <path>` / `fetchable as <path>` (a reference the peer lent, see
+[Mesh File Sharing](Mesh-File-Sharing#grants)) / `not kept`. With nothing waiting: `Inbox is empty.` If the inbox
+overflowed since the last drain, a warning follows: `WARNING: N peer message(s) were dropped because the inbox was full.`
+
+`.mesh inbox --purge-files` (node on) removes every file staged under this instance's inbox directory after
+`Remove N files (<size>) staged under <inbox root>? They are the peers' copies; this cannot be undone.` and prints
+`Removed N files (<size>) from <inbox root>.`; `--dry-run` lists up to 20 of the paths under
+`Would remove N files (<size>) staged under <inbox root>:`. With nothing there: `Nothing is staged under <inbox root>.`
+Staged files are never removed any other way; see [Mesh File Sharing](Mesh-File-Sharing#the-staging-inbox).
+
+TAB offers: `--purge-files`, then `--yes` and `--dry-run` (each dropped once the other is present).
 
 ### `.mesh pending`
 
-Two lists, then how to act on them:
+Two lists of questions, how to act on them, and the access requests waiting on you:
 
 ```text
 Questions this node asked (awaiting a reply):
@@ -242,9 +289,14 @@ Questions peers asked (escalated to you):
   <id>  <dest8>  received <time>  <question>
     envoy asks: <what the envoy wanted decided>
 answer one with `.mesh answer <id> <text>`
+Access requests (decide with grant or refuse):
+  <id>  <dest8>  received <time>  2 paths · grant: .mesh grant <id> | refuse: .mesh refuse <id>
 ```
 
-An asked question reads `open` or `answered, awaiting collect`. Empty lists print `  none`.
+An asked question reads `open`, `escalated: the peer's human has been asked` or `answered, awaiting collect`. Empty
+lists print `  none`; the access section appears only when a request is waiting.
+
+TAB offers: nothing.
 
 ### `.mesh answer`
 
@@ -252,6 +304,17 @@ An asked question reads `open` or `answered, awaiting collect`. Empty lists prin
 for a question a peer escalated to you, or `Sent <id8> to <dest8> as a reply to <id8> (via direct|store-and-forward).`
 as a follow-up on a question this node asked. An unknown id is refused:
 `` `No open question has id <id>. `.mesh pending` lists the ones this node knows about.` ``
+An access-request id is sent to the verbs that decide one:
+`` `<id>` is an access request, not a question; decide it with `.mesh grant <id>` or `.mesh refuse <id>` ``
+
+`--attach <path> [--force]` sends a file under the share root with the answer: inline up to
+`mesh.fetch.inline_max_bytes` (`` Attaching `<name>` (<size>) inline. ``), as a reference the peer may fetch once
+within 15 minutes above it (`` Attaching `<name>` (<size>) as a reference; <dest8> may fetch it once within 15m. ``).
+`--force` lifts only the built-in deny on the named file. The rules are on
+[Mesh File Sharing](Mesh-File-Sharing#--attach-on-mesh-reply-and-mesh-answer).
+
+TAB offers: the open question ids (the ones peers escalated, described by their text, and this node's own asked
+ids; never access requests), then `--attach `, share-root paths after it, then `--force`.
 
 ### `.mesh reply`
 
@@ -262,7 +325,11 @@ Only trusted destinations are contacted:
 A destination not in the peer table is refused with
 `` `Destination <hash> has not been heard from: it is not in the peer table. Only peers this node has heard announce can be contacted; check `.mesh peers`.` ``
 `--yes` counts either directly before the destination or as the first word after it; anywhere else it is text to
-send.
+send. `--attach <path> [--force]` works as it does for `.mesh answer`; the attaching line is printed before
+`Send it?`, and a reference's lend is taken back if the send fails.
+
+TAB offers: the peer-table rows and `--yes`; after the destination `--attach `, share-root paths after it, then
+`--force`.
 
 ### `.mesh broadcast`
 
@@ -280,40 +347,47 @@ Bulletin <id8>: 1 delivered, 1 store-and-forward, 1 unreachable, 0 refused.
 With no trusted peer reachable:
 `` `No trusted peer has a known path right now; nothing was sent. `.mesh peers` lists what this node has heard from.` ``
 
-### `.mesh fetch`
+TAB offers: `--yes` (as the first word only).
 
-The node fetches what a propagation node holds for it on its own: once a propagation node is heard after it joins
+### `.mesh sync`
+
+The node syncs what a propagation node holds for it on its own: once a propagation node is heard after it joins
 (the node table is not kept across restarts, so it waits for an announce; until then it checks every 15 seconds without
 printing anything) and then every `mesh.propagation_sync_interval_secs` seconds (default 300; `0` and `announce: false` both turn this off, see
 [Mesh Configuration](Mesh-Configuration#propagation_sync_interval_secs)). While the
-REPL is idle a fetch that brought something in prints one `[mesh:propagation] synced 1 message from <node8>: 1 delivered`
-line (duplicates, discarded and deferred counts are added when non-zero); a fetch that found nothing prints nothing, and
-a fetch that failed prints `[mesh:propagation] sync from <node8> failed: <reason>` once, not again until the reason
-changes or a fetch succeeds. `.mesh fetch` runs one now, prints
+REPL is idle a sync that brought something in prints one `[mesh:propagation] synced 1 message from <node8>: 1 delivered`
+line (duplicates, discarded and deferred counts are added when non-zero); a sync that found nothing prints nothing, and
+a sync that failed prints `[mesh:propagation] sync from <node8> failed: <reason>` once, not again until the reason
+changes or a sync succeeds. `.mesh sync` runs one now, prints
 `Asking the nearest propagation node for held messages; Ctrl-C cancels...` before the network call and then either
 `Nothing held for this node at <node8>.` or
 `Fetched from <node8>: N listed, N wanted, N received, N delivered, N duplicates, N discarded, N deferred.`
-While the automatic fetch is running it prints `A sync is already running; wait for it to finish.` and succeeds; a
-fetch held by another Coyote process of the same identity is reported the same way. With no propagation node heard
+While the automatic sync is running it prints `A sync is already running; wait for it to finish.` and succeeds; a
+sync held by another Coyote process of the same identity is reported the same way. With no propagation node heard
 yet it is an error:
 `` `No LXMF propagation node has announced itself on the mesh yet, so there is nothing to fetch from. ...` ``.
-Fetched peer messages land in the inbox like any other; a message whose sender has not announced since this node
-started is kept on the propagation node until it has been seen on three fetches and at least 15 minutes (one peer
-heartbeat) have passed since the first; then it is dropped. While a body is waiting like that the node fetches again
+Synced peer messages land in the inbox like any other; a message whose sender has not announced since this node
+started is kept on the propagation node until it has been seen on three syncs and at least 15 minutes (one peer
+heartbeat) have passed since the first; then it is dropped. While a body is waiting like that the node syncs again
 after 15 seconds, then 30, 60 and so on up to the interval. With more than 64 messages held, the next page is fetched
-shortly after the last (`.mesh fetch` says `More may be held; run .mesh fetch again.`); a fetch that found only
+shortly after the last (`.mesh sync` says `More may be held; run .mesh sync again.`); a sync that found only
 messages already processed says `Nothing new held for this node at <node8>: N listed, all already processed.`, and one
 the node listed messages for but served none of says
-`<node8> lists N messages for this node and N were asked for, but none were served; run .mesh fetch again or check the node's logs.`
-After a Coyote restart the first fetch waits for the propagation node's next announce; `.mesh fetch` is refused until then too.
+`<node8> lists N messages for this node and N were asked for, but none were served; run .mesh sync again or check the node's logs.`
+After a Coyote restart the first sync waits for the propagation node's next announce; `.mesh sync` is refused until then too.
+
+> **Note:** this verb used to be spelled `.mesh fetch`. `.mesh fetch` now fetches a file from a peer (below); the old
+> spelling with no arguments prints the file verb's usage.
+
+TAB offers: nothing; the verb takes no arguments.
 
 ### `.mesh knock`
 
 `.mesh knock <destination> [--intro "text"]` asks a peer that has not trusted this instance to do so (what the peer
 sees is on [Mesh Trust Model](Mesh-Trust-Model#knocks)). The destination has to be in the peer table; an untrusted
-destination is fine (a knock is for a peer that has not trusted us), but one you have denied, or whose identity you
-have blocked, is refused with the trust refusal and the tail
-`A knock is not sent to a destination this node has denied or an identity it has blocked; `.mesh undeny` / `.mesh unblock` lift that.`
+destination is fine (a knock is for a peer that has not trusted us), but one you have refused with `.mesh untrust`, or
+whose identity you have blocked, is refused with the trust refusal and the tail
+`` `A knock is not sent to a destination this node has denied or an identity it has blocked; `.mesh trust <destination>` / `.mesh unblock` lift that.` ``
 It previews
 `This knocks on <name> (<dest8>, trust: untrusted) so it can trust this instance, with intro "text"; if the peer is unreachable the knock is stored with a propagation node.`
 (or `without an intro`), asks `Knock?` (declining prints `Nothing was sent.`), prints
@@ -332,10 +406,18 @@ An unreachable peer with no propagation node heard is an error:
 A peer that refuses a message from an untrusted instance answers
 `` `The peer does not trust this instance and refused the message; `.mesh knock <destination>` asks it to` ``.
 
+TAB offers: the peer-table rows, `--yes`, `--intro `.
+
 ## Trust
 
 The semantics are on [Mesh Trust Model](Mesh-Trust-Model); the messages are here. Every mutation previews, asks, and
 prints `Nothing was changed.` when declined.
+
+There is no peer-level `deny` verb: `.mesh deny` is a share rule (a pattern of files never served, see
+[Files](#files)), and refusing one instance is `.mesh untrust <destination>`, which `.mesh trust <destination>`
+lifts. Lifting a refusal that way after a restart needs the peer to announce (or knock) first; until it has, `trust`
+answers only its generic error:
+`` `Destination <hash> is not in the peer table and has not knocked. Run `.mesh peers` to see the nodes that have announced or `.mesh knocks` to see who asked to be trusted, and trust one of those.` ``
 
 ### `.mesh trust`
 
@@ -344,9 +426,13 @@ prints `Nothing was changed.` when declined.
   and prints `Trusted <dest8> (identity <id8>) - added.` (or `- updated`). When the same instance was trusted before
   under another identity, a second line follows:
   `This instance was trusted before as <old destination> under another identity; that record's key-change mark is cleared. The old record stays trusted for the old key until you run .mesh untrust <old destination>.`
+  On an instance `.mesh untrust` refused, the preview ends ` This also lifts the refusal on it.` and the result adds
+  `The refusal on this instance is lifted.`
 - `.mesh trust --identity <identity>` previews
   `This trusts identity <id8> and every instance it announces, now or later: each of them can message this node and ask it questions. A rotation of this identity is not detected; trust its instances with .mesh trust <destination> instead if you want a key-change notice.`,
-  asks `Trust every instance of <id8>?` and prints `Trusted identity <id8>, all destinations - added.`
+  asks `Trust every instance of <id8>?` and prints `Trusted identity <id8>, all destinations - added.` Instances of
+  it you refused stay refused; the preview says so:
+  `` N instance(s) of this identity stay refused; `.mesh trust <destination>` lifts each. ``
 - `.mesh trust --prune [--older-than 30d]` is a dry run listing
   `Trusted instances not heard from in the last 30d:` with one line per stale instance, then
   `This was a dry run; nothing changed. To remove these N instance(s), run: .mesh trust --prune --confirm prune-N`.
@@ -354,43 +440,76 @@ prints `Nothing was changed.` when declined.
   `Dropped N expired knock(s) from the cache.` when any were. If the stale list moved since the dry run:
   `The stale list has changed since the dry run (now M, token names N); run .mesh trust --prune again for a fresh token.`
   With nothing stale: `No trusted instance is older than 30d; nothing to prune.` `--older-than` takes `30d`, `12h` or
-  `90m`.
+  `90m`. Refused instances and identities are never pruned and are not listed. `--prune --yes` is refused:
+  `` `.mesh trust --prune` takes `--confirm prune-<N>` from a dry run, not `--yes`. ``
 
 `--label "text"` stores your own label on the record; the prune and untrust dry runs list records by it.
 Trusting an instance or identity that is blocked is refused:
 `` `Identity <identity> is blocked. Run `.mesh unblock <identity>` first if you want to trust it.` ``
 
+TAB offers: the knock-cache rows with a verifiable name hash and the heard peers, minus blocked identities (peer
+rows read `<label or identity-short> . <hops> hops . <age>`, knock rows `<label> . <identity-short> . <age> . <intro>`);
+`--identity ` (then the peer-table identities minus blocked ones); `--prune` (then `--older-than `, `--dry-run`,
+`--confirm `).
+
 ### `.mesh untrust`
 
-- `.mesh untrust <destination>` previews `This forgets trusted instance <dest8>; the record for its identity stays.`,
-  asks `Untrust <dest8>?` and prints `Untrusted <dest8>.`
+What `untrust <destination>` does depends on how the instance's identity is trusted:
+
+- Under a plain identity (trusted instance by instance) it forgets the record. Preview
+  `This forgets trusted instance <dest8>; the record for its identity stays.`, question `Untrust <dest8>?`, result
+  `Untrusted <dest8>.` Any refusal on the instance goes with the record.
+- Under an identity trusted with `--identity` (every instance, now or later) forgetting would change nothing, since
+  the identity grant would let the instance straight back in. The instance is refused instead and its record (label,
+  note, since) is kept. Preview `` <identity name>'s identity stays trusted; this instance is refused until `.mesh trust <destination>`. ``,
+  result `` Refused <dest8>; `.mesh trust <destination>` lifts that. `` `.mesh peers` then shows it as `denied`. An
+  instance already refused says `<dest8> is already refused; its identity stays trusted.` and `Nothing was changed.`
+  An instance known only from the peer table (identity trusted for all, no record of its own) is handled the same
+  way, a record bound to the identity being written with the refusal; one already refused without a record prints
+  `<dest8> is already refused; its record is bound to <identity name> again.` and then
+  `Bound <dest8>'s record to <identity name>; it stays refused.` without a prompt.
 - `.mesh untrust --identity <identity>` is a dry run: `Untrusting identity <identity> forgets:` with the identity
-  record and each bound instance, then
-  `This was a dry run; nothing changed. To forget this identity and its N instance(s), run: .mesh untrust --identity <identity> --confirm untrust-<id8>`.
-  With the token: `Untrusted identity <id8> and N instance(s).` and the hashes. An identity not on the list is refused:
-  `Identity <identity> is not in the trust list, so there is nothing to untrust.`
+  record and each bound instance (a refused one marked `refused`), then
+  `This was a dry run; nothing changed. To forget this identity and its N instance(s), run: .mesh untrust --identity <identity> --confirm untrust-<id8>`
+  (with refused instances, `instance(s)` is followed by `, M of them refused (the refusal goes with the record)`). With the
+  token: `Untrusted identity <id8> and N instance(s).` and the hashes. An identity not on the list is refused:
+  `Identity <identity> is not in the trust list, so there is nothing to untrust.` `--identity` with `--yes`:
+  `` `.mesh untrust --identity` takes `--confirm untrust-<identity-short>` from a dry run, not `--yes`. ``
+
+`--dry-run` prints the preview and `This was a dry run; nothing changed.` A destination with no record is refused:
+`Destination <destination> is not in the trust list, so there is nothing to untrust.`; one that is refused while its
+identity is not trusted (after `block` and `unblock`, or from older data) says
+`` `Destination <destination> is refused and its identity is not trusted; `.mesh trust <destination>` lifts that once the peer is heard.` ``
+
+`untrust` forgets; `block` remembers. Only `block` keeps refusing an identity that knocks again.
+
+TAB offers: the trusted destination records that are not refused, labelled `<label> . <short hash> . trusted <since>`
+(a refused instance is absent here and offered under `trust`); `--identity ` (then the trusted identities);
+`--dry-run`.
+
+### `.mesh forget`
+
+An alias of `untrust`: same flags, same prompts, same results, with `Forget <dest8>?` as the question and the
+dry-run token line reading `.mesh forget --identity <identity> --confirm untrust-<id8>`.
+
+TAB offers: the same rows as `untrust`.
 
 ### `.mesh block` and `.mesh unblock`
 
 `.mesh block <identity>` previews
 `This blocks identity <id8>: its knocks are dropped without a word, and every trust record for it, identity and instances alike, is removed.`,
 asks `Block <id8>?` and prints `Blocked <id8>.` followed by `Removed N trust record(s) for its instance(s):` and the
-hashes when any were. `--note "text"` records why.
+hashes when any were. `--note "text"` records why. A refusal written by `untrust` on one of its instances is left in
+place.
 
 `.mesh unblock <identity>` previews `This lifts the block on identity <id8>, so it may knock again; trust is not restored.`,
 asks `Unblock <id8>?` and prints `` `Unblocked <id8>. It is not trusted; `.mesh trust` grants that.` ``
 An identity that is not blocked is refused: `Identity <identity> is not blocked, so there is nothing to unblock.`
+Unblocking does not lift a refusal on one of the identity's instances; `.mesh trust <destination>` does, once the
+peer has been heard.
 
-### `.mesh deny` and `.mesh undeny`
-
-`.mesh deny <destination>` previews
-`` `This denies instance <dest8>: it is not contacted and its messages are refused, even if its identity is trusted. To silence a whole identity's knocks, use `.mesh block <identity>` instead.` ``,
-asks `Deny <dest8>?` and prints `Denied <dest8>.` `--note "text"` records why.
-
-`.mesh undeny <destination>` previews
-`This lifts the deny on instance <dest8>; its standing is then whatever the rest of the trust list says.`, asks
-`Undeny <dest8>?` and prints `Undenied <dest8>.`
-A destination that is not denied is refused: `Destination <destination> is not denied, so there is nothing to undeny.`
+TAB offers: for `block`, the known identities (knockers, then peers) minus the blocked ones; for `unblock`, the
+blocked identities, labelled `blocked . <age>`.
 
 ### `.mesh rotate`
 
@@ -417,6 +536,98 @@ Predecessors recorded: 1. Run .mesh on to announce the new identity; peers must 
 
 A node running in another process on the same config dir refuses both the dry run and the rotation:
 `` `A mesh node on this config dir is running in a Coyote process ...; the identity is rotated only while no session's node on this config dir is running. Run `.mesh off` in every Coyote session that shares this config dir (the holder may be another process), then rotate again.` ``
+
+TAB offers: `--dry-run`, `--confirm `.
+
+## Files
+
+The policy (two share files, deny wins, the built-in deny, the protected set, grants, the staging inbox, what a
+peer can learn) is on [Mesh File Sharing](Mesh-File-Sharing); here is what each verb prints. The mutations and the
+peer verbs need the node on; `.mesh shares` does not. Before a turn has completed in the session every one of them
+answers `The share root is unknown until a turn completes in this session; run one, then try again.`
+
+### `.mesh allow`
+
+`.mesh allow <pattern>` reports the pattern's reach, `` `docs/**` matches N file(s) under <root>. ``, then its
+intent, `` Will write to <path>: allow `docs/**` for every trusted peer. `` (`for peer <id8>` with `--peer`;
+`, and an override lifting the built-in deny for it` with `--force`; `Would write` under `--dry-run`; `(created)`
+after a path that does not exist yet). A pattern starting with `**` or matching more than 100 files asks
+`` Share N files matching `docs/**` with every trusted peer? ``. On success:
+`` Allowed `docs/**` for every trusted peer; written to <path>. `` A rule already in that file:
+`` `docs/**` is already allowed for every trusted peer in <path>; nothing was changed. `` A directory, a protected
+directory, a file under the built-in deny without `--force`, a symlink in the pattern and a hash in the pattern's
+place are each refused with the sentence that teaches the right spelling; they are on
+[Mesh File Sharing](Mesh-File-Sharing#mesh-allow).
+
+TAB offers: share-root paths (directories with a trailing `/`) while the mesh is on, then `--peer `, `--force`,
+`--global`, `--workspace`, `--yes`, `--dry-run`, each pair dropping once its partner is typed; `--peer <TAB>` offers
+trusted destinations, then trusted identities.
+
+### `.mesh deny`
+
+`.mesh deny <pattern>` reports the reach, then `` Will write to <path>: deny `src/vault/*` to every peer. ``, asks
+`` Deny N files matching `src/vault/*` to every peer? `` for a broad pattern, and prints
+`` Denied `src/vault/*` to every peer; written to <path>. `` A hash in the pattern's place is redirected:
+`` `.mesh deny` takes a file pattern, not a peer; to refuse the instance <id8> run `.mesh untrust <destination>`. ``
+
+TAB offers: share-root paths, then `--global`, `--workspace`, `--yes`, `--dry-run`.
+
+### `.mesh unshare`
+
+`.mesh unshare <pattern>` removes every rule whose text is the pattern from the file that holds it:
+`` Will remove the allow for `docs/**` from <path>. `` then `` Removed the allow for `docs/**` from <path>. `` When
+both files hold it, each holder is listed under `` `docs/**` is held by: `` and `` Remove all N rules for `docs/**`? ``
+is asked first. Nothing held:
+`` No share rule has the pattern `docs/**` in <global> or <workspace>; `.mesh shares` lists them. ``
+
+TAB offers: the existing patterns of both files, labelled `<allow|deny|override> · <global|workspace>` (works while
+the mesh is off), then `--global`, `--workspace`, `--yes`, `--dry-run`.
+
+### `.mesh shares`
+
+Works with the node off. Prints `Share rules (global <path>; workspace <path> (absent)):` and one row per rule,
+`<kind> <pattern> <layer> <note>`, the note being `every trusted peer`, `peer <id8>`,
+`lifts the built-in deny for this file` or `ignored: overrides are honoured from the global file only`. With no rules:
+`` No share rules in <global> or <workspace>. `.mesh allow docs/**` shares docs/ with every trusted peer. ``
+`--peer <hash>` keeps the rules that apply to that peer; `--effective` prints `Files <audience> can fetch from <root>:`
+with one path per line, marked `(built-in deny)`, `(denied)`, `(protected)` or `(not allowed)` where a fetch would be
+refused, or `Nothing resolves: no allow rule names an existing file under <root>.`
+
+TAB offers: `--peer `, `--effective`.
+
+### `.mesh grant` and `.mesh refuse`
+
+Both take the id of an access request from `.mesh pending` or the `[mesh:access]` notification. `.mesh grant <id>`
+prints `` Paths asked for: `<path>`, … ``, `Sending your answer to <dest8> over the mesh...` and
+`Granted <id8>: N paths for <dest8> until <rfc3339>, each fetchable once (via direct|store-and-forward).`; `--for 30m|2h|1d`
+sets the life (past 30 days: `` `--for` is capped at 30d; a longer grant is `--standing`. ``); `--standing` writes an
+allow per path for the requesting identity instead (`` Will write to <path>: allow `<path>`, … for identity <id8>. ``,
+`Granted <id8>: N paths for <dest8>, standing; written to <path> (via …).`). A path a rule would refuse even once
+granted stops the verb:
+`` `<path>` would not be served even once granted (<reason>); refuse the request with `.mesh refuse <id>`, or lift the rule first. ``
+`.mesh refuse <id>` prints `Refused <id8>: N paths for <dest8> (via …).` A question's id is redirected:
+`` `<id>` is a question, not an access request; answer it with `.mesh answer <id>` ``; an unknown one:
+`` No open access request has id <id>. `.mesh pending` lists the ones this node knows about. ``
+
+TAB offers: the pending access-request ids, labelled `<peer short> · <N paths> · <age>`; `grant` then offers
+`--standing` and `--for `, and after `--standing` `--global` and `--workspace`.
+
+### `.mesh fetch`
+
+`.mesh fetch <destination> <path>` fetches one file a trusted peer shares into the staging inbox, never into the
+tree. It prints `` Fetching `<path>` from <dest8> over the mesh (up to 120 s)... `` and then
+`` Staged `<path>` from <dest8>: N bytes, sha256 <hex>, at <inbox path>. `` with
+`The file is the peer's; move it into the tree yourself if you want it there.` A path the peer does not share:
+`` <dest8> does not share `<path>` with this node (or it does not exist; the two are not told apart). Ask the person at that node to `.mesh allow` it, or to `.mesh grant` a request the model makes with mesh__request_access. ``
+Too large: `` <dest8> serves files of at most <limit> bytes and `<path>` is larger. `` A peer without file
+service: `<dest8> does not share files; it may run an older Coyote or have sharing off.` `--if-sha256 <hex>` with
+the hash of the copy you hold answers `` The peer's copy of `<path>` still has the sha256 you hold; nothing was fetched. ``
+when nothing changed. An untrusted destination is refused with the trust refusal and the tail
+`Nothing is fetched from a destination this node does not trust.`
+
+TAB offers: the trusted destinations whose last status card lists the `fetch` capability (labelled `… · fetch`;
+every trusted destination while no card has been heard), then the paths of the last `mesh__list` or
+`.mesh shares --peer` listing from that peer, then `--if-sha256 `.
 
 ## Where `.mesh` is refused
 
