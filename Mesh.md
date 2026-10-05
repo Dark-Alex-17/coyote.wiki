@@ -2,7 +2,7 @@ SCOPE — Session Coordination & Presence Exchange. SCOPE is a peer protocol by 
 presence, share status, and exchange messages on their owners' behalf, over Reticulum, without a broker. Coyote is the
 reference implementation of SCOPE, and "mesh" is Coyote's name for its SCOPE feature.
 
-Coyote Mesh lets Coyote instances discover and message each other over [Reticulum](https://reticulum.network/)/LXMF.
+Coyote Mesh lets Coyote instances discover, message each other and share files over [Reticulum](https://reticulum.network/)/LXMF.
 It is off by default: with `mesh.enabled: false` nothing initialises, no socket opens and no identity is minted. A node
 joins the mesh per session with `.mesh on`, or when the REPL starts with `mesh.enabled: true` in `config.yaml`, and
 both sides need `function_calling_support: true` because every message
