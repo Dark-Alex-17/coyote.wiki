@@ -1079,7 +1079,14 @@ Coyote comes packaged with some useful built-in agents:
    and general classes are drafted as suite edits in house style. Everything is applied only with user approval,
    and edits go where the suite lives: a configured `suite_repo` (then optionally mirrored to the live config,
    drift-guarded), or directly into the live config with per-file backups when no repo is set. Additive only;
-   it never weakens an existing rule.
+   it never weakens an existing rule. Proposals are persisted before they are proposed: every surviving draft is
+   written to `share/whetstone-pending/<UTC ts>-<owner>-<repo>-<N>.md` (one `## P<n>` block per proposal, with
+   the quoted evidence and the full remediation text) *before* the approval prompt, so an unanswered prompt, a
+   headless spawn, or a session without write tools never loses it. Applied and declined blocks are deleted,
+   unanswered ones stay `status: pending`, and emptied files are removed. To pick them up later run
+   `coyote --agent whetstone` and say `apply pending`: that mode skips classification, lists every pending block
+   oldest first, asks which to apply, and routes the approved ones through the normal apply path. A spawner that
+   declares itself headless (e.g. a PR-watch round) gets the persisted file and no prompt.
 
 Coyote writes these built-in agents to your agents directory on first run and never overwrites them afterward, so any
 edits you make to them are preserved across Coyote updates. To discard your local changes and reinstall the built-in
