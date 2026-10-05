@@ -12,6 +12,7 @@
 - [Bash Prompt Helpers](Bash-Prompt-Helpers)
 - [Sessions](Sessions)
   - [Workspace Sessions](Sessions#workspace-sessions)
+  - [Session Compression](Session-Compression)
 - [Unattended Mode](Unattended-Mode)
   - [--headless](Unattended-Mode#--headless)
   - [ACP Agent Server](Unattended-Mode#acp-agent-server---acp-server)

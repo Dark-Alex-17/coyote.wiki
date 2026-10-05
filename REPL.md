@@ -159,8 +159,8 @@ Use the following commands to manage sessions in Coyote:
 | `.session`          | Start or switch to a session                                                                |
 | `.empty session`    | Clear all messages for the active session                                                   |
 | `.undo`             | Remove the last exchange from the session and restore your prompt for editing               |
-| `.compress session` | Compress the session messages using the `summarization_prompt` setting in the global config |
-| `.info session`     | Display information about the active session                                                |
+| `.compress session` | Compress the session messages now using the `summarization_prompt` setting (`.compress session [keep_last]`; the optional number overrides `compression_keep_last` for this run, `0` folds everything). See [Session Compression](Session-Compression) |
+| `.info session`     | Display information about the active session, including the compression settings, derived limits and live numbers (see [Session Compression](Session-Compression#reading-the-numbers)) |
 | `.edit session`     | Open the active session's configuration in your preferred text editor                       |
 | `.save session`     | Save the active session to a `session` configuration file (`.save session [name] [--workspace\|--global]`; without a flag the session is re-saved where it lives) |
 | `.fork`             | Fork the active session into a new named copy in the same scope (`.fork [name]`)            |
@@ -390,7 +390,7 @@ The following settings can be adjusted at runtime:
 | `enabled_macros`           | string  | Comma-separated list of enabled [macros](Macros) at the global level (e.g. `standup,review-work`); `null` clears the list, re-enabling all macros                            |
 | `save_session`             | boolean | Whether to auto-save sessions                                                                                                                                               |
 | `compression_threshold`    | integer | Token threshold for session compression                                                                                                                                     |
-| `compression_keep_last`    | integer | Number of recent messages kept visible after compression; `0` (default) compresses all messages                                                                             |
+| `compression_keep_last`    | integer | Upper bound on recent messages kept verbatim after [compression](Session-Compression); the kept tail is also limited by a token budget. Inside a session this sets a session-level override (`null` clears it); outside a session it sets the global value. `0` (default) keeps nothing |
 | `max_tool_result_chars`    | integer | Maximum characters from a single tool result forwarded to the model; `0` or omitted disables the cap                                                                        |
 | `max_output_tokens`        | integer | Maximum output tokens for the current model                                                                                                                                 |
 | `dry_run`                  | boolean | Enable/disable dry run mode                                                                                                                                                 |
