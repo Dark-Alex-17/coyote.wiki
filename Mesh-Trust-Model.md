@@ -132,7 +132,9 @@ either way.
 > says the setting is off. With `collision_protection: true` it is refused with the `error:` line, and once that
 > line was earned the refusal is remembered for as long as the node runs, so the old key's row ageing out of the
 > table does not lift it; `.mesh trust <new destination>` admits the new key, and blocking or untrusting the old key
-> does too. While both keys' rows are live the old key presenting the instance is refused as well, with no second
+> does too. A line that reached no surface arms no memory and is offered again, and a key you trust with
+> `--identity` that the memory alone refuses, the old row gone, is still told once itself. While both keys' rows
+> are live the old key presenting the instance is refused as well, with no second
 > line, and is admitted again once the new key's row is gone: `.mesh block <new identity>` restores it. The memory
 > is in-process only (`peers.json` survives a restart, the memory does not), so after a restart, or when an
 > `--identity` grant lands while both rows are already live, the first key to present the instance is the one
