@@ -188,8 +188,9 @@ the messages are on [Mesh Commands](Mesh-Commands#where-mesh-is-refused).
 
 The four `peer_max_*` keys bound what one sending identity can make this node accept and spend. Windows are fixed
 one-hour periods per identity, kept in memory only, so a restart opens a fresh window; 256 identities are tracked.
-Any one of the four at `0` is unlimited for that budget alone; the others still apply. The defaults bound every
-budget, and only this node's own config lifts one: a peer cannot ask for more.
+Any one of the four at `0` is unlimited for that budget alone; the others still apply. The message, run and token
+budgets default to bounded values; the cost ceiling defaults off (spend stays bounded through the token ceiling).
+Only this node's own config lifts a bounded one: a peer cannot ask for more.
 
 Enforcement happens at two points:
 
