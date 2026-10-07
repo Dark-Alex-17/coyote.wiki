@@ -29,8 +29,8 @@ mesh:
   peer_max_messages_per_hour: 60 # Messages accepted from one sending identity per hour, in fixed hourly windows kept in memory (default: 60; 0 = unlimited)
   peer_max_tokens_per_hour: 100000 # Model tokens one sending identity can cost per hour, counted after each envoy run (default: 100000; 0 = unlimited)
   peer_max_cost_usd_per_hour: 0  # USD one sending identity can cost per hour, enforced only when the envoy model's prices are known (default: 0 = no cost ceiling)
-  request_timeout_secs: null     # Seconds to wait for a peer's answer on /message, /knock, /list, /access and /status; raises a path's built-in deadline (15 s; 30 s for /status) and never lowers one, so under 15 is refused; /fetch keeps its own 120 s (default: null = each path's built-in deadline)
-  link_timeout_secs: null        # Seconds to wait for the link to open and identify before a request on the same five paths; raises the built-in 10 s and never lowers it, so under 10 is refused (default: null = 10)
+  request_timeout_secs: null     # Seconds to wait for a peer's answer on /message, /knock, /list, /access and /status; raises a path's built-in deadline (15 s; 30 s for /status) and never lowers one, so under 15 is refused; /fetch keeps its own 120 s and the mesh__peers status sweep its 5 s (default: null = each path's built-in deadline; 15 to 31536000)
+  link_timeout_secs: null        # Seconds to wait for the link to open and identify before a request on the same five paths; raises the built-in 10 s and never lowers it, so under 10 is refused (default: null = 10; 10 to 31536000)
   propagation_sync_interval_secs: 300 # Seconds between automatic fetches of the messages a propagation node holds for this node; the first fetch runs once a propagation node is heard after the node joins (default: 300; 0 = fetch only on `.mesh sync`; at most 31536000); off while `announce` is false
   fetch:                         # File sharing between trusted peers
     inline_max_bytes: 65536      # Largest file a peer may attach inline to a message; larger files are dropped by the receiver (default: 65536; must be 1 to 98304, the per-message total)
@@ -59,8 +59,8 @@ mesh:
 | `peer_max_messages_per_hour` | count                    | `60`             | Messages accepted from one identity per hour; `0` = unlimited                                                  | -                           |
 | `peer_max_tokens_per_hour`   | count                    | `100000`         | Model tokens one identity can cost per hour; `0` = unlimited                                                   | -                           |
 | `peer_max_cost_usd_per_hour` | number                   | `0`              | USD one identity can cost per hour; `0` = no ceiling                                                           | finite and >= 0 when enabled |
-| `request_timeout_secs`       | seconds or null          | `null`           | How long to wait for a peer's answer on `/message`, `/knock`, `/list`, `/access` and `/status`; raises a path's built-in deadline (15 s; 30 s for `/status`) and never lowers one; `null` = each path's own; `/fetch` keeps its 120 s. See [Timers](#timers) | >= 15 when enabled |
-| `link_timeout_secs`          | seconds or null          | `null`           | How long to wait for the link to open and identify before a request on the same five paths; raises the built-in 10 s and never lowers it; `null` = 10. See [Timers](#timers) | >= 10 when enabled |
+| `request_timeout_secs`       | seconds or null          | `null`           | How long to wait for a peer's answer on `/message`, `/knock`, `/list`, `/access` and `/status`; raises a path's built-in deadline (15 s; 30 s for `/status`) and never lowers one; `null` = each path's own; `/fetch` and the `mesh__peers` status sweep keep theirs. See [Timers](#timers) | 15 to 31536000 when enabled |
+| `link_timeout_secs`          | seconds or null          | `null`           | How long to wait for the link to open and identify before a request on the same five paths; raises the built-in 10 s and never lowers it; `null` = 10. See [Timers](#timers) | 10 to 31536000 when enabled |
 | `propagation_sync_interval_secs` | seconds              | `300`            | Seconds between automatic fetches from a propagation node; the first runs once a node is heard after the join; `0` = only on `.mesh sync`; off while `announce` is false | <= 31536000 when enabled |
 | `fetch.inline_max_bytes`     | bytes                    | `65536`          | Largest file a peer may attach inline to a message; larger files are dropped by the receiver                   | 1 to 98304 when enabled     |
 | `fetch.max_bytes`            | bytes                    | `4194304`        | Largest file this node serves to a peer that fetches it; a larger one is refused. See [fetch](#fetch) for the ceiling this build applies under it | 1 to 4194304 when enabled |
@@ -97,8 +97,8 @@ The rest is checked only when `enabled` is true: at load, at `.mesh on`, and at 
 | two `lan` entries                        | `mesh.interfaces lists lan more than once; only one lan interface can be bound per process`                                 |
 | `knock_retention_hours: 0`               | `mesh.knock_retention_hours is 0, which is out of range; use 1 or more`                                                     |
 | a negative or non-finite cost ceiling    | `mesh.peer_max_cost_usd_per_hour is <value>, which is out of range; use 0 (no ceiling) or a positive amount`                |
-| `request_timeout_secs` under 15          | `mesh.request_timeout_secs is <value>, which is out of range; use 15 (the shortest built-in deadline, which this key raises but never lowers) or more` |
-| `link_timeout_secs` under 10             | `mesh.link_timeout_secs is <value>, which is out of range; use 10 (the shortest built-in deadline, which this key raises but never lowers) or more` |
+| `request_timeout_secs` under 15 or over 31536000 | `mesh.request_timeout_secs is <value>, which is out of range; use 15 (the shortest built-in deadline, which this key raises but never lowers) to 31536000 (one year), or null to keep each path's built-in deadline` |
+| `link_timeout_secs` under 10 or over 31536000 | `mesh.link_timeout_secs is <value>, which is out of range; use 10 (the shortest built-in deadline, which this key raises but never lowers) to 31536000 (one year), or null to keep each path's built-in deadline` |
 | a sync interval over one year            | `mesh.propagation_sync_interval_secs is <value>, which is out of range; use 0 (manual) or up to 31536000 (one year)`         |
 | `about` over 200 characters              | `mesh.about is <n> characters, which is over the cap; use 200 or fewer`                                                     |
 | `fetch.inline_max_bytes` out of range    | `mesh.fetch.inline_max_bytes is <value>, which is out of range; use 1 to 98304`                                             |
@@ -228,9 +228,10 @@ Every peer request has a built-in deadline for the answer and another for the li
 15 s / 10 s on `/message`, `/knock`, `/list` and `/access`, 30 s / 10 s on `/status`, 120 s / 10 s on `/fetch`.
 `request_timeout_secs` and `link_timeout_secs` raise those deadlines on the first five paths, for a slow radio
 link or a peer whose envoy takes its time; neither ever lowers one, so a value under the shortest built-in
-deadline (15 for the request, 10 for the link) is refused at load. `/fetch` and the status sweep behind
-`mesh__peers` with `with_status: true` (5 s / 5 s) keep their own deadlines whatever the two keys say. `.mesh info`
-shows both keys, `null` while unset.
+deadline (15 for the request, 10 for the link) is refused at load, as is one over one year (31536000), the same
+cap as `propagation_sync_interval_secs`. `/fetch` and the status sweep behind `mesh__peers` with
+`with_status: true` (5 s / 5 s) keep their own deadlines whatever the two keys say. `.mesh info` shows both keys,
+`null` while unset.
 
 ## `display_name_on_public`
 
