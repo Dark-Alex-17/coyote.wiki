@@ -101,15 +101,16 @@ denied one included; only a blocked identity, or
 one that already holds its own record for the instance, marks nothing. The mark is surfaced once as an idle line:
 
 ```text
-error: instance <label or dest8> is bound to identity <old> but was announced under identity <new> and is refused when it asks; its grant stays with the old key and the new key is a stranger. Confirm with the identity's holder out of band before granting anything: if the peer rotated, run .mesh trust <new destination> to trust the new key and clear the mark; otherwise .mesh block <new> silences it
+error: instance <label or dest8> is bound to identity <old> but was presented under identity <new> and is refused when it asks; its grant stays with the old key and the new key is a stranger. Confirm with the identity's holder out of band before granting anything: if the peer rotated, run .mesh trust <new destination> to trust the new key and clear the mark; otherwise .mesh block <new> silences it
 
-warning: instance <label or dest8> is bound to identity <old> but was announced under identity <new>, which is trusted for all destinations and is served while it asks; the record is marked and its grant stays with the old key. If the peer rotated, confirm with its holder out of band and run .mesh trust <new destination> to clear the mark; otherwise .mesh block <new>
+warning: instance <label or dest8> is bound to identity <old> but was presented under identity <new>, which is trusted for all destinations and is served while it asks; the record is marked and its grant stays with the old key. If the peer rotated, confirm with its holder out of band and run .mesh trust <new destination> to clear the mark; otherwise .mesh block <new>
 ```
 
 (`the old key stays refused` in place of `its grant stays with the old key` when the marked record is on the deny
 list) and stays visible under the row in `.mesh peers` (`key changed: announced under identity ...`) and in the
-`key changes` row of `.mesh info`. It says "announced under", not "rotated": anyone who has heard an instance id can
-announce it under their own key, so verify out of band before trusting the new destination.
+`key changes` row of `.mesh info`. It says "presented under", not "rotated": anyone who has heard an instance id can
+announce or claim it under their own key, so verify out of band before trusting the new destination. The same line
+serves a collision found by an announce, a link request, a knock or a stored message, so it names no path.
 
 The mark is cleared only by `.mesh trust <destination>` of the **new** destination: that is the one answer that
 confirms the new key. Re-trusting the old destination, `.mesh trust --identity` of the new identity and `.mesh block`
@@ -125,7 +126,9 @@ either way.
 > **Note:** An identity-tier grant (`--identity`) carries no instance binding, so a rotation of that identity is
 > noticed only while the peer table still holds the instance under its old key: you are told once per instance and
 > recorded identity while the node runs (the dedupe lives in memory and starts over with the node), and nothing is
-> marked. Use destination grants when you want the mark; the `--identity` preview says so.
+> marked. With `collision_protection` off the new identity is served and the line is a `warning:` that says the
+> setting is off; with `collision_protection: true` it is refused with the `error:` line until you run
+> `.mesh trust <new destination>`. Use destination grants when you want the mark; the `--identity` preview says so.
 
 ## Rotation
 
