@@ -198,7 +198,7 @@ either `node off` or the node facts:
 ```
 
 `identity predecessors` counts the identities retired by `.mesh rotate` and names the latest; `key changes` reads
-`N trusted instance(s) announced under another identity; see .mesh peers` when any record is marked;
+`N instance(s) announced under another identity; see .mesh peers` when any record is marked, a denied one included;
 `propagation_nodes[i]` rows list each propagation node heard with its hop count and age.
 
 `.mesh info <destination>` needs the node on and prints `destination:`, `identity:`, `name:`, `trust:`, `protocol:`,

@@ -133,7 +133,7 @@ procedure below is what stands in for them. See [How it is verified](Mesh#how-it
     Expect on W1, once W2's announce lands (W1 hears it at once; W2 again needs W1's next heartbeat before it can
     contact W1): `.mesh peers` shows W2's trusted instance with the `key changed: announced under identity ...`
     marker and the `key changes` row of `.mesh info` reads
-    `1 trusted instance(s) announced under another identity; see .mesh peers`.
+    `1 instance(s) announced under another identity; see .mesh peers`.
     W1: `.mesh trust <W2's post-rotation destination>` clears the mark (`... key-change mark is cleared.`); read it
     from `.mesh peers` on W1 or the `destination:` row of `.mesh on` on W2.
 12. Both: `.mesh off`.
