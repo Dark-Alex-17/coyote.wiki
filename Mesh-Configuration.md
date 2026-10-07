@@ -130,8 +130,8 @@ operator pin yet), so a node with `announce: false`, which is meant to be unseen
 
 What happens when an identity you trusted with `.mesh trust --identity` announces or claims an instance id whose
 record is bound to another identity, or that the peer table holds under another identity you trusted the same way;
-see [Key changes](Mesh-Trust-Model#key-changes). A colliding record is marked either way; a collision found only in
-the peer table marks nothing in either mode. With `false`, the default, the identity is served and you get a
+see [Key changes](Mesh-Trust-Model#key-changes). A colliding record is marked either way; when the collision is found
+only in the peer table nothing is marked in either mode. With `false`, the default, the identity is served and you get a
 `warning:` line. With `true` the collision is judged before the identity grant, so the identity is refused and you
 get an `error:` line until you run `.mesh trust <new destination>`; only in this mode, and only for an identity
 grant, does the verdict consult the peer table. A refusal found there is remembered for as long as the node runs

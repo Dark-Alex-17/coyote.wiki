@@ -125,7 +125,8 @@ either way.
 
 > **Note:** An identity-tier grant (`--identity`) carries no instance binding, so a rotation of that identity is
 > noticed against the peer table, while it still holds the instance under the old key: you are told once per
-> instance and recorded identity while the node runs (the dedupe lives in memory and starts over with the node),
+> instance and identity it was heard under while the node runs (the dedupe lives in memory and starts over with
+> the node),
 > plus once per identity you trusted with `--identity` that presents the instance and is refused, so a stranger
 > announcing the instance first cannot spend the line that names the refused key; nothing is marked. With
 > `collision_protection` off the new identity is served and the line is a `warning:` that
@@ -135,13 +136,22 @@ either way.
 > does too. A line that reached no surface arms no memory and is offered again, and a key you trust with
 > `--identity` that the memory alone refuses, the old row gone, is still told once itself. While both keys' rows
 > are live the old key presenting the instance is refused as well, with no second
-> line, and is admitted again once the new key's row is gone: `.mesh block <new identity>` restores it. The memory
+> line, and is admitted again once the new key's row is gone: `.mesh block <new identity>` restores it. A key the
+> node remembers as a holder that another holder's memory of the same instance refuses (two memories for one
+> instance, as when a stranger presented it under each key in turn) earns no line of its own either; `.mesh block`
+> of the other key restores it. The memory
 > is in-process only (`peers.json` survives a restart, the memory does not), so after a restart, or when an
 > `--identity` grant lands while both rows are already live, the first key to present the instance is the one
 > refused and remembered and the other is its holder; the `error:` line's remedies then read with the roles swapped,
 > and you decide which key to trust or block. `.mesh peers`
 > still labels the refused identity by its grant (`trusted`); the one `error:` line is your signal. Use destination
-> grants when you want the mark; the `--identity` preview says so.
+> grants when you want the mark; the `--identity` preview says so. The two lines read:
+>
+> ```text
+> warning: instance <label or dest8> was heard under identity <old>, trusted for all destinations, and is now presented under identity <new>, which is also trusted for all destinations and is served while it asks because collision_protection is off; no record carries the instance, so nothing is marked. If the peer rotated, confirm with its holder out of band; otherwise .mesh block <new>
+>
+> error: instance <label or dest8> was heard under identity <old>, trusted for all destinations, and is now presented under identity <new>, which is refused when it asks; no record carries the instance, so nothing is marked. Confirm with the identity's holder out of band before granting anything: if the peer rotated, run .mesh trust <new destination>; otherwise .mesh block <new>
+> ```
 
 ## Rotation
 
