@@ -24,6 +24,7 @@ mesh:
   envoy_model: null              # Model the envoy answers peers with (default: null = the configured model_id; the envoy never follows a `.model` switch)
   envoy_escalation_timeout: 0    # Seconds the envoy holds a peer's question open for the human before handing it off (default: 0 = hand off at once; the question stays open for `.mesh answer`; a hold longer than the 120 s run ceiling is cut to it)
   knock_retention_hours: 24      # How long unanswered knocks from known identities are kept (default: 24; 1 or more)
+  collision_protection: false    # Whether an identity trusted for all destinations is refused when it announces or claims an instance id recorded under another identity (default: false = served, with a warning to you; true = refused with an error until you trust its new destination with `.mesh trust`; a destination you trusted explicitly is served either way)
   peer_max_concurrent: 1         # Envoy runs one sending identity can have queued or running at once (default: 1; 1 or more)
   peer_max_messages_per_hour: 60 # Messages accepted from one sending identity per hour, in fixed hourly windows kept in memory (default: 60; 1 or more)
   peer_max_tokens_per_hour: 100000 # Model tokens one sending identity can cost per hour, counted after each envoy run (default: 100000; 1 or more)
@@ -51,6 +52,7 @@ mesh:
 | `envoy_model`                | string or null           | `null`           | Model the envoy answers with; null = the configured model. Never follows `.model`                              | -                           |
 | `envoy_escalation_timeout`   | seconds                  | `0`              | How long the envoy holds a peer's question for your `.mesh answer` before handing off; cut to the 120 s run ceiling | -                      |
 | `knock_retention_hours`      | hours                    | `24`             | How long knocks are kept                                                                                       | >= 1 when enabled           |
+| `collision_protection`       | bool                     | `false`          | Refuse an identity trusted for all destinations when it claims an instance recorded under another identity; `false` = serve it with a warning. See [collision_protection](#collision_protection) | -                 |
 | `peer_max_concurrent`        | count                    | `1`              | Envoy runs one identity can have queued or running at once                                                     | >= 1 when enabled           |
 | `peer_max_messages_per_hour` | count                    | `60`             | Messages accepted from one identity per hour                                                                   | >= 1 when enabled           |
 | `peer_max_tokens_per_hour`   | count                    | `100000`         | Model tokens one identity can cost per hour                                                                    | >= 1 when enabled           |
@@ -123,6 +125,16 @@ being talked to waits 5 minutes. `0` turns the automatic fetch off, including th
 Each automatic fetch identifies this node to the nearest propagation node heard (the node picks itself; there is no
 operator pin yet), so a node with `announce: false`, which is meant to be unseen, never fetches on its own: only
 `.mesh sync`, which is you contacting a node, does. The `.mesh on` preview says which of the three applies.
+
+## `collision_protection`
+
+What happens when an identity you trusted with `.mesh trust --identity` announces or claims an instance id whose
+record is bound to another identity; see [Key changes](Mesh-Trust-Model#key-changes). The colliding record is marked
+either way. With `false`, the default, the identity is served and you get a `warning:` line. With `true` the
+collision is judged before the identity grant, so the identity is refused and you get an `error:` line until you run
+`.mesh trust <new destination>`. A destination you trusted explicitly is served in either mode, and an identity with
+no grant of its own is refused in either mode. It decides what this node serves; what it sends is unchanged. The
+setting is read at `.mesh on` and shown by `.mesh info`.
 
 ## `fetch`
 

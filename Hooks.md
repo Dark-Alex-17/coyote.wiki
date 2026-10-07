@@ -234,7 +234,7 @@ The 46 events, and the extra variables each one adds:
 | `mesh.stopped`          | The node left                                                              | same as `mesh.started`                                                                                                       |
 | `mesh.peer.discovered`  | A peer's announce was filed (throttled; see below)                         | `COYOTE_MESH_PEER_DESTINATION`, `COYOTE_MESH_PEER_IDENTITY`, `COYOTE_MESH_PEER_NAME` (omitted when absent), `COYOTE_MESH_HOPS`, `COYOTE_MESH_PEER_PROTOCOL_VERSION`, `COYOTE_MESH_PEER_COMPATIBLE`, `COYOTE_MESH_FIRST_SEEN` |
 | `mesh.knock.received`   | An untrusted peer whose identity is on the trust list knocked              | `COYOTE_MESH_PEER_IDENTITY`, `COYOTE_MESH_PEER_DESTINATION`, `COYOTE_MESH_PEER_NAME` (omitted when absent), `COYOTE_MESH_KNOCK_INTRO` (omitted when absent), `COYOTE_MESH_VIA` |
-| `mesh.trust.granted`    | `.mesh trust` added a new record; a re-trust that only updates one (label, key-change mark cleared) is silent | `COYOTE_MESH_TRUST_TIER`, `COYOTE_MESH_PEER_IDENTITY`, `COYOTE_MESH_PEER_DESTINATION` (destination tier only)                |
+| `mesh.trust.granted`    | `.mesh trust` added a new record; a re-trust that only updates one (label, note) is silent | `COYOTE_MESH_TRUST_TIER`, `COYOTE_MESH_PEER_IDENTITY`, `COYOTE_MESH_PEER_DESTINATION` (destination tier only)                |
 | `mesh.trust.revoked`    | A record was removed by untrust, block or prune                            | `COYOTE_MESH_TRUST_TIER`, `COYOTE_MESH_PEER_IDENTITY` (omitted when absent), `COYOTE_MESH_PEER_DESTINATION` (omitted when absent), `COYOTE_MESH_TRUST_REASON` |
 | `mesh.message.received` | A peer message, ask or reply arrived                                       | `COYOTE_MESH_MESSAGE_KIND`, `COYOTE_MESH_MESSAGE_ID`, `COYOTE_MESH_IN_REPLY_TO` (omitted when absent), `COYOTE_MESH_PEER_IDENTITY`, `COYOTE_MESH_PEER_DESTINATION`, `COYOTE_MESH_MESSAGE_TITLE` (omitted when absent), `COYOTE_MESH_VIA`, `COYOTE_MESH_ROUTED` |
 | `mesh.bulletin.received`| A peer bulletin arrived                                                    | `COYOTE_MESH_MESSAGE_KIND`, `COYOTE_MESH_MESSAGE_ID`, `COYOTE_MESH_PEER_IDENTITY`, `COYOTE_MESH_PEER_DESTINATION`, `COYOTE_MESH_MESSAGE_TITLE` (omitted when absent), `COYOTE_MESH_VIA` |
@@ -424,7 +424,8 @@ per event is enforced when the hook fires, and nothing outside it gets through. 
 `mesh.trust.granted` / `mesh.trust.revoked`:
 
 - `mesh.trust.granted` fires only when `.mesh trust` adds a record. Trusting a destination or identity that is
-  already trusted updates the record (a new label, a cleared key-change mark, a lifted refusal) and fires nothing.
+  already trusted updates the record (a new label, a lifted refusal) and fires nothing. Trusting the new destination
+  of a rotated instance is an `Added` grant that fires; clearing the old records' key-change marks rides along with it.
 - `mesh.trust.revoked` fires once per record that was actually granting trust: an untrust or block of an identity
   fires for the identity tier only if that row granted identity-tier trust, plus once per destination record it
   removed. Removing an identity row that granted nothing fires nothing. Nor does a refusal: `untrust` or `forget`

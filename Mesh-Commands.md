@@ -154,6 +154,11 @@ that was announced under another identity gets a marker line:
                      key changed: announced under identity <new8> <age>; the grant stays with <old8>. If the peer rotated, verify out of band, then .mesh trust <new destination>; otherwise .mesh block <new identity>; .mesh untrust <old destination> forgets the old key
 ```
 
+On a record `.mesh untrust` refused, the marker says `the old key stays refused under <old8>` and ends
+`.mesh trust <old destination> lifts the refusal, .mesh untrust --identity <old identity> forgets the old key` instead.
+When no heard peer announces from that record (a row shown as `never` heard or `(not heard)`), `.mesh trust <old destination>`
+cannot prove it yet, so the marker says `lifts the refusal once it is heard again`.
+
 With nothing heard yet: `No peers heard yet. Nodes appear here as their announces arrive.`
 
 TAB offers: nothing; the verb takes no arguments.
@@ -426,10 +431,12 @@ answers only its generic error:
   and prints `Trusted <dest8> (identity <id8>) - added.` (or `- updated`). When the same instance was trusted before
   under another identity, a second line follows:
   `This instance was trusted before as <old destination> under another identity; that record's key-change mark is cleared. The old record stays trusted for the old key until you run .mesh untrust <old destination>.`
+  When that old record is on the deny list the line says `The old key stays refused there; .mesh trust <old destination> lifts the refusal, .mesh untrust --identity <old identity> forgets the old key.` instead
+  (`lifts the refusal once it is heard again` when the peer table no longer holds the old destination).
   On an instance `.mesh untrust` refused, the preview ends ` This also lifts the refusal on it.` and the result adds
   `The refusal on this instance is lifted.`
 - `.mesh trust --identity <identity>` previews
-  `This trusts identity <id8> and every instance it announces, now or later: each of them can message this node and ask it questions. A rotation of this identity is not detected; trust its instances with .mesh trust <destination> instead if you want a key-change notice.`,
+  `This trusts identity <id8> and every instance it announces, now or later: each of them can message this node and ask it questions. A rotation of this identity is surfaced from the peer table when heard, never marked; .mesh trust <destination> is the grant that carries a mark.`,
   asks `Trust every instance of <id8>?` and prints `Trusted identity <id8>, all destinations - added.` Instances of
   it you refused stay refused; the preview says so:
   `` N instance(s) of this identity stay refused; `.mesh trust <destination>` lifts each. ``
