@@ -134,12 +134,14 @@ see [Key changes](Mesh-Trust-Model#key-changes). A colliding record is marked ei
 only in the peer table nothing is marked in either mode. With `false`, the default, the identity is served and you get a
 `warning:` line. With `true` the collision is judged before the identity grant, so the identity is refused and you
 get an `error:` line until you run `.mesh trust <new destination>`; only in this mode, and only for an identity
-grant, does the verdict consult the peer table. A refusal found there is remembered for as long as the node runs
-once its `error:` line was earned, so the old key's row ageing out of the table does not lift it; while both keys'
-rows are live the old key is refused for the instance too, and `.mesh block <new identity>` is what restores it.
-The memory is in-process only (`peers.json` survives a restart, the memory does not), so after a restart, or when
-an identity grant lands while both rows are already live, the first key to present the instance is the one refused
-and remembered and the other is its holder; the `error:` line's remedies then read with the roles swapped.
+grant, does the verdict consult the peer table. A refusal found there is
+remembered for as long as the node runs from the refusal itself, whether or not its `error:` line reached you, so
+the old key's row ageing out of the table does not lift it. The memory names the key first heard holding the instance,
+which it never refuses, whichever key presents first, and refuses the other key only while the key first heard stays
+trusted for all destinations: `.mesh trust <new destination>` admits the new key and clears the memory,
+`.mesh block` of either key clears it too, and `.mesh untrust --identity <old key>` admits the new key for as long
+as the old one stays untrusted. The memory is in-process only (`peers.json` survives a restart, the memory does
+not), so after a restart the refusal stands only while the old key's row is still in the table.
 A destination you trusted explicitly is served in either mode, and an identity with no grant of its own is refused
 in either mode. It decides what this node serves; what it sends, and the trust column of `.mesh peers`, is
 unchanged. The setting is read at `.mesh on` and shown by `.mesh info`.

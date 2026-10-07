@@ -131,19 +131,19 @@ either way.
 > announcing the instance first cannot spend the line that names the refused key; nothing is marked. With
 > `collision_protection` off the new identity is served and the line is a `warning:` that
 > says the setting is off. With `collision_protection: true` it is refused with the `error:` line, and once that
-> line was earned the refusal is remembered for as long as the node runs, so the old key's row ageing out of the
-> table does not lift it; `.mesh trust <new destination>` admits the new key, and blocking or untrusting the old key
-> does too. A line that reached no surface arms no memory and is offered again, and a key you trust with
-> `--identity` that the memory alone refuses, the old row gone, is still told once itself. While both keys' rows
-> are live the old key presenting the instance is refused as well, with no second
-> line, and is admitted again once the new key's row is gone: `.mesh block <new identity>` restores it. A key the
-> node remembers as a holder that another holder's memory of the same instance refuses (two memories for one
-> instance, as when a stranger presented it under each key in turn) earns no line of its own either; `.mesh block`
-> of the other key restores it. The memory
-> is in-process only (`peers.json` survives a restart, the memory does not), so after a restart, or when an
-> `--identity` grant lands while both rows are already live, the first key to present the instance is the one
-> refused and remembered and the other is its holder; the `error:` line's remedies then read with the roles swapped,
-> and you decide which key to trust or block. `.mesh peers`
+> refusal is remembered for as long as the node runs from the refusal itself, whether or not the line reached a
+> surface, so the old key's row ageing out of the table does not lift it; a line that was dropped or reached no
+> surface is offered again while the refusal stands. The memory names the key first heard holding the instance,
+> the earliest row in the peer table under a key you trusted with `--identity`, the presenting key's own row
+> counted, and never refuses that key: presenting order cannot swap the roles, so a key you trusted with
+> `--identity` that announces an instance the table first heard under another such key is the one refused,
+> whichever of the two presents first. `.mesh trust <new destination>` admits the new key and clears the memory;
+> `.mesh block` of either key clears it too, so a new key you blocked and later unblocked and trusted again is
+> judged against the table afresh; `.mesh untrust --identity <old key>` admits the new key for as long as the old
+> key stays untrusted, since the memory refuses only while the key it names is trusted for all destinations. A key
+> you trust with `--identity` that the memory alone refuses, the old row gone, is still told once itself. The
+> memory is in-process only (`peers.json` survives a restart, the memory does not), so after a restart the refusal
+> stands only while the old key's row is still in the table. `.mesh peers`
 > still labels the refused identity by its grant (`trusted`); the one `error:` line is your signal. Use destination
 > grants when you want the mark; the `--identity` preview says so. The two lines read:
 >
