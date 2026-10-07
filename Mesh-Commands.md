@@ -146,7 +146,9 @@ alice                1a2b3c4d   9f8e7d6c   trusted       1  12s ago
 ```
 
 Trust is one of `trusted`, `untrusted`, `denied`, `blocked`; `denied` is an instance `.mesh untrust` refused while
-its identity stays trusted. `(stale)` marks a peer whose announce has not been heard
+its identity stays trusted; under `collision_protection: true` an identity trusted for all destinations reads
+`untrusted` on a row whose instance is recorded under another identity, because that is how the node answers it
+(`.mesh info <destination>` and the `mesh__peers` tool say the same). `(stale)` marks a peer whose announce has not been heard
 for two heartbeats. A peer running an incompatible protocol version gets a second, indented line. A trusted instance
 that was announced under another identity gets a marker line:
 
