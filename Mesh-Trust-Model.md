@@ -124,11 +124,16 @@ refused with the `error:` line until you trust its new destination. A destinatio
 either way.
 
 > **Note:** An identity-tier grant (`--identity`) carries no instance binding, so a rotation of that identity is
-> noticed only while the peer table still holds the instance under its old key: you are told once per instance and
-> recorded identity while the node runs (the dedupe lives in memory and starts over with the node), and nothing is
-> marked. With `collision_protection` off the new identity is served and the line is a `warning:` that says the
-> setting is off; with `collision_protection: true` it is refused with the `error:` line until you run
-> `.mesh trust <new destination>`. Use destination grants when you want the mark; the `--identity` preview says so.
+> noticed against the peer table, while it still holds the instance under the old key: you are told once per
+> instance and recorded identity while the node runs (the dedupe lives in memory and starts over with the node), and
+> nothing is marked. With `collision_protection` off the new identity is served and the line is a `warning:` that
+> says the setting is off. With `collision_protection: true` it is refused with the `error:` line, and once that
+> line was earned the refusal is remembered for as long as the node runs, so the old key's row ageing out of the
+> table does not lift it; `.mesh trust <new destination>` admits the new key, and blocking or untrusting the old key
+> does too. While both keys' rows are live the old key presenting the instance is refused as well, with no second
+> line, and is admitted again once the new key's row is gone: `.mesh block <new identity>` restores it. `.mesh peers`
+> still labels the refused identity by its grant (`trusted`); the one `error:` line is your signal. Use destination
+> grants when you want the mark; the `--identity` preview says so.
 
 ## Rotation
 
