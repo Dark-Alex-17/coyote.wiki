@@ -114,8 +114,8 @@ that reaches the model is also fenced between two fixed lines:
 ```
 
 An inner line that could pass for a marker (one that starts with `===` after whitespace or invisible characters) is
-prefixed with `> `. Fenced: a message's `content`, `title`, `fields`, `text` parts and `data` parts in
-`mesh__check_inbox` (and `mesh__collect`, which keeps `data` parts structured); a status card's `objective`, `about`,
+prefixed with `> `. Fenced: a message's `content`, `title`, `fields`, `text` and `data` parts in `mesh__check_inbox`
+and `mesh__collect` (`fields` and a `data` part as fenced JSON text); a status card's `objective`, `about`,
 `plan.title`, `todo.goal`, `repo.name` and `repo.branch` in `mesh__peers` with `with_status`; and the inline `text` of
 a fetched file. Unfenced: a card's `display_name` and `caps` (sanitised and capped single lines), `file` parts (a
 staged path, never bytes) and `mesh__list` entries, because every listed `path` has passed the wire-path grammar, which
