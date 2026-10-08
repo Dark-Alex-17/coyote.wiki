@@ -556,9 +556,26 @@ next_node = "query_db" if codes else "ask_for_code"
 print(json.dumps({"_next": next_node, "trimmed_codes": codes}))
 ```
 
-**Tolerant-fail**: if the script exits non-zero or produces invalid JSON, the
-node routes to `fallback` (if set) or to `next` (if set). Without either,
-the graph errors.
+**Failure**: if the script exits non-zero, times out, prints nothing, or
+prints invalid JSON, the node routes to `fallback` when one is set. Without
+a `fallback` the graph fails at this node (`next` is **not** consulted on
+failure).
+
+A failed script merges nothing into state (it never got to print its JSON
+object), so a `fallback` target would otherwise see the state exactly as it
+was before the node ran and could not tell a crash from a clean pass. The
+engine therefore writes one key before routing to `fallback`:
+
+| State key           | Contents                                                                                   |
+|---------------------|--------------------------------------------------------------------------------------------|
+| `last_script_error` | `script '<node id>' failed: <error>`, where `<error>` names the exit code and stderr (or the timeout / invalid-JSON cause). Capped at 8 KiB: the first quarter and last three quarters are kept around a `... [N bytes truncated] ...` marker. |
+
+Read it in the fallback target to branch on *why* you were reached, and
+reset it (`"last_script_error": ""`) once handled so a later fallback is not
+mistaken for the same crash. When two parallel branches both write it in
+one super-step the values are concatenated (an implicit `concat` reducer;
+an explicit `reducers:` entry for the key still wins). The key is reserved
+for the engine, so do not emit it from your own scripts.
 
 **Do not pause for user input from inside a script node.** 
 The script process has no TTY and no I/O channel back to the REPL; any interactive prompt
@@ -1431,14 +1448,14 @@ an error. Fan-out is never allowed inside a branch. See
 | Node type                  | Success                     | Failure with `fallback` | Failure without `fallback`                                |
 |----------------------------|-----------------------------|-------------------------|-----------------------------------------------------------|
 | `llm` / `agent`            | Routes via `next`           | Routes via `fallback`   | **Graph fails at this node** (use `fallback:` to recover) |
-| `script`                   | Routes via `next`           | Routes via `fallback`   | Routes via `next`; `{{output}}` holds the error           |
+| `script`                   | Routes via `next` / `_next` | Routes via `fallback`; `last_script_error` holds the error | **Graph fails at this node** (use `fallback:` to recover) |
 | `input`                    | Routes via `next`           | n/a (no `fallback`)     | Graph fails at this node                                  |
 | `rag` / `map` / `approval` | Routes via configured edges | n/a                     | Graph fails at this node                                  |
 
-**Note:** LLM and agent node failures without a `fallback` halt the graph with
-a clear error message. This prevents downstream nodes from running against
-garbage state when an upstream call fails (HTTP 4xx/5xx, timeout,
-structured-extraction error, etc.).
+**Note:** LLM, agent and script node failures without a `fallback` halt the
+graph with a clear error message. This prevents downstream nodes from running
+against garbage state when an upstream call fails (HTTP 4xx/5xx, timeout,
+structured-extraction error, script exit code, etc.).
 
 ---
 
