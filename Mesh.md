@@ -201,7 +201,8 @@ context are left out of the run, oldest first, and stay remembered. The turns re
 sender's token budget with the rest of its prompt.
 
 Revocation takes the memory with it: `.mesh untrust --identity` and `.mesh block` forget every thread of the identity
-in every instance store under the cache directory, while `.mesh untrust <destination>` leaves them. To wipe at will,
+in every instance store under the cache directory whose index can be read (a store whose index cannot be read is counted
+and named so you can empty it with `.mesh memory forget all`), while `.mesh untrust <destination>` leaves them. To wipe at will,
 `.mesh memory forget <identity|all> [thread]` ([Mesh Commands](Mesh-Commands#memory)); it works with the node off and
 the memory off. `.mesh status` and `.mesh info` show an `envoy memory` line: `off`, or how many conversations of
 how many identities are held. The records live owner-only under `<COYOTE_CACHE_DIR>/mesh/envoy-sessions/<instance id>/`,

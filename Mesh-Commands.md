@@ -493,7 +493,8 @@ What `untrust <destination>` does depends on how the instance's identity is trus
   remembered threads, by ` and the N envoy conversations remembered of it`). With the
   token: `Untrusted identity <id8> and N instance(s).` and the hashes, then
   `Forgot the N envoy conversations remembered of it.` when there were any: the identity's remembered envoy
-  conversations go with its trust, swept from every instance store under the cache directory (see
+  conversations go with its trust, swept from every instance store under the cache directory whose index can be read,
+  a store whose index cannot be read being counted and named so you can empty it with `.mesh memory forget all` (see
   [Conversation memory](Mesh#conversation-memory)); `untrust <destination>` leaves them. An identity not on the list is refused:
   `Identity <identity> is not in the trust list, so there is nothing to untrust.` `--identity` with `--yes`:
   `` `.mesh untrust --identity` takes `--confirm untrust-<identity-short>` from a dry run, not `--yes`. ``
