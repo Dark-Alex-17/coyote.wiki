@@ -42,7 +42,7 @@ mesh:
     max_per_identity: 16         # Most threads remembered for one peer identity; the least recently used go first (default: 16; must be 1 or more)
     max_turns: 40                # Most turns kept per thread; the oldest exchange goes first (default: 40; must be 1 or more)
     max_bytes: 65536             # Most bytes of turn text kept per thread; the oldest exchange goes first, and kept turns that do not fit the envoy model's context are left out of the run, oldest first, and stay remembered (default: 65536; must be 1 or more)
-    ttl_hours: 168               # Hours a thread is remembered after its last message (default: 168; must be 1 or more)
+    ttl_hours: 168               # Hours a thread is remembered after its last written exchange (default: 168; must be 1 or more)
 ```
 
 ## Keys
@@ -77,7 +77,7 @@ mesh:
 | `envoy_memory.max_per_identity` | count                 | `16`             | Most threads remembered for one peer identity; the least recently used go first                                | >= 1 when enabled           |
 | `envoy_memory.max_turns`     | count                    | `40`             | Most turns kept per thread; the oldest exchange goes first                                                     | >= 1 when enabled           |
 | `envoy_memory.max_bytes`     | bytes                    | `65536`          | Most bytes of turn text kept per thread; the oldest exchange goes first. Kept turns that do not fit the envoy model's context are left out of the run, oldest first, and stay remembered | >= 1 when enabled |
-| `envoy_memory.ttl_hours`     | hours                    | `168`            | Hours a thread is remembered after its last message                                                            | >= 1 when enabled           |
+| `envoy_memory.ttl_hours`     | hours                    | `168`            | Hours a thread is remembered after its last written exchange                                                   | >= 1 when enabled           |
 
 `.mesh info` prints every row as loaded, `about`, `fetch.inline_max_bytes`, `fetch.max_bytes`, `fetch.inbox_dir` and
 the six `envoy_memory.*` keys included; `digest_prompt` shows `default` or `custom` (the prompt body is never printed) and a zero cost ceiling shows

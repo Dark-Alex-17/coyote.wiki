@@ -710,11 +710,15 @@ from the stores after the sweep, not taken from the listing: a store that refuse
 is logged, and what it still holds is named instead of `Forgot ...`, with what did go first when anything did:
 `Forgot 2 records, but 1 remembered conversation could not be forgotten; see the log for the store that refused, then run .mesh memory forget 1a2b3c4d5e6f7a8b9c0d1e2f3a4b5c6d again.`
 (the remedy repeats the scope asked: `all`, the identity, or the identity and thread). A store whose index cannot be
-read is logged and left out of the listing and the count alike. No at the prompt prints
-`Nothing was changed.`
+read is counted as such in the listing and the result (`… and 1 store whose index cannot be read`): `all` empties it
+unread, record files and index alike, while an identity or thread scope leaves it as it is and says so, naming
+`.mesh memory forget all` as the way to empty it. `all` also removes record files that no index names, counting them
+(`1 record file that no index names`). No at the prompt prints `Nothing was changed.`
 
 With nothing to forget: `The envoy remembers nothing.`, `The envoy remembers nothing of identity 1a2b3c4d.` or
-`The envoy remembers no thread 'deploy-notes' of identity 1a2b3c4d.`
+`The envoy remembers no thread 'deploy-notes' of identity 1a2b3c4d.`; when a store could not be read, an identity or
+thread scope says `... in the stores that can be read.` and adds `1 store whose index cannot be read is left as it is
+and may hold more; run .mesh memory forget all to empty it.`
 
 Refusals: `--yes` with `--dry-run`, a thread after `all`, or a third positional answer `Unexpected '<token>'.` and
 the usage; a bad hash
