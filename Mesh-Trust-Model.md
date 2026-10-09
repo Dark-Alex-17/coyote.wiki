@@ -194,7 +194,9 @@ its own cache, two machines sharing one config dir) are not refused, and both an
 Names, intros, titles and message bodies are peer-supplied text. The REPL says so in its footers, the tool
 descriptions say so to the model, and the envoy's instructions say so to the envoy. What bounds the envoy
 mechanically: read-only tools confined to the working directory with a name deny-list, an empty `global_tools`
-list, a 30 s kill on every tool call, the peer-spend budget and a fresh child context per job. Inside those bounds
+list, a 30 s kill on every tool call, the peer-spend budget and a fresh child context per job, carrying only that
+thread's remembered turns when `mesh.envoy_memory.enabled` is on (see
+[Conversation memory](Mesh#conversation-memory)). Inside those bounds
 the envoy's behaviour is prompt-level instruction, and peer text is one of its inputs.
 
 Related guards:

@@ -174,6 +174,40 @@ is prompt-level instruction, and peer text is one of its inputs.
 > envoy's tools are confined to that directory and the name deny-list is then the only barrier. Start Coyote from a
 > project directory before joining.
 
+### Conversation memory
+
+By default the envoy remembers nothing between runs (`mesh.envoy_memory.enabled: false`): a follow-up in the same
+thread is answered as if it were the peer's first message, and nothing is created on disk. The inbox files every
+message and reply either way.
+
+With `mesh.envoy_memory.enabled: true` the envoy keeps, per thread, the peer's fenced turns and what the node sent
+back: the answer, the decline, the hand-off line, the refusal line, and your late `.mesh answer` when it comes. A
+follow-up `message` or `ask` whose `thread` names an earlier exchange from the same identity is run with those turns
+in the model's context. Never stored: the brief, the per-run peer section (the instance, kind and route of the
+message), any system prompt, and your own transcript; a record is not one of your sessions and never shows up as
+one. A run that ended with nothing said to the peer (timed out, interrupted, the envoy unavailable or failed) leaves
+no turn, unless your answer was taken during its hold, which is remembered as what the peer was sent.
+
+A record is keyed by the proved sending identity and the thread, never by the destination (which rotates) or the
+thread alone (which the sender mints and which can collide across senders), and is never loaded for a run on behalf
+of another identity: a record under the asked key that names someone else is refused and the thread starts over. A
+root message, or one naming a thread this node no longer holds, starts clean; a new root message is how a sender
+starts over, and a sender cannot rely on any of this being kept.
+
+The bounds, each configurable under `mesh.envoy_memory.*` and `1` or more: 256 threads across all peers and 16 per
+identity (the least recently used go first), 40 turns and 65536 bytes of turn text per thread (the oldest exchange
+goes first), and 168 hours since the thread was last written. Remembered turns that do not fit the envoy model's
+context are left out of the run, oldest first, and stay remembered. The turns resumed into a run are charged to the
+sender's token budget with the rest of its prompt.
+
+Revocation takes the memory with it: `.mesh untrust --identity` and `.mesh block` forget every thread of the identity
+in every instance store under the cache directory, while `.mesh untrust <destination>` leaves them. To wipe at will,
+`.mesh memory forget <identity|all> [thread]` ([Mesh Commands](Mesh-Commands#memory)); it works with the node off and
+the memory off. `.mesh status` and `.mesh info` show an `envoy memory` line: `off`, or how many conversations of
+how many identities are held. The records live owner-only under `<COYOTE_CACHE_DIR>/mesh/envoy-sessions/<instance id>/`,
+one `<key>.yaml` per thread beside an `index.json`; see [Mesh Configuration](Mesh-Configuration#envoy_memory) for
+the keys.
+
 ## The brief
 
 The brief is what the envoy answers from: the status card, the session digest, your own note and the todo list, in that
@@ -220,6 +254,7 @@ Under `<COYOTE_CACHE_DIR>/mesh/`, state that is safe to lose:
 | `inbound-<instance_id>.jsonl` | Questions peers escalated to you and their access requests |
 | `grants-<instance_id>.jsonl`  | One-off grants lent to peers                               |
 | `inbox/<instance_id>/`        | Files peers sent inline and files this node fetched, staged per peer; never swept on their own (`mesh.fetch.inbox_dir` moves it) |
+| `envoy-sessions/<instance_id>/` | What the envoy remembers of each trusted peer's thread, one `<key>.yaml` per (identity, thread) and an `index.json`, owner-only; absent while `mesh.envoy_memory.enabled` is false |
 | `propagation.json` (+ `.lock`)| The propagation sync store                                 |
 
 Same config dir, same identity: copy the `mesh/` directory to move an identity, and two machines sharing one config dir

@@ -41,6 +41,7 @@ the verbs is [docs/mesh/PROTOCOL.md](https://github.com/Dark-Alex-17/coyote/blob
 | `grant`     | `.mesh grant <id> [--standing [--global\|--workspace]] [--for 30m\|2h\|1d]`                                                                                                             | Grant a peer's access request: once for a while, or standing in the share list                   | on          |
 | `refuse`    | `.mesh refuse <id>`                                                                                                                                                                     | Refuse a peer's access request                                                                   | on          |
 | `fetch`     | `.mesh fetch <destination> <path> [--if-sha256 <hex>]`                                                                                                                                  | Fetch one file a trusted peer shares into this node's staging inbox                              | on, trusted destination only |
+| `memory`    | `.mesh memory forget <identity\|all> [thread] [--yes\|--dry-run]`                                                                                                                       | Forget what the envoy remembers of a peer's threads: one identity, one of its threads, or everything | works either |
 
 The "Node" column says whether the node has to be running. A verb that needs it answers
 `` `Mesh is off. Run `.mesh on` first.` `` while it is off; the trust verbs say
@@ -180,8 +181,8 @@ TAB offers: nothing.
 ### `.mesh info`
 
 The bare form works with the node off. It prints every `mesh:` key as loaded (`digest_prompt` shows `default` or
-`custom`, a zero cost ceiling shows `0 (off)`; the `about`, `fetch.inline_max_bytes`, `fetch.max_bytes` and
-`fetch.inbox_dir` rows are among them), then a `reach` row derived from the interfaces (`this link-local segment only`,
+`custom`, a zero cost ceiling shows `0 (off)`; the `about`, `fetch.inline_max_bytes`, `fetch.max_bytes`,
+`fetch.inbox_dir` and the six `envoy_memory.*` rows are among them), then a `reach` row derived from the interfaces (`this link-local segment only`,
 `the configured relay and the peers it reaches`, `world-visible via a community node (public interface)`, or both), then
 either `node off` or the node facts:
 
@@ -193,13 +194,17 @@ either `node off` or the node facts:
   instance                    <instance id>
   joined                      lan
   key changes                 none
+  envoy memory                off
   propagation_nodes           none heard yet
   selection: nearest by hops (an operator-pinned node is not supported yet)
 ```
 
 `identity predecessors` counts the identities retired by `.mesh rotate` and names the latest; `key changes` reads
 `N instance(s) announced under another identity; see .mesh peers` when any record is marked, a denied one included;
-`propagation_nodes[i]` rows list each propagation node heard with its hop count and age.
+`propagation_nodes[i]` rows list each propagation node heard with its hop count and age; `envoy memory` is `off`
+while `envoy_memory.enabled` is false, else how many conversations of how many identities this instance's store
+holds (`3 conversations, 2 identities`), or `unreadable: <error>` when the store cannot be read. See
+[Conversation memory](Mesh#conversation-memory).
 
 `.mesh info <destination>` needs the node on and prints `destination:`, `identity:`, `name:`, `trust:`, `protocol:`,
 `hops:`, `last seen:`, then `knocked: no` or `knocked: <age>, intro: <text>`, and the footer
@@ -225,6 +230,9 @@ todo: 3/7 (write the wiki pages)
 snapshot: 2s old when served
 served: 0s ago
 ```
+
+The card is followed by one line, `envoy memory: off` or `envoy memory: N conversations, M identities`, the same
+text as the `.mesh info` row.
 
 `.mesh status "objective"` sets the objective override for this session, node on or off:
 `` `Objective set to "<objective>" for this session; peers see it in this node's status card and brief. `.mesh status clear` removes it.` ``
@@ -476,10 +484,15 @@ What `untrust <destination>` does depends on how the instance's identity is trus
   `<dest8> is already refused; its record is bound to <identity name> again.` and then
   `Bound <dest8>'s record to <identity name>; it stays refused.` without a prompt.
 - `.mesh untrust --identity <identity>` is a dry run: `Untrusting identity <identity> forgets:` with the identity
-  record and each bound instance (a refused one marked `refused`), then
+  record and each bound instance (a refused one marked `refused`), a
+  `  N remembered envoy conversations  forgotten with it` row when the envoy remembers any of its threads, then
   `This was a dry run; nothing changed. To forget this identity and its N instance(s), run: .mesh untrust --identity <identity> --confirm untrust-<id8>`
-  (with refused instances, `instance(s)` is followed by `, M of them refused (the refusal goes with the record)`). With the
-  token: `Untrusted identity <id8> and N instance(s).` and the hashes. An identity not on the list is refused:
+  (with refused instances, `instance(s)` is followed by `, M of them refused (the refusal goes with the record)`; with
+  remembered threads, by ` and the N envoy conversations remembered of it`). With the
+  token: `Untrusted identity <id8> and N instance(s).` and the hashes, then
+  `Forgot the N envoy conversations remembered of it.` when there were any: the identity's remembered envoy
+  conversations go with its trust, swept from every instance store under the cache directory (see
+  [Conversation memory](Mesh#conversation-memory)); `untrust <destination>` leaves them. An identity not on the list is refused:
   `Identity <identity> is not in the trust list, so there is nothing to untrust.` `--identity` with `--yes`:
   `` `.mesh untrust --identity` takes `--confirm untrust-<identity-short>` from a dry run, not `--yes`. ``
 
@@ -505,9 +518,12 @@ TAB offers: the same rows as `untrust`.
 
 `.mesh block <identity>` previews
 `This blocks identity <id8>: its knocks are dropped without a word, and every trust record for it, identity and instances alike, is removed.`,
+(ending `, and the N envoy conversations remembered of it are forgotten.` instead when the envoy remembers any of
+its threads),
 asks `Block <id8>?` and prints `Blocked <id8>.` followed by `Removed N trust record(s) for its instance(s):` and the
-hashes when any were. `--note "text"` records why. A refusal written by `untrust` on one of its instances is left in
-place.
+hashes when any were, then `Forgot the N envoy conversations remembered of it.` when there were any; the sweep
+reaches every instance store, an identity never trusted included. `--note "text"` records why. A refusal written by
+`untrust` on one of its instances is left in place.
 
 `.mesh unblock <identity>` previews `This lifts the block on identity <id8>, so it may knock again; trust is not restored.`,
 asks `Unblock <id8>?` and prints `` `Unblocked <id8>. It is not trusted; `.mesh trust` grants that.` ``
@@ -635,6 +651,76 @@ when nothing changed. An untrusted destination is refused with the trust refusal
 TAB offers: the trusted destinations whose last status card lists the `fetch` capability (labelled `… · fetch`;
 every trusted destination while no card has been heard), then the paths of the last `mesh__list` listing from that
 peer, then `--if-sha256 `.
+
+## Memory
+
+What the envoy remembers of a trusted peer's threads, and why it is off by default, is on
+[Mesh](Mesh#conversation-memory); here is the one verb that touches it. `.mesh forget` is unrelated: it is still the
+alias of `untrust`.
+
+### `.mesh memory forget`
+
+`.mesh memory forget <identity|all> [thread] [--yes|--dry-run]` forgets the conversations the envoy remembers: every
+thread of one identity, one of its threads, or everything. The identity is the 32-hex identity hash as `.mesh peers`
+and `.mesh knocks` list it (either case); the thread is the id a dry run lists. `all` takes no thread. It needs
+neither the node nor `mesh.envoy_memory.enabled`: the records outlive both, so a store left by an earlier config is
+reached, and the verb sweeps every instance's store under `<cache dir>/mesh/envoy-sessions/` (a fork's, a re-keyed
+instance's) rather than the one the running node serves.
+
+`--dry-run` lists what would go and changes nothing. For `all`, one row per identity, the hash in full so it can be
+pasted back:
+
+```text
+Would forget 3 remembered conversations of 2 identities:
+  1a2b3c4d5e6f7a8b9c0d1e2f3a4b5c6d  2 conversations
+  5e6f7a8b9c0d1e2f5e6f7a8b9c0d1e2f  1 conversation
+This was a dry run; nothing changed.
+```
+
+For one identity, one row per thread:
+
+```text
+Would forget 2 remembered conversations of identity 1a2b3c4d:
+  deploy-notes
+  release-2026-09
+This was a dry run; nothing changed.
+```
+
+For one thread there is nothing to list: `Would forget the remembered thread 'deploy-notes' of identity 1a2b3c4d.`
+
+Without `--dry-run` the same listing is printed under `Forgetting ...:` (nothing for a single thread), then the verb
+asks, defaulting to No; `--yes` skips the prompt, and without a terminal on stdin it is required
+([Conventions](#conventions)). `all`, one identity and one thread confirm the same way:
+
+```text
+Forgetting 3 remembered conversations of 2 identities:
+  1a2b3c4d5e6f7a8b9c0d1e2f3a4b5c6d  2 conversations
+  5e6f7a8b9c0d1e2f5e6f7a8b9c0d1e2f  1 conversation
+Forget 3 remembered conversations of 2 identities? This cannot be undone.
+Forgot 3 remembered conversations of 2 identities.
+```
+
+The result reads `Forgot 2 remembered conversations of identity 1a2b3c4d.` or
+`Forgot the remembered thread 'deploy-notes' of identity 1a2b3c4d.`; when more records went than conversations were
+counted, because several instance stores held the same thread, the count follows:
+`Forgot 3 remembered conversations of 2 identities (4 records across the instance stores).` No at the prompt prints
+`Nothing was changed.`
+
+With nothing to forget: `The envoy remembers nothing.`, `The envoy remembers nothing of identity 1a2b3c4d.` or
+`The envoy remembers no thread 'deploy-notes' of identity 1a2b3c4d.`
+
+Refusals: `--yes` with `--dry-run`, a thread after `all`, or a third positional answer `Unexpected '<token>'.` and
+the usage; a bad hash
+`` `'<token>' is not an identity hash: expected 32 hex characters, as `.mesh knocks` and `.mesh peers` list them.` ``;
+a bad thread
+`` `'<thread>' is not a thread id: expected 1 to 64 characters from `[0-9A-Za-z_.:-]`, as `.mesh memory forget <identity> --dry-run` lists them.` ``;
+any sub-verb but `forget`
+`` `'<sub-verb>' is not a `.mesh memory` command; `forget` is the one it takes.` `` Bare `.mesh memory` and
+`.mesh memory forget` print the usage.
+
+TAB offers: `forget `, then the identities the stores remember (labelled `<id8> . N conversations`) and `all`
+(`every remembered conversation`); after an identity, its threads; then `--yes` and `--dry-run` (each dropped once
+the other is present).
 
 ## Where `.mesh` is refused
 
