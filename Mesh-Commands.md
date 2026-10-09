@@ -203,7 +203,9 @@ either `node off` or the node facts:
 `N instance(s) announced under another identity; see .mesh peers` when any record is marked, a denied one included;
 `propagation_nodes[i]` rows list each propagation node heard with its hop count and age; `envoy memory` is `off`
 while `envoy_memory.enabled` is false, else how many conversations of how many identities this instance's store
-holds (`3 conversations, 2 identities`), or `unreadable: <error>` when the store cannot be read. See
+holds (`3 conversations, 2 identities`), or `unreadable: <error>` when the store cannot be read. The count is this
+instance's store alone; `.mesh memory forget all --dry-run` shows the total across every instance store under the
+cache directory. See
 [Conversation memory](Mesh#conversation-memory).
 
 `.mesh info <destination>` needs the node on and prints `destination:`, `identity:`, `name:`, `trust:`, `protocol:`,
@@ -232,7 +234,7 @@ served: 0s ago
 ```
 
 The card is followed by one line, `envoy memory: off` or `envoy memory: N conversations, M identities`, the same
-text as the `.mesh info` row.
+text as the `.mesh info` row, counting this instance's store alone.
 
 `.mesh status "objective"` sets the objective override for this session, node on or off:
 `` `Objective set to "<objective>" for this session; peers see it in this node's status card and brief. `.mesh status clear` removes it.` ``
@@ -701,9 +703,14 @@ Forgot 3 remembered conversations of 2 identities.
 ```
 
 The result reads `Forgot 2 remembered conversations of identity 1a2b3c4d.` or
-`Forgot the remembered thread 'deploy-notes' of identity 1a2b3c4d.`; when more records went than conversations were
-counted, because several instance stores held the same thread, the count follows:
-`Forgot 3 remembered conversations of 2 identities (4 records across the instance stores).` No at the prompt prints
+`Forgot the remembered thread 'deploy-notes' of identity 1a2b3c4d.`; when several instance stores held the same
+thread, more records went than conversations were counted and the record count follows:
+`Forgot 3 remembered conversations of 2 identities (4 records across the instance stores).` The result is read back
+from the stores after the sweep, not taken from the listing: a store that refuses the wipe (its directory read-only)
+is logged, and what it still holds is named instead of `Forgot ...`, with what did go first when anything did:
+`Forgot 2 records, but 1 remembered conversation could not be forgotten; see the log for the store that refused, then run .mesh memory forget 1a2b3c4d5e6f7a8b9c0d1e2f3a4b5c6d again.`
+(the remedy repeats the scope asked: `all`, the identity, or the identity and thread). A store whose index cannot be
+read is logged and left out of the listing and the count alike. No at the prompt prints
 `Nothing was changed.`
 
 With nothing to forget: `The envoy remembers nothing.`, `The envoy remembers nothing of identity 1a2b3c4d.` or
@@ -718,9 +725,12 @@ any sub-verb but `forget`
 `` `'<sub-verb>' is not a `.mesh memory` command; `forget` is the one it takes.` `` Bare `.mesh memory` and
 `.mesh memory forget` print the usage.
 
-TAB offers: `forget `, then the identities the stores remember (labelled `<id8> . N conversations`) and `all`
-(`every remembered conversation`); after an identity, its threads; then `--yes` and `--dry-run` (each dropped once
-the other is present).
+TAB offers: `forget `, then the identities the stores remember, each labelled by the heard peer's display name when
+the node knows it, else its 8-hex short, with its count (`Bo . 2 conversations`, `1a2b3c4d . 1 conversation`); with
+the node on, the trust list's identities the stores hold nothing of follow, less the blocked, as
+`<label> . nothing remembered` (the record's trust label, else the 8-hex short); `all` (`every remembered
+conversation`) is last. After an identity, its threads; then `--yes` and `--dry-run` (each dropped once the other is
+present).
 
 ## Where `.mesh` is refused
 

@@ -210,7 +210,9 @@ thread's last write. Size `max_bytes` to the envoy model's context window: remem
 left out of the run, oldest first, and stay remembered, so a record larger than the window is never read in full.
 
 The store is per instance: a fork (`.mesh on --fresh`, or a re-key) binds its own `<instance id>` directory and
-remembers its own threads. `.mesh memory forget <identity|all> [thread]` wipes conversations at will, and
+remembers its own threads, and the `envoy memory` row of `.mesh info` and `.mesh status` counts the running
+instance's store alone; `.mesh memory forget all --dry-run` shows the total across every instance store.
+`.mesh memory forget <identity|all> [thread]` wipes conversations at will, and
 `.mesh untrust --identity` and `.mesh block` sweep the identity's threads from every instance store under the cache
 directory, whether or not the memory is on; see [Mesh Commands](Mesh-Commands#memory).
 
