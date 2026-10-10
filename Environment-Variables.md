@@ -163,7 +163,7 @@ The following variables can be used to change the log level of Coyote or the loc
 | Environment Variable | Description                                   | Default Value                        |
 |----------------------|-----------------------------------------------|--------------------------------------|
 | `COYOTE_LOG_LEVEL`   | Customize the log level of Coyote             | `INFO`                               |
-| `COYOTE_LOG_FILE`    | Customize the location of the Coyote log file | `<user-cache-dir>/coyote/coyote.log` |
+| `COYOTE_LOG_PATH`    | Customize the location of the Coyote log file | `<user-cache-dir>/coyote/coyote.log` |
 
 **Pro-Tip:** You can always tail the Coyote logs using the `--tail-logs` flag. If you need to disable color output, you
 can also pass the `--disable-log-colors` flag as well.

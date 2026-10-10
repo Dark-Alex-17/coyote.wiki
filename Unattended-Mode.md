@@ -32,8 +32,8 @@ The response shape matches the tool's normal output, so agents handle it transpa
 `--acp-server` starts Coyote as an ACP agent server over stdio. It is designed for host applications that need to drive 
 Coyote programmatically — the host sends JSON-RPC requests over stdin and reads JSON-RPC responses from stdout.
 
-Every byte on stdout is a valid JSON-RPC 2.0 frame. Diagnostic logs go to stderr (or to the log file if `COYOTE_LOG_FILE`
-is configured). The flag implies `--headless`.
+Every byte on stdout is a valid JSON-RPC 2.0 frame. Diagnostic logs go to the log file (`<user-cache-dir>/coyote/coyote.log`,
+or wherever `COYOTE_LOG_PATH` points), not to stdout. The flag implies `--headless`.
 
 ```shell
 coyote --acp-server

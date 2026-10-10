@@ -403,7 +403,9 @@ per event is enforced when the hook fires, and nothing outside it gets through. 
 - `COYOTE_MESH_INSTANCE_ID`: this session's mesh instance id.
 - `COYOTE_MESH_DESTINATION`: the destination hash peers address.
 - `COYOTE_MESH_IDENTITY`: this config dir's identity hash.
-- `COYOTE_MESH_INTERFACES`: `lan`, `private` and/or `public`, comma-joined in config order.
+- `COYOTE_MESH_INTERFACES`: `lan`, `private` and/or `public`, comma-joined in config order; the kinds of the interfaces
+  that were connected when `mesh.started` fired — an interface that comes up later refires nothing; `mesh.stopped`
+  reports the kinds connected when the node left.
 
 `mesh.peer.discovered`:
 
