@@ -85,7 +85,7 @@ What leaves this machine:
   display name: none
   status card and brief: this session's objective, state, repo and todo, served to trusted peers on request
 To whom:
-  lan: every node on this LAN
+  private 127.0.0.1:4242: the nodes joined to that relay
 Turn it off again with `.mesh off`.
 ```
 
@@ -115,9 +115,39 @@ Mesh is on for this session.
   identity: <identity hash>
   destination: <destination hash>
   instance: <instance id>
-  interfaces: lan
+  interfaces: private 127.0.0.1:4242
 Turn it off with `.mesh off`.
 ```
+
+The `interfaces:` row lists the interfaces that came up. Each configured interface that did not is reported after the
+summary with one line on stderr, in one of three shapes (a loopback relay, `lan`, any other relay):
+
+```text
+WARNING: <label> is unreachable (<reason>); sessions on this machine cannot reach each other until a local Reticulum daemon (rnsd) is listening there.
+WARNING: lan is unreachable (<reason>); peers on this link-local segment are out of reach.
+WARNING: <label> is unreachable (<reason>); peers behind that relay are out of reach.
+```
+
+When none came up, `.mesh on` fails with the first interface's failure text:
+
+```text
+Mesh relay <endpoint> (type: <kind>) is unreachable: <reason>. The node cannot join the mesh until that relay is reachable; fix mesh.interfaces or the relay.
+```
+
+and, when every configured interface is a loopback relay, the hint is appended:
+
+```text
+ Nothing is listening on <endpoint>. The default configuration expects a local Reticulum daemon (rnsd) there — run scripts/mesh-relay.sh, or use type: lan to join the LAN without one; see Mesh-Deployment.
+```
+
+The failure text for a `lan` entry that cannot bind is:
+
+```text
+Failed to bind the mesh lan interface: <err>. Another process may hold the discovery port; remove the lan entry from mesh.interfaces or stop that process. Two Coyote sessions on one host need a local relay; see Mesh-Deployment.
+```
+
+A relay that comes up later prints the idle line `[mesh] <label> connected`; see
+[Joining with some interfaces down](Mesh-Deployment#joining-with-some-interfaces-down).
 
 With `--fresh` the first line reads `Mesh is on for this session (fresh id).` `.mesh on` when the node is already on
 answers
@@ -187,17 +217,22 @@ The bare form works with the node off. It prints every `mesh:` key as loaded (`d
 either `node off` or the node facts:
 
 ```text
-  node                        on
-  identity                    <identity hash>
-  identity predecessors       none
-  destination                 <destination hash>
-  instance                    <instance id>
-  joined                      lan
-  key changes                 none
-  envoy memory                off
-  propagation_nodes           none heard yet
+  node                            on
+  identity                        <identity hash>
+  identity predecessors           none
+  destination                     <destination hash>
+  instance                        <instance id>
+  interfaces[0]                   private 127.0.0.1:4242  connected
+  key changes                     none
+  envoy memory                    off
+  propagation_nodes               none heard yet
   selection: nearest by hops (an operator-pinned node is not supported yet)
 ```
+
+While the node is on, the `interfaces[i]  <label>  <state>` rows replace the config block's `interfaces[i]` rows, one
+per configured interface; the state is `connected`, `unreachable, retrying: <reason>` (a TCP relay, retried every
+5 s) or `unreachable: <reason>` (a `lan` bind failure, not retried). With the node off the config rows are shown
+instead: `interfaces[i]  private 127.0.0.1:4242`, `lan` or `public host:port (world-visible)`.
 
 `identity predecessors` counts the identities retired by `.mesh rotate` and names the latest; `key changes` reads
 `N instance(s) announced under another identity; see .mesh peers` when any record is marked, a denied one included;

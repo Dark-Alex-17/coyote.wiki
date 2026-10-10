@@ -10,14 +10,18 @@ mesh:
   display_name: null             # Opt-in plaintext label carried in the announce (default: null = nothing but the protocol version is announced)
   display_name_on_public: false  # Also carry display_name when any interface is type public (default: false; public presence is world-visible)
   about: null                    # One human-written line (up to 200 characters) on what this node's envoy can help with; carried on the status card to trusted peers only, never in the announce (default: null = nothing)
-  interfaces:                    # Interfaces the node joins. Exactly what is listed here and nothing else; there is no auto-detection and no fallback between types (default: a single lan entry)
-    - type: lan                  # lan = link-local only (Reticulum AutoInterface). Does not cross sbx, WireGuard, Tailscale or OpenVPN; only one process per host can bind it
+  interfaces:                    # Interfaces the node joins. Exactly what is listed here and nothing else; there is no auto-detection and no fallback between types (default: a single private entry pointing at the local rnsd on 127.0.0.1:4242)
+    - type: private              # private = TCP client to a relay. The default dials the local Reticulum daemon (rnsd) on loopback — run scripts/mesh-relay.sh once per host
+      host: 127.0.0.1
+      port: 4242
+    # - type: lan                # lan = link-local only (Reticulum AutoInterface), the no-daemon fallback. Does not cross sbx, WireGuard, Tailscale or OpenVPN; only one process per host can bind it
     # - type: private            # private = TCP client to a relay your team runs; requires host + port
     #   host: relay.example.com
     #   port: 4242
     # - type: public             # public = same wire shape as private, but the relay is a community node so your presence is world-visible; requires host + port
     #   host: node.example.com
     #   port: 4242
+    # Other transports (LoRa/RNode, I2P, UDP, serial) are configured in rnsd and reached through the loopback hop above.
   brief: auto                    # What the envoy serves to trusted peers (default: auto): auto = status card + session digest + user brief; manual = card + user brief only, no model spend; off = card only
   digest_prompt: null            # Prompt used to build the shareable session digest. If null or blank, uses built-in default
   brief_model: null              # Model used to build the digest (e.g. 'openai:gpt-4o-mini') (default: null = the session's current model)
@@ -54,7 +58,7 @@ mesh:
 | `display_name`               | string or null           | `null`           | Plaintext label in the announce and the status card. At most 64 bytes, no control or invisible characters      | at `.mesh on`               |
 | `display_name_on_public`     | bool                     | `false`          | Carry `display_name` in announces even when a `public` interface is configured                                 | -                           |
 | `about`                      | string or null           | `null`           | One human-written line on what this node's envoy can help with; carried on the status card to trusted peers only, never in the announce | <= 200 characters when enabled |
-| `interfaces`                 | list                     | `[{type: lan}]`  | `{type: lan}` (no host or port) or `{type: private\|public, host, port}` with port 1-65535                       | at parse; count when enabled |
+| `interfaces`                 | list                     | `[{type: private, host: 127.0.0.1, port: 4242}]` | `{type: private\|public, host, port}` with port 1-65535 (the default is the local rnsd on loopback), or `{type: lan}` (no host or port; the no-daemon fallback) | at parse; count when enabled |
 | `brief`                      | `auto`, `manual`, `off`  | `auto`           | What the envoy serves; see [The brief](Mesh#the-brief)                                                         | at parse                    |
 | `digest_prompt`              | string or null           | `null`           | Prompt for the session digest; null or blank uses the built-in prompt                                          | -                           |
 | `brief_model`                | string or null           | `null`           | Model for the digest; null = the session's current model                                                       | -                           |
@@ -107,7 +111,7 @@ The rest is checked only when `enabled` is true: at load, at `.mesh on`, and at 
 | Condition                                | Error                                                                                                                       |
 |------------------------------------------|-----------------------------------------------------------------------------------------------------------------------------|
 | `function_calling_support: false`        | see [Function calling](#function-calling)                                                                                   |
-| `interfaces: []`                         | `mesh.interfaces is empty; list at least one interface (the default is a single {type: lan} entry)`                         |
+| `interfaces: []`                         | `mesh.interfaces is empty; list at least one interface (the default is a single {type: private, host: 127.0.0.1, port: 4242} entry, the local rnsd)` |
 | two `lan` entries                        | `mesh.interfaces lists lan more than once; only one lan interface can be bound per process`                                 |
 | `knock_retention_hours: 0`               | `mesh.knock_retention_hours is 0, which is out of range; use 1 or more`                                                     |
 | a negative or non-finite cost ceiling    | `mesh.peer_max_cost_usd_per_hour is <value>, which is out of range; use 0 (no ceiling) or a positive amount`                |
@@ -295,7 +299,11 @@ The workspace share rules are in neither: `<workspace root>/.coyote/mesh-shares.
 `COYOTE_WORKSPACE_CONFIG_DIR` renames the `.coyote` part.
 
 There is no `--config-dir` flag; the directories are chosen by these environment variables (or `XDG_CONFIG_HOME` /
-`XDG_CACHE_HOME`). Two instances on one machine need both split: the config dir so each has its own identity, and the
-cache dir so they do not write the same `peers.json`, `knocks.jsonl` and `propagation.json` (the instance lock alone
-would not force this, since it is keyed by instance id); the recipe is on [Mesh Deployment](Mesh-Deployment). See also
+`XDG_CACHE_HOME`). Two sessions on one machine need nothing split to run: with one config dir they share the identity
+and the cache (`peers.json` is last-writer-wins between them, which is harmless), each gets its own instance id and
+destination, and all of them dial the local rnsd. `mesh/trust.yaml` is shared the same way: a trust, untrust or block
+made in one REPL reaches the other only after its `.mesh off` and `.mesh on`, and the REPL that writes last wins the
+file. Split the config dirs when a block has to hold. Two separate identities on one machine, to exercise trust from
+both sides, need both directories split, so that each identity keeps its own trust, knock cache and propagation store;
+the recipe is on [Mesh Deployment](Mesh-Deployment#two-sessions-on-one-host). See also
 [Environment Variables](Environment-Variables#files-and-directory-related-variables).

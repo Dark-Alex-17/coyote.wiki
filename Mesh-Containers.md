@@ -5,7 +5,7 @@ two directories the mesh needs.
 ## The image as published
 
 The root `Dockerfile` builds `FROM docker/sandbox-templates:shell-docker`, installs the prebuilt musl release tarball,
-and ends with `USER 1000`, `WORKDIR /home/agent/workspace` and `ENTRYPOINT ["coyote"]`. It sets
+and ends with `USER 1000`, `WORKDIR /home/agent/workspace` and `ENTRYPOINT ["/usr/bin/tini", "--", "/usr/local/bin/coyote-entrypoint"]`. It sets
 `NO_PROXY=localhost,127.0.0.1,::1,172.17.0.0/16`. There is no `EXPOSE`, no `VOLUME`, and no compose file in the
 repository.
 
@@ -52,7 +52,7 @@ together with one session: the instance lock is per session and per cache dir, s
 session on the same cache dir is refused. The same session on two cache dirs is not refused: both containers
 announce one destination, since the instance id lives in the session file under the shared config dir. Give each
 container its own session, or `.mesh on --fresh` in one of them. Two separate identities need two config dirs,
-exactly like two instances on one machine (see [Mesh Deployment](Mesh-Deployment)).
+exactly like two identities on one host (see [Two sessions on one host](Mesh-Deployment#two-sessions-on-one-host)).
 
 "Private" is about reachability, not access control: the relay authenticates nobody, so anyone who can reach its
 port joins it and sees every announce. Keep the relay behind the firewall or VPN; Coyote's trust list is what gates
@@ -79,6 +79,7 @@ Inside an `sbx` sandbox the same rules apply, with the sandbox's egress policy o
 
 The relay-and-store-and-forward daemon has its own image under
 [deployment/propagation-node](https://github.com/Dark-Alex-17/coyote/blob/main/deployment/propagation-node/README.md).
-It publishes `4242` and keeps its identity on a volume, so it doubles as the `private` relay above. What Coyote does
-and does not do with propagation nodes in this build is on [Mesh Deployment](Mesh-Deployment#propagation-nodes).
+It publishes `4242` and keeps its identity on a volume; a host's rnsd dials it with `--relay`, and a container without
+rnsd can point `type: private` at it as above. What Coyote does and does not do with propagation nodes in this build
+is on [Mesh Deployment](Mesh-Deployment#propagation-nodes).
 Like the relay, it authenticates nobody for transport or posting; its `allowed` list gates fetching only.
