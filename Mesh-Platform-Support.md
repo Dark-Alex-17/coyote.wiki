@@ -36,6 +36,27 @@ Caveats the code cannot close:
 Default directories on Windows: the config dir is `%APPDATA%\coyote`, so the key is
 `%APPDATA%\coyote\mesh\identity.key`; the cache dir is `%LOCALAPPDATA%\coyote`.
 
+## Running rnsd per platform
+
+The default `mesh.interfaces` dials a local Reticulum daemon on `127.0.0.1:4242`; [Mesh Deployment](Mesh-Deployment#setting-up-rnsd)
+has what the setup script writes. Per platform:
+
+- Linux: `scripts/mesh-relay.sh` registers the systemd user unit `coyote-rnsd`; `loginctl enable-linger <user>`
+  keeps it running when you are logged out.
+- macOS: the script registers the LaunchAgent `com.coyote.rnsd` (`~/Library/LaunchAgents/com.coyote.rnsd.plist`,
+  log `~/Library/Logs/coyote-rnsd.log`). A changed plist is rewritten, but launchd cannot reload it in place, so the
+  `launchctl bootout gui/<uid>/com.coyote.rnsd && launchctl bootstrap gui/<uid> <plist>` pair is printed, not run.
+- Windows: `scripts/mesh-relay.ps1` (or the installer with `-WithMesh`) registers the Scheduled Task `Coyote rnsd`,
+  which runs `rnsd` hidden at logon; log `%LOCALAPPDATA%\coyote\logs\rnsd.log`, config
+  `%USERPROFILE%\.reticulum\config`.
+
+The config enables AutoInterface, so macOS and Windows ask whether to allow incoming connections. Both scripts print:
+`Firewall: AutoInterface listens for LAN peers, and with enable_transport this rnsd forwards traffic for any Reticulum peer on the LAN (and on to the Team Relay when one is configured).`
+On macOS this is followed by
+`macOS will ask whether python/rnsd may accept incoming connections; allow it or discovery of LAN hosts will not work.`
+and on Windows by
+`Windows will ask whether python/rnsd may accept incoming connections; allow it or discovery of LAN hosts will not work.`
+
 ## What is covered where
 
 Windows mesh behaviour is covered by the unit tests, the platform-independent vectors and manual verification, not by
@@ -53,12 +74,15 @@ procedure below is what stands in for them. See [How it is verified](Mesh#how-it
 ### Setup
 
 - Two Windows machines, W1 and W2, on one network.
-- A relay both can reach: the
+- `rnsd` on both, set up by `scripts/mesh-relay.ps1`; Coyote keeps the shipped `private 127.0.0.1:4242` and the two
+  daemons find each other over the LAN through AutoInterface (allow the firewall prompt). The alternative is a relay
+  both reach: the
   [propagation node container](https://github.com/Dark-Alex-17/coyote/blob/main/deployment/propagation-node/README.md)
-  on any host, or `pip install "rns==1.5.2"` (the version the interop suite is verified against) and
-  `rnsd --config <dir>` on W1 with the relay config from
-  [Mesh Deployment](Mesh-Deployment#two-instances-on-one-machine) and `listen_ip = 0.0.0.0` (the relay
-  authenticates nobody: keep 4242 firewalled to W1 and W2).
+  on any host, or an `rnsd` on another host with the `scripts/mesh-relay.sh` config and `listen_ip = 0.0.0.0` on its
+  TCP server interface ([Setting up rnsd](Mesh-Deployment#setting-up-rnsd) quotes the `[[Coyote Sessions]]` stanza
+  to edit; the relay authenticates nobody: keep 4242 firewalled to W1 and W2). Each machine's rnsd then dials it with
+  `-Relay <relay>:4242`, or Coyote dials it directly with `host: <relay>` in place of its own daemon
+  ([Running without rnsd](Mesh-Deployment#running-without-rnsd)).
 - Coyote on both, each with a `config.yaml` carrying `function_calling_support: true` and:
 
   ```yaml
@@ -68,7 +92,7 @@ procedure below is what stands in for them. See [How it is verified](Mesh#how-it
     display_name: w1          # w2 on the other machine
     interfaces:
       - type: private
-        host: <relay>
+        host: 127.0.0.1       # <relay> for the alternative
         port: 4242
   ```
 
@@ -79,10 +103,11 @@ procedure below is what stands in for them. See [How it is verified](Mesh#how-it
 
 ### Steps
 
-1. Start the relay.
-   Expect: `rnsd` logs the `TCPServerInterface` listening on `4242`.
+1. Start rnsd on both (the script does; `rnstatus` lists its interfaces).
+   Expect: `rnsd is listening on 127.0.0.1:4242` from the script, and `rnstatus` shows `Coyote Local` and
+   `Coyote Sessions`.
 2. W1: `coyote`, `.session w1`, `.mesh on`.
-   Expect: the preview names `private <relay>:4242: the nodes joined to that relay`; after confirming,
+   Expect: the preview names `private 127.0.0.1:4242: the nodes joined to that relay`; after confirming,
    `Mesh is on for this session.` with `identity:`, `destination:`, `instance:` and `interfaces:` rows.
    `%APPDATA%\coyote\mesh\identity.key` exists and `icacls` on it shows a single entry for your user with `(F)` and
    nothing inherited. No FAT32/exFAT warning on NTFS. Hook log: `mesh.started` with

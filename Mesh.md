@@ -12,6 +12,26 @@ This wiki describes how to run and operate a node. The wire format is normative 
 [docs/mesh/PROTOCOL.md](https://github.com/Dark-Alex-17/coyote/blob/main/docs/mesh/PROTOCOL.md) and is not restated
 here.
 
+**Which setup?** Coyote is a Reticulum endpoint, not a transport node; by default a daemon on the host owns the
+interfaces.
+
+1. **Default — rnsd on the host.** Run `scripts/mesh-relay.sh` (Linux/macOS), `scripts/mesh-relay.ps1` (Windows) or
+   the installer with `--with-mesh` / `-WithMesh` once per host. Every session keeps the shipped default
+   `private 127.0.0.1:4242` and dials that daemon. This covers several sessions per machine, the LAN (rnsd's
+   AutoInterface finds the other hosts' daemons), VPN and internet: a team relay goes in rnsd's config, and
+   `--relay host:port` writes the `[[Team Relay]]` stanza.
+2. **Store-and-forward across devices for a team.** One team `lxmd` from `deployment/propagation-node`, the team's
+   identities in its `allowed` file. It is a relay too, the `--relay` target for every host's rnsd, but it is not how
+   sessions on one host reach each other.
+3. **Running without rnsd.** Point the loopback entry at a team relay (`private host:port`), or use `lan`: one
+   session per host, LAN only, no LoRa/I2P.
+
+Sessions exchange nothing until mutually trusted ([Mesh Trust Model](Mesh-Trust-Model)); there is no interface-level
+switch and none is needed. Other transports (RNode/LoRa, I2P, UDP, serial) are configured in rnsd and reached through
+the loopback hop.
+
+All of it is on [Mesh Deployment](Mesh-Deployment).
+
 ## How it works
 
 Three identifiers matter:
@@ -37,8 +57,8 @@ carried in the announce only when you set it, and is withheld from every announc
 
 Interfaces are exactly what you list under `mesh.interfaces`, nothing is auto-detected:
 
-- `lan`: Reticulum AutoInterface, link-local only.
-- `private`: TCP client to a relay you run.
+- `private`: TCP client to a relay; the default dials the local rnsd on `127.0.0.1:4242`.
+- `lan`: Reticulum AutoInterface, link-local only; the no-daemon fallback.
 - `public`: same wire shape, but the relay is a community node, so your announce is world-visible.
 
 See [Mesh Deployment](Mesh-Deployment) for all three.
@@ -59,7 +79,7 @@ the display name if one is set, and the status card and brief, which are served 
 ```
 
 A successful `.mesh on` prints `Mesh is on for this session.` followed by `identity:`, `destination:`, `instance:` and
-`interfaces:` rows. Every verb is on [Mesh Commands](Mesh-Commands); a two-instance recipe on one machine is on
+`interfaces:` rows. Every verb is on [Mesh Commands](Mesh-Commands); the per-host daemon setup is on
 [Mesh Deployment](Mesh-Deployment).
 
 ## Talking to peers (tools)
@@ -128,6 +148,8 @@ While the REPL is idle, arrivals print as `[mesh] ...`, `[mesh:knock] ...`, `[me
 `[mesh:propagation] ...` and `[mesh:access] ...` lines. A peer message line reads `<name or first 8 of destination> says|asks|replies|announces: <text>`,
 with the text capped at 160 characters. An access request prints as `"<who>" asks for <N> path(s):`, then the paths
 with whether each exists and its size, then the peer's reason and `grant: .mesh grant <id> [--standing] | refuse: .mesh refuse <id>`.
+A relay that was unreachable at `.mesh on` and comes up later prints `[mesh] <label> connected`
+(e.g. `[mesh] private 127.0.0.1:4242 connected`); no hook fires for it.
 
 The inbox holds 64 envelopes; the oldest is dropped and counted when it is full. `.mesh inbox` and `mesh__check_inbox`
 drain the same inbox.
@@ -336,7 +358,7 @@ drives a live link has run on Windows.
 - [Mesh Configuration](Mesh-Configuration): the `mesh:` block, validation and the peer-spend budget
 - [Mesh Trust Model](Mesh-Trust-Model): trust tiers, knocks, refusal and block, key changes and rotation
 - [Mesh File Sharing](Mesh-File-Sharing): the share set, grants, fetching and the staging inbox
-- [Mesh Deployment](Mesh-Deployment): lan, private and public interfaces, relays and propagation nodes
+- [Mesh Deployment](Mesh-Deployment): the local rnsd every session dials, team relays and propagation nodes, running without rnsd
 - [Mesh Containers](Mesh-Containers): running Coyote in a container with the mesh on
 - [Mesh Platform Support](Mesh-Platform-Support): Linux, macOS and Windows, identity-file protection
 - [Hooks](Hooks#mesh-events): the fifteen `mesh.*` hook events
