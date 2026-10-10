@@ -76,6 +76,10 @@ docker run --rm -it \
   darkalex17/coyote
 ```
 
+The image also starts a Reticulum daemon from v0.10.4 (`rnsd`, listening on the container's loopback only unless you
+opt into `COYOTE_MESH_LAN=1`) beside the main command; `-e COYOTE_MESH_RNSD=0` leaves it off and
+`-e COYOTE_MESH_RELAY=host:port` points it at your relay. See [Mesh Containers](Mesh-Containers).
+
 ## Scripts
 ### Linux/MacOS (`bash`)
 You can use the following command to run a bash script that downloads and installs the latest version of `coyote` for your
