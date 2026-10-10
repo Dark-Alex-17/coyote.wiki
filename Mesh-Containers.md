@@ -15,8 +15,10 @@ That is on purpose:
 
 - The mesh is off by default, and the image is a Docker Sandboxes template whose users already mount the config dir.
 - The only listener is `rnsd` on `127.0.0.1:4242` inside the container, which Coyote dials over the container's own
-  loopback. Nothing outside the container can reach it, so there is no port to publish; never publish `4242`. Other
-  hosts are reached through a relay (`COYOTE_MESH_RELAY`, below), not by exposing this one.
+  loopback. On the default bridge network nothing outside the container can reach it, so there is no port to publish;
+  never publish `4242`. Other hosts are reached through a relay (`COYOTE_MESH_RELAY`, below), not by exposing this
+  one. Under `--network host` that loopback is the host's: any local process can attach, as with a daemon written by
+  `scripts/mesh-relay.sh`.
 - No `VOLUME` is added because the two directories below are chosen by environment variable, not fixed paths.
 
 Before v0.10.4 the image shipped only the Coyote binary and no daemon, so the shipped `private 127.0.0.1:4242`
@@ -31,17 +33,20 @@ The image runs `rnsd` for you. On every start the entrypoint starts it beside th
 | Variable | Effect |
 |---|---|
 | `COYOTE_MESH_RELAY=host:port` | Adds a `[[Team Relay]]` `TCPClientInterface` to your team relay or propagation node; this is how a container reaches anything outside itself. |
-| `COYOTE_MESH_LAN=1` | Adds the AutoInterface for link-local discovery. Only useful with `--network host` on Linux: the default bridge does not carry link-local multicast. |
+| `COYOTE_MESH_LAN=1` | Adds the AutoInterface for link-local discovery. Only useful with `--network host` on Linux: the default bridge does not carry link-local multicast. With it the daemon is a transport node for every Reticulum peer on that LAN, and bridges the LAN into the Team Relay when both are set; the entrypoint prints a note saying so. |
 | `COYOTE_MESH_RNSD=0` | Starts no daemon. Point `mesh.interfaces` at a relay yourself, as before v0.10.4. |
 
 The daemon's config is rendered once, from `/opt/coyote/reticulum.config.tmpl` into `~/.reticulum/config`
 (`enable_transport = True`, `[logging] loglevel = 4`, the loopback `[[Coyote Sessions]]` listener with
 `ingress_control = No`, plus the optional stanzas above), and never overwritten: with `~/.reticulum` on a volume, a
-later change to the variables does not reach the file; edit it there or remove it. A mounted `~/.reticulum` has to be
-writable by uid 1000 like the two directories below, or the entrypoint prints a `WARNING:` and starts no daemon. The
-daemon logs raw to the container's stderr (`docker logs`), and `rnstatus` inside the container attaches to it. A
-daemon that fails to start never stops the main command; `.mesh on` failing with its interface error is where you see
-it. The image works with `--read-only` given `--tmpfs /home/agent/.reticulum --tmpfs /tmp`.
+later change to the variables does not reach the file (the entrypoint says so on stderr); edit it there or remove it.
+A mounted `~/.reticulum` has to be writable by uid 1000 like the two directories below: when the config still has to
+be rendered and cannot be written, the entrypoint prints a `WARNING:` and starts no daemon. The daemon logs raw and at
+debug level to the container's stderr (`docker logs`; give long-running containers a `--log-opt max-size`), and
+`rnstatus` inside the container attaches to it. A daemon that fails to start never stops the main command; `.mesh on`
+failing with its interface error is where you see it. The image works with `--read-only` given
+`--tmpfs /home/agent/.reticulum --tmpfs /tmp`. `COYOTE_MESH_RELAY` takes a hostname or an IPv4 address; an IPv6
+literal is refused with a `WARNING:` and no relay stanza.
 
 A node behind a relay needs no published port. Mount a config dir and a cache dir, point the two variables at them,
 and name the relay:
@@ -65,10 +70,11 @@ daemon on the Docker host written by `scripts/mesh-relay.sh` listens on the host
 (`[[Coyote Sessions]]` binds `127.0.0.1`), so it is not reachable from a container either; name the team relay or the
 propagation node, or add a listener on a host address to that daemon's config yourself.
 
-Signals: `docker stop` sends TERM, which tini delivers to the main command directly; the entrypoint waits for it,
-stops the daemon, and exits with the main command's code (143 for a command that dies of the TERM, coyote's own
-otherwise). A Ctrl-C under `docker run -it`, or `docker kill -s INT`, reaches the main command and never the daemon,
-which runs in its own session.
+Signals: `docker stop` sends TERM, which tini delivers to the main command directly as long as it stays in the
+entrypoint's process group (coyote and `sh -c` do; an interactive shell with job control moves itself out and has to
+be stopped on its own terms); the entrypoint waits for it, stops the daemon, and exits with the main command's code
+(143 for a command that dies of the TERM, coyote's own otherwise). A Ctrl-C under `docker run -it`, or
+`docker kill -s INT`, reaches the main command and never the daemon, which runs in its own session.
 
 The config dir holds the identity and `trust.yaml`; the cache dir holds the peer table, knocks, correlations and
 instance locks. Two containers sharing one config dir do start, since the lock a running node holds on the identity

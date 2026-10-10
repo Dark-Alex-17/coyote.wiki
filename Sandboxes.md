@@ -521,10 +521,15 @@ If something looks wrong, these are your three debugging flags:
 The [Coyote Mesh](Mesh) works inside a sandbox with three things to know:
 
 - `type: lan` reaches nothing outside the sandbox VM. The AutoInterface is link-local multicast and does not cross
-  `sbx`. Use `type: private` or `type: public` pointing at a relay instead (see [Mesh Deployment](Mesh-Deployment)).
+  `sbx`. The image's entrypoint starts `rnsd` inside the sandbox too from v0.10.4 (the keep-alive command goes through
+  the same entrypoint), so the shipped `private 127.0.0.1:4242` default dials a daemon that hears only the sessions in
+  that sandbox. Set `COYOTE_MESH_RELAY=host:port` on the sandbox to have that daemon dial a relay, or
+  `COYOTE_MESH_RNSD=0` to start none and point `type: private` or `type: public` at a relay yourself (see
+  [Mesh Deployment](Mesh-Deployment) and [Mesh Containers](Mesh-Containers)).
 - The relay has to be allowed through the egress policy: add its `host:port` to a mixin's `permissions.network.allow`.
   A bare host means HTTPS on 443, so a relay on any other port has to be written `host:port`, as in
-  [What a mixin can declare](#what-a-mixin-can-declare).
+  [What a mixin can declare](#what-a-mixin-can-declare). The same entry covers the in-sandbox daemon's
+  `COYOTE_MESH_RELAY` dial.
 - `coyote --sandbox` without `--fresh` copies the host config dir into the sandbox, and that copy includes `mesh/`
   (the identity key and `trust.yaml`) and the session files; only the vault file is skipped. A node started inside
   the sandbox therefore runs under the host's identity and trust list. With a copied session that already has a
