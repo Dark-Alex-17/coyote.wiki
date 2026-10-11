@@ -293,7 +293,7 @@ node is also on. See [Sandboxes](Sandboxes#mesh-inside-a-sandbox).
 - Unit tests under `src/mesh/` run on every OS in CI (the `All` job: ubuntu, macos, windows), except the tests that
   start a node or drive a live link, which use unix-only loopback fixtures and are compiled out on Windows.
 - Conformance vectors under `src/mesh/conformance/` are platform-independent and run everywhere. The implementation
-  is checked against the SCOPE specification by a conformance bake-off; see the
+  is checked against the SCOPE specification by its conformance suite; see the
   [spec repository](https://github.com/Dark-Alex-17/scope-protocol).
 - File sharing (`/list`, `/fetch`, `/access` and the share set) has Rust-only vectors: `share_vectors.rs`,
   `access_vectors.rs` and `live_vectors.rs` run in-process. The Python reference peer serves only `/status` and
