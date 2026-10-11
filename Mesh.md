@@ -9,8 +9,8 @@ both sides need `function_calling_support: true` because every message
 travels through tools.
 
 This wiki describes how to run and operate a node. The wire format is normative in
-[docs/mesh/PROTOCOL.md](https://github.com/Dark-Alex-17/coyote/blob/main/docs/mesh/PROTOCOL.md) and is not restated
-here.
+the SCOPE specification, which lives in its own repository,
+[Dark-Alex-17/scope-protocol](https://github.com/Dark-Alex-17/scope-protocol), and is not restated here.
 
 **Which setup?** Coyote is a Reticulum endpoint, not a transport node; by default a daemon on the host owns the
 interfaces.
@@ -40,7 +40,7 @@ Three identifiers matter:
 |-----------------|----------------------|--------------------------------------------------------------------------------------|
 | **identity**    | one per config dir   | `<COYOTE_CONFIG_DIR>/mesh/identity.key`, minted on the first `.mesh on`             |
 | **instance id** | one per session      | `mesh_instance_id` in the session file, minted on the first `.mesh on`; `.fork` mints a new one |
-| **destination** | what peers address   | derived from `scope.session.<instance_id>` and the identity ([spec §4](https://github.com/Dark-Alex-17/coyote/blob/main/docs/mesh/PROTOCOL.md#4-destination-naming)) |
+| **destination** | what peers address   | derived from `scope.session.<instance_id>` and the identity ([SCOPE spec](https://github.com/Dark-Alex-17/scope-protocol)) |
 
 The destination is stable across restarts of the same session and changes with `.mesh on --fresh`. Because the
 destination comes from the session file, the mesh needs a named session:
@@ -173,8 +173,8 @@ question, you see `` <who> asks: ...; answer with `.mesh answer <id> <text>` ``,
 immediate; otherwise the run is held up to that many seconds (never past the 120 s ceiling) for your `.mesh answer`.
 
 Every reply carries a `disposition` on the wire
-([spec §10.10](https://github.com/Dark-Alex-17/coyote/blob/main/docs/mesh/PROTOCOL.md#1010-disposition)). What the
-peer hears, by what it sent:
+([SCOPE spec](https://github.com/Dark-Alex-17/scope-protocol)). What the peer hears, by what
+it sent:
 
 | The peer's message                                      | What happens                                                                                                                                                                                                                 | Disposition                        |
 |---------------------------------------------------------|------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|------------------------------------|
@@ -292,11 +292,9 @@ node is also on. See [Sandboxes](Sandboxes#mesh-inside-a-sandbox).
 
 - Unit tests under `src/mesh/` run on every OS in CI (the `All` job: ubuntu, macos, windows), except the tests that
   start a node or drive a live link, which use unix-only loopback fixtures and are compiled out on Windows.
-- Conformance vectors under `src/mesh/conformance/` are platform-independent and run everywhere. Spec
-  [§20](https://github.com/Dark-Alex-17/coyote/blob/main/docs/mesh/PROTOCOL.md#20-conformance-coverage) is the
-  coverage table: every requirement id across the 23 spec areas and what exercises it. The 252 ids that must have a
-  vector are pinned in both directions: the list in code and the set the coverage rule derives from the spec have to
-  match exactly, so a required id without a vector and a listed id the rule does not require both fail the tests.
+- Conformance vectors under `src/mesh/conformance/` are platform-independent and run everywhere. The implementation
+  is checked against the SCOPE specification by a conformance bake-off; see the
+  [spec repository](https://github.com/Dark-Alex-17/scope-protocol).
 - File sharing (`/list`, `/fetch`, `/access` and the share set) has Rust-only vectors: `share_vectors.rs`,
   `access_vectors.rs` and `live_vectors.rs` run in-process. The Python reference peer serves only `/status` and
   `/message`, so the interop matrix exercises those two paths and nothing of file sharing.
@@ -362,4 +360,4 @@ drives a live link has run on Windows.
 - [Mesh Containers](Mesh-Containers): running Coyote in a container with the mesh on
 - [Mesh Platform Support](Mesh-Platform-Support): Linux, macOS and Windows, identity-file protection
 - [Hooks](Hooks#mesh-events): the fifteen `mesh.*` hook events
-- [docs/mesh/PROTOCOL.md](https://github.com/Dark-Alex-17/coyote/blob/main/docs/mesh/PROTOCOL.md): the normative wire format
+- [SCOPE specification](https://github.com/Dark-Alex-17/scope-protocol): the normative wire format

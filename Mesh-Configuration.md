@@ -1,7 +1,7 @@
 The `mesh:` block of `config.yaml` says how this Coyote joins and behaves on the [Coyote Mesh](Mesh). Every key has a
 default, so a `config.yaml` without a `mesh:` block is the same as the block below with `enabled: false`. The wire
-format these keys drive is specified in
-[docs/mesh/PROTOCOL.md](https://github.com/Dark-Alex-17/coyote/blob/main/docs/mesh/PROTOCOL.md).
+format these keys drive is specified in the SCOPE repository,
+[Dark-Alex-17/scope-protocol](https://github.com/Dark-Alex-17/scope-protocol).
 
 ```yaml
 mesh:

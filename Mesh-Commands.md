@@ -8,7 +8,7 @@ Mesh commands (nothing here writes config.yaml; trust, rotate and share rules pe
 Joining, brief mode and the objective override are session-scoped and forgotten when the session ends. Trust,
 rotation and share rules persist under `<COYOTE_CONFIG_DIR>/mesh/`; share rules also live in the workspace file
 `<workspace root>/.coyote/mesh-shares.yaml`. Nothing under `.mesh` touches `config.yaml`. The wire protocol behind
-the verbs is [docs/mesh/PROTOCOL.md](https://github.com/Dark-Alex-17/coyote/blob/main/docs/mesh/PROTOCOL.md).
+the verbs is specified in the SCOPE repository, [Dark-Alex-17/scope-protocol](https://github.com/Dark-Alex-17/scope-protocol).
 
 ## The verbs
 

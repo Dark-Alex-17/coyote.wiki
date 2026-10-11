@@ -3,7 +3,7 @@ files a trusted peer serves. Which files travel is decided by the share set, a p
 writes with `.mesh allow` and `.mesh deny`; the exceptions to it are grants, which the same person writes by hand
 (`.mesh grant`) or by attaching a file to a message. The model reads a peer's files through `mesh__list` and
 `mesh__fetch` and asks for ones it is not offered with `mesh__request_access`. The wire side is specified in
-[docs/mesh/PROTOCOL.md](https://github.com/Dark-Alex-17/coyote/blob/main/docs/mesh/PROTOCOL.md#1017-share-set-and-grants);
+the SCOPE repository, [Dark-Alex-17/scope-protocol](https://github.com/Dark-Alex-17/scope-protocol);
 this page is what the person at the keyboard sees. The verbs are also listed with every other `.mesh` verb on
 [Mesh Commands](Mesh-Commands).
 
