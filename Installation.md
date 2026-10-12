@@ -76,9 +76,10 @@ docker run --rm -it \
   darkalex17/coyote
 ```
 
-The image also starts a Reticulum daemon from v0.10.4 (`rnsd`, listening on the container's loopback only unless you
-opt into `COYOTE_MESH_LAN=1`) beside the main command; `-e COYOTE_MESH_RNSD=0` leaves it off and
-`-e COYOTE_MESH_RELAY=host:port` points it at your relay. See [Mesh Containers](Mesh-Containers).
+The image also starts a Reticulum daemon from v0.10.4 beside the main command, for the [Mesh](Mesh): `rnsd`, the
+background program the mesh talks to the network through, listening on the container's loopback only unless you opt
+into `COYOTE_MESH_LAN=1`. `-e COYOTE_MESH_RNSD=0` leaves it off and `-e COYOTE_MESH_RELAY=host:port` points it at the
+relay your team runs. See [Mesh Containers](Mesh-Containers).
 
 ## Scripts
 ### Linux/MacOS (`bash`)

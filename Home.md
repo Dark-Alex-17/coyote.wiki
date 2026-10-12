@@ -33,7 +33,7 @@ Coming from [AIChat](https://github.com/sigoden/aichat)? Follow the [migration g
   * [Custom REPL Prompt](REPL-Prompt): Customize the REPL prompt to provide useful contextual information.
 * [Vault](Vault): Securely store and manage sensitive information such as API keys and credentials.
 * [Sandboxes](Sandboxes): Launch Coyote inside an isolated [Docker Sandbox](https://docs.docker.com/ai/sandboxes/) with one command. Host config and vault credentials are projected in automatically; everything else is delegated to the `sbx` CLI.
-* [Mesh](Mesh): Let Coyote instances discover, message each other and share files over Reticulum/LXMF -- off by default, opt-in per session.
+* [Mesh](Mesh): Let running Coyote sessions find each other, show what they are working on, pass messages and share files, with no central server in between; off by default, opt-in per session.
 * [Shell Integrations](Shell-Integrations): Seamlessly integrate Coyote with your shell environment for enhanced command-line assistance.
 * [Function Calling](Tools#Tools): Leverage function calling capabilities to extend Coyote's functionality with custom tools
     * [Creating Custom Tools](Custom-Tools): You can create your own custom tools to enhance Coyote's capabilities.

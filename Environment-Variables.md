@@ -139,7 +139,7 @@ contract, and `COYOTE_HOOKS_DIR` above for relocating the `hooks/` directory its
 
 No `COYOTE_MESH_*` variable overrides a `mesh:` config key. The `COYOTE_MESH_*` names you will meet are hook payload
 variables set by the `mesh.*` events, listed under [Mesh events](Hooks#mesh-events), and test-suite switches
-(`COYOTE_MESH_INTEROP*`, `COYOTE_MESH_FUZZ_*`), listed under [How it is verified](Mesh#how-it-is-verified).
+(`COYOTE_MESH_INTEROP*`, `COYOTE_MESH_FUZZ_*`), listed under [How it is tested](Mesh#how-it-is-tested).
 
 # Sandbox Related Variables
 The following variable controls Coyote's [Sandbox mode](Sandboxes):

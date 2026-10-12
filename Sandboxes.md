@@ -518,12 +518,15 @@ If something looks wrong, these are your three debugging flags:
 
 ## Mesh inside a sandbox
 
-The [Coyote Mesh](Mesh) works inside a sandbox with three things to know:
+The [Coyote Mesh](Mesh) lets Coyote sessions find each other and exchange messages and files over Reticulum, a
+network that needs no central server. It works inside a sandbox with three things to know:
 
-- `type: lan` reaches nothing outside the sandbox VM. The AutoInterface is link-local multicast and does not cross
-  `sbx`. The image's entrypoint starts `rnsd` inside the sandbox too from v0.10.4 (the keep-alive command goes through
-  the same entrypoint), so the shipped `private 127.0.0.1:4242` default dials a daemon that hears only the sessions in
-  that sandbox. Set `COYOTE_MESH_RELAY=host:port` on the sandbox to have that daemon dial a relay, or
+- `type: lan` reaches nothing outside the sandbox VM. It uses Reticulum's AutoInterface, which finds other machines by
+  link-local multicast, and that does not cross `sbx`. The image's entrypoint starts `rnsd`, the Reticulum daemon,
+  inside the sandbox too from v0.10.4 (the keep-alive command goes through the same entrypoint), so the shipped
+  `private 127.0.0.1:4242` default dials a daemon that hears only the sessions in that sandbox. Set
+  `COYOTE_MESH_RELAY=host:port` on the sandbox to have that daemon dial a relay (a node that forwards traffic between
+  others), or
   `COYOTE_MESH_RNSD=0` to start none and point `type: private` or `type: public` at a relay yourself (see
   [Mesh Deployment](Mesh-Deployment) and [Mesh Containers](Mesh-Containers)).
 - The relay has to be allowed through the egress policy: add its `host:port` to a mixin's `permissions.network.allow`.
@@ -543,10 +546,10 @@ The [Coyote Mesh](Mesh) works inside a sandbox with three things to know:
   to `agent`, but whether `sbx cp` preserves its `0600` mode is not something Coyote controls: check the mode, since
   `.mesh on` refuses a key with the `is readable by other users` error otherwise.
 
-Whether the sandbox egress proxy passes Reticulum's raw TCP end to end has not been verified yet; treat a relay that
-never appears in `.mesh peers` as that question first. The mesh state (identity, trust list, peer table, locks) lives
-under the sandbox's config and cache directories like everything else Coyote keeps there. Running the published image
-outside `sbx` is on [Mesh Containers](Mesh-Containers).
+Whether the sandbox egress proxy passes Reticulum's raw TCP end to end is not yet confirmed; when a relay never
+appears in `.mesh peers`, suspect that first. The mesh state (identity, trust list, peer table, locks) lives under the
+sandbox's config and cache directories like everything else Coyote keeps there. Running the published image outside
+`sbx` is on [Mesh Containers](Mesh-Containers).
 
 ## See Also
 

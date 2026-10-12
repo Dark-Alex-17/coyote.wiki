@@ -392,11 +392,12 @@ so those boot-time connects fire no `mcp.server.*` events. Connects made on dema
 
 ## Mesh events
 
-The fifteen `mesh.*` events report what this session's [Coyote Mesh](Mesh) node does: joining and leaving, peers heard,
-knocks, trust changes, messages in and out, broadcasts, brief updates, files served and access requests asked and
-decided. Every variable is a hash, an enum, a count or a short peer-supplied string. Message content, the wire
-`fields`, the brief text, file paths, file contents and the private key are never present: an allow-list of variables
-per event is enforced when the hook fires, and nothing outside it gets through. No mesh event writes a payload file.
+The fifteen `mesh.*` events report what this session's [Coyote Mesh](Mesh) node does: joining and leaving, peers
+heard, knocks (an untrusted node asking to be trusted), trust changes, messages in and out, broadcasts, brief updates,
+files served and access requests asked and decided. Every variable is a hash, an enum, a count or a short
+peer-supplied string. Message content, the wire `fields`, the brief text, file paths, file contents and the private
+key are never present: an allow-list of variables per event is enforced when the hook fires, and nothing outside it
+gets through. No mesh event writes a payload file.
 
 `mesh.started` / `mesh.stopped`:
 
@@ -404,7 +405,7 @@ per event is enforced when the hook fires, and nothing outside it gets through. 
 - `COYOTE_MESH_DESTINATION`: the destination hash peers address.
 - `COYOTE_MESH_IDENTITY`: this config dir's identity hash.
 - `COYOTE_MESH_INTERFACES`: `lan`, `private` and/or `public`, comma-joined in config order; the kinds of the interfaces
-  that were connected when `mesh.started` fired — an interface that comes up later refires nothing; `mesh.stopped`
+  that were connected when `mesh.started` fired (an interface that comes up later refires nothing); `mesh.stopped`
   reports the kinds connected when the node left.
 
 `mesh.peer.discovered`:
