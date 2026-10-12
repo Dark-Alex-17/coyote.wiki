@@ -1,11 +1,19 @@
-A node on the [Coyote Mesh](Mesh) can serve files under its workspace root to the peers it trusts, and fetch the
-files a trusted peer serves. Which files travel is decided by the share set, a policy the person at the keyboard
-writes with `.mesh allow` and `.mesh deny`; the exceptions to it are grants, which the same person writes by hand
-(`.mesh grant`) or by attaching a file to a message. The model reads a peer's files through `mesh__list` and
-`mesh__fetch` and asks for ones it is not offered with `mesh__request_access`. The wire side is specified in
-the SCOPE repository, [Dark-Alex-17/scope-protocol](https://github.com/Dark-Alex-17/scope-protocol);
-this page is what the person at the keyboard sees. The verbs are also listed with every other `.mesh` verb on
+File sharing lets your session on the [Coyote Mesh](Mesh) serve files under its workspace root to the peers you
+trust, and fetch the files a trusted peer serves. You decide which files travel by writing the share set with
+`.mesh allow` and `.mesh deny`; the exceptions to it are grants, which you write by hand (`.mesh grant`) or by
+attaching a file to a message. The model reads a peer's files through `mesh__list` and `mesh__fetch` and asks for
+ones it is not offered with `mesh__request_access`. This page is what you see at the keyboard: the share rules, the
+verbs, where fetched files land, and what a peer can learn. The verbs are also listed with every other `.mesh` verb on
 [Mesh Commands](Mesh-Commands).
+
+A few words come up throughout. An **identity** is the key pair a node signs with. A **destination** is the address
+peers send to; one identity can run several sessions, each an instance with its own destination. A message travels
+**store-and-forward** when a propagation node holds it for a recipient who is offline until they fetch it. The
+**envoy** is the built-in agent that answers trusted peers for you. Trusting a peer at all is covered on
+[Mesh Trust Model](Mesh-Trust-Model).
+
+The wire side is specified separately as SCOPE; the full specification lives in the scope-protocol repository,
+https://github.com/Dark-Alex-17/scope-protocol. You do not need it to share files.
 
 ## The share set
 
@@ -32,7 +40,7 @@ override:
 ```
 
 `peer` on an allow is a 32-hex identity or destination hash; absent, the allow is for every trusted peer. A file
-this build cannot read (unknown key, another version, a pattern outside the rules) fails the whole set closed:
+Coyote cannot read (unknown key, another version, a pattern outside the rules) fails the whole set closed:
 nothing is served from either layer, grants included, and no verb writes over it until it is fixed.
 
 **The write rule.** Without a flag, a verb writes the workspace file if it already exists, else the global file.
@@ -166,7 +174,7 @@ rule does not reach is refused with the flag that reaches it; one held by both f
 (`` `docs/**` is held by: ``) and asks `` Remove all 2 rules for `docs/**`? `` before either is edited. Nothing to
 remove: `` No share rule has the pattern `docs/**` in <global> or <workspace>; `.mesh shares` lists them.``
 
-TAB offers: the existing patterns of both files, each labelled `allow · global`, `deny · workspace` and so on
+TAB offers: the existing patterns of both files, each labelled `allow . global`, `deny . workspace` and so on
 (this works while the mesh is off), then `--global`, `--workspace`, `--yes`, `--dry-run`.
 
 ### `.mesh shares`
@@ -200,7 +208,7 @@ Files every trusted peer can fetch from <root>:
 ```
 
 Marks are `(built-in deny)`, `(denied)`, `(protected)` and `(not allowed)`; a list past 1000 entries ends with
-`` … listing capped at 1000 entries; narrow the patterns, or pass `--peer <hash>` to see one peer's view.`` and an
+`` listing capped at 1000 entries; narrow the patterns, or pass `--peer <hash>` to see one peer's view.`` and an
 empty one says `Nothing resolves: no allow rule names an existing file under <root>.` A share file that failed to
 load is quoted and followed by `Nothing is shared until it is fixed.`
 
@@ -222,7 +230,7 @@ it prints `` Paths asked for: `src/x.rs`, `docs/y.md`. ``, `Sending your answer 
 `--for` takes whole days, hours or minutes; past 30 days it is refused:
 `` `--for` is capped at 30d; a longer grant is `--standing`.`` `--standing` writes an allow per requested path
 scoped to the requesting identity, previewing `` Will write to <path>: allow `src/x.rs`, `docs/y.md` for identity <id8>. ``
-and reporting `Granted <id8>: 2 paths for <dest8>, standing; written to <path> (via …).` `--for` and `--standing`
+and reporting `Granted <id8>: 2 paths for <dest8>, standing; written to <path> (via ...).` `--for` and `--standing`
 exclude each other, and `--global`/`--workspace` need `--standing`.
 
 A grant that would deliver nothing is refused before anything is written or sent:
@@ -230,7 +238,7 @@ A grant that would deliver nothing is refused before anything is written or sent
 The reasons are `it is under a directory that is never shared`, `a deny rule names it`, `the built-in deny names it`,
 `it is not a regular file` and `it is <size> and this node serves at most <limit> bytes`.
 
-`.mesh refuse <id>` prints `Refused <id8>: 2 paths for <dest8> (via …).` and writes nothing. The peer hears the
+`.mesh refuse <id>` prints `Refused <id8>: 2 paths for <dest8> (via ...).` and writes nothing. The peer hears the
 decision as a message whose content is `access granted: N path(s) until <rfc3339>`,
 `access granted: N path(s), standing` or `access denied: N path(s)`.
 
@@ -239,7 +247,7 @@ An id of the wrong kind is redirected both ways:
 `` `<id>` is an access request, not a question; decide it with `.mesh grant <id>` or `.mesh refuse <id>` `` from
 `.mesh answer`. An unknown id: `` No open access request has id <id>. `.mesh pending` lists the ones this node knows about.``
 
-TAB offers: the pending access-request ids, labelled `<peer short> · <N paths> · <age>` (never the paths or the
+TAB offers: the pending access-request ids, labelled `<peer short> . <N paths> . <age>` (never the paths or the
 reason); after the id, `grant` offers `--standing` and `--for `, and after `--standing` `--global` and `--workspace`.
 
 ### `.mesh fetch`
@@ -266,7 +274,7 @@ A path outside the wire grammar is refused before the request:
 `--if-sha256` takes the 64-hex sha256 a previous fetch printed. Ctrl-C prints `` Fetch of `<path>` interrupted; nothing was staged. ``
 The bytes are never printed.
 
-TAB offers: trusted destinations whose last status card lists the `fetch` capability, labelled `… · fetch` (every
+TAB offers: trusted destinations whose last status card lists the `fetch` capability, labelled `... . fetch` (every
 trusted destination while no card has been heard), then the paths of the last `mesh__list` listing from that peer,
 then `--if-sha256 `.
 
@@ -317,7 +325,7 @@ TAB offers: `--purge-files`, then `--yes` and `--dry-run` (each dropped once the
 Every file that arrives, inline with a message or by `.mesh fetch`/`mesh__fetch`, lands under
 `<cache_dir>/mesh/inbox/<instance_id>/<peer-dest32>/<path>`, where `<peer-dest32>` is the peer's full destination
 hash, 32 lowercase hex characters, and `<path>` is the path as the peer named it. `mesh.fetch.inbox_dir` moves the
-root to `<inbox_dir>/<instance_id>/…`; keep it outside any workspace you share (see
+root to `<inbox_dir>/<instance_id>/...`; keep it outside any workspace you share (see
 [Mesh Configuration](Mesh-Configuration)). A file with the same sha256 already staged is reused; different bytes
 under the same name get a `<stem>-<first 8 hex of its sha256><ext>` sibling, and if both are taken the file is
 dropped. Writes go through a `.tmp-<uuid>` sibling and a hard link, so nothing already there is overwritten.
@@ -373,7 +381,7 @@ are peer-chosen data to pass back to `mesh__fetch` and nowhere else.
 | Setting / constant             | Value                           | Meaning                                                                 |
 |--------------------------------|---------------------------------|-------------------------------------------------------------------------|
 | `mesh.fetch.max_bytes`         | default 4194304 (1 to 4194304)  | the largest file this node serves to a peer                             |
-| single-segment ceiling         | 1048447 bytes (about 1 MiB)     | the served limit is `min(max_bytes, 1048447)` on this build (below)      |
+| single-segment ceiling         | 1048447 bytes (about 1 MiB)     | the served limit is `min(max_bytes, 1048447)` today (below)             |
 | `mesh.fetch.inline_max_bytes`  | default 65536 (1 to 98304)      | the largest file a peer may attach inline to a message; larger ones are dropped by the receiver |
 | inline fetch text              | 32768 bytes                     | the largest fetched file whose UTF-8 text `mesh__fetch` also returns inline |
 | fetch timeout                  | 120 s                           | per `.mesh fetch` / `mesh__fetch` request                               |
@@ -382,11 +390,11 @@ are peer-chosen data to pass back to `mesh__fetch` and nowhere else.
 | lend                           | 15 minutes, 1 fetch per path    | a reference attached to a message                                       |
 | `--for`                        | at most 30d                     | a one-off grant's life; longer is `--standing`                           |
 
-> **Note:** the single-segment ceiling is a workaround, not a protocol limit. The pinned transport never gets the
-> second segment of a multi-segment resource onto the wire from a non-broadcast node, so this build serves at
-> most 1048447 bytes however high `max_bytes` is set. A refusal at that limit says so:
+> **Note:** the single-segment ceiling is a workaround, not a protocol limit. The current transport layer can only
+> send a file that fits one segment, so Coyote serves at most 1048447 bytes today however high `max_bytes` is set. A
+> refusal at that limit says so:
 > `That is the single-segment ceiling this build applies on the pinned transport while its multi-segment defect stands; it is not a limit of the protocol.`
-> When the upstream fix lands, `max_bytes` applies alone.
+> Once the transport layer can send larger files, `max_bytes` applies alone.
 
 ## Notifications and hooks
 
