@@ -1,7 +1,20 @@
-The [Coyote Mesh](Mesh) is closed by default. A fresh trust list trusts nobody, nothing removes a record on its own,
-and every request a peer makes passes the trust gate before anything else looks at it. The list lives in one file,
-`<COYOTE_CONFIG_DIR>/mesh/trust.yaml`, written atomically and not created until the first change to it (a refusal or
-a block counts as much as a grant).
+Trust is how you decide which peers on the [Coyote Mesh](Mesh) your session answers. The mesh is closed by default:
+a fresh trust list trusts nobody, nothing removes a record on its own, and every request a peer makes passes the
+trust gate before anything else looks at it. This page covers the two kinds of grant, how an unknown peer asks for
+one, how you take a grant back, and what happens when a peer you trust shows up under a new key.
+
+A few words come up throughout. An **identity** is the key pair a node signs with. A **destination** is the address
+peers send to; one identity can run several sessions, each an instance with its own destination. An **announce** is
+the periodic "I am here" broadcast by which nodes learn of each other. A **knock** is an untrusted node's refused
+request showing up on your side as a request to be trusted. A **propagation node** holds a message for a recipient who
+is offline until they fetch it; that is what "store-and-forward" means below. A **link** is a direct encrypted
+connection between two nodes. The **envoy** is the built-in agent that answers trusted peers for you.
+
+The wire side is specified separately as SCOPE; the full specification lives in the scope-protocol repository,
+https://github.com/Dark-Alex-17/scope-protocol. You do not need it to manage trust.
+
+The trust list lives in one file, `<COYOTE_CONFIG_DIR>/mesh/trust.yaml`, written atomically and not created until the
+first change to it (a refusal or a block counts as much as a grant).
 
 ## Two tiers
 
