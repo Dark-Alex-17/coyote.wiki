@@ -33,6 +33,9 @@ answers from: the card, the session digest, your own note and the todo list.
 
 ## The verbs
 
+Wherever a verb takes a destination or identity, the first 8 characters are enough once this node knows the hash
+(it is in `.mesh peers`, `.mesh knocks`, the trust list or the inbox); the full hash always works.
+
 | Verb        | Usage                                                                                                                                                                                   | What it does                                                                                     | Node        |
 |-------------|-----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|--------------------------------------------------------------------------------------------------|-------------|
 | `on`        | `.mesh on [--yes] [--fresh]`                                                                                                                                                            | Join the mesh for this session only; config.yaml is not changed                                  | off, and a named session |
@@ -82,8 +85,15 @@ what each prints.
   `--confirm`. They reject `--yes`:
   `` `.mesh rotate` takes `--confirm rotate-<identity-short>` from a dry run, not `--yes`. ``
 - **`--dry-run`**, where a verb takes it, prints what would happen and then `This was a dry run; nothing changed.`
-- **Hashes are 32 hex characters**, as `.mesh peers` lists them. Anything else is refused:
-  `` `'<token>' is not a destination hash: expected 32 hex characters, as `.mesh peers` lists them.` ``
+- **Hashes are 32 hex characters**, as `.mesh peers` lists them, or a unique prefix of at least 8 of one this node
+  already knows (peer table, knocks, trust list, inbox senders). The whole hash is what gets sent or looked up, so a
+  prefix never reaches the wire. A prefix two known hashes share is refused naming both with enough characters to
+  tell them apart, `` `'<prefix>' matches 2 known destinations: <dest9>..., <dest9>...; give more characters.` ``; a
+  prefix nothing known starts with answers
+  `` `Destination <prefix> has not been heard from: no destination this node knows starts with it. Give the whole hash, or check what `.mesh peers` lists.` ``;
+  anything shorter or not hex is refused:
+  `` `'<token>' is not a destination hash: expected a destination hash or a unique prefix of one `.mesh peers` lists (8 or more characters).` ``
+  The `mesh__*` tools the model calls take the full hash only, as `mesh__peers` returns it.
 - **Unknown verbs** answer `` `Unknown .mesh command '<verb>'. Type `.mesh` for the list.` `` `.mesh fetch` is not
   one of them: it used to be the spelling of `sync`, but today it is the file verb, so a bare `.mesh fetch` prints
   that verb's usage rather than pointing at `sync`. A verb given a token it does not take answers
@@ -724,7 +734,8 @@ alias of `untrust`.
 
 `.mesh memory forget <identity|all> [thread] [--yes|--dry-run]` forgets the conversations the envoy remembers: every
 thread of one identity, one of its threads, or everything. The identity is the 32-hex identity hash as `.mesh peers`
-and `.mesh knocks` list it (either case); the thread is the id a dry run lists. `all` takes no thread. It needs
+and `.mesh knocks` list it (either case), or a unique prefix of at least 8 characters of one the node knows or the
+stores remember; the thread is the id a dry run lists. `all` takes no thread. It needs
 neither the node nor `mesh.envoy_memory.enabled`: the records outlive both, so a store left by an earlier config is
 reached, and the verb sweeps every instance's store under `<cache dir>/mesh/envoy-sessions/` (a fork's, a re-keyed
 instance's) rather than the one the running node serves.
@@ -782,7 +793,7 @@ and may hold more; run .mesh memory forget all to empty it.`
 
 Refusals: `--yes` with `--dry-run`, a thread after `all`, or a third positional answer `Unexpected '<token>'.` and
 the usage; a bad hash
-`` `'<token>' is not an identity hash: expected 32 hex characters, as `.mesh knocks` and `.mesh peers` list them.` ``;
+`` `'<token>' is not an identity hash: expected an identity hash or a unique prefix of one `.mesh knocks` and `.mesh peers` list (8 or more characters).` ``;
 a bad thread
 `` `'<thread>' is not a thread id: expected 1 to 64 characters from `[0-9A-Za-z_.:-]`, as `.mesh memory forget <identity> --dry-run` lists them.` ``;
 any sub-verb but `forget`

@@ -274,7 +274,9 @@ Call the laptops A and B; every step runs on both unless it names one.
    until both tables show the other.
 4. Trusting: the person at A reads A's `destination:` row from the block above (the `destination` row of `.mesh info`
    is the same value) to the person at B, over a call or the chat you already use, and B compares it character for
-   character. On B: `.mesh trust <A-destination>`. It previews
+   character. Once A is listed in B's `.mesh peers`, the 8 characters that table shows are enough to read aloud and
+   to type: `.mesh trust <A-dest8>`; the full hash is the out-of-band check and always works. On B:
+   `.mesh trust <A-destination>`. It previews
    `This trusts instance <dest8>: a peer you trust can message this node and ask it questions.`, asks
    `Trust <dest8>?` and prints `Trusted <dest8> (identity <id8>) - added.` Then the mirror on A with B's destination.
    Once each side has trusted the other, `.mesh peers` on both shows the other with trust `trusted`.
