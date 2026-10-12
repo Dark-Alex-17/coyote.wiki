@@ -1,6 +1,13 @@
 The published Coyote image runs the [Coyote Mesh](Mesh) like any other Coyote: opt-in, per session, through the
-same `mesh:` block. This page covers what the image gives you, what it deliberately does not, and how to mount the
-two directories the mesh needs.
+same `mesh:` block. This page gives you what the image ships for the mesh, what it deliberately leaves out, the
+environment variables that shape the daemon inside it, and how to mount the two directories the mesh needs.
+
+A few Reticulum words come up throughout. **rnsd** is the Reticulum daemon, a small background program that owns the
+network interfaces so several programs on one machine can share them; the image starts one for you. A **relay** is a
+node that forwards traffic between others. **Loopback** is 127.0.0.1, the machine itself. A **propagation node** holds
+a message for a recipient who is offline until they fetch it; that is what "store-and-forward" means below. An
+**announce** is the periodic "I am here" broadcast by which nodes learn of each other. **AutoInterface** is Reticulum's
+automatic discovery of other machines on the same local network.
 
 ## The image as published
 
@@ -114,6 +121,6 @@ The relay-and-store-and-forward daemon has its own image under
 [deployment/propagation-node](https://github.com/Dark-Alex-17/coyote/blob/main/deployment/propagation-node/README.md).
 It publishes `4242` and keeps its identity on a volume; a host's rnsd dials it with `--relay`, a container's with
 `COYOTE_MESH_RELAY=<node host>:4242`, and a container running with `COYOTE_MESH_RNSD=0` can point `type: private` at
-it directly. What Coyote does and does not do with propagation nodes in this build
-is on [Mesh Deployment](Mesh-Deployment#propagation-nodes).
+it directly. What Coyote does and does not do with propagation nodes today is on
+[Mesh Deployment](Mesh-Deployment#propagation-nodes).
 Like the relay, it authenticates nobody for transport or posting; its `allowed` list gates fetching only.
