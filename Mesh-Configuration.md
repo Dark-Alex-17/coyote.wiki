@@ -1,7 +1,16 @@
-The `mesh:` block of `config.yaml` says how this Coyote joins and behaves on the [Coyote Mesh](Mesh). Every key has a
-default, so a `config.yaml` without a `mesh:` block is the same as the block below with `enabled: false`. The wire
-format these keys drive is specified in the SCOPE repository,
-[Dark-Alex-17/scope-protocol](https://github.com/Dark-Alex-17/scope-protocol).
+The `mesh:` block of `config.yaml` says how this Coyote joins and behaves on the [Coyote Mesh](Mesh). This page gives
+you the block with every key commented, a table of the keys, the errors a bad value produces, and a closer look at the
+keys whose behavior does not fit on one line. Every key has a default, so a `config.yaml` without a `mesh:` block is
+the same as the block below with `enabled: false`. The wire format these keys drive is specified separately as SCOPE;
+the full specification lives in the scope-protocol repository, https://github.com/Dark-Alex-17/scope-protocol. You do
+not need it to set these keys.
+
+A few Reticulum words come up in the block and the tables. An **announce** is the periodic "I am here" broadcast by
+which nodes learn of each other. A **relay** is a node that forwards traffic between others. **rnsd** is the Reticulum
+daemon, a small background program that owns the network interfaces so several programs on one machine can share them;
+its **AutoInterface** finds other machines on the same local network by itself. **Loopback** is 127.0.0.1, the machine
+itself. A **propagation node** holds a message for a recipient who is offline until they fetch it; that is what
+"store-and-forward" means below. The **envoy** is the built-in agent that answers trusted peers for you.
 
 ```yaml
 mesh:
@@ -11,7 +20,7 @@ mesh:
   display_name_on_public: false  # Also carry display_name when any interface is type public (default: false; public presence is world-visible)
   about: null                    # One human-written line (up to 200 characters) on what this node's envoy can help with; carried on the status card to trusted peers only, never in the announce (default: null = nothing)
   interfaces:                    # Interfaces the node joins. Exactly what is listed here and nothing else; there is no auto-detection and no fallback between types (default: a single private entry pointing at the local rnsd on 127.0.0.1:4242)
-    - type: private              # private = TCP client to a relay. The default dials the local Reticulum daemon (rnsd) on loopback — run scripts/mesh-relay.sh once per host
+    - type: private              # private = TCP client to a relay. The default dials the local Reticulum daemon (rnsd) on loopback; run scripts/mesh-relay.sh once per host
       host: 127.0.0.1
       port: 4242
     # - type: lan                # lan = link-local only (Reticulum AutoInterface), the no-daemon fallback. Does not cross sbx, WireGuard, Tailscale or OpenVPN; only one process per host can bind it
@@ -74,7 +83,7 @@ mesh:
 | `link_timeout_secs`          | seconds or null          | `null`           | How long to wait for the link to open and identify before a request on the same five paths; raises the built-in 10 s and never lowers it; `null` = 10. See [Timers](#timers) | 10 to 31536000 when enabled |
 | `propagation_sync_interval_secs` | seconds              | `300`            | Seconds between automatic fetches from a propagation node; the first runs once a node is heard after the join; `0` = only on `.mesh sync`; off while `announce` is false | <= 31536000 when enabled |
 | `fetch.inline_max_bytes`     | bytes                    | `65536`          | Largest file a peer may attach inline to a message; larger files are dropped by the receiver                   | 1 to 98304 when enabled     |
-| `fetch.max_bytes`            | bytes                    | `4194304`        | Largest file this node serves to a peer that fetches it; a larger one is refused. See [fetch](#fetch) for the ceiling this build applies under it | 1 to 4194304 when enabled |
+| `fetch.max_bytes`            | bytes                    | `4194304`        | Largest file this node serves to a peer that fetches it; a larger one is refused. See [fetch](#fetch) for the ceiling currently applied under it | 1 to 4194304 when enabled |
 | `fetch.inbox_dir`            | absolute path or null    | `null`           | Where files peers send inline and files this node fetches are staged, under `<inbox_dir>/<instance id>`; `null` = `<cache dir>/mesh/inbox/<instance id>` | absolute when set and enabled |
 | `envoy_memory.enabled`       | bool                     | `false`          | Remember a trusted peer's thread between messages: the peer's turns and what the node sent back, per (proved sender identity, thread), owner-only under `<cache dir>/mesh/envoy-sessions/<instance id>`; off by default, so nothing a peer says is carried into its next run. See [envoy_memory](#envoy_memory) | - |
 | `envoy_memory.max_sessions`  | count                    | `256`            | Most threads remembered across all peers; the least recently used go first                                     | >= 1 when enabled           |
@@ -149,11 +158,12 @@ so start the REPL with `--session <name>` (or bare `--session` for the temporary
 ## `propagation_sync_interval_secs`
 
 How often the node fetches what a propagation node holds for it; see [`.mesh sync`](Mesh-Commands#mesh-sync) for
-what each sync prints. Sideband and NomadNet, the reference LXMF clients, sync every 12 and 6 hours; a REPL that is
-being talked to waits 5 minutes. `0` turns the automatic fetch off, including the one at join; `.mesh sync` still works.
-Each automatic fetch identifies this node to the nearest propagation node heard (the node picks itself; there is no
-operator pin yet), so a node with `announce: false`, which is meant to be unseen, never fetches on its own: only
-`.mesh sync`, which is you contacting a node, does. The `.mesh on` preview says which of the three applies.
+what each sync prints. Sideband and NomadNet, the reference clients for LXMF (the messaging layer the mesh runs over),
+sync every 12 and 6 hours; a REPL that is being talked to waits 5 minutes. `0` turns the automatic fetch off, including
+the one at join; `.mesh sync` still works. Each automatic fetch identifies this node to the nearest propagation node
+heard (the node picks itself; you cannot pick one by hand yet), so a node with `announce: false`, which is meant to be
+unseen, never fetches on its own: only `.mesh sync`, which is you contacting a node, does. The `.mesh on` preview says
+which of the three applies.
 
 ## `collision_protection`
 
@@ -180,12 +190,11 @@ unchanged. The setting is read at `.mesh on` and shown by `.mesh info`.
 The three `fetch.*` keys bound file sharing; the share set, grants and the verbs are on
 [Mesh File Sharing](Mesh-File-Sharing).
 
-`max_bytes` is what this node is willing to serve, but the limit a request is held to in this build is
-`min(max_bytes, 1048447)`, about 1 MiB: the pinned transport never gets the second Resource segment onto the wire from
-a node that does not broadcast, so a served file has to fit one segment. A larger file is refused as `too_large` with
-the limit actually applied, and a pre-flight on `.mesh grant` says `it is <size> and this node serves at most <limit> bytes`.
-The ceiling goes with the upstream fix; `max_bytes` then applies alone. Raising `max_bytes` above the ceiling changes
-nothing today.
+`max_bytes` is what this node is willing to serve, but the limit a request is held to today is
+`min(max_bytes, 1048447)`, about 1 MiB: the current transport layer can only send a file that fits one segment. A
+larger file is refused as `too_large` with the limit actually applied, and a pre-flight on `.mesh grant` says
+`it is <size> and this node serves at most <limit> bytes`. The ceiling goes away once the transport layer can send
+larger files; `max_bytes` then applies alone. Raising `max_bytes` above the ceiling changes nothing today.
 
 `inline_max_bytes` is the other direction: the largest file a peer may attach inline to a message this node receives.
 The per-message inline total is 98304 bytes, which is why the key cannot exceed it.
