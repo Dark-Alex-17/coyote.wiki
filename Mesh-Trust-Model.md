@@ -43,10 +43,10 @@ destinations.
 
 ## Knocks
 
-A knock is not something a peer sends on purpose. It is what an untrusted peer's refused request registers on your
-side, and only when that peer's identity is already on your trust list at some tier: typically another instance or
-session of an identity whose other destination you trusted. A complete stranger is refused silently and leaves no
-trace at all. A blocked identity is dropped silently too.
+A knock is usually not something a peer sends on purpose (`.mesh knock`, below, is the exception). It is what an
+untrusted peer's refused request registers on your side, and only when that peer's identity is already on your trust
+list at some tier: typically another instance or session of an identity whose other destination you trusted. A
+complete stranger is refused silently and leaves no trace at all. A blocked identity is dropped silently too.
 
 The two cases look different from both ends. An identity your list has never seen is dropped before its request is
 even decoded: your side prints nothing, fires no hook and records nothing, and the requester hears no reply at all,
@@ -96,8 +96,8 @@ blocked; the block removes the record and leaves the refusal). `untrust` on it s
 The remedy is `.mesh trust <destination>` after the peer has announced or knocked since this node started; a peer not
 heard since the restart gets the ordinary `is not in the peer table and has not knocked` error instead.
 
-The precedence list above is unchanged by any of this: a refused destination is refused before its identity's
-standing is looked at. The preview and result strings are on [Mesh Commands](Mesh-Commands#trust).
+None of this changes the precedence list above: a refused destination is refused before its identity's standing is
+looked at. The preview and result strings are on [Mesh Commands](Mesh-Commands#trust).
 
 Hook silence: `mesh.trust.granted` fires for a new destination record or a new identity grant, and
 `mesh.trust.revoked` for a record `untrust` removed, a `block` or a `prune` (`COYOTE_MESH_TRUST_REASON` says which).
@@ -145,10 +145,11 @@ either way.
 > `collision_protection` off the new identity is served and the line is a `warning:` that
 > says the setting is off. With `collision_protection: true` it is refused with the `error:` line, and once that
 > refusal is remembered for as long as the node runs from the refusal itself, whether or not the line reached a
-> surface, so the old key's row ageing out of the table does not lift it; a line that was dropped or reached no
-> surface is offered again while the refusal stands. The memory names the key first heard holding the instance,
-> the earliest row in the peer table under a key you trusted with `--identity`, the presenting key's own row
-> counted, and never refuses that key: presenting order cannot swap the roles, so a key you trusted with
+> screen, so the old key's row ageing out of the table does not lift it; a line that was dropped or reached no
+> screen is offered again while the refusal stands. This refusal memory (not the envoy's
+> [conversation memory](Mesh#conversation-memory)) names the key first heard holding the instance, the earliest row
+> in the peer table under a key you trusted with `--identity`, the presenting key's own row counted, and never
+> refuses that key: presenting order cannot swap the roles, so a key you trusted with
 > `--identity` that announces an instance the table first heard under another such key is the one refused,
 > whichever of the two presents first. `.mesh trust <new destination>` admits the new key and clears the memory;
 > `.mesh block` of either key clears it too, so a new key you blocked and later unblocked and trusted again is

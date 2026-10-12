@@ -24,8 +24,9 @@ broadcast by which nodes learn of each other; a node whose announce has arrived 
 table. A **relay** is a node that forwards traffic between others. **rnsd** is the Reticulum daemon, a background
 program that owns the network interfaces; the default configuration expects one on this machine, at
 `127.0.0.1:4242`, as the relay. A **propagation node** holds a message for a recipient who is offline until they
-fetch it; that is what "store-and-forward" means below. A **knock** is an untrusted node asking to be trusted. A
-**trusted** peer is one you have let message this node; the trust verbs manage that list. The **envoy** is the
+fetch it; that is what "store-and-forward" means below. A **knock** is a request to be trusted; your side records one
+when a node whose identity you already trust in some form asks from an instance you have not trusted, and `.mesh knock`
+sends one on purpose. A **trusted** peer is one you have let message this node; the trust verbs manage that list. The **envoy** is the
 built-in agent that answers trusted peers for you. The **status card** is the summary of what this session is doing
 (its name, objective, state, repo and todo) that trusted peers can ask for, and the **brief** is what the envoy
 answers from: the card, the session digest, your own note and the todo list.
@@ -626,8 +627,9 @@ TAB offers: `--dry-run`, `--confirm `.
 
 The policy (two share files, deny wins, the built-in deny, the protected set, grants, the staging inbox, what a
 peer can learn) is on [Mesh File Sharing](Mesh-File-Sharing); here is what each verb prints. The mutations and the
-peer verbs need the node on; `.mesh shares` does not. Before a turn has completed in the session every one of them
-answers `The share root is unknown until a turn completes in this session; run one, then try again.`
+peer verbs need the node on; `.mesh shares` does not. Before a turn (one prompt from you and the model's answer to
+it) has completed in the session every one of them answers
+`The share root is unknown until a turn completes in this session; run one, then try again.`
 
 ### `.mesh allow`
 

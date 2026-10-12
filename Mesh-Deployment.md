@@ -189,14 +189,28 @@ On Windows:
 
 It ends with `Diagnostics: 'rnstatus' attaches to the shared instance and lists its interfaces` and
 `` Next: start coyote and run `.mesh on` ``; `rnstatus` is the first thing to run when a session cannot reach the
-daemon. Before that, when it wrote the config (or would have, on a dry run) or found an existing one with an
+daemon. It lists the daemon's interfaces, not Coyote sessions; the block to look at is the LAN one:
+
+```text
+ AutoInterface[Coyote Local]
+    Status    : Up
+    Peers     : 1 reachable
+```
+
+`Peers` counts the other machines' daemons on the same network, so it reads `1 reachable` once a second machine's
+rnsd is up. That machine's Coyote session itself shows up in `.mesh peers`, after its announce.
+
+Before that, when it wrote the config (or would have, on a dry run) or found an existing one with an
 AutoInterface enabled, it prints the firewall sentence:
 
 ```text
 Firewall: AutoInterface listens for LAN peers, and with enable_transport this rnsd forwards traffic for any Reticulum peer on the LAN (and on to the Team Relay when one is configured).
 ```
 
-macOS and Windows append a prompt warning; see [Mesh Platform Support](Mesh-Platform-Support#running-rnsd-per-platform).
+The ports behind that sentence: AutoInterface discovers on UDP `29716` and carries traffic on UDP `42671`, both over
+IPv6 link-local multicast, the same two ports Coyote's own `lan` type uses. A Team Relay is an outbound TCP connection
+from this machine and needs no inbound rule. macOS and Windows append a prompt warning; see
+[Mesh Platform Support](Mesh-Platform-Support#running-rnsd-per-platform).
 
 | `mesh-relay.sh`        | `mesh-relay.ps1`     | Effect                                                                   |
 |------------------------|----------------------|--------------------------------------------------------------------------|
@@ -303,9 +317,10 @@ In each: `.session <name>`, then `.mesh on`. Then:
    on A's list at any tier, so B is a stranger, and a stranger's request is neither answered nor recorded. B waits
    out the 30 s request timeout and prints
    `No response to the mesh request /status within 30.0s. A status request is answered live or not at all; nothing queues it for later.`
-   A prints nothing and its `.mesh knocks` stays empty. The silence is intended: a stranger gets no answer at all,
-   while a `no access (0xf1)` refusal is what a peer gets when its identity is already on the list but the requesting
-   instance is not (see [Knocks](Mesh-Trust-Model#knocks)).
+   A prints nothing and its `.mesh knocks` stays empty. The silence is deliberate: a stranger gets no answer at all,
+   while a `no access (0xf1)` refusal (the number is the protocol's code for that refusal) is what a peer gets when
+   its identity is already on the list but the requesting instance is not (see
+   [Knocks](Mesh-Trust-Model#knocks)).
 4. `.mesh trust <B-destination>` in A.
 5. `.mesh status <A-destination>` in B renders A's card.
 6. `.mesh reply <A-destination> "text"` in B previews `This sends your text to ...` and asks `Send it?` (or pass
@@ -324,7 +339,9 @@ In each: `.session <name>`, then `.mesh on`. Then:
   late one at once. Until then `.mesh status` says
   `` `Destination <hash> cannot be reached yet: its announce has not been heard since this node started. Wait for it to announce, or check `.mesh peers`.` ``
   The transport is built afresh on every `.mesh on`, so `.mesh off` followed by `.mesh on` forgets every route and
-  starts the wait again.
+  starts the wait again. No verb hurries an announce; the cure is time. Turn both nodes on, do something else, and
+  check `.mesh peers` on each side now and then: once it lists the other, `.mesh trust <destination>` goes through
+  there.
 - `ingress_control = No` on the relay's TCP server interface keeps Reticulum from holding back a burst of announces
   from new identities. It is a per-interface setting; under `[reticulum]` it is never read.
 - `lan` nodes need IPv6 duplicate-address detection to finish (about 2 s after link-up) before they are heard.

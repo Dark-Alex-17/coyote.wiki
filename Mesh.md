@@ -10,7 +10,8 @@ it.
 
 The mesh is off by default: with `mesh.enabled: false` nothing starts, no socket opens and no identity is created. A
 session joins the mesh when you type `.mesh on`, or when the REPL starts with `mesh.enabled: true` in `config.yaml`.
-Both sides also need `function_calling_support: true`, because every message travels through tools.
+Both sides also need `function_calling_support: true`, a top-level `config.yaml` key that the shipped template already
+sets, because every message travels through tools.
 
 The wire protocol is specified separately as SCOPE; the full specification lives in the
 [scope-protocol repository](https://github.com/Dark-Alex-17/scope-protocol). You do not need it to use the mesh. This
@@ -23,7 +24,9 @@ address peers send to. An **announce** is the periodic "I am here" broadcast by 
 fetch it; that is what "store-and-forward" means below, and `lxmd` is the reference program for it. **rnsd** is the
 Reticulum daemon, a small background program that owns the network interfaces so several programs on one machine can
 share them; its **AutoInterface** finds other machines on the same local network by itself. **Loopback** is 127.0.0.1,
-the machine itself.
+the machine itself. A **knock** is a request to be trusted: your side records one when a node whose identity you
+already trust in some form asks from a session you have not trusted yet, and `.mesh knock` sends one on purpose. A
+**hop** is one relay a packet passes through on its way to a peer; the fewer, the nearer.
 
 **Which setup?** Coyote does not manage network interfaces itself. It talks to the mesh through a small daemon or
 relay that does, and the only question is where that daemon runs:
@@ -97,8 +100,11 @@ only.
 ```
 
 A successful `.mesh on` prints `Mesh is on for this session.` followed by `identity:`, `destination:`, `instance:` and
-`interfaces:` rows. Every verb is on [Mesh Commands](Mesh-Commands); the per-host daemon setup is on
-[Mesh Deployment](Mesh-Deployment).
+`interfaces:` rows. The hash to verify is the other side's `destination:` row: read it to each other over a channel you
+already trust (a call, the chat you use anyway) and compare it character for character; `.mesh trust` takes that
+destination. The peer's envoy, the built-in agent described below, answers a `.mesh reply`; the person at that
+keyboard sees your text as well, in `.mesh inbox`. Every verb is on [Mesh Commands](Mesh-Commands); the per-host
+daemon setup is on [Mesh Deployment](Mesh-Deployment).
 
 ## Talking to peers (tools)
 
