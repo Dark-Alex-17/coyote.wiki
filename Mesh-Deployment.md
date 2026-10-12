@@ -1,7 +1,11 @@
-A [Coyote Mesh](Mesh) node joins exactly the interfaces listed under `mesh.interfaces`; nothing is auto-detected and
-there is no fallback between types. The shipped default is a single `private 127.0.0.1:4242` entry: one local
-Reticulum daemon (`rnsd`) per host owns the interfaces, and every Coyote session on the host dials it. One command
-sets the daemon up:
+This page is about getting a [Coyote Mesh](Mesh) node onto a network. The mesh runs over Reticulum, a networking
+stack that works over ordinary IP links as well as radios and serial lines. The usual way to run Reticulum is one daemon per machine
+to own the network interfaces: `rnsd`, a small background program that lets several programs on one machine share
+them. Coyote itself only dials that daemon.
+
+A node joins exactly the interfaces listed under `mesh.interfaces`; nothing is auto-detected and there is no fallback
+between types. The shipped default is a single `private 127.0.0.1:4242` entry: loopback, the machine itself, which is
+where the local `rnsd` listens. Every Coyote session on the machine dials it. One command sets the daemon up:
 
 ```sh
 curl -fsSL https://raw.githubusercontent.com/Dark-Alex-17/coyote/refs/heads/main/scripts/mesh-relay.sh | bash
@@ -13,33 +17,42 @@ powershell -NoProfile -ExecutionPolicy Bypass -Command "iwr -useb https://raw.gi
 
 or pass `--with-mesh` / `-WithMesh` to the installer, which runs the same script after installing Coyote.
 
-**Which setup?** Coyote is a Reticulum endpoint, not a transport node; by default a daemon on the host owns the
-interfaces.
+Two more words come up in the choices below. A relay is a node that forwards traffic between others; Reticulum calls
+it a transport node. A propagation node holds a message for a recipient who is offline until they fetch it, which is
+what "store-and-forward" means; `lxmd` is the reference program for it.
 
-1. **Default — rnsd on the host.** Run `scripts/mesh-relay.sh` (Linux/macOS), `scripts/mesh-relay.ps1` (Windows) or
-   the installer with `--with-mesh` / `-WithMesh` once per host. Every session keeps the shipped default
-   `private 127.0.0.1:4242` and dials that daemon. This covers several sessions per machine, the LAN (rnsd's
-   AutoInterface finds the other hosts' daemons), VPN and internet: a team relay goes in rnsd's config, and
-   `--relay host:port` writes the `[[Team Relay]]` stanza.
-2. **Store-and-forward across devices for a team.** One team `lxmd` from `deployment/propagation-node`, the team's
-   identities in its `allowed` file. It is a relay too, the `--relay` target for every host's rnsd, but it is not how
-   sessions on one host reach each other.
-3. **Running without rnsd.** Point the loopback entry at a team relay (`private host:port`), or use `lan`: one
-   session per host, LAN only, no LoRa/I2P.
+**Which setup?** Coyote does not manage network interfaces itself. It talks to the mesh through a small daemon or
+relay that does, and the only question is where that daemon runs:
 
-Sessions exchange nothing until mutually trusted ([Mesh Trust Model](Mesh-Trust-Model)); there is no interface-level
-switch and none is needed. Other transports (RNode/LoRa, I2P, UDP, serial) are configured in rnsd and reached through
-the loopback hop.
+1. **Default: rnsd on this machine.** Run `scripts/mesh-relay.sh` (Linux and macOS), `scripts/mesh-relay.ps1`
+   (Windows) or the installer with `--with-mesh` / `-WithMesh` once per machine. It installs and starts `rnsd`, the
+   Reticulum daemon, and every Coyote session keeps the shipped default `private 127.0.0.1:4242` and dials it. This
+   covers several sessions on one machine, the office LAN (rnsd finds the other machines' daemons by itself, through
+   its AutoInterface) and VPN or internet links: a relay your team runs goes into rnsd's config, and
+   `--relay host:port` writes that `[[Team Relay]]` stanza for you.
+2. **A store-and-forward node for a team.** Run one `lxmd`, the propagation node from `deployment/propagation-node`,
+   with your teammates' identities in its `allowed` file. A message to someone who is offline waits there until they
+   fetch it. The node is a relay as well, so it is the natural `--relay` target for every machine's rnsd, but sessions
+   on one machine never need it to reach each other.
+3. **Running without rnsd.** Point the loopback entry at a team relay (`private host:port`) instead, or use `lan`,
+   which joins the local network directly from Coyote: one session per machine, LAN only, no LoRa or I2P.
+
+Sessions exchange nothing until they are mutually trusted, that is until each side has trusted the other
+([Mesh Trust Model](Mesh-Trust-Model)); there is no interface-level switch and none is needed. Other transports
+(RNode/LoRa, I2P, UDP, serial) are configured in rnsd and reached through the loopback hop.
 
 ## The ladder
+
+Each rung reaches further than the one before it.
 
 ### 1. The host: `rnsd` on loopback
 
 The default. `private` makes Coyote a TCP client to a Reticulum transport node
 ([TCP Server Interface](https://markqvist.github.io/Reticulum/manual/interfaces.html#tcp-server-interface)); with the
 shipped `private 127.0.0.1:4242` that node is the host's own `rnsd`. Every session on the host dials it, the daemon's
-AutoInterface reaches the other hosts on the LAN, and `.mesh info` reports
-`reach: the configured relay and the peers it reaches`. Setup is in [Setting up rnsd](#setting-up-rnsd).
+AutoInterface (Reticulum's automatic discovery of other machines on the same local network) reaches the other hosts
+on the LAN, and `.mesh info` reports `reach: the configured relay and the peers it reaches`. Setup is in
+[Setting up rnsd](#setting-up-rnsd).
 
 ### 2. The team: a relay or propagation node in rnsd's config
 
@@ -50,8 +63,9 @@ hears every other. The
 is one such relay, since it is a transport node too; see [Propagation nodes](#propagation-nodes).
 
 "Private" means network reachability, not access control. The relay authenticates nobody: anyone who can reach port
-4242 joins it and sees every announce (with `display_name`, if set). The firewall or VPN in front of the port is the
-boundary; Coyote's trust list decides who gets a status card or a message, and nothing else.
+4242 joins it and sees every announce, the periodic "I am here" broadcast by which nodes learn of each other (it
+carries `display_name`, if set). The firewall or VPN in front of the port is the boundary; Coyote's trust list decides
+who gets a status card or a message, and nothing else.
 
 ### 3. Global: `type: public`
 
@@ -65,9 +79,9 @@ This node will be WORLD-VISIBLE through public node.example.com:4242 (world-visi
 `display_name` is withheld from every announce while a `public` entry is configured unless
 `display_name_on_public: true`.
 
-Coyote ships no list of community nodes. Addresses rot silently, and publishing them would assert an availability
-this project does not control; `public` therefore needs a `host` and `port` you chose. The upstream starting points
-are the Reticulum manual's
+Coyote ships no list of community nodes. Addresses rot silently, and publishing them would promise an availability
+this project does not control, so `public` needs a `host` and `port` you choose. The upstream starting points are the
+Reticulum manual's
 [Bootstrapping connectivity](https://markqvist.github.io/Reticulum/manual/gettingstartedfast.html#bootstrapping-connectivity)
 and
 [Connect to the distributed backbone](https://markqvist.github.io/Reticulum/manual/gettingstartedfast.html#connect-to-the-distributed-backbone)
@@ -77,14 +91,14 @@ than older posts.
 
 ## Setting up rnsd
 
-`scripts/mesh-relay.sh` (Linux/macOS) and `scripts/mesh-relay.ps1` (Windows) do the same four things:
+`scripts/mesh-relay.sh` (Linux and macOS) and `scripts/mesh-relay.ps1` (Windows) do the same four things:
 
 1. Find or install `rnsd`, trying in this order: an `rnsd` that already works in the bin dir or on `PATH` is reused
    as is, whatever its version, and nothing is installed; else `uv tool install --python 3.12 "rns==1.5.2"`
-   (the version the interop suite is verified against); else `pipx install "rns==1.5.2"`; else a virtualenv under
-   the Coyote config dir (`<config dir>/mesh/rns-venv`). The `rnsd` command in `/usr/local/bin` when it is
-   writable, else `~/.local/bin`, is a symlink to the real one (a two-line shim for the venv; Windows: `rnsd.cmd`
-   in `%LOCALAPPDATA%\coyote\bin`). A pre-existing `rnsd` keeps its own version; `--version` only applies to an
+   (the version Coyote is tested with); else `pipx install "rns==1.5.2"`; else a virtualenv under the Coyote config
+   dir (`<config dir>/mesh/rns-venv`). The `rnsd` command in `/usr/local/bin` when it is writable, else
+   `~/.local/bin`, is a symlink to the real one (a two-line shim for the venv; Windows: `rnsd.cmd` in
+   `%LOCALAPPDATA%\coyote\bin`). A pre-existing `rnsd` keeps its own version; `--version` only applies to an
    install.
 2. Write `~/.reticulum/config` (Windows: `%USERPROFILE%\.reticulum\config`) only if it is absent. An existing config
    is never overwritten; the script prints
@@ -163,12 +177,12 @@ than older posts.
    `Stop-ScheduledTask -TaskName 'Coyote rnsd'; Start-ScheduledTask -TaskName 'Coyote rnsd'`).
 4. Wait for the daemon: `rnsd is listening on 127.0.0.1:4242`, or exit 3 after 30 s.
 
-On Linux without a user session bus (`systemctl --user` cannot connect — an `ssh` session with no lingering user
+On Linux without a user session bus (`systemctl --user` cannot connect: an `ssh` session with no lingering user
 instance, a container, WSL without systemd) the unit is written, the enable command is printed
 (`systemctl --user daemon-reload && systemctl --user enable --now coyote-rnsd`), nothing is started, the wait is
 skipped and the exit is still `0`.
 
-The script refuses to run as root or Administrator. On Linux/macOS:
+The script refuses to run as root or Administrator. On Linux and macOS:
 `running as root is a usage error: rnsd, its config and its service belong to your user. Re-run without sudo, or pass --allow-root.`
 On Windows:
 `running as Administrator is a usage error: rnsd, its config and its task belong to your user. Re-run from a normal PowerShell, or pass -AllowRoot.`
@@ -226,7 +240,7 @@ Mesh relay <endpoint> (type: <kind>) is unreachable: <reason>. The node cannot j
 and, when every configured interface is a loopback relay, this hint is appended to it:
 
 ```text
- Nothing is listening on <endpoint>. The default configuration expects a local Reticulum daemon (rnsd) there — run scripts/mesh-relay.sh, or use type: lan to join the LAN without one; see Mesh-Deployment.
+ Nothing is listening on <endpoint>. The default configuration expects a local Reticulum daemon (rnsd) there. Run scripts/mesh-relay.sh, or use type: lan to join the LAN without one; see Mesh-Deployment.
 ```
 
 A `lan` entry that cannot bind fails with:
@@ -281,21 +295,21 @@ digest and the envoy make model calls, so any `clients:` block that loads is eno
 In each: `.session <name>`, then `.mesh on`. Then:
 
 1. `.mesh peers` in B lists A once A's announce lands (and vice versa). The side that joined second is listed at once;
-   the side that joined first is listed only after its next heartbeat announce, up to 15 minutes later (see the
-   gotchas below). Wait until both tables show the other before going on.
+   the side that joined first is listed only after its next heartbeat announce, up to 15 minutes later (see
+   [Relay gotchas](#relay-gotchas) below). Wait until both tables show the other before going on.
 2. `.mesh status <A-destination>` in B is refused locally until B trusts A:
    `... Status is only requested from trusted destinations.`
 3. `.mesh trust <A-destination>` in B. Now B's request reaches A, and A drops it without a word: B's identity is not
    on A's list at any tier, so B is a stranger, and a stranger's request is neither answered nor recorded. B waits
    out the 30 s request timeout and prints
    `No response to the mesh request /status within 30.0s. A status request is answered live or not at all; nothing queues it for later.`
-   A prints nothing and its `.mesh knocks` stays empty. This silence is correct behaviour, not a fault; a
-   `no access (0xf1)` refusal is what a peer gets when its identity is already on the list but the requesting
+   A prints nothing and its `.mesh knocks` stays empty. The silence is intended: a stranger gets no answer at all,
+   while a `no access (0xf1)` refusal is what a peer gets when its identity is already on the list but the requesting
    instance is not (see [Knocks](Mesh-Trust-Model#knocks)).
 4. `.mesh trust <B-destination>` in A.
 5. `.mesh status <A-destination>` in B renders A's card.
 6. `.mesh reply <A-destination> "text"` in B previews `This sends your text to ...` and asks `Send it?` (or pass
-   `--yes`); after `Sent <id8> to <dest8> (via direct).` the message round-trips: A's envoy answers (a model call on
+   `--yes`); after `Sent <id8> to <dest8> (via direct).` the answer comes back: A's envoy answers (a model call on
    A) with a reply that carries `in_reply_to`. B opened no question for it, since only `mesh__ask` does, so B
    delivers the answer as a message: the idle line is `[mesh:message] <A's name> says: ...` and `.mesh inbox` on B
    shows `[message] from <A's name> (<dest8>) via direct at HH:MM UTC: ... (reply to <id8>)`. `[mesh:reply]` and
@@ -317,36 +331,35 @@ In each: `.session <name>`, then `.mesh on`. Then:
 
 ## Propagation nodes
 
-An LXMF [propagation node](https://github.com/markqvist/LXMF#propagation-nodes) is store-and-forward: a message that
-cannot be delivered over a direct link is posted to one, which holds it until the recipient fetches it. A `.mesh knock`
-whose peer is unreachable takes the same path.
-Coyote is never a propagation node itself; the
+LXMF, the messaging layer on top of Reticulum, has
+[propagation nodes](https://github.com/markqvist/LXMF#propagation-nodes): store-and-forward. A message that cannot be
+delivered over a direct link (a direct encrypted connection between two nodes) is posted to one, which holds it until
+the recipient fetches it. A `.mesh knock` whose peer is unreachable takes the same path. Coyote is never a propagation
+node itself; the
 [deployment/propagation-node](https://github.com/Dark-Alex-17/coyote/blob/main/deployment/propagation-node/README.md)
 directory builds one from the reference daemon, `lxmd`, for a private team network.
 
-The container is `python:3.12-slim` with `rns==1.5.2` and `lxmf==0.9.6` pinned, an entrypoint that seeds the
-volume on first start and then runs `lxmd`, and everything on the `/data` volume: the config, the `allowed` file,
-the identity and the message storage. A fresh volume mints a fresh node identity, so copy the whole `/data` to move
-the node, and never run two copies of it. It publishes TCP 4242 and runs with `enable_transport = Yes`: it is a team
-relay and store-and-forward node, which each host's rnsd dials with `--relay`, and never the way sessions on one host
-reach each other. The
-shipped config sets `[propagation] enable_node = yes`, `auth_required = yes` and `autopeer = no`, so the node never
-replicates its store to another propagation node. `auth_required` reads `/data/lxmd/allowed`: one Reticulum
-identity hash per line, 32 hex characters and nothing else on the line, LF or CRLF, read once at start. The hash to
-list is a Coyote node's `identity:` line from `.mesh on` or `.mesh info`, not its destination. An empty list fails
-closed: every fetch is answered no-access. `auth_required` gates fetching only; posting is stamp-gated and open to
-anyone who reaches 4242, and so is relaying, so the same rule as for the relay applies: the firewall or VPN in front
-of the port is the boundary, not Coyote's trust list.
+The container is `python:3.12-slim` with `rns==1.5.2` and `lxmf==0.9.6`, an entrypoint that seeds the volume on first
+start and then runs `lxmd`, and everything on the `/data` volume: the config, the `allowed` file, the identity and the
+message storage. A fresh volume mints a fresh node identity, so copy the whole `/data` to move the node, and never run
+two copies of it. It publishes TCP 4242 and runs with `enable_transport = Yes`: it is a team relay and
+store-and-forward node, which each host's rnsd dials with `--relay`, and never the way sessions on one host reach each
+other. The shipped config sets `[propagation] enable_node = yes`, `auth_required = yes` and `autopeer = no`, so the
+node never replicates its store to another propagation node. `auth_required` reads `/data/lxmd/allowed`: one
+Reticulum identity hash per line, 32 hex characters and nothing else on the line, LF or CRLF, read once at start. The
+hash to list is a Coyote node's `identity:` line from `.mesh on` or `.mesh info`, not its destination. An empty list
+fails closed: every fetch is answered no-access. `auth_required` gates fetching only; posting is stamp-gated and open
+to anyone who reaches 4242, and so is relaying, so the same rule as for the relay applies: the firewall or VPN in
+front of the port is the boundary, not Coyote's trust list.
 
-In this build Coyote discovers propagation nodes from their announces (`.mesh info` lists them under
-`propagation_nodes`, nearest by hops first) and posts to one when a peer's direct link fails (the send reports
-`via: "store_and_forward"` in the tool result, `(via store-and-forward)` on the REPL line and
-`COYOTE_MESH_VIA=store-and-forward` to hooks). Held messages are fetched back automatically: once a propagation node
-is heard after the node joins and then every `mesh.propagation_sync_interval_secs` seconds (default 300; `0` and
-`announce: false` both leave only `.mesh sync`), and `.mesh sync` runs one now (see
-[Mesh Commands](Mesh-Commands#mesh-sync)). The node table is not kept across restarts, so after a restart the first
-fetch waits for the node's next announce (up to `announce_interval`, 30 minutes with the shipped `lxmd.config`). An
-operator-pinned node is not supported; the nearest by hops is used.
+Today Coyote discovers propagation nodes from their announces (`.mesh info` lists them under `propagation_nodes`,
+nearest by hops first) and posts to one when a peer's direct link fails (the send reports `via: "store_and_forward"`
+in the tool result, `(via store-and-forward)` on the REPL line and `COYOTE_MESH_VIA=store-and-forward` to hooks). Held
+messages are fetched back automatically: once a propagation node is heard after the node joins and then every
+`mesh.propagation_sync_interval_secs` seconds (default 300; `0` and `announce: false` both leave only `.mesh sync`),
+and `.mesh sync` runs one now (see [Mesh Commands](Mesh-Commands#mesh-sync)). The node table is not kept across
+restarts, so after a restart the first fetch waits for the node's next announce (up to `announce_interval`, 30 minutes
+with the shipped `lxmd.config`). You cannot pick a node by hand; the nearest by hops is used.
 
 ## Identity portability
 
