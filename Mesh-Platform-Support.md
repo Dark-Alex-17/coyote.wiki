@@ -1,6 +1,5 @@
-The [Coyote Mesh](Mesh) runs with full parity on Linux, macOS and Windows. The product code is not platform-gated,
-with one exception: how the identity file is protected, which is the part of the filesystem that differs between
-unix permission bits and Windows ACLs.
+The [Coyote Mesh](Mesh) works the same on Linux, macOS and Windows. The one difference is how the identity file, the
+key pair your node signs with, is protected: unix uses permission bits and Windows uses ACLs.
 
 ## Identity file protection
 
@@ -25,9 +24,10 @@ where `<problem>` is one of `is owned by another user`, `has no DACL, so every u
 2. `icacls "<path>" /reset`
 3. `icacls "<path>" /inheritance:r /grant:r *<your SID>:F`
 
-Caveats the code cannot close:
+Limits to keep in mind:
 
-- A local Administrator can always take ownership. This is parity with `0600` against root, not absolute protection.
+- A local Administrator can always take ownership. That is the same as `0600` against root on unix, not absolute
+  protection.
 - On FAT32 or exFAT the DACL is a silent no-op. Coyote warns and proceeds:
   `Mesh identity file '<path>' is on a <FAT32|exFAT> volume, which stores no file permissions: every user of this machine can read the key. Keep the config dir on an NTFS or ReFS volume to keep the key private.`
 - The instance lock is mandatory on Windows rather than advisory, so a refusal there can omit the holder's pid: the
@@ -38,8 +38,11 @@ Default directories on Windows: the config dir is `%APPDATA%\coyote`, so the key
 
 ## Running rnsd per platform
 
-The default `mesh.interfaces` dials a local Reticulum daemon on `127.0.0.1:4242`; [Mesh Deployment](Mesh-Deployment#setting-up-rnsd)
-has what the setup script writes. Per platform:
+The mesh runs over Reticulum, a networking stack that gives every participant a cryptographic identity. The usual way
+to run it is one daemon per machine that owns the network interfaces: `rnsd`, a small background program that lets
+several programs on one machine share them. The default `mesh.interfaces` dials that daemon on loopback, `127.0.0.1:4242`,
+the machine itself; [Mesh Deployment](Mesh-Deployment#setting-up-rnsd) has what the setup script writes. Per
+platform:
 
 - Linux: `scripts/mesh-relay.sh` registers the systemd user unit `coyote-rnsd`; `loginctl enable-linger <user>`
   keeps it running when you are logged out.
@@ -50,37 +53,30 @@ has what the setup script writes. Per platform:
   which runs `rnsd` hidden at logon; log `%LOCALAPPDATA%\coyote\logs\rnsd.log`, config
   `%USERPROFILE%\.reticulum\config`.
 
-The config enables AutoInterface, so macOS and Windows ask whether to allow incoming connections. Both scripts print:
+The config enables AutoInterface, Reticulum's automatic discovery of other machines on the same local network, so
+macOS and Windows ask whether to allow incoming connections. Both scripts print:
 `Firewall: AutoInterface listens for LAN peers, and with enable_transport this rnsd forwards traffic for any Reticulum peer on the LAN (and on to the Team Relay when one is configured).`
 On macOS this is followed by
 `macOS will ask whether python/rnsd may accept incoming connections; allow it or discovery of LAN hosts will not work.`
 and on Windows by
 `Windows will ask whether python/rnsd may accept incoming connections; allow it or discovery of LAN hosts will not work.`
 
-## What is covered where
+## A two-machine walkthrough on Windows
 
-Windows mesh behaviour is covered by the unit tests, the platform-independent vectors and manual verification, not by
-the Python interop matrix. The windows-latest CI leg runs the non-runtime unit tests (codecs, stores, trust, identity,
-the DACL tests included), the conformance vectors and the fuzz harness; the tests that start a node or drive a live
-link are unix-only, since they use unix-only loopback fixtures. The Python interop harness is unix-only and the
-network namespace suite Linux-only, and the `Mesh Interop` CI job that runs them runs on Linux only; the manual
-procedure below is what stands in for them. See [How it is verified](Mesh#how-it-is-verified).
-
-## Manual two-machine Windows verification
-
-> **Note:** This procedure has not been executed in the run that produced this page.
-> The result is to be recorded in the pull request that ships it.
+No automated test has run a live node on Windows; this walkthrough is how to check one by hand. It takes two
+machines through joining, trusting, messaging, a knock and a key rotation, and says what each step should print.
 
 ### Setup
 
 - Two Windows machines, W1 and W2, on one network.
 - `rnsd` on both, set up by `scripts/mesh-relay.ps1`; Coyote keeps the shipped `private 127.0.0.1:4242` and the two
   daemons find each other over the LAN through AutoInterface (allow the firewall prompt). The alternative is a relay
-  both reach: the
+  both reach, a node that forwards traffic between others: the
   [propagation node container](https://github.com/Dark-Alex-17/coyote/blob/main/deployment/propagation-node/README.md)
-  on any host, or an `rnsd` on another host with the `scripts/mesh-relay.sh` config and `listen_ip = 0.0.0.0` on its
-  TCP server interface ([Setting up rnsd](Mesh-Deployment#setting-up-rnsd) quotes the `[[Coyote Sessions]]` stanza
-  to edit; the relay authenticates nobody: keep 4242 firewalled to W1 and W2). Each machine's rnsd then dials it with
+  (a node that also holds a message for an offline recipient until they fetch it) on any host, or an `rnsd` on
+  another host with the `scripts/mesh-relay.sh` config and `listen_ip = 0.0.0.0` on its TCP server interface
+  ([Setting up rnsd](Mesh-Deployment#setting-up-rnsd) quotes the `[[Coyote Sessions]]` stanza to edit; the relay
+  authenticates nobody: keep 4242 firewalled to W1 and W2). Each machine's rnsd then dials it with
   `-Relay <relay>:4242`, or Coyote dials it directly with `host: <relay>` in place of its own daemon
   ([Running without rnsd](Mesh-Deployment#running-without-rnsd)).
 - Coyote on both, each with a `config.yaml` carrying `function_calling_support: true` and:
@@ -99,7 +95,7 @@ procedure below is what stands in for them. See [How it is verified](Mesh#how-it
   The display name is what the knock line in step 10 quotes and what `.mesh peers` shows in place of a hash.
 
 - Optionally, a global hook on every `mesh.*` event that appends `%COYOTE_EVENT%` and the `COYOTE_MESH_*` variables
-  to a file, to check the hook column below. See [Hooks](Hooks#mesh-events).
+  to a file, to check the hook lines below. See [Hooks](Hooks#mesh-events).
 
 ### Steps
 
@@ -114,9 +110,10 @@ procedure below is what stands in for them. See [How it is verified](Mesh#how-it
    `COYOTE_MESH_INTERFACES=private`.
 3. W2: the same with `.session w2`.
    Expect: within a few seconds `.mesh peers` on W1 lists `w2` with trust `untrusted`. W2 does not list W1 yet: the
-   relay does not replay W1's announce, and Coyote re-announces every 15 minutes, so W2 lists `w1` only when that
-   heartbeat lands (up to 15 minutes). Wait until both `.mesh peers` show the other before step 4. Hook on each:
-   `mesh.peer.discovered` with `COYOTE_MESH_FIRST_SEEN=true`.
+   relay does not replay W1's announce (the periodic "I am here" broadcast by which nodes learn of each other), and
+   Coyote re-announces every 15 minutes, so W2 lists `w1` only when that heartbeat lands (up to 15 minutes). Wait
+   until both `.mesh peers` show the other before step 4. Hook on each: `mesh.peer.discovered` with
+   `COYOTE_MESH_FIRST_SEEN=true`.
 4. W2: `.mesh status <W1-destination>`.
    Expect: refused locally with `... Status is only requested from trusted destinations.`
 5. W2: `.mesh trust <W1-destination>`.
@@ -164,4 +161,4 @@ procedure below is what stands in for them. See [How it is verified](Mesh#how-it
 12. Both: `.mesh off`.
     Expect: `` `Mesh is off for this session. Run `.mesh on` to join again.` `` Hook: `mesh.stopped`.
 
-Record per step: pass or fail, plus the observed lines.
+If a step does not match, the Expect line tells you which side to look at.
