@@ -1,34 +1,49 @@
-SCOPE — Session Coordination & Presence Exchange. SCOPE is a peer protocol by which running LLM sessions announce
-presence, share status, and exchange messages on their owners' behalf, over Reticulum, without a broker. Coyote is the
-reference implementation of SCOPE, and "mesh" is Coyote's name for its SCOPE feature.
+SCOPE: Session Coordination & Presence Exchange is the protocol behind Coyote Mesh. It lets running Coyote sessions find
+each other, show what they are working on, pass messages and share files, with no central server in between. Coyote is
+the reference implementation of SCOPE, and "mesh" is Coyote's name for the feature.
 
-Coyote Mesh lets Coyote instances discover, message each other and share files over [Reticulum](https://reticulum.network/)/LXMF.
-It is off by default: with `mesh.enabled: false` nothing initialises, no socket opens and no identity is minted. A node
-joins the mesh per session with `.mesh on`, or when the REPL starts with `mesh.enabled: true` in `config.yaml`, and
-both sides need `function_calling_support: true` because every message
-travels through tools.
+Typical uses are two of your own sessions on one machine comparing notes, a team's sessions asking each other what they
+are working on, and handing a file to a teammate's session without a shared drive. The mesh runs over
+[Reticulum](https://reticulum.network/), a networking stack that works over ordinary IP links as well as radios and
+serial lines and gives every participant a cryptographic identity, and over LXMF, the messaging layer built on top of
+it.
 
-This wiki describes how to run and operate a node. The wire format is normative in
-the SCOPE specification, which lives in its own repository,
-[Dark-Alex-17/scope-protocol](https://github.com/Dark-Alex-17/scope-protocol), and is not restated here.
+The mesh is off by default: with `mesh.enabled: false` nothing starts, no socket opens and no identity is created. A
+session joins the mesh when you type `.mesh on`, or when the REPL starts with `mesh.enabled: true` in `config.yaml`.
+Both sides also need `function_calling_support: true`, because every message travels through tools.
 
-**Which setup?** Coyote is a Reticulum endpoint, not a transport node; by default a daemon on the host owns the
-interfaces.
+The wire protocol is specified separately as SCOPE; the full specification lives in the
+[scope-protocol repository](https://github.com/Dark-Alex-17/scope-protocol). You do not need it to use the mesh. This
+page and the ones it links to cover running and operating a node.
 
-1. **Default — rnsd on the host.** Run `scripts/mesh-relay.sh` (Linux/macOS), `scripts/mesh-relay.ps1` (Windows) or
-   the installer with `--with-mesh` / `-WithMesh` once per host. Every session keeps the shipped default
-   `private 127.0.0.1:4242` and dials that daemon. This covers several sessions per machine, the LAN (rnsd's
-   AutoInterface finds the other hosts' daemons), VPN and internet: a team relay goes in rnsd's config, and
-   `--relay host:port` writes the `[[Team Relay]]` stanza.
-2. **Store-and-forward across devices for a team.** One team `lxmd` from `deployment/propagation-node`, the team's
-   identities in its `allowed` file. It is a relay too, the `--relay` target for every host's rnsd, but it is not how
-   sessions on one host reach each other.
-3. **Running without rnsd.** Point the loopback entry at a team relay (`private host:port`), or use `lan`: one
-   session per host, LAN only, no LoRa/I2P.
+A few Reticulum words come up throughout. An **identity** is the key pair a node signs with. A **destination** is the
+address peers send to. An **announce** is the periodic "I am here" broadcast by which nodes learn of each other. A
+**link** is a direct encrypted connection between two nodes. A **relay** is a node that forwards traffic between others
+(Reticulum calls it a transport node). A **propagation node** holds a message for a recipient who is offline until they
+fetch it; that is what "store-and-forward" means below, and `lxmd` is the reference program for it. **rnsd** is the
+Reticulum daemon, a small background program that owns the network interfaces so several programs on one machine can
+share them; its **AutoInterface** finds other machines on the same local network by itself. **Loopback** is 127.0.0.1,
+the machine itself.
 
-Sessions exchange nothing until mutually trusted ([Mesh Trust Model](Mesh-Trust-Model)); there is no interface-level
-switch and none is needed. Other transports (RNode/LoRa, I2P, UDP, serial) are configured in rnsd and reached through
-the loopback hop.
+**Which setup?** Coyote does not manage network interfaces itself. It talks to the mesh through a small daemon or
+relay that does, and the only question is where that daemon runs:
+
+1. **Default: rnsd on this machine.** Run `scripts/mesh-relay.sh` (Linux and macOS), `scripts/mesh-relay.ps1`
+   (Windows) or the installer with `--with-mesh` / `-WithMesh` once per machine. It installs and starts `rnsd`, the
+   Reticulum daemon, and every Coyote session keeps the shipped default `private 127.0.0.1:4242` and dials it. This
+   covers several sessions on one machine, the office LAN (rnsd finds the other machines' daemons by itself, through
+   its AutoInterface) and VPN or internet links: a relay your team runs goes into rnsd's config, and
+   `--relay host:port` writes that `[[Team Relay]]` stanza for you.
+2. **A store-and-forward node for a team.** Run one `lxmd`, the propagation node from `deployment/propagation-node`,
+   with your teammates' identities in its `allowed` file. A message to someone who is offline waits there until they
+   fetch it. The node is a relay as well, so it is the natural `--relay` target for every machine's rnsd, but sessions
+   on one machine never need it to reach each other.
+3. **Running without rnsd.** Point the loopback entry at a team relay (`private host:port`) instead, or use `lan`,
+   which joins the local network directly from Coyote: one session per machine, LAN only, no LoRa or I2P.
+
+Sessions exchange nothing until they are mutually trusted, that is until each side has trusted the other
+([Mesh Trust Model](Mesh-Trust-Model)); there is no interface-level switch and none is needed. Other transports
+(RNode/LoRa, I2P, UDP, serial) are configured in rnsd and reached through the loopback hop.
 
 All of it is on [Mesh Deployment](Mesh-Deployment).
 
@@ -36,35 +51,38 @@ All of it is on [Mesh Deployment](Mesh-Deployment).
 
 Three identifiers matter:
 
-| Identifier      | Scope                | Where it lives                                                                       |
-|-----------------|----------------------|--------------------------------------------------------------------------------------|
-| **identity**    | one per config dir   | `<COYOTE_CONFIG_DIR>/mesh/identity.key`, minted on the first `.mesh on`             |
-| **instance id** | one per session      | `mesh_instance_id` in the session file, minted on the first `.mesh on`; `.fork` mints a new one |
-| **destination** | what peers address   | derived from `scope.session.<instance_id>` and the identity ([SCOPE spec](https://github.com/Dark-Alex-17/scope-protocol)) |
+| Identifier      | What it is                      | Where it lives                                                                       |
+|-----------------|---------------------------------|--------------------------------------------------------------------------------------|
+| **identity**    | one key pair per config dir     | `<COYOTE_CONFIG_DIR>/mesh/identity.key`, created on the first `.mesh on`             |
+| **instance id** | one id per session              | `mesh_instance_id` in the session file, created on the first `.mesh on`; `.fork` creates a new one |
+| **destination** | the address peers send to       | derived from `scope.session.<instance_id>` and the identity ([SCOPE spec](https://github.com/Dark-Alex-17/scope-protocol)) |
 
-The destination is stable across restarts of the same session and changes with `.mesh on --fresh`. Because the
-destination comes from the session file, the mesh needs a named session:
+The destination stays the same across restarts of the same session and changes with `.mesh on --fresh`. Because it is
+derived from the session file, the mesh needs a named session (`.session <name>`):
 
 ```text
 Mesh needs a session: this node's destination is derived from an id kept in the session file. Run `.session <name>` first.
 ```
 
-While the mesh is on, the node announces its destination hash and the protocol version, repeatedly. `display_name` is
-carried in the announce only when you set it, and is withheld from every announce, on every interface, while any
-`public` entry is configured unless `display_name_on_public` is true. Peers can request `/status` (the status card),
-`/message`, `/list`, `/fetch` and `/access`; every request passes the trust gate first, which is closed by default (see
-[Mesh Trust Model](Mesh-Trust-Model)). The last three are file sharing, on [Mesh File Sharing](Mesh-File-Sharing).
+While the mesh is on, the node announces its destination hash and the protocol version, repeatedly. Your
+`display_name` travels in the announce only when you set it, and is left out of every announce, on every interface,
+while any `public` entry is configured, unless `display_name_on_public` is true. Peers can request `/status` (the
+status card), `/message`, `/list`, `/fetch` and `/access`. Every request passes the trust gate first, which is closed by
+default (see [Mesh Trust Model](Mesh-Trust-Model)). The last three are file sharing, on
+[Mesh File Sharing](Mesh-File-Sharing).
 
-Interfaces are exactly what you list under `mesh.interfaces`, nothing is auto-detected:
+An interface entry under `mesh.interfaces` tells the node how to reach the network. The node joins exactly what you
+list there and nothing else; nothing is auto-detected:
 
 - `private`: TCP client to a relay; the default dials the local rnsd on `127.0.0.1:4242`.
 - `lan`: Reticulum AutoInterface, link-local only; the no-daemon fallback.
-- `public`: same wire shape, but the relay is a community node, so your announce is world-visible.
+- `public`: same wire shape as `private`, but the relay is a community node, so your announce is visible to the world.
 
 See [Mesh Deployment](Mesh-Deployment) for all three.
 
-`.mesh on` prints what leaves this machine before anything does: the announce (destination hash and protocol version),
-the display name if one is set, and the status card and brief, which are served to trusted peers on request only.
+`.mesh on` shows you what will leave this machine before anything does: the announce (destination hash and protocol
+version), the display name if one is set, and the status card and brief, which are served to trusted peers on request
+only.
 
 ## Quick start
 
@@ -98,13 +116,13 @@ Nine `mesh__*` tools give the model the same reach you have from the REPL:
 | `mesh__fetch`          | `peer`, `path`, `if_sha256`                                               | The file staged under this instance's mesh inbox: `staged_path`, `size` and `sha256`, never the bytes; `text` inline for a file of at most 32768 bytes of valid UTF-8; `not_modified` when `if_sha256` matches; `not_shared` with a `next_action` naming the `mesh__request_access` call |
 | `mesh__request_access` | `peer`, `paths` (1 to 16), `reason` (<= 500 chars, written for the peer's human) | `granted` (fetch until `expires`), `pending` (the decision arrives later as a `system_notifications` entry, read with `mesh__collect --id <id>`) or `refused` with reason `duplicate` or `too_many_pending` |
 
-`thread` continues a thread: absent on a root message it means the message's own id, absent on a reply the receiver
-inherits the answered message's thread.
+`thread` continues a conversation. When it is absent on a root message it means the message's own id; when it is absent
+on a reply, the receiver inherits the answered message's thread.
 
-The ask/reply pattern is asynchronous: `mesh__ask` returns `next_action: "mesh__collect --id <id>"`, and the reply
-lands later as a `system_notifications` entry with `"channel": "mesh"` (events `peer_reply`, `peer_ask`,
-`peer_message`, `peer_bulletin`). That queue holds 64 events; overflow is folded into one `mesh_events_dropped`
-summary. Each entry carries a `next_action` the model can follow:
+Asking and replying is asynchronous: `mesh__ask` returns `next_action: "mesh__collect --id <id>"`, and the reply lands
+later as a `system_notifications` entry with `"channel": "mesh"` (events `peer_reply`, `peer_ask`, `peer_message`,
+`peer_bulletin`). That queue holds 64 events; overflow is folded into one `mesh_events_dropped` summary. Each entry
+carries a `next_action` the model can follow:
 
 | Event                                        | `next_action`                                                          |
 |----------------------------------------------|------------------------------------------------------------------------|
@@ -113,10 +131,10 @@ summary. Each entry carries a `next_action` the model can follow:
 | `peer_ask` or `peer_message` escalated by the envoy | `` `the human was asked; wait for `.mesh answer <id>` instead of replying` `` |
 | `peer_message` after your `.mesh answer`     | `` `the human answered via `.mesh answer`; nothing to do` ``           |
 
-Who sees the tools: only a top-level session with `function_calling_support` on, `mesh.enabled` true and a running
-node. `.mesh on` adds them to the tool catalog live and `.mesh off` removes them. Sub-agents never see them (a spawned
-child gets an empty mesh slot), and built-in agents, the envoy included, never do. Trust is checked on every call;
-every miss is the same `not_trusted` error.
+Only a top-level session with `function_calling_support` on, `mesh.enabled` true and a running node sees the tools.
+`.mesh on` adds them to the tool catalog live and `.mesh off` removes them. Sub-agents never see them (a spawned child
+has no node of its own), and built-in agents, the envoy included, never do. Trust is checked on every call; every miss
+is the same `not_trusted` error.
 
 A failed send comes back as `status: error` with one of these kinds: `not_trusted`, `unknown_destination`,
 `not_running`, `content_too_long`, `title_too_long`, `invalid_fields`, `invalid_parts`, `refused`, `direct`,
@@ -136,10 +154,10 @@ that reaches the model is also fenced between two fixed lines:
 An inner line that could pass for a marker (one that starts with `===` after whitespace or invisible characters) is
 prefixed with `> `. Fenced: a message's `content`, `title`, `fields`, `text` and `data` parts in `mesh__check_inbox`
 and `mesh__collect` (`fields` and a `data` part as fenced JSON text); a status card's `objective`, `about`,
-`todo.goal`, `repo.name` and `repo.branch` in `mesh__peers` with `with_status`; and the inline `text` of
-a fetched file. Unfenced: a card's `display_name` and `caps` (sanitised and capped single lines), `file` parts (a
-staged path, never bytes) and `mesh__list` entries, because every listed `path` has passed the wire-path grammar, which
-admits no line breaks, control or invisible characters, so a fence around them would guard nothing; paths are
+`todo.goal`, `repo.name` and `repo.branch` in `mesh__peers` with `with_status`; and the inline `text` of a fetched
+file. Unfenced: a card's `display_name` and `caps` (sanitised and capped single lines), `file` parts (a staged path,
+never bytes) and `mesh__list` entries. Listed paths need no fence because every `path` has already been checked
+against the rules for paths on the wire, which admit no line breaks, control or invisible characters; they are
 peer-chosen data to pass back to `mesh__fetch` and nowhere else.
 
 ## Notifications and the inbox
@@ -149,9 +167,9 @@ While the REPL is idle, arrivals print as `[mesh] ...`, `[mesh:knock] ...`, `[me
 with the text capped at 160 characters. An access request prints as `"<who>" asks for <N> path(s):`, then the paths
 with whether each exists and its size, then the peer's reason and `grant: .mesh grant <id> [--standing] | refuse: .mesh refuse <id>`.
 A relay that was unreachable at `.mesh on` and comes up later prints `[mesh] <label> connected`
-(e.g. `[mesh] private 127.0.0.1:4242 connected`); no hook fires for it.
+(for example `[mesh] private 127.0.0.1:4242 connected`); no hook fires for it.
 
-The inbox holds 64 envelopes; the oldest is dropped and counted when it is full. `.mesh inbox` and `mesh__check_inbox`
+The inbox holds 64 envelopes; when it is full the oldest is dropped and counted. `.mesh inbox` and `mesh__check_inbox`
 drain the same inbox.
 
 ## The envoy
@@ -159,7 +177,7 @@ drain the same inbox.
 The envoy is a built-in agent that answers trusted peers on your behalf. Each job runs in a fresh child context with the
 brief and read-only tools, so a peer can never read your transcript.
 
-Routing of an inbound message:
+An inbound message is routed like this:
 
 - A `message` or `ask` from a trusted peer goes to the envoy.
 - A reply to a question you asked, anything carrying `in_reply_to`, and bulletins go to the inbox.
@@ -172,9 +190,7 @@ question, you see `` <who> asks: ...; answer with `.mesh answer <id> <text>` ``,
 `escalated to the human; no answer yet (ref <id>)`. With `envoy_escalation_timeout: 0` (the default) the hand-off is
 immediate; otherwise the run is held up to that many seconds (never past the 120 s ceiling) for your `.mesh answer`.
 
-Every reply carries a `disposition` on the wire
-([SCOPE spec](https://github.com/Dark-Alex-17/scope-protocol)). What the peer hears, by what
-it sent:
+Every reply carries a `disposition` on the wire. What the peer hears, by what it sent:
 
 | The peer's message                                      | What happens                                                                                                                                                                                                                 | Disposition                        |
 |---------------------------------------------------------|------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|------------------------------------|
@@ -211,7 +227,7 @@ one. A run that ended with nothing said to the peer (timed out, interrupted, the
 no turn, unless your answer was taken during its hold, which is remembered as what the peer was sent.
 
 A record is keyed by the proved sending identity and the thread, never by the destination (which rotates) or the
-thread alone (which the sender mints and which can collide across senders), and is never loaded for a run on behalf
+thread alone (which the sender chooses and which can collide across senders), and is never loaded for a run on behalf
 of another identity: a record under the asked key that names someone else is refused and the thread starts over. A
 root message, or one naming a thread this node no longer holds, starts clean; a new root message is how a sender
 starts over, and a sender cannot rely on any of this being kept.
@@ -222,14 +238,14 @@ goes first), and 168 hours since the thread was last written. Remembered turns t
 context are left out of the run, oldest first, and stay remembered. The turns resumed into a run are charged to the
 sender's token budget with the rest of its prompt.
 
-Revocation takes the memory with it: `.mesh untrust --identity` and `.mesh block` forget every thread of the identity
-in every instance store under the cache directory whose index can be read (a store whose index cannot be read is counted
-and named so you can empty it with `.mesh memory forget all`), while `.mesh untrust <destination>` leaves them. To wipe at will,
-`.mesh memory forget <identity|all> [thread]` ([Mesh Commands](Mesh-Commands#memory)); it works with the node off and
-the memory off. `.mesh status` and `.mesh info` show an `envoy memory` line: `off`, or how many conversations of
-how many identities are held. The records live owner-only under `<COYOTE_CACHE_DIR>/mesh/envoy-sessions/<instance id>/`,
-one `<key>.yaml` per thread beside an `index.json`; see [Mesh Configuration](Mesh-Configuration#envoy_memory) for
-the keys.
+Revoking trust takes the memory with it: `.mesh untrust --identity` and `.mesh block` forget every thread of the
+identity in every instance store under the cache directory whose index can be read (a store whose index cannot be read
+is counted and named so you can empty it with `.mesh memory forget all`), while `.mesh untrust <destination>` leaves
+them. To wipe at will, `.mesh memory forget <identity|all> [thread]` ([Mesh Commands](Mesh-Commands#memory)); it works
+with the node off and the memory off. `.mesh status` and `.mesh info` show an `envoy memory` line: `off`, or how many
+conversations of how many identities are held. The records live owner-only under
+`<COYOTE_CACHE_DIR>/mesh/envoy-sessions/<instance id>/`, one `<key>.yaml` per thread beside an `index.json`; see
+[Mesh Configuration](Mesh-Configuration#envoy_memory) for the keys.
 
 ## The brief
 
@@ -246,10 +262,10 @@ Caps: digest 2000 characters, note 2000, whole brief 6000, todo 40 items. `.mesh
 and sets its text or mode for the session; `brief_model` and `digest_prompt` tune the digest.
 
 The status card carries `name`, `objective`, `state` (`idle`, `working` or `unknown`), `since`, `repo` (name and
-branch), `todo` (the todo goal string plus done/total), snapshot age and `served`. It never carries a full
-path or the working directory; `repo` is the repository directory's basename. Nor does it carry the session name,
-the model, the role, todo items or brief text. `display_name_on_public` gates announces only; the card carries
-`display_name` to trusted peers regardless.
+branch), `todo` (the todo goal string plus done/total), snapshot age and `served`. It never carries a full path or the
+working directory; `repo` is the repository directory's basename. Nor does it carry the session name, the model, the
+role, todo items or brief text. `display_name_on_public` gates announces only; the card carries `display_name` to
+trusted peers regardless.
 
 ## What is on disk
 
@@ -288,67 +304,47 @@ id and destination too if the same session is named; the lock lives under the ca
 (only OAuth tokens are carried over from the cache dir), so run `.mesh on --fresh` inside the sandbox when the host
 node is also on. See [Sandboxes](Sandboxes#mesh-inside-a-sandbox).
 
-## How it is verified
+## How it is tested
 
-- Unit tests under `src/mesh/` run on every OS in CI (the `All` job: ubuntu, macos, windows), except the tests that
-  start a node or drive a live link, which use unix-only loopback fixtures and are compiled out on Windows.
-- Conformance vectors under `src/mesh/conformance/` are platform-independent and run everywhere. The implementation
-  is checked against the SCOPE specification by its conformance suite; see the
-  [spec repository](https://github.com/Dark-Alex-17/scope-protocol).
-- File sharing (`/list`, `/fetch`, `/access` and the share set) has Rust-only vectors: `share_vectors.rs`,
-  `access_vectors.rs` and `live_vectors.rs` run in-process. The Python reference peer serves only `/status` and
-  `/message`, so the interop matrix exercises those two paths and nothing of file sharing.
-- The fuzz harness (`src/mesh/fuzz/`) runs inside `cargo test --all`: 20 targets, 2000 iterations each under a 10 s
-  cap. `COYOTE_MESH_FUZZ_ITERS` lifts the cap for a soak and `COYOTE_MESH_FUZZ_SEED` reproduces a run. Corpus files
-  are named `<spec-id-or-bug>-<short-description>.bin`. The crate is bin-only, so cargo-fuzz is not used.
-- The Python interop harness runs against pinned upstream Reticulum/LXMF (RNS 1.5.2 and LXMF 0.9.6); its
-  [README](https://github.com/Dark-Alex-17/coyote/blob/main/scripts/mesh-interop/README.md) carries the verification
-  record, last at 95 passed for the vectors, interop and netns rows together:
+The implementation is checked against the SCOPE specification by its conformance suite; see the
+[specification repository](https://github.com/Dark-Alex-17/scope-protocol). A fuzz harness runs with the ordinary test
+run; `COYOTE_MESH_FUZZ_ITERS` lifts its iteration cap for a longer soak and `COYOTE_MESH_FUZZ_SEED` reproduces a run.
 
-  ```sh
-  scripts/mesh-interop/setup.sh
-  source "${COYOTE_MESH_INTEROP_DIR:-$HOME/.cache/coyote/mesh-interop}/env.sh"
-  COYOTE_MESH_INTEROP=1 cargo test --all mesh::conformance -- --include-ignored --nocapture
-  ```
+Two further suites are opt-in with `COYOTE_MESH_INTEROP=1` and need a one-time setup. The interop suite runs Coyote
+against the upstream Python Reticulum and LXMF (RNS 1.5.2 and LXMF 0.9.6), which its setup script installs
+([README](https://github.com/Dark-Alex-17/coyote/blob/main/scripts/mesh-interop/README.md)):
 
-- The two-host reachability suite runs in Linux network namespaces
-  ([README](https://github.com/Dark-Alex-17/coyote/blob/main/scripts/mesh-netns/README.md)). The module is compiled
-  only under `target_os = "linux"`, since namespaces are a kernel feature. Creating them needs root: `CAP_NET_ADMIN`
-  for the links and `CAP_SYS_ADMIN` for the namespace mounts, so `setup.sh` runs under `sudo`; the tests themselves
-  run unprivileged and enter the namespaces with non-interactive `sudo -n ip netns exec`. The relay inside the
-  namespaces is the pinned Python reference, so `scripts/mesh-interop/setup.sh` has to have run first:
+```sh
+scripts/mesh-interop/setup.sh
+source "${COYOTE_MESH_INTEROP_DIR:-$HOME/.cache/coyote/mesh-interop}/env.sh"
+COYOTE_MESH_INTEROP=1 cargo test --all mesh::conformance -- --include-ignored --nocapture
+```
 
-  ```sh
-  scripts/mesh-interop/setup.sh
-  sudo scripts/mesh-netns/setup.sh
-  COYOTE_MESH_INTEROP=1 cargo test --all mesh::conformance -- --include-ignored --nocapture
-  sudo scripts/mesh-netns/teardown.sh
-  ```
+The two-host reachability suite runs in Linux network namespaces
+([README](https://github.com/Dark-Alex-17/coyote/blob/main/scripts/mesh-netns/README.md)). Creating them needs root,
+so its setup script runs under `sudo`; the interop setup has to have run first, since the relay inside them is the
+Python reference:
 
-  A host that cannot create a namespace at all prints `skipping: could not create a network namespace ...` and
-  passes; once it can, a missing namespace or reference clone fails the test naming the script to run.
+```sh
+scripts/mesh-interop/setup.sh
+sudo scripts/mesh-netns/setup.sh
+COYOTE_MESH_INTEROP=1 cargo test --all mesh::conformance -- --include-ignored --nocapture
+sudo scripts/mesh-netns/teardown.sh
+```
 
-The interop and netns suites run in the informational `Mesh Interop` CI job on Linux only; it is not in the required
-matrix and is deliberately not `continue-on-error`. Windows mesh behaviour is covered by the unit tests, the
-platform-independent vectors and manual verification, not by the Python interop matrix: the windows-latest leg runs
-the non-runtime unit tests (codecs, stores, trust, identity, the DACL tests included), the vectors and the fuzz
-harness, and the manual procedure is on [Mesh Platform Support](Mesh-Platform-Support); nothing that starts a node or
-drives a live link has run on Windows.
+## Current limitations
 
-## Known gaps in this build
-
-- The propagation node table is not kept across restarts: after a restart the first automatic sync waits for a
-  node's next announce, and a held message whose sender has not announced since the restart is kept on the node until
-  three syncs and at least one peer heartbeat (15 minutes) have passed, then dropped (the sender's public key, which
-  the sync needs to verify it, is not persisted either).
-- An operator-pinned propagation node is not supported; `.mesh info` says so under `selection`.
+- The propagation node table is not kept across restarts. After a restart the first automatic sync waits for a node's
+  next announce, and a held message whose sender has not announced since the restart is kept on the node until three
+  syncs and at least one peer heartbeat (15 minutes) have passed, then dropped; the sender's public key, which the sync
+  needs to verify the message, is not kept across restarts either.
+- Choosing a fixed propagation node yourself is not supported; `.mesh info` says so under `selection`.
 - A fetch serves at most `min(mesh.fetch.max_bytes, 1048447)` bytes, about 1 MiB, whatever `max_bytes` says: the
-  pinned transport never gets the second Resource segment onto the wire from a node that does not broadcast, so a
-  file has to fit one segment. A larger file is answered `too_large` with that limit. The ceiling goes when the
-  upstream release sends follow-up advertisements the way it sends the first; then `max_bytes` applies alone. It is a
-  limit of this build, not of the protocol.
-- The tests that start a node or drive a live link are unix-only, so no automated test has exercised a running node
-  on Windows; the manual procedure on [Mesh Platform Support](Mesh-Platform-Support) covers that.
+  current transport layer can only send a file that fits one segment. A larger file is answered `too_large` with that
+  limit. This is a limit of today's Coyote, not of the protocol; once the transport layer sends larger files,
+  `max_bytes` applies alone.
+- No automated test has run a node on Windows; the manual procedure on
+  [Mesh Platform Support](Mesh-Platform-Support) covers that.
 
 ## Pages
 
