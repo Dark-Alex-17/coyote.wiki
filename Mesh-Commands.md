@@ -1,14 +1,34 @@
-`.mesh` is the REPL's door to the [Coyote Mesh](Mesh). `.mesh` with no verb prints the help, which opens with the one
+`.mesh` is the REPL command for the [Coyote Mesh](Mesh), the feature that lets running Coyote sessions find each
+other, pass messages and share files. Every verb is listed in the table below, and each has a section after it with
+what it asks, what it prints and what TAB completes. `.mesh` with no verb prints the help, which opens with the one
 rule every verb follows:
 
 ```text
 Mesh commands (nothing here writes config.yaml; trust, rotate and share rules persist under the mesh/ directory, share rules also in the workspace file):
 ```
 
-Joining, brief mode and the objective override are session-scoped and forgotten when the session ends. Trust,
-rotation and share rules persist under `<COYOTE_CONFIG_DIR>/mesh/`; share rules also live in the workspace file
-`<workspace root>/.coyote/mesh-shares.yaml`. Nothing under `.mesh` touches `config.yaml`. The wire protocol behind
-the verbs is specified in the SCOPE repository, [Dark-Alex-17/scope-protocol](https://github.com/Dark-Alex-17/scope-protocol).
+Nothing under `.mesh` touches `config.yaml`. Joining, brief mode and the objective override last for the session and
+are forgotten when it ends. Trust, rotation and share rules persist under `<COYOTE_CONFIG_DIR>/mesh/`; share rules
+also live in the workspace file `<workspace root>/.coyote/mesh-shares.yaml`.
+
+The wire protocol behind the verbs is specified separately as SCOPE; the full specification lives in the
+scope-protocol repository, https://github.com/Dark-Alex-17/scope-protocol. You do not need it to use these commands.
+
+A few words come up throughout. This session's **node** is its presence on the mesh; `.mesh on` starts it and
+`.mesh off` stops it. The mesh runs over [Reticulum](https://reticulum.network/), a networking stack that gives every
+node a cryptographic identity. An **identity** is the key pair a node signs with. A **destination** is the address
+peers send to; both are 32-hex hashes, and `<dest8>` or `<id8>` in the samples below stands for the first 8
+characters of one. One identity can run several sessions; each is an **instance** with its own destination, so the
+trust verbs can trust one instance or every instance of an identity. An **announce** is the periodic "I am here"
+broadcast by which nodes learn of each other; a node whose announce has arrived is "heard" and sits in the peer
+table. A **relay** is a node that forwards traffic between others. **rnsd** is the Reticulum daemon, a background
+program that owns the network interfaces; the default configuration expects one on this machine, at
+`127.0.0.1:4242`, as the relay. A **propagation node** holds a message for a recipient who is offline until they
+fetch it; that is what "store-and-forward" means below. A **knock** is an untrusted node asking to be trusted. A
+**trusted** peer is one you have let message this node; the trust verbs manage that list. The **envoy** is the
+built-in agent that answers trusted peers for you. The **status card** is the summary of what this session is doing
+(its name, objective, state, repo and todo) that trusted peers can ask for, and the **brief** is what the envoy
+answers from: the card, the session digest, your own note and the todo list.
 
 ## The verbs
 
@@ -43,12 +63,12 @@ the verbs is specified in the SCOPE repository, [Dark-Alex-17/scope-protocol](ht
 | `fetch`     | `.mesh fetch <destination> <path> [--if-sha256 <hex>]`                                                                                                                                  | Fetch one file a trusted peer shares into this node's staging inbox                              | on, trusted destination only |
 | `memory`    | `.mesh memory forget <identity\|all> [thread] [--yes\|--dry-run]`                                                                                                                       | Forget what the envoy remembers of a peer's threads: one identity, one of its threads, or everything | works either |
 
-The "Node" column says whether the node has to be running. A verb that needs it answers
+The "Node" column says whether this session's node has to be on. A verb that needs it answers
 `` `Mesh is off. Run `.mesh on` first.` `` while it is off; the trust verbs say
 `` `Mesh is off, so the trust list cannot be changed. Run `.mesh on` first.` `` instead.
 
-The seven file verbs and `--attach` are explained on [Mesh File Sharing](Mesh-File-Sharing); the sections below
-give each its messages.
+The seven file verbs and `--attach` are explained on [Mesh File Sharing](Mesh-File-Sharing); the sections below give
+what each prints.
 
 ## Conventions
 
@@ -63,13 +83,14 @@ give each its messages.
 - **`--dry-run`**, where a verb takes it, prints what would happen and then `This was a dry run; nothing changed.`
 - **Hashes are 32 hex characters**, as `.mesh peers` lists them. Anything else is refused:
   `` `'<token>' is not a destination hash: expected 32 hex characters, as `.mesh peers` lists them.` ``
-- **Unknown verbs** answer `` `Unknown .mesh command '<verb>'. Type `.mesh` for the list.` ``; it does not point at
-  `sync` for the old propagation-fetch spelling, since `.mesh fetch` is now the file verb and a bare `.mesh fetch`
-  prints that verb's usage. A verb given a token it does not take answers `Unexpected '<token>'.` followed by its
-  usage.
+- **Unknown verbs** answer `` `Unknown .mesh command '<verb>'. Type `.mesh` for the list.` `` `.mesh fetch` is not
+  one of them: it used to be the spelling of `sync`, but today it is the file verb, so a bare `.mesh fetch` prints
+  that verb's usage rather than pointing at `sync`. A verb given a token it does not take answers
+  `Unexpected '<token>'.` followed by its usage.
 - **TAB completion** knows every verb name and, per verb, the flags and the data rows it takes (peers, knocks,
   trust records, share patterns, pending ids); each section below says what it offers.
-- **Peer text is data.** Names, intros, titles, message bodies and file paths are peer-supplied; the footers say so.
+- **Peer text is data.** Names, intros, titles, message bodies and file paths come from the peer, not from Coyote;
+  the footers under each listing say so.
 
 ## Joining and leaving
 
@@ -96,7 +117,7 @@ name shows as `display name: '<name>' on lan and private interfaces; withheld on
 `display name: '<name>', on every interface including public ones` with `display_name_on_public: true`. When the
 share rules resolve to any file, a line
 `` `files: N path(s) are shared with trusted peers (`.mesh shares`)` `` follows (`at least N` or `1000 or more` when the
-walk was cut short). `--fresh` adds
+count stopped early). `--fresh` adds
 `fresh id: this session gets a new mesh id and destination; peers that trusted the old destination must trust the new one`.
 A `private` interface is announced to `the nodes joined to that relay`; a `public` one to
 `anyone on the internet who reaches that relay`.
@@ -137,7 +158,7 @@ Mesh relay <endpoint> (type: <kind>) is unreachable: <reason>. The node cannot j
 and, when every configured interface is a loopback relay, the hint is appended:
 
 ```text
- Nothing is listening on <endpoint>. The default configuration expects a local Reticulum daemon (rnsd) there — run scripts/mesh-relay.sh, or use type: lan to join the LAN without one; see Mesh-Deployment.
+ Nothing is listening on <endpoint>. The default configuration expects a local Reticulum daemon (rnsd) there. Run scripts/mesh-relay.sh, or use type: lan to join the LAN without one; see Mesh-Deployment.
 ```
 
 The failure text for a `lan` entry that cannot bind is:
@@ -177,18 +198,18 @@ alice                1a2b3c4d   9f8e7d6c   trusted       1  12s ago
 ```
 
 Trust is one of `trusted`, `untrusted`, `denied`, `blocked`; `denied` is an instance `.mesh untrust` refused while
-its identity stays trusted. `(stale)` marks a peer whose announce has not been heard
-for two heartbeats. A peer running an incompatible protocol version gets a second, indented line. A trusted instance
-that was announced under another identity gets a marker line:
+its identity stays trusted. `(stale)` marks a peer that has not announced for two heartbeats; a heartbeat is 15
+minutes. A peer running an incompatible protocol version gets a second, indented line. A trusted instance that later
+announced under a different identity (its key changed) gets a marker line:
 
 ```text
                      key changed: announced under identity <new8> <age>; the grant stays with <old8>. If the peer rotated, verify out of band, then .mesh trust <new destination>; otherwise .mesh block <new identity>; .mesh untrust <old destination> forgets the old key
 ```
 
-On a record `.mesh untrust` refused, the marker says `the old key stays refused under <old8>` and ends
+On a record that `.mesh untrust` refused, the marker says `the old key stays refused under <old8>` and ends
 `.mesh trust <old destination> lifts the refusal, .mesh untrust --identity <old identity> forgets the old key` instead.
-When no heard peer announces from that record (a row shown as `never` heard or `(not heard)`), `.mesh trust <old destination>`
-cannot prove it yet, so the marker says `lifts the refusal once it is heard again`.
+When no heard peer announces from that record (its row reads `never` or `(not heard)`), `.mesh trust <old destination>`
+cannot prove the key yet, so the marker says `lifts the refusal once it is heard again`.
 
 With nothing heard yet: `No peers heard yet. Nodes appear here as their announces arrive.`
 
@@ -210,11 +231,12 @@ TAB offers: nothing.
 
 ### `.mesh info`
 
-The bare form works with the node off. It prints every `mesh:` key as loaded (`digest_prompt` shows `default` or
-`custom`, a zero cost ceiling shows `0 (off)`; the `about`, `fetch.inline_max_bytes`, `fetch.max_bytes`,
-`fetch.inbox_dir` and the six `envoy_memory.*` rows are among them), then a `reach` row derived from the interfaces (`this link-local segment only`,
-`the configured relay and the peers it reaches`, `world-visible via a community node (public interface)`, or both), then
-either `node off` or the node facts:
+The bare form works with the node off. It prints every `mesh:` key with the value in effect (`digest_prompt`
+shows `default` or `custom`, a zero cost ceiling shows `0 (off)`; the `about`, `fetch.inline_max_bytes`,
+`fetch.max_bytes`, `fetch.inbox_dir` and the six `envoy_memory.*` rows are among them), then a `reach` row that sums
+up who the configured interfaces can reach (`this link-local segment only`,
+`the configured relay and the peers it reaches`, `world-visible via a community node (public interface)`, or both),
+then either `node off` or the node facts:
 
 ```text
   node                            on
@@ -339,7 +361,7 @@ Questions peers asked (escalated to you):
     envoy asks: <what the envoy wanted decided>
 answer one with `.mesh answer <id> <text>`
 Access requests (decide with grant or refuse):
-  <id>  <dest8>  received <time>  2 paths · grant: .mesh grant <id> | refuse: .mesh refuse <id>
+  <id>  <dest8>  received <time>  2 paths; grant: .mesh grant <id> | refuse: .mesh refuse <id>
 ```
 
 An asked question reads `open`, `escalated: the peer's human has been asked` or `answered, awaiting collect`. Empty
@@ -400,9 +422,10 @@ TAB offers: `--yes` (as the first word only).
 
 ### `.mesh sync`
 
-The node syncs what a propagation node holds for it on its own: once a propagation node is heard after it joins
-(the node table is not kept across restarts, so it waits for an announce; until then it checks every 15 seconds without
-printing anything) and then every `mesh.propagation_sync_interval_secs` seconds (default 300; `0` and `announce: false` both turn this off, see
+A sync asks a propagation node for the messages it holds for this node. The node runs one on its own: once a
+propagation node is heard after it joins (the list of propagation nodes is not kept across restarts, so it waits for
+an announce; until then it checks every 15 seconds without printing anything) and then every
+`mesh.propagation_sync_interval_secs` seconds (default 300; `0` and `announce: false` both turn this off, see
 [Mesh Configuration](Mesh-Configuration#propagation_sync_interval_secs)). While the
 REPL is idle a sync that brought something in prints one `[mesh:propagation] synced 1 message from <node8>: 1 delivered`
 line (duplicates, discarded and deferred counts are added when non-zero); a sync that found nothing prints nothing, and
@@ -640,7 +663,7 @@ both files hold it, each holder is listed under `` `docs/**` is held by: `` and 
 is asked first. Nothing held:
 `` No share rule has the pattern `docs/**` in <global> or <workspace>; `.mesh shares` lists them. ``
 
-TAB offers: the existing patterns of both files, labelled `<allow|deny|override> · <global|workspace>` (works while
+TAB offers: the existing patterns of both files, labelled `<allow|deny|override> . <global|workspace>` (works while
 the mesh is off), then `--global`, `--workspace`, `--yes`, `--dry-run`.
 
 ### `.mesh shares`
@@ -658,18 +681,18 @@ TAB offers: `--peer `, `--effective`.
 ### `.mesh grant` and `.mesh refuse`
 
 Both take the id of an access request from `.mesh pending` or the `[mesh:access]` notification. `.mesh grant <id>`
-prints `` Paths asked for: `<path>`, … ``, `Sending your answer to <dest8> over the mesh...` and
+prints `` Paths asked for: `<path>`, ... ``, `Sending your answer to <dest8> over the mesh...` and
 `Granted <id8>: N paths for <dest8> until <rfc3339>, each fetchable once (via direct|store-and-forward).`; `--for 30m|2h|1d`
 sets the life (past 30 days: `` `--for` is capped at 30d; a longer grant is `--standing`. ``); `--standing` writes an
-allow per path for the requesting identity instead (`` Will write to <path>: allow `<path>`, … for identity <id8>. ``,
-`Granted <id8>: N paths for <dest8>, standing; written to <path> (via …).`). A path a rule would refuse even once
+allow per path for the requesting identity instead (`` Will write to <path>: allow `<path>`, ... for identity <id8>. ``,
+`Granted <id8>: N paths for <dest8>, standing; written to <path> (via ...).`). A path a rule would refuse even once
 granted stops the verb:
 `` `<path>` would not be served even once granted (<reason>); refuse the request with `.mesh refuse <id>`, or lift the rule first. ``
-`.mesh refuse <id>` prints `Refused <id8>: N paths for <dest8> (via …).` A question's id is redirected:
+`.mesh refuse <id>` prints `Refused <id8>: N paths for <dest8> (via ...).` A question's id is redirected:
 `` `<id>` is a question, not an access request; answer it with `.mesh answer <id>` ``; an unknown one:
 `` No open access request has id <id>. `.mesh pending` lists the ones this node knows about. ``
 
-TAB offers: the pending access-request ids, labelled `<peer short> · <N paths> · <age>`; `grant` then offers
+TAB offers: the pending access-request ids, labelled `<peer short> . <N paths> . <age>`; `grant` then offers
 `--standing` and `--for `, and after `--standing` `--global` and `--workspace`.
 
 ### `.mesh fetch`
@@ -685,7 +708,7 @@ the hash of the copy you hold answers `` The peer's copy of `<path>` still has t
 when nothing changed. An untrusted destination is refused with the trust refusal and the tail
 `Nothing is fetched from a destination this node does not trust.`
 
-TAB offers: the trusted destinations whose last status card lists the `fetch` capability (labelled `… · fetch`;
+TAB offers: the trusted destinations whose last status card lists the `fetch` capability (labelled `... . fetch`;
 every trusted destination while no card has been heard), then the paths of the last `mesh__list` listing from that
 peer, then `--if-sha256 `.
 
@@ -745,7 +768,7 @@ from the stores after the sweep, not taken from the listing: a store that refuse
 is logged, and what it still holds is named instead of `Forgot ...`, with what did go first when anything did:
 `Forgot 2 records, but 1 remembered conversation could not be forgotten; see the log for the store that refused, then run .mesh memory forget 1a2b3c4d5e6f7a8b9c0d1e2f3a4b5c6d again.`
 (the remedy repeats the scope asked: `all`, the identity, or the identity and thread). A store whose index cannot be
-read is counted as such in the listing and the result (`… and 1 store whose index cannot be read`): `all` empties it
+read is counted as such in the listing and the result (`... and 1 store whose index cannot be read`): `all` empties it
 unread, record files and index alike, while an identity or thread scope leaves it as it is and says so, naming
 `.mesh memory forget all` as the way to empty it. `all` also removes record files that no index names, counting them
 (`1 record file that no index names`). No at the prompt prints `Nothing was changed.`
