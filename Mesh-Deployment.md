@@ -228,6 +228,71 @@ setup failed; Coyote itself is still installed. On a TTY without the flag, when 
 is not running as root, the installer asks `Set up the local Reticulum daemon for Coyote mesh now? [y/N]`; the
 PowerShell installer asks the same question as a Yes/No choice, without the `[y/N]` suffix, and not at all when `CI` is set.
 
+## Two laptops on one network
+
+Two people, two laptops on the same Wi-Fi, and the two sessions should see each other and exchange a first message.
+Call the laptops A and B; every step runs on both unless it names one.
+
+1. Install Coyote and run the `rnsd` one-liner from [Setting up rnsd](#setting-up-rnsd); accept the firewall prompt
+   it triggers (the ports are on [Mesh Platform Support](Mesh-Platform-Support#running-rnsd-per-platform)). A guest
+   Wi-Fi that isolates its clients keeps the two daemons from hearing each other; use the same ordinary network.
+2. In `config.yaml`, keep `function_calling_support: true` (the top-level key under `# ---- Function Calling ----`)
+   and set the `mesh:` block to:
+
+   ```yaml
+   mesh:
+     enabled: true
+     interfaces:
+       - type: private
+         host: 127.0.0.1
+         port: 4242
+   ```
+
+   The `interfaces:` entry is the shipped default, spelled out so it is visible; every other `mesh` key keeps its
+   default. Start `coyote --session a` on A (`--session b` on B). With `enabled: true` the REPL joins by itself,
+   printing `` mesh.enabled is true in config.yaml: joining the mesh for this session (`.mesh off` leaves it). `` and then:
+
+   ```text
+   Mesh is on for this session.
+     identity: <32 hex>
+     destination: <32 hex>
+     instance: <32 hex>
+     interfaces: private 127.0.0.1:4242
+   Turn it off with `.mesh off`.
+   ```
+
+   Started without `--session`, it prints `Mesh needs a session: ...` instead; `.session a` and then `.mesh on` (a
+   preview, `Join the mesh on 1 interface(s), visible to the nodes there?`, then the same block) joins. A `WARNING:`
+   line after the block means an interface did not come up; see
+   [Joining with some interfaces down](#joining-with-some-interfaces-down).
+3. Seeing each other: `.mesh peers`. The laptop that joined second is listed on the first at once; the first is listed
+   on the second only after its next announce, up to 15 minutes later, and nothing hurries it (see
+   [Relay gotchas](#relay-gotchas)). Until then the answer is
+   `No peers heard yet. Nodes appear here as their announces arrive.`; after, one row per node under the
+   `name  dest  identity  trust  hops  last seen` header, `(no name)  <dest8>  <id8>  untrusted  1  12s ago`
+   (`<dest8>` is the first 8 characters of the destination; `display_name`, when set, replaces `(no name)`). Wait
+   until both tables show the other.
+4. Trusting: the person at A reads A's `destination:` row from the block above (the `destination` row of `.mesh info`
+   is the same value) to the person at B, over a call or the chat you already use, and B compares it character for
+   character. On B: `.mesh trust <A-destination>`. It previews
+   `This trusts instance <dest8>: a peer you trust can message this node and ask it questions.`, asks
+   `Trust <dest8>?` and prints `Trusted <dest8> (identity <id8>) - added.` Then the mirror on A with B's destination.
+   Once each side has trusted the other, `.mesh peers` on both shows the other with trust `trusted`.
+5. First exchange, on A: `.mesh reply <B-destination> "hello from A"`. It previews `This sends your text to ...`,
+   asks `Send it?` and prints `Sent <id8> to <dest8> (via direct).` On B, between prompts:
+   `[mesh:message] <A's name or dest8> said: hello from A; envoy replied: ...` once B's envoy has answered (a model
+   call on B), and `.mesh inbox` on B lists the message as `[message] from ... via direct at HH:MM UTC: hello from A`
+   and the answer under it. The answer reaches A as a `[mesh:message] ... says: ...` line, as step 6 of
+   [Two sessions on one host](#two-sessions-on-one-host) describes. Every other verb is on [Mesh Commands](Mesh-Commands).
+6. When it does not work:
+   - No peers after 15 minutes: `rnstatus` on both; the `AutoInterface[Coyote Local]` block quoted in
+     [Setting up rnsd](#setting-up-rnsd) must read `1 reachable`, else the daemons do not hear each other: the network
+     or the firewall ports above.
+   - `.mesh on` fails with `Nothing is listening on 127.0.0.1:4242`: rnsd is not running; the service commands in
+     [Setting up rnsd](#setting-up-rnsd) start it.
+   - Peers listed but `.mesh trust` refused: the identity is denied or blocked; see
+     [Mesh Trust Model](Mesh-Trust-Model#deny-block-untrust-prune).
+
 ## Joining with some interfaces down
 
 `.mesh on` joins every configured interface on its own. With at least one up, the node is on: the summary is printed

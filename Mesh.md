@@ -104,7 +104,8 @@ A successful `.mesh on` prints `Mesh is on for this session.` followed by `ident
 already trust (a call, the chat you use anyway) and compare it character for character; `.mesh trust` takes that
 destination. The peer's envoy, the built-in agent described below, answers a `.mesh reply`; the person at that
 keyboard sees your text as well, in `.mesh inbox`. Every verb is on [Mesh Commands](Mesh-Commands); the per-host
-daemon setup is on [Mesh Deployment](Mesh-Deployment).
+daemon setup is on [Mesh Deployment](Mesh-Deployment). Two laptops? See
+[Two laptops on one network](Mesh-Deployment#two-laptops-on-one-network) on Mesh Deployment.
 
 ## Talking to peers (tools)
 
@@ -358,7 +359,7 @@ sudo scripts/mesh-netns/teardown.sh
 - [Mesh Configuration](Mesh-Configuration): the `mesh:` block, validation and the peer-spend budget
 - [Mesh Trust Model](Mesh-Trust-Model): trust tiers, knocks, refusal and block, key changes and rotation
 - [Mesh File Sharing](Mesh-File-Sharing): the share set, grants, fetching and the staging inbox
-- [Mesh Deployment](Mesh-Deployment): the local rnsd every session dials, team relays and propagation nodes, running without rnsd
+- [Mesh Deployment](Mesh-Deployment): the local rnsd every session dials, two laptops on one network, team relays and propagation nodes, running without rnsd
 - [Mesh Containers](Mesh-Containers): running Coyote in a container with the mesh on
 - [Mesh Platform Support](Mesh-Platform-Support): Linux, macOS and Windows, identity-file protection
 - [Hooks](Hooks#mesh-events): the fifteen `mesh.*` hook events
