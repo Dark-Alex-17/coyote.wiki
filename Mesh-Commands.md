@@ -262,7 +262,6 @@ objective: ship the mesh docs
 state: working
 since: 14m ago
 repo: coyote (feat/mesh)
-plan: Mesh documentation
 todo: 3/7 (write the wiki pages)
 snapshot: 2s old when served
 served: 0s ago
