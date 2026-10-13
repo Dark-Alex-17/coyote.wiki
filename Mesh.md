@@ -284,7 +284,9 @@ Under `<COYOTE_CONFIG_DIR>/mesh/`, state you curate (keep it, back it up):
 | `identity.key.lock`           | Held by every running node on this config dir              |
 | `identity.predecessors.jsonl` | Hashes of identities retired by `.mesh rotate`             |
 | `trust.yaml`                  | The trust list; created on the first grant, refusal or block |
+| `trust.yaml.lock`             | Held by whichever session is writing the trust list        |
 | `shares.yaml`                 | The global share rules (`allow`, `deny`, `override`)       |
+| `shares.yaml.lock`            | Held by whichever session is writing a share list          |
 
 The workspace share rules live outside both directories, in `<workspace root>/.coyote/mesh-shares.yaml`
 (`COYOTE_WORKSPACE_CONFIG_DIR` renames the `.coyote` part). See [Mesh File Sharing](Mesh-File-Sharing).

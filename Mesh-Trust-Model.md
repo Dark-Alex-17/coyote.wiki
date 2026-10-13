@@ -14,7 +14,10 @@ The wire side is specified separately as SCOPE; the full specification lives in 
 https://github.com/Dark-Alex-17/scope-protocol. You do not need it to manage trust.
 
 The trust list lives in one file, `<COYOTE_CONFIG_DIR>/mesh/trust.yaml`, written atomically and not created until the
-first change to it (a refusal or a block counts as much as a grant).
+first change to it (a refusal or a block counts as much as a grant). Every write holds the sibling
+`mesh/trust.yaml.lock` for its read-modify-write, so two sessions on one config dir never overwrite each other's
+records, and each session reloads the file before every decision when another one wrote it: a trust, untrust or block
+made in one REPL holds in the other at once.
 
 ## Two tiers
 

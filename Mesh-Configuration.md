@@ -301,7 +301,7 @@ still carries the name to trusted peers either way, because it reaches trusted d
 
 | Variable            | Holds                                                                      |
 |---------------------|----------------------------------------------------------------------------|
-| `COYOTE_CONFIG_DIR` | `mesh/identity.key`, `mesh/identity.key.lock`, `mesh/identity.predecessors.jsonl`, `mesh/trust.yaml`, `mesh/shares.yaml` (the global share rules) |
+| `COYOTE_CONFIG_DIR` | `mesh/identity.key`, `mesh/identity.key.lock`, `mesh/identity.predecessors.jsonl`, `mesh/trust.yaml`, `mesh/trust.yaml.lock`, `mesh/shares.yaml` (the global share rules), `mesh/shares.yaml.lock` |
 | `COYOTE_CACHE_DIR`  | `mesh/peers.json`, `mesh/knocks.jsonl`, the pending and inbound correlations, the instance locks, `mesh/propagation.json`, `mesh/grants-<instance_id>.jsonl` (one-off grants), `mesh/inbox/<instance_id>/` (the staging inbox, unless `fetch.inbox_dir` moves it), `mesh/envoy-sessions/<instance id>/` (the envoy memory, owner-only; absent while `envoy_memory.enabled` is false) |
 
 The workspace share rules are in neither: `<workspace root>/.coyote/mesh-shares.yaml`, where
@@ -310,9 +310,9 @@ The workspace share rules are in neither: `<workspace root>/.coyote/mesh-shares.
 There is no `--config-dir` flag; the directories are chosen by these environment variables (or `XDG_CONFIG_HOME` /
 `XDG_CACHE_HOME`). Two sessions on one machine need nothing split to run: with one config dir they share the identity
 and the cache (`peers.json` is last-writer-wins between them, which is harmless), each gets its own instance id and
-destination, and all of them dial the local rnsd. `mesh/trust.yaml` is shared the same way: a trust, untrust or block
-made in one REPL reaches the other only after its `.mesh off` and `.mesh on`, and the REPL that writes last wins the
-file. Split the config dirs when a block has to hold. Two separate identities on one machine, to exercise trust from
-both sides, need both directories split, so that each identity keeps its own trust, knock cache and propagation store;
-the recipe is on [Mesh Deployment](Mesh-Deployment#two-sessions-on-one-host). See also
+destination, and all of them dial the local rnsd. `mesh/trust.yaml` is shared live: a trust, untrust or block made in
+one REPL is seen by the other before its next decision, and two REPLs never overwrite each other's records; the write
+is serialised through `mesh/trust.yaml.lock`. Two separate identities on one machine, to exercise trust from both
+sides, need both directories split, so that each identity keeps its own trust, knock cache and propagation store; the
+recipe is on [Mesh Deployment](Mesh-Deployment#two-sessions-on-one-host). See also
 [Environment Variables](Environment-Variables#files-and-directory-related-variables).
