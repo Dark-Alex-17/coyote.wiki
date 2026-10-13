@@ -60,9 +60,15 @@ requester reads `The mesh peer refused the request: no access (0xf1). ...` and y
 below. A knock is registered by a refused direct request, by a `/knock` request sent with `.mesh knock`, or by the
 store-and-forward form of that knock fetched from a propagation node when the knocker could not reach you.
 
+A knock is not first contact. It is heard only by a peer that already trusts this identity in some form, typically
+because you are asking from a new instance of a known identity; a peer that has never trusted you drops it in
+silence, and your side reports the knock as unanswered rather than the peer as unreachable. First contact is
+exchanging destination hashes out of band and running `.mesh trust <destination>` on both sides, as the
+[two laptops walkthrough](Mesh-Deployment#two-laptops-on-one-network) shows; that needs no knock at all.
+
 `.mesh knock <destination> [--intro "text"]` asks for trust on purpose (see [Mesh Commands](Mesh-Commands#mesh-knock));
 trying a request (for example `.mesh status`) after the other side has trusted one of your destinations registers one
-too, and exchanging hashes out of band and running `.mesh trust` on each side needs no knock at all.
+too.
 
 Each knock is announced once per identity per session, as two lines:
 

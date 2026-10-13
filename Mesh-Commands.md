@@ -467,15 +467,22 @@ TAB offers: nothing; the verb takes no arguments.
 ### `.mesh knock`
 
 `.mesh knock <destination> [--intro "text"]` asks a peer that has not trusted this instance to do so (what the peer
-sees is on [Mesh Trust Model](Mesh-Trust-Model#knocks)). The destination has to be in the peer table; an untrusted
-destination is fine (a knock is for a peer that has not trusted us), but one you have refused with `.mesh untrust`, or
-whose identity you have blocked, is refused with the trust refusal and the tail
+sees is on [Mesh Trust Model](Mesh-Trust-Model#knocks)). A knock is not first contact: it is heard only by a peer that
+already trusts this identity (a new instance of a known identity), and a peer that has never trusted you drops it in
+silence. For first contact, exchange destination hashes and run `.mesh trust <destination>` on both sides, as the
+[two laptops walkthrough](Mesh-Deployment#two-laptops-on-one-network) does. The destination has to be in the peer
+table; an untrusted destination is fine (a knock is for a peer that has not trusted us), but one you have refused with
+`.mesh untrust`, or whose identity you have blocked, is refused with the trust refusal and the tail
 `` `A knock is not sent to a destination this node has denied or an identity it has blocked; `.mesh trust <destination>` / `.mesh unblock` lift that.` ``
 It previews
-`This knocks on <name> (<dest8>, trust: untrusted) so it can trust this instance, with intro "text"; if the peer is unreachable the knock is stored with a propagation node.`
+`` `This knocks on <name> (<dest8>, trust: untrusted) so it can trust this instance, with intro "text"; if the peer is unreachable the knock is stored with a propagation node. A knock is heard only by a peer that already trusts this identity; for first contact use `.mesh trust` on both sides.` ``
 (or `without an intro`), asks `Knock?` (declining prints `Nothing was sent.`), prints
 `Knocking on <dest8>; Ctrl-C cancels...` before the network call and reports
-`Knocked on <dest8> directly; the peer decides whether to trust this instance.` or
+`Knocked on <dest8> directly; the peer decides whether to trust this instance.` when the peer answered (a refusal
+counts: it means the knock was filed). A link that came up but drew no reply within the request timeout is a peer
+that does not trust this identity; with a propagation node heard the knock is stored anyway and the report reads
+`` `Knocked on <dest8>; no answer over the link, so a propagation node holds the knock until the peer fetches it. A knock is heard only by a peer that already trusts this identity (a new instance of a known identity); for first contact, exchange destination hashes and run `.mesh trust <destination>` on both sides.` ``
+A link that never came up is the peer being out of reach; with a propagation node heard the report reads
 `Knocked on <dest8> via store-and-forward; a propagation node holds the knock until the peer fetches it.`
 The intro is capped at 200 characters:
 `` `The knock intro is N characters, above the 200-character limit` ``.
@@ -483,7 +490,9 @@ A destination not in the peer table is refused with
 `` `Destination <hash> has not been heard from: it is not in the peer table. Only peers this node has heard announce can be contacted; check `.mesh peers`.` ``
 and one heard before this node started, whose announce the transport has not seen since, with
 `` `Destination <hash> cannot be reached yet: its announce has not been heard since this node started. Wait for it to announce, or check `.mesh peers`.` ``
-An unreachable peer with no propagation node heard is an error:
+With no propagation node heard, a silent peer is an error that says what a knock is for:
+`` `Knocked on <dest8>; no answer. A knock is heard only by a peer that already trusts this identity (a new instance of a known identity). For first contact, exchange destination hashes and run `.mesh trust <destination>` on both sides. No propagation node is known yet to hold the knock for it.` ``
+and an unreachable peer with no propagation node heard is the error
 `` `The peer is unreachable and no propagation node is known yet to hold the knock for it. Run `.mesh peers` to see which nodes this Coyote has heard from.` ``
 
 A peer that refuses a message from an untrusted instance answers
