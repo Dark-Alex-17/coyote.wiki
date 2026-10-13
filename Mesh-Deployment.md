@@ -271,9 +271,10 @@ Call the laptops A and B; every step runs on both unless it names one.
    Turn it off with `.mesh off`.
    ```
 
-   Started without `--session`, it prints `Mesh needs a session: ...` instead; `.session a` and then `.mesh on` (a
-   preview, `Join the mesh on 1 interface(s), visible to the nodes there?`, then the same block) joins. A `WARNING:`
-   line after the block means an interface did not come up; see
+   Started without `--session`, it prints `Mesh needs a session: ...` instead; `.session a` then joins by itself with
+   the same notice and block. `.mesh off` keeps the mesh off for the rest of the run (`.mesh on` joins again), and
+   `.exit session` leaves the mesh, which the next `.session` joins again. A `WARNING:` line after the block means an
+   interface did not come up; see
    [Joining with some interfaces down](#joining-with-some-interfaces-down).
 3. Seeing each other: `.mesh peers`. The laptop that joined second is listed on the first at once; the first is listed
    on the second only after its next announce, up to 15 minutes later, and nothing hurries it (see

@@ -14,7 +14,7 @@ itself. A **propagation node** holds a message for a recipient who is offline un
 
 ```yaml
 mesh:
-  enabled: false                 # Join the mesh when the REPL starts (default: false); one-shot runs (--macro, a prompt on the command line) never join. Nothing leaves the machine while this is false
+  enabled: false                 # Join the mesh whenever this REPL has a session: at start with --session, or when you enter one with .session (default: false); .mesh off keeps it off for the rest of the run; one-shot runs (--macro, a prompt on the command line) never join. Nothing leaves the machine while this is false
   announce: true                 # Announce this node so peers can see it (default: true); false = outbound-only, see peers without being seen; also turns the automatic propagation sync off (`.mesh sync` still works)
   display_name: null             # Opt-in plaintext label carried in the announce (default: null = nothing but the protocol version is announced)
   display_name_on_public: false  # Also carry display_name when any interface is type public (default: false; public presence is world-visible)
@@ -62,7 +62,7 @@ mesh:
 
 | Key                          | Type                     | Default          | Meaning                                                                                                        | Checked                     |
 |------------------------------|--------------------------|------------------|----------------------------------------------------------------------------------------------------------------|-----------------------------|
-| `enabled`                    | bool                     | `false`          | Joins the mesh when the REPL starts (the `.mesh on --yes` path); validates the block at load and arms the function-calling guard | -                   |
+| `enabled`                    | bool                     | `false`          | Joins the mesh when the REPL starts with a session or when you enter one (the `.mesh on --yes` path); validates the block at load and arms the function-calling guard | -                   |
 | `announce`                   | bool                     | `true`           | Announce this node. `false` = outbound-only: see peers without being seen, and no automatic propagation sync   | -                           |
 | `display_name`               | string or null           | `null`           | Plaintext label in the announce and the status card. At most 64 bytes, no control or invisible characters      | at `.mesh on`               |
 | `display_name_on_public`     | bool                     | `false`          | Carry `display_name` in announces even when a `public` interface is configured                                 | -                           |
@@ -144,13 +144,16 @@ The rest is checked only when `enabled` is true: at load, at `.mesh on`, and at 
 ## `enabled`
 
 `enabled: true` does three things: the whole block is validated when the config loads, the function-calling guard
-below is armed, and the REPL joins the mesh before its first prompt. The join is the `.mesh on --yes` path: it prints
+below is armed, and the REPL joins the mesh whenever it has a session: before its first prompt when started with
+`--session`, and when you enter one later with `.session <name>`. The join is the `.mesh on --yes` path: it prints
 `mesh.enabled is true in config.yaml: joining the mesh for this session (`.mesh off` leaves it).`, then the same
 disclosure of what leaves the machine, and asks nothing. A precondition that `.mesh on` would refuse (no session, for
 example) is printed as the same error and the mesh stays off; the REPL goes on. Only the REPL joins: `coyote --macro`
-and a prompt given on the command line never start a node, so nothing outlives the command. The mesh needs a session,
-so start the REPL with `--session <name>` (or bare `--session` for the temporary one); without it the REPL prints
-`Mesh needs a session: ...` at start and `.mesh on` joins once `.session <name>` has run.
+and a prompt given on the command line never start a node, so nothing outlives the command. The mesh needs a session:
+started without `--session` the REPL prints `Mesh needs a session: ...` and joins as soon as `.session <name>` has
+run. A typed `.mesh off` holds for the rest of the run (its notice says so) and the sessions entered after it stay
+off until `.mesh on`. `.exit session` leaves the mesh, since the node's instance id belongs to the session being
+exited, without taking that decision: the next `.session` joins again.
 
 `.mesh on` sets `enabled` for the session only and never writes it back to `config.yaml`. With `enabled: false`,
 `.mesh on` still works: it validates the block as if `enabled` were true and joins for the session.
