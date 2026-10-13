@@ -10,7 +10,8 @@ it.
 
 The mesh is off by default: with `mesh.enabled: false` nothing starts, no socket opens and no identity is created. A
 session joins the mesh when you type `.mesh on`, or, with `mesh.enabled: true` in `config.yaml`, whenever the REPL has
-a session: at start with `--session`, or when you enter one with `.session`.
+a session: at start with `--session`, or when you enter one with `.session <name>` or `.agent <name> <session>`;
+leaving the session by any path leaves the mesh.
 Both sides also need `function_calling_support: true`, a top-level `config.yaml` key that the shipped template already
 sets, because every message travels through tools.
 

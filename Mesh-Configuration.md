@@ -164,16 +164,19 @@ The rest is checked only when `enabled` is true: at load, at `.mesh on`, and at 
 ## `enabled`
 
 `enabled: true` does three things: the whole block is validated when the config loads, the function-calling guard
-below is armed, and the REPL joins the mesh whenever it has a session: before its first prompt when started with
-`--session`, and when you enter one later with `.session <name>`. The join is the `.mesh on --yes` path: it prints
+below is armed, and the REPL joins the mesh whenever it has a session, in any context: before its first prompt when
+started with `--session`, and when you enter one later with `.session <name>` or `.agent <name> <session>` (an
+agent's default session included). The join is the `.mesh on --yes` path: it prints
 `mesh.enabled is true in config.yaml: joining the mesh for this session (`.mesh off` leaves it).`, then the same
 disclosure of what leaves the machine, and asks nothing. A precondition that `.mesh on` would refuse (no session, for
 example) is printed as the same error and the mesh stays off; the REPL goes on. Only the REPL joins: `coyote --macro`
 and a prompt given on the command line never start a node, so nothing outlives the command. The mesh needs a session:
-started without `--session` the REPL prints `Mesh needs a session: ...` and joins as soon as `.session <name>` has
-run. A typed `.mesh off` holds for the rest of the run (its notice says so) and the sessions entered after it stay
-off until `.mesh on`. `.exit session` leaves the mesh, since the node's instance id belongs to the session being
-exited, without taking that decision: the next `.session` joins again.
+started without `--session` the REPL prints `Mesh needs a session: ...` and joins as soon as `.session <name>` or
+`.agent <name> <session>` has run. A macro run from the prompt whose steps enter a session joins once the macro is
+done. A typed `.mesh off` holds for the rest of the run (its notice says so) and the sessions entered after it stay
+off until `.mesh on`. `.exit session` leaves the mesh, and so does `.exit agent` while the agent holds a session,
+since the node's instance id belongs to the session being exited, without taking that decision: the next session
+joins again.
 
 `.mesh on` sets `enabled` for the session only and never writes it back to `config.yaml`. With `enabled: false`,
 `.mesh on` still works: it validates the block as if `enabled` were true and joins for the session.
