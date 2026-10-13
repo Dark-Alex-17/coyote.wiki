@@ -14,16 +14,23 @@ itself. A **propagation node** holds a message for a recipient who is offline un
 
 ```yaml
 mesh:
-  enabled: false                 # Join the mesh whenever this REPL has a session: at start with --session, or when you enter one with .session (default: false); .mesh off keeps it off for the rest of the run; one-shot runs (--macro, a prompt on the command line) never join. Nothing leaves the machine while this is false
-  announce: true                 # Announce this node so peers can see it (default: true); false = outbound-only, see peers without being seen; also turns the automatic propagation sync off (`.mesh sync` still works)
+  enabled: false                 # Join the mesh whenever this REPL has a session: at start with --session, or when you enter one with .session (default: false);
+                                 # .mesh off keeps it off for the rest of the run; one-shot runs (--macro, a prompt on the command line) never join. Nothing
+                                 # leaves the machine while this is false
+  announce: true                 # Announce this node so peers can see it (default: true); false = outbound-only, see peers without being seen; also turns the
+                                 # automatic propagation sync off (`.mesh sync` still works)
   display_name: null             # Opt-in plaintext label carried in the announce (default: null = nothing but the protocol version is announced)
   display_name_on_public: false  # Also carry display_name when any interface is type public (default: false; public presence is world-visible)
-  about: null                    # One human-written line (up to 200 characters) on what this node's envoy can help with; carried on the status card to trusted peers only, never in the announce (default: null = nothing)
-  interfaces:                    # Interfaces the node joins. Exactly what is listed here and nothing else; there is no auto-detection and no fallback between types (default: a single private entry pointing at the local rnsd on 127.0.0.1:4242)
-    - type: private              # private = TCP client to a relay. The default dials the local Reticulum daemon (rnsd) on loopback; run scripts/mesh-relay.sh once per host
+  about: null                    # One human-written line (up to 200 characters) on what this node's envoy can help with; carried on the status card to trusted
+                                 # peers only, never in the announce (default: null = nothing)
+  interfaces:                    # Interfaces the node joins. Exactly what is listed here and nothing else; there is no auto-detection and no fallback between
+                                 # types (default: a single private entry pointing at the local rnsd on 127.0.0.1:4242)
+    - type: private              # private = TCP client to a relay. The default dials the local Reticulum daemon (rnsd) on loopback; run scripts/mesh-relay.sh
+                                 # once per host
       host: 127.0.0.1
       port: 4242
-    # - type: lan                # lan = link-local only (Reticulum AutoInterface), the no-daemon fallback. Does not cross sbx, WireGuard, Tailscale or OpenVPN; only one process per host can bind it
+    # - type: lan                # lan = link-local only (Reticulum AutoInterface), the no-daemon fallback. Does not cross sbx, WireGuard, Tailscale or
+                                 # OpenVPN; only one process per host can bind it
     # - type: private            # private = TCP client to a relay your team runs; requires host + port
     #   host: relay.example.com
     #   port: 4242
@@ -31,30 +38,43 @@ mesh:
     #   host: node.example.com
     #   port: 4242
     # Other transports (LoRa/RNode, I2P, UDP, serial) are configured in rnsd and reached through the loopback hop above.
-  brief: auto                    # What the envoy serves to trusted peers (default: auto): auto = status card + session digest + user brief; manual = card + user brief only, no model spend; off = card only
+  brief: auto                    # What the envoy serves to trusted peers (default: auto): auto = status card + session digest + user brief;
+                                 # manual = card + user brief only, no model spend; off = card only
   digest_prompt: null            # Prompt used to build the shareable session digest. If null or blank, uses built-in default
   brief_model: null              # Model used to build the digest (e.g. 'openai:gpt-4o-mini') (default: null = the session's current model)
   envoy_model: null              # Model the envoy answers peers with (default: null = the configured model_id; the envoy never follows a `.model` switch)
-  envoy_escalation_timeout: 0    # Seconds the envoy holds a peer's question open for the human before handing it off (default: 0 = hand off at once; the question stays open for `.mesh answer`; a hold longer than the 120 s run ceiling is cut to it)
+  envoy_escalation_timeout: 0    # Seconds the envoy holds a peer's question open for the human before handing it off (default: 0 = hand off at once; the
+                                 # question stays open for `.mesh answer`; a hold longer than the 120 s run ceiling is cut to it)
   knock_retention_hours: 24      # How long unanswered knocks from known identities are kept (default: 24; 1 or more)
-  collision_protection: false    # Whether an identity trusted for all destinations is refused when it announces or claims an instance id recorded under another identity, or heard in the peer table under one trusted for all destinations (default: false = served, with a warning to you; true = refused with an error until you trust its new destination with `.mesh trust`; a destination you trusted explicitly is served either way)
+  collision_protection: false    # Whether an identity trusted for all destinations is refused when it announces or claims an instance id recorded under another
+                                 # identity, or heard in the peer table under one trusted for all destinations (default: false = served, with a warning to you;
+                                 # true = refused with an error until you trust its new destination with `.mesh trust`; a destination you trusted explicitly is
+                                 # served either way)
   peer_max_concurrent: 1         # Envoy runs one sending identity can have queued or running at once (default: 1; 0 = unlimited)
   peer_max_messages_per_hour: 60 # Messages accepted from one sending identity per hour, in fixed hourly windows kept in memory (default: 60; 0 = unlimited)
   peer_max_tokens_per_hour: 100000 # Model tokens one sending identity can cost per hour, counted after each envoy run (default: 100000; 0 = unlimited)
   peer_max_cost_usd_per_hour: 0  # USD one sending identity can cost per hour, enforced only when the envoy model's prices are known (default: 0 = no cost ceiling)
   request_timeout_secs: null     # Seconds to wait for a peer's answer on /message, /knock, /list, /access and /status; raises a path's built-in deadline (15 s; 30 s for /status) and never lowers one, so under 15 is refused; /fetch keeps its own 120 s and the mesh__peers status sweep its 5 s (default: null = each path's built-in deadline; 15 to 31536000)
   link_timeout_secs: null        # Seconds to wait for the link to open and identify before a request on the same five paths; raises the built-in 10 s and never lowers it, so under 10 is refused (default: null = 10; 10 to 31536000)
-  propagation_sync_interval_secs: 300 # Seconds between automatic fetches of the messages a propagation node holds for this node; the first fetch runs once a propagation node is heard after the node joins (default: 300; 0 = fetch only on `.mesh sync`; at most 31536000); off while `announce` is false
+  propagation_sync_interval_secs: 300 # Seconds between automatic fetches of the messages a propagation node holds for this node; the first fetch runs once a
+                                      # propagation node is heard after the node joins (default: 300; 0 = fetch only on `.mesh sync`; at most 31536000); off
+                                      # while `announce` is false
   fetch:                         # File sharing between trusted peers
-    inline_max_bytes: 65536      # Largest file a peer may attach inline to a message; larger files are dropped by the receiver (default: 65536; must be 1 to 98304, the per-message total)
+    inline_max_bytes: 65536      # Largest file a peer may attach inline to a message; larger files are dropped by the receiver (default: 65536; must be 1 to
+                                 # 98304, the per-message total)
     max_bytes: 4194304           # Largest file this node serves to a peer that fetches it; a larger one is refused (default: 4194304; must be 1 to 4194304, 4 MiB; served limit is currently capped near 1 MiB by a transport workaround, see below)
-    inbox_dir: null              # Absolute directory where files peers send inline, and files this node fetches, are staged, under <inbox_dir>/<instance id>; keep it outside any workspace you share, or peers could fetch each other's staged files (default: null = <cache dir>/mesh/inbox/<instance id>)
-  envoy_memory:                  # What the envoy remembers of a trusted peer's thread between messages; off by default, so the envoy carries nothing a peer said into its next run (the inbox still files every message and reply)
-    enabled: false               # Keep the peer's turns and the envoy's answers per (sender identity, thread) so a follow-up in the same thread is answered in context; kept under <cache dir>/mesh/envoy-sessions/<instance id>, owner-only (default: false)
+    inbox_dir: null              # Absolute directory where files peers send inline, and files this node fetches, are staged, under <inbox_dir>/<instance id>;
+                                 # keep it outside any workspace you share, or peers could fetch each other's staged files
+                                 # (default: null = <cache dir>/mesh/inbox/<instance id>)
+  envoy_memory:                  # What the envoy remembers of a trusted peer's thread between messages; off by default, so the envoy carries nothing a peer
+                                 # said into its next run (the inbox still files every message and reply)
+    enabled: false               # Keep the peer's turns and the envoy's answers per (sender identity, thread) so a follow-up in the same thread is answered
+                                 # in context; kept under <cache dir>/mesh/envoy-sessions/<instance id>, owner-only (default: false)
     max_sessions: 256            # Most threads remembered across all peers; the least recently used go first (default: 256; must be 1 or more)
     max_per_identity: 16         # Most threads remembered for one peer identity; the least recently used go first (default: 16; must be 1 or more)
     max_turns: 40                # Most turns kept per thread; the oldest exchange goes first (default: 40; must be 1 or more)
-    max_bytes: 65536             # Most bytes of turn text kept per thread; the oldest exchange goes first, and kept turns that do not fit the envoy model's context are left out of the run, oldest first, and stay remembered (default: 65536; must be 1 or more)
+    max_bytes: 65536             # Most bytes of turn text kept per thread; the oldest exchange goes first, and kept turns that do not fit the envoy model's
+                                 # context are left out of the run, oldest first, and stay remembered (default: 65536; must be 1 or more)
     ttl_hours: 168               # Hours a thread is remembered after its last written exchange (default: 168; must be 1 or more)
 ```
 
