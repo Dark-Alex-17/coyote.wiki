@@ -93,15 +93,22 @@ than older posts.
 
 `scripts/mesh-relay.sh` (Linux and macOS) and `scripts/mesh-relay.ps1` (Windows) do the same four things:
 
-1. Find or install `rnsd`, trying in this order: an `rnsd` that already works in the bin dir or on `PATH` is reused
-   as is, whatever its version, and nothing is installed; else `uv tool install --python 3.12 "rns==1.5.2"`
+1. Find or install `rnsd`, trying in this order: an `rnsd` that already works in the bin dir or on `PATH` is compared
+   to the pinned version: equal, reused as is; older, upgraded through the tool that installed it
+   (`uv tool install --force`, `pipx install --force`, or `pip install` in the script's own venv; an rnsd of unknown
+   origin is kept with a warning and the upgrade command), unless `--keep-rnsd` / `-KeepRnsd` keeps it; newer, kept
+   with one warning that it is newer than the version the script was tested with; else `uv tool install --python 3.12 "rns==1.5.2"`
    (the version Coyote is tested with); else `pipx install "rns==1.5.2"`; else a virtualenv under the Coyote config
    dir (`<config dir>/mesh/rns-venv`). The `rnsd` command in `/usr/local/bin` when it is writable, else
    `~/.local/bin`, is a symlink to the real one (a two-line shim for the venv; Windows: `rnsd.cmd` in
-   `%LOCALAPPDATA%\coyote\bin`). A pre-existing `rnsd` keeps its own version; `--version` only applies to an
-   install.
-2. Write `~/.reticulum/config` (Windows: `%USERPROFILE%\.reticulum\config`) only if it is absent. An existing config
-   is never overwritten; the script prints
+   `%LOCALAPPDATA%\coyote\bin`). `--version` sets the version to install or upgrade to.
+2. Write the Reticulum config only if it is absent, in the directory rnsd itself reads, in rnsd's order:
+   `/etc/reticulum` when it holds a `config` (then the script prints the stanzas and skips the service, since that
+   daemon belongs to the system), else `~/.config/reticulum` when it holds a `config`, else `~/.reticulum` (Windows:
+   `%USERPROFILE%\.config\reticulum` when it holds a `config`, else `%USERPROFILE%\.reticulum`). The plan prints which
+   one and why (`Config dir: rnsd reads ~/.config/reticulum because it already holds a config`), and the service
+   definition passes that directory with `rnsd --config <dir>`, so the daemon and the script never disagree about the
+   file. An existing config is never overwritten; the script prints
    `already exists, not touched. Make sure it carries these settings and stanzas:` followed by the `[reticulum]`,
    `[logging]` and `[interfaces]` sections below (not the four header comment lines), and leaves the merge to you;
    when that config lacks `enable_transport = True` it adds
@@ -175,7 +182,9 @@ than older posts.
    `launchctl bootout gui/<uid>/com.coyote.rnsd && launchctl bootstrap gui/<uid> <plist>` pair, with your numeric
    uid filled in, because launchd cannot reload a loaded agent in place; on Windows
    `Stop-ScheduledTask -TaskName 'Coyote rnsd'; Start-ScheduledTask -TaskName 'Coyote rnsd'`).
-4. Wait for the daemon: `rnsd is listening on 127.0.0.1:4242`, or exit 3 after 30 s.
+4. Wait for the daemon: `rnsd is listening on 127.0.0.1:4242`, or exit 3 after 30 s, after printing which config the
+   service passes (`The service starts rnsd with --config <dir>, so it read <dir>/config`) and the last 10 lines of
+   the service log.
 
 On Linux without a user session bus (`systemctl --user` cannot connect: an `ssh` session with no lingering user
 instance, a container, WSL without systemd) the unit is written, the enable command is printed
@@ -218,6 +227,7 @@ from this machine and needs no inbound rule. macOS and Windows append a prompt w
 | `--version <X>`        | `-Version <X>`       | rns version to install (default: 1.5.2)                                  |
 | `--bin-dir <dir>`      | `-BinDir <path>`     | Where the rnsd command goes (default: /usr/local/bin or ~/.local/bin); Windows `%LOCALAPPDATA%\coyote\bin` |
 | `--no-service`         | `-NoService`         | Skip the user service (Windows: skip the Scheduled Task); nothing starts the daemon and the 30 s wait is skipped; start `rnsd` yourself before `.mesh on` |
+| `--keep-rnsd`          | `-KeepRnsd`          | Keep an older rnsd that is already installed instead of upgrading it to the pinned version |
 | `--dry-run`            | `-DryRun`            | Print the plan and write nothing                                         |
 | `--allow-root`         | `-AllowRoot`         | Permit running as root (Windows: as Administrator)                       |
 | `-h, --help`           | `-Help`              | Show help                                                                |

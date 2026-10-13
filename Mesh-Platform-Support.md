@@ -49,9 +49,14 @@ platform:
 - macOS: the script registers the LaunchAgent `com.coyote.rnsd` (`~/Library/LaunchAgents/com.coyote.rnsd.plist`,
   log `~/Library/Logs/coyote-rnsd.log`). A changed plist is rewritten, but launchd cannot reload it in place, so the
   `launchctl bootout gui/<uid>/com.coyote.rnsd && launchctl bootstrap gui/<uid> <plist>` pair is printed, not run.
+  The config enables AutoInterface, and a LaunchAgent cannot raise the macOS firewall prompt itself: until Python is
+  allowed, the log shows `AutoInterface[Coyote Local] No multicast echoes received on en0` (one line per interface)
+  and no LAN peer is found. Allow it under System Settings > Network > Firewall > Options (Python, or rnsd), then
+  restart the agent; the script prints the same pointer after bootstrapping the agent. Nodes that use only the
+  loopback relay (`private 127.0.0.1:4242` and a Team Relay) are unaffected.
 - Windows: `scripts/mesh-relay.ps1` (or the installer with `-WithMesh`) registers the Scheduled Task `Coyote rnsd`,
   which runs `rnsd` hidden at logon; log `%LOCALAPPDATA%\coyote\logs\rnsd.log`, config
-  `%USERPROFILE%\.reticulum\config`.
+  `%USERPROFILE%\.reticulum\config` (or `%USERPROFILE%\.config\reticulum\config` when that one already exists).
 
 The config enables AutoInterface, Reticulum's automatic discovery of other machines on the same local network, so
 macOS and Windows ask whether to allow incoming connections. Both scripts print:
