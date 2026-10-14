@@ -145,10 +145,14 @@ machines through joining, trusting, messaging, a knock and a key rotation, and s
 10. Knock check. W2: `.mesh off`, `.mesh on --fresh` (a new destination under the same identity), then
     `.mesh status <W1-destination>`.
     Expect: the request goes through without waiting for W1's next heartbeat. The rejoined W2 has a fresh transport
-    that holds no route to W1, but `.mesh peers` still lists `w1` from the saved peer table, so W2 asks the network
-    for a path and `rnsd` answers from its path table within a second or two; nothing is printed for that, and
-    `last seen` for `w1` does not move (a path answer is not a sighting). Only with W1 off would the request fail,
-    and then within 5 s:
+    that holds no route to W1, but `.mesh peers` still lists `w1` from the saved peer table, so W2 prints
+    `No route to <dest8> yet; asking the network for one (up to 5 s); Ctrl-C cancels...` and `rnsd` answers from
+    its path table within a second or two; `last seen` for `w1` does not move (a path answer is not a sighting).
+    With W1 alone off, W2's own `rnsd` still answers the path request from its table (a path lives there for days),
+    and the request fails later, at the link stage, after the 10 s link timeout:
+    `No response to the mesh request /status within 10.0s. A status request is answered live or not at all; nothing queues it for later.`
+    Only when nothing on the network holds a path for W1 (its `rnsd` gone too, or the path expired) would the
+    request fail at the path request, and then within 5 s:
     `` `Destination <hash> could not be reached: this node asked the network for a route to it and got no answer within 5 s. The peer may be offline or on a network this node cannot reach. A status request is answered live or not at all, so nothing was queued; try again in a minute. `.mesh peers` shows when it was last heard.` ``
     Expect W2 to see
     `The mesh peer refused the request: no access (0xf1). A status request is answered live or not at all; nothing queues it for later.`

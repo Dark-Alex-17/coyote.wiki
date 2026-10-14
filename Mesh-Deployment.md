@@ -418,8 +418,11 @@ In each: `.session <name>`, then `.mesh on`. Then:
 - A peer already in the table is another matter. The transport is built afresh on every `.mesh on`, so `.mesh off`
   followed by `.mesh on` forgets every route, but not the peer table: a request to a trusted peer the transport has
   no route to asks the network for a path and waits up to 5 s for the answer, which the relay gives from its own
-  path table (it keeps a path for days). So a restarted node reaches the peers it already knew at once, without
-  waiting for a heartbeat. The answer to a path request is not a sighting: `last seen` does not move, and
+  path table (it keeps a path for days). So a request to one peer (`.mesh status`, `.mesh reply`, a `mesh__ask`)
+  from a restarted node reaches a peer it already knew at once, without waiting for a heartbeat. A bulletin
+  (`.mesh broadcast`) still goes only to peers the transport already has a route to, so right after a restart it
+  reaches none of the persisted peers until their next heartbeat. The answer to a path request is not a sighting:
+  `last seen` does not move, and
   `mesh.peer.discovered` does not fire. Only when nothing on the network answers for the peer does the request
   fail, and then within those 5 s:
   `` `Destination <hash> could not be reached: this node asked the network for a route to it and got no answer within 5 s. The peer may be offline or on a network this node cannot reach. Try again in a minute; nothing was queued for it, because a message can be held on a propagation node only after the peer's announce has been heard. `.mesh peers` shows when it was last heard.` ``

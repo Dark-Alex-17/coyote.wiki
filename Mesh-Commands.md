@@ -314,8 +314,9 @@ text as the `.mesh info` row, counting this instance's store alone.
 and renders it in the same shape. Only trusted destinations are asked:
 `` `<dest8> is untrusted in this node's trust list; `.mesh peers` shows the standing. Status is only requested from trusted destinations.` ``
 A trusted peer this node's transport holds no route to (its announce was heard before a restart, say, and it has not
-announced since) is not refused out of hand: the node asks the network for a path and waits up to 5 s for the answer
-a relay or the peer itself gives from its path table. Only when nothing answers is the request refused:
+announced since) is not refused out of hand: the verb prints
+`No route to <dest8> yet; asking the network for one (up to 5 s); Ctrl-C cancels...` and waits up to 5 s for the answer
+a relay gives from its path table, or the peer itself gives by announcing again. Only when nothing answers is the request refused:
 `` `Destination <hash> could not be reached: this node asked the network for a route to it and got no answer within 5 s. The peer may be offline or on a network this node cannot reach. A status request is answered live or not at all, so nothing was queued; try again in a minute. `.mesh peers` shows when it was last heard.` ``
 The answer to a path request is not a sighting: `last seen` in `.mesh peers` moves only on an announce the peer sent on its own.
 A peer that has your identity on its list but has not trusted this instance refuses the request:
@@ -494,7 +495,9 @@ The intro is capped at 200 characters:
 `` `The knock intro is N characters, above the 200-character limit` ``.
 A destination not in the peer table is refused with
 `` `Destination <hash> has not been heard from: it is not in the peer table. Only peers this node has heard announce can be contacted; check `.mesh peers`.` ``
-and one in the table that the network could not route to, after a path request of up to 5 s went unanswered, with
+and one in the table that the transport holds no route to is asked for first, behind
+`No route to <dest8> yet; asking the network for one (up to 5 s); Ctrl-C cancels...`; when that path request of up
+to 5 s goes unanswered the knock is refused with
 `` `Destination <hash> could not be reached: this node asked the network for a route to it and got no answer within 5 s. The peer may be offline or on a network this node cannot reach. Try again in a minute; nothing was queued for it, because a knock can be held on a propagation node only after the peer's announce has been heard. `.mesh peers` shows when it was last heard.` ``
 With no propagation node heard, a silent peer is an error that says what a knock is for:
 `` `Knocked on <dest8>; no answer. A knock is heard only by a peer that already trusts this identity (a new instance of a known identity). For first contact, exchange destination hashes and run `.mesh trust <destination>` on both sides. No propagation node is known yet to hold the knock for it.` ``
