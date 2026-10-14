@@ -102,8 +102,9 @@ behind the instance is trusted:
 A refusal without a record is the one shape only `block` leaves behind (an instance you had refused, then its identity
 blocked; the block removes the record and leaves the refusal). `untrust` on it says
 `Destination <destination> is refused and its identity is not trusted; `.mesh trust <destination>` lifts that once the peer is heard.`
-The remedy is `.mesh trust <destination>` after the peer has announced or knocked since this node started; a peer not
-heard since the restart gets the ordinary `is not in the peer table and has not knocked` error instead.
+The remedy is `.mesh trust <destination>` once the peer is in the peer table (the table is saved and survives a
+restart) or has knocked; a peer this node has never heard gets the ordinary `is not in the peer table and has not
+knocked` error instead.
 
 None of this changes the precedence list above: a refused destination is refused before its identity's standing is
 looked at. The preview and result strings are on [Mesh Commands](Mesh-Commands#trust).
