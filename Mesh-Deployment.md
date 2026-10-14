@@ -410,16 +410,21 @@ In each: `.session <name>`, then `.mesh on`. Then:
 
 ## Relay gotchas
 
-- The relay does not replay cached announces to a late joiner, and Coyote never requests a path: a node learns a
-  peer's route only from an announce it hears after its own start. Coyote announces at join and then every 15
-  minutes, so the node that joined last can contact the earlier one only after the earlier one's next announce (at
-  most 15 minutes; `last seen` in `.mesh peers` refreshes when it lands), while the earlier joiner can contact the
-  late one at once. Until then `.mesh status` says
-  `` `Destination <hash> cannot be reached yet: its announce has not been heard since this node started. Wait for it to announce, or check `.mesh peers`.` ``
-  The transport is built afresh on every `.mesh on`, so `.mesh off` followed by `.mesh on` forgets every route and
-  starts the wait again. No verb hurries an announce; the cure is time. Turn both nodes on, do something else, and
-  check `.mesh peers` on each side now and then: once it lists the other, `.mesh trust <destination>` goes through
-  there.
+- The relay does not replay cached announces to a late joiner, so a node lists a peer in `.mesh peers` only once it
+  hears that peer announce. Coyote announces at join and then every 15 minutes: the node that joined last lists the
+  earlier one only after the earlier one's next announce (at most 15 minutes; `last seen` refreshes when it lands),
+  while the earlier joiner lists the late one at once. `.mesh trust <destination>` needs the row, so on first
+  contact turn both nodes on, do something else, and check `.mesh peers` on each side now and then.
+- A peer already in the table is another matter. The transport is built afresh on every `.mesh on`, so `.mesh off`
+  followed by `.mesh on` forgets every route, but not the peer table: a request to a trusted peer the transport has
+  no route to asks the network for a path and waits up to 5 s for the answer, which the relay gives from its own
+  path table (it keeps a path for days). So a restarted node reaches the peers it already knew at once, without
+  waiting for a heartbeat. The answer to a path request is not a sighting: `last seen` does not move, and
+  `mesh.peer.discovered` does not fire. Only when nothing on the network answers for the peer does the request
+  fail, and then within those 5 s:
+  `` `Destination <hash> could not be reached: this node asked the network for a route to it and got no answer within 5 s. The peer may be offline or on a network this node cannot reach. Try again in a minute; nothing was queued for it, because a message can be held on a propagation node only after the peer's announce has been heard. `.mesh peers` shows when it was last heard.` ``
+  Listings never ask: `.mesh peers` reads the table, and `mesh__peers` with `with_status: true` reports such a
+  peer unreachable at once rather than waiting 5 s for each.
 - `ingress_control = No` on the relay's TCP server interface keeps Reticulum from holding back a burst of announces
   from new identities. It is a per-interface setting; under `[reticulum]` it is never read.
 - `lan` nodes need IPv6 duplicate-address detection to finish (about 2 s after link-up) before they are heard.

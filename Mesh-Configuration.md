@@ -315,7 +315,10 @@ link or a peer whose envoy takes its time; neither ever lowers one, so a value u
 deadline (15 for the request, 10 for the link) is refused at load, as is one over one year (31536000), the same
 cap as `propagation_sync_interval_secs`. `/fetch` and the status sweep behind `mesh__peers` with
 `with_status: true` (5 s / 5 s) keep their own deadlines whatever the two keys say. `.mesh info` shows both keys,
-`null` while unset.
+`null` while unset. Before any of those deadlines runs, a request to a trusted peer the transport holds no route to
+(one known only from the saved peer table, after a restart) waits up to 5 s for the network to answer a path
+request; that wait is fixed, and the status sweep skips it, reporting such a peer unreachable at once instead of
+waiting for each.
 
 ## `display_name_on_public`
 

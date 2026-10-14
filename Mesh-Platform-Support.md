@@ -144,11 +144,13 @@ machines through joining, trusting, messaging, a knock and a key rotation, and s
    `mesh.message.received` on W1 with `COYOTE_MESH_ROUTED=envoy`.
 10. Knock check. W2: `.mesh off`, `.mesh on --fresh` (a new destination under the same identity), then
     `.mesh status <W1-destination>`.
-    Expect: first
-    `` `Destination <hash> cannot be reached yet: its announce has not been heard since this node started. Wait for it to announce, or check `.mesh peers`.` ``
-    because the rejoined W2 has a fresh transport and has not heard W1's announce yet (`.mesh peers` still lists
-    `w1` from the saved peer table, but that is not a route). Wait for W1's next heartbeat (`last seen` for `w1`
-    refreshes, up to 15 minutes), then repeat the request. Expect W2 to see
+    Expect: the request goes through without waiting for W1's next heartbeat. The rejoined W2 has a fresh transport
+    that holds no route to W1, but `.mesh peers` still lists `w1` from the saved peer table, so W2 asks the network
+    for a path and `rnsd` answers from its path table within a second or two; nothing is printed for that, and
+    `last seen` for `w1` does not move (a path answer is not a sighting). Only with W1 off would the request fail,
+    and then within 5 s:
+    `` `Destination <hash> could not be reached: this node asked the network for a route to it and got no answer within 5 s. The peer may be offline or on a network this node cannot reach. A status request is answered live or not at all, so nothing was queued; try again in a minute. `.mesh peers` shows when it was last heard.` ``
+    Expect W2 to see
     `The mesh peer refused the request: no access (0xf1). A status request is answered live or not at all; nothing queues it for later.`
     and W1 to print
     `"w2" (identity <hash>) knocks from instance <hash>` with the `trust: | who: | silence:` line, and `.mesh knocks`
@@ -157,8 +159,8 @@ machines through joining, trusting, messaging, a knock and a key rotation, and s
     W1: `.mesh trust <new W2 destination>` clears it.
 11. Rotation check. W2: `.mesh off`, `.mesh rotate` (the dry run prints its block), `.mesh rotate --confirm rotate-<short>`,
     `.mesh on`.
-    Expect on W1, once W2's announce lands (W1 hears it at once; W2 again needs W1's next heartbeat before it can
-    contact W1): `.mesh peers` shows W2's trusted instance with the `key changed: announced under identity ...`
+    Expect on W1, once W2's announce lands (W1 hears it at once; W2 can contact W1 right away, through the same path
+    request as in step 10): `.mesh peers` shows W2's trusted instance with the `key changed: announced under identity ...`
     marker and the `key changes` row of `.mesh info` reads
     `1 instance(s) announced under another identity; see .mesh peers`.
     W1: `.mesh trust <W2's post-rotation destination>` clears the mark (`... key-change mark is cleared.`); read it

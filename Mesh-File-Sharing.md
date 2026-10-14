@@ -258,7 +258,10 @@ Usage: .mesh fetch <destination> <path> [--if-sha256 <hex>]
 ```
 
 The destination has to be trusted (`` <dest8> is untrusted in this node's trust list; `.mesh peers` shows the standing. Nothing is fetched from a destination this node does not trust.``)
-and heard since this node started. The verb prints `` Fetching `docs/guide.md` from <dest8> over the mesh (up to 120 s)... ``
+and in the peer table. A peer the transport holds no route to (heard before a restart, say) is asked for over the
+network first, up to 5 s; a peer nothing on the network answers for is refused with
+`` `Destination <hash> could not be reached: this node asked the network for a route to it and got no answer within 5 s. The peer may be offline or on a network this node cannot reach. A fetch runs live or not at all, so nothing was queued; try again in a minute. `.mesh peers` shows when it was last heard.` ``
+The verb prints `` Fetching `docs/guide.md` from <dest8> over the mesh (up to 120 s)... ``
 then one of:
 
 | Outcome        | Printed                                                                                                   |
