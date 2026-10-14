@@ -217,7 +217,8 @@ built-in tool call is killed at 30 s. Each answered message costs a model call; 
 [Mesh Configuration](Mesh-Configuration) bounds it. Those are the mechanical bounds; what the envoy says within them
 is prompt-level instruction, and peer text is one of its inputs.
 
-> **Note:** `.mesh on` warns when the working directory is your home directory or a filesystem root, because the
+> [!NOTE]
+> `.mesh on` warns when the working directory is your home directory or a filesystem root, because the
 > envoy's tools are confined to that directory and the name deny-list is then the only barrier. Start Coyote from a
 > project directory before joining.
 
