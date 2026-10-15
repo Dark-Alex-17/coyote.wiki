@@ -468,7 +468,7 @@ yet it is an error:
 `` `No LXMF propagation node has announced itself on the mesh yet, so there is nothing to fetch from. ...` ``.
 Synced peer messages land in the inbox like any other; a message whose sender has not announced since this node
 started is kept on the propagation node until it has been seen on three syncs and at least an hour (one peer
-heartbeat) have passed since the first; then it is dropped. While a body is waiting like that the node syncs again
+heartbeat) has passed since the first; then it is dropped. While a body is waiting like that the node syncs again
 after 15 seconds, then 30, 60 and so on up to the interval. With more than 64 messages held, the next page is fetched
 shortly after the last (`.mesh sync` says `More may be held; run .mesh sync again.`); a sync that found only
 messages already processed says `Nothing new held for this node at <node8>: N listed, all already processed.`, and one
