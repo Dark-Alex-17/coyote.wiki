@@ -209,20 +209,20 @@ name                 dest       identity   trust      hops  last seen
 alice                1a2b3c4d   9f8e7d6c   trusted       1  12s ago
 bob                  7c8d9e0f   4a5b6c7d   trusted       1  40s ago
 bob                  3b4c5d6e   4a5b6c7d   trusted       1  2h ago (superseded by 7c8d9e0f: same identity announced a new instance)
-(no name)            5e6f7a8b   0c1d2e3f   untrusted     2  2h ago (stale: no announce for 2 heartbeats; forgotten after 3 h)
+(no name)            5e6f7a8b   0c1d2e3f   untrusted     2  2h ago (stale: no announce for 2 heartbeats; forgotten after about 3 h)
 4 peer(s). Names are peer-supplied text. Full hashes: `.mesh info <dest>`.
-stale = silent for 2+ hourly heartbeats, dropped after 3 h; superseded = this identity moved to the instance named
+stale = silent for 2+ hourly heartbeats, dropped after about 3 h; superseded = this identity moved to the instance named
 ```
 
 Trust is one of `trusted`, `untrusted`, `denied`, `blocked`; `denied` is an instance `.mesh untrust` refused while
 its identity stays trusted. The `last seen` column keeps the age; a marker after it says why a row is not current, and
-the last line is the legend: `stale = silent for 2+ hourly heartbeats, dropped after 3 h; superseded = this identity
-moved to the instance named`. A heartbeat is an hour (plus a minute of slack, so the relay never counts a heartbeat as
-early). A stale row is one that has not announced for two heartbeats and is dropped from the table after three. A
-superseded row is a stale row whose identity has since announced from another destination (as after `.mesh on
---fresh`) under the same name; the marker names the new instance and the old row still ages out on its own. Two live
-instances under one identity (two sessions on one host) are never marked: a row still announcing is current. `.mesh
-info <dest>` prints the same marker on its `last seen` line. A peer running an incompatible protocol version gets a
+the last line is the legend: `stale = silent for 2+ hourly heartbeats, dropped after about 3 h; superseded = this
+identity moved to the instance named`. A heartbeat is an hour (plus a minute of slack, so the relay never counts a
+heartbeat as early). A stale row is one that has not announced for two heartbeats and is dropped from the table after
+three. A superseded row is a stale row whose identity has since announced from another destination (as after `.mesh
+on --fresh`) under the same name; the marker names the new instance and the old row still ages out on its own. Two
+live instances under one identity (two sessions on one host) are never marked: a row still announcing is current.
+`.mesh info <dest>` prints the same marker on its `last seen` line. A peer running an incompatible protocol version gets a
 second, indented line. A trusted instance that later announced under a different identity (its key changed) gets a
 marker line:
 
