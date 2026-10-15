@@ -207,14 +207,22 @@ TAB offers: `--yes`.
 ```text
 name                 dest       identity   trust      hops  last seen
 alice                1a2b3c4d   9f8e7d6c   trusted       1  12s ago
-(no name)            5e6f7a8b   0c1d2e3f   untrusted     2  3m ago (stale)
-2 peer(s). Names are peer-supplied text. Full hashes: `.mesh info <dest>`.
+bob                  7c8d9e0f   4a5b6c7d   trusted       1  40s ago
+bob                  3b4c5d6e   4a5b6c7d   trusted       1  2h ago (superseded by 7c8d9e0f: same identity announced a new instance)
+(no name)            5e6f7a8b   0c1d2e3f   untrusted     2  2h ago (stale: no announce for 2 heartbeats; forgotten after 3 h)
+4 peer(s). Names are peer-supplied text. Full hashes: `.mesh info <dest>`.
+stale = silent for 2+ hourly heartbeats, dropped after 3 h; superseded = this identity moved to the instance named
 ```
 
 Trust is one of `trusted`, `untrusted`, `denied`, `blocked`; `denied` is an instance `.mesh untrust` refused while
-its identity stays trusted. `(stale)` marks a peer that has not announced for two heartbeats; a heartbeat is 15
-minutes. A peer running an incompatible protocol version gets a second, indented line. A trusted instance that later
-announced under a different identity (its key changed) gets a marker line:
+its identity stays trusted. The `last seen` column keeps the age; a marker after it says why a row is not current, and
+the last line is the legend: `stale = silent for 2+ hourly heartbeats, dropped after 3 h; superseded = this identity
+moved to the instance named`. A heartbeat is an hour. A stale row is one that has not announced for two heartbeats and
+is dropped from the table after three. A superseded row is an older instance of an identity that announced again from
+another destination (as after `.mesh on --fresh`) under the same name; the marker names the new instance and the old
+row still ages out on its own. `.mesh info <dest>` prints the same marker on its `last seen` line. A peer running an
+incompatible protocol version gets a second, indented line. A trusted instance that later announced under a
+different identity (its key changed) gets a marker line:
 
 ```text
                      key changed: announced under identity <new8> <age>; the grant stays with <old8>. If the peer rotated, verify out of band, then .mesh trust <new destination>; otherwise .mesh block <new identity>; .mesh untrust <old destination> forgets the old key
@@ -457,7 +465,7 @@ sync held by another Coyote process of the same identity is reported the same wa
 yet it is an error:
 `` `No LXMF propagation node has announced itself on the mesh yet, so there is nothing to fetch from. ...` ``.
 Synced peer messages land in the inbox like any other; a message whose sender has not announced since this node
-started is kept on the propagation node until it has been seen on three syncs and at least 15 minutes (one peer
+started is kept on the propagation node until it has been seen on three syncs and at least an hour (one peer
 heartbeat) have passed since the first; then it is dropped. While a body is waiting like that the node syncs again
 after 15 seconds, then 30, 60 and so on up to the interval. With more than 64 messages held, the next page is fetched
 shortly after the last (`.mesh sync` says `More may be held; run .mesh sync again.`); a sync that found only

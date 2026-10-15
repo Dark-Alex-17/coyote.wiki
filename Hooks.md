@@ -488,7 +488,7 @@ consulted, even for `mesh.message.sent`, `mesh.message.failed` and `mesh.bulleti
 `COYOTE_EVENT`, `COYOTE_CONFIG_DIR`, `COYOTE_EVENT_TIMESTAMP` and `COYOTE_HOOK_NAME` are.
 
 `mesh.peer.discovered` fires for every peer, trusted or not, but is throttled: a new peer always fires; a re-announce
-fires only on a visible change (name, protocol version or hop count) or every 900 s; and at most 16 fires per second
+fires only on a visible change (name, protocol version or hop count) or every 3600 s; and at most 16 fires per second
 get through overall. A first sighting dropped by the rate cap shows up on the peer's next refresh with
 `COYOTE_MESH_FIRST_SEEN=false`.
 

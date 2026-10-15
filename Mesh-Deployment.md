@@ -128,6 +128,13 @@ than older posts.
    # node also forwards traffic for any other Reticulum peer it hears on its interfaces.
    enable_transport = True
 
+   # Coyote sessions announce hourly (3600 s) because a transport node rate-limits announces
+   # per destination: Reticulum's defaults are announce_rate_target = 3600 s with an
+   # announce_rate_grace of 5 (RNS Interfaces/Interface.py, DEFAULT_AR_TARGET and
+   # DEFAULT_AR_GRACE), and once a destination has spent its grace the transport blocks
+   # its rebroadcasts until an hour after the last accepted announce. Do not lower
+   # announce_rate_target here: team relays and community nodes keep the default.
+
    # Shared instance left at the default so rnstatus, rnpath, Sideband and NomadNet on
    # this host attach to this daemon instead of binding 4242 / AutoInterface again.
    # Any other local account on this host can attach to this daemon too, over
@@ -277,8 +284,9 @@ Call the laptops A and B; every step runs on both unless it names one.
    interface did not come up; see
    [Joining with some interfaces down](#joining-with-some-interfaces-down).
 3. Seeing each other: `.mesh peers`. The laptop that joined second is listed on the first at once; the first is listed
-   on the second only after its next announce, up to 15 minutes later, and nothing hurries it (see
-   [Relay gotchas](#relay-gotchas)). Until then the answer is
+   on the second only after its next announce, up to an hour later, and nothing hurries it (see
+   [Relay gotchas](#relay-gotchas)). Brand-new peers appear within an hour; known peers are reachable at once. Until
+   then the answer is
    `No peers heard yet. Nodes appear here as their announces arrive.`; after, one row per node under the
    `name  dest  identity  trust  hops  last seen` header, `(no name)  <dest8>  <id8>  untrusted  1  12s ago`
    (`<dest8>` is the first 8 characters of the destination; `display_name`, when set, replaces `(no name)`). Wait
@@ -298,7 +306,7 @@ Call the laptops A and B; every step runs on both unless it names one.
    and the answer under it. The answer reaches A as a `[mesh:message] ... says: ...` line, as step 6 of
    [Two sessions on one host](#two-sessions-on-one-host) describes. Every other verb is on [Mesh Commands](Mesh-Commands).
 6. When it does not work:
-   - No peers after 15 minutes: `rnstatus` on both; the `AutoInterface[Coyote Local]` block quoted in
+   - No peers after an hour: `rnstatus` on both; the `AutoInterface[Coyote Local]` block quoted in
      [Setting up rnsd](#setting-up-rnsd) must read `1 reachable`, else the daemons do not hear each other: the network
      or the firewall ports above.
    - `.mesh on` fails with `Nothing is listening on 127.0.0.1:4242`: rnsd is not running; the service commands in
@@ -387,7 +395,7 @@ digest and the envoy make model calls, so any `clients:` block that loads is eno
 In each: `.session <name>`, then `.mesh on`. Then:
 
 1. `.mesh peers` in B lists A once A's announce lands (and vice versa). The side that joined second is listed at once;
-   the side that joined first is listed only after its next heartbeat announce, up to 15 minutes later (see
+   the side that joined first is listed only after its next heartbeat announce, up to an hour later (see
    [Relay gotchas](#relay-gotchas) below). Wait until both tables show the other before going on.
 2. `.mesh status <A-destination>` in B is refused locally until B trusts A:
    `... Status is only requested from trusted destinations.`
@@ -411,8 +419,8 @@ In each: `.session <name>`, then `.mesh on`. Then:
 ## Relay gotchas
 
 - The relay does not replay cached announces to a late joiner, so a node lists a peer in `.mesh peers` only once it
-  hears that peer announce. Coyote announces at join and then every 15 minutes: the node that joined last lists the
-  earlier one only after the earlier one's next announce (at most 15 minutes; `last seen` refreshes when it lands),
+  hears that peer announce. Coyote announces at join and then hourly: the node that joined last lists the
+  earlier one only after the earlier one's next announce (at most an hour; `last seen` refreshes when it lands),
   while the earlier joiner lists the late one at once. `.mesh trust <destination>` needs the row, so on first
   contact turn both nodes on, do something else, and check `.mesh peers` on each side now and then.
 - A peer already in the table is another matter. The transport is built afresh on every `.mesh on`, so `.mesh off`

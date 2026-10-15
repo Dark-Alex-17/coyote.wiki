@@ -69,7 +69,8 @@ derived from the session file, the mesh needs a named session (`.session <name>`
 Mesh needs a session: this node's destination is derived from an id kept in the session file. Run `.session <name>` first.
 ```
 
-While the mesh is on, the node announces its destination hash and the protocol version, repeatedly. Your
+While the mesh is on, the node announces its destination hash and the protocol version, at join and then hourly.
+Brand-new peers appear within an hour; known peers are reachable at once. Your
 `display_name` travels in the announce only when you set it, and is left out of every announce, on every interface,
 while any `public` entry is configured, unless `display_name_on_public` is true. Peers can request `/status` (the
 status card), `/message`, `/list`, `/fetch` and `/access`. Every request passes the trust gate first, which is closed by
@@ -348,7 +349,7 @@ sudo scripts/mesh-netns/teardown.sh
 
 - The propagation node table is not kept across restarts. After a restart the first automatic sync waits for a node's
   next announce, and a held message whose sender has not announced since the restart is kept on the node until three
-  syncs and at least one peer heartbeat (15 minutes) have passed, then dropped; the sender's public key, which the sync
+  syncs and at least one peer heartbeat (an hour) have passed, then dropped; the sender's public key, which the sync
   needs to verify the message, is not kept across restarts either.
 - Choosing a fixed propagation node yourself is not supported; `.mesh info` says so under `selection`.
 - A fetch serves at most `min(mesh.fetch.max_bytes, 1048447)` bytes, about 1 MiB, whatever `max_bytes` says: the
