@@ -128,12 +128,12 @@ than older posts.
    # node also forwards traffic for any other Reticulum peer it hears on its interfaces.
    enable_transport = True
 
-   # Coyote sessions announce hourly (3600 s) because a transport node rate-limits announces
-   # per destination: Reticulum's defaults are announce_rate_target = 3600 s with an
-   # announce_rate_grace of 5 (RNS Interfaces/Interface.py, DEFAULT_AR_TARGET and
-   # DEFAULT_AR_GRACE), and once a destination has spent its grace the transport blocks
-   # its rebroadcasts until an hour after the last accepted announce. Do not lower
-   # announce_rate_target here: team relays and community nodes keep the default.
+   # Coyote sessions announce hourly (3600 s plus a minute of slack, so the relay never counts
+   # a heartbeat as early): a transport node rate-limits announces per destination, Reticulum's
+   # defaults being announce_rate_target = 3600 s with an announce_rate_grace of 5 (RNS
+   # Interfaces/Interface.py, DEFAULT_AR_TARGET and DEFAULT_AR_GRACE), and past that grace it
+   # blocks a destination's rebroadcasts until an hour after its last accepted announce. Do not
+   # lower announce_rate_target here: team relays and community nodes keep the default.
 
    # Shared instance left at the default so rnstatus, rnpath, Sideband and NomadNet on
    # this host attach to this daemon instead of binding 4242 / AutoInterface again.
@@ -419,10 +419,11 @@ In each: `.session <name>`, then `.mesh on`. Then:
 ## Relay gotchas
 
 - The relay does not replay cached announces to a late joiner, so a node lists a peer in `.mesh peers` only once it
-  hears that peer announce. Coyote announces at join and then hourly: the node that joined last lists the
-  earlier one only after the earlier one's next announce (at most an hour; `last seen` refreshes when it lands),
-  while the earlier joiner lists the late one at once. `.mesh trust <destination>` needs the row, so on first
-  contact turn both nodes on, do something else, and check `.mesh peers` on each side now and then.
+  hears that peer announce. Coyote announces at join and then hourly (plus a minute of slack, so the relay never
+  counts a heartbeat as early): the node that joined last lists the earlier one only after the earlier one's next
+  announce (at most an hour; `last seen` refreshes when it lands), while the earlier joiner lists the late one at
+  once. `.mesh trust <destination>` needs the row, so on first contact turn both nodes on, do something else, and
+  check `.mesh peers` on each side now and then.
 - A peer already in the table is another matter. The transport is built afresh on every `.mesh on`, so `.mesh off`
   followed by `.mesh on` forgets every route, but not the peer table: a request to a trusted peer the transport has
   no route to asks the network for a path and waits up to 5 s for the answer, which the relay gives from its own

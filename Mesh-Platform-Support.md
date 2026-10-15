@@ -116,9 +116,9 @@ machines through joining, trusting, messaging, a knock and a key rotation, and s
 3. W2: the same with `.session w2`.
    Expect: within a few seconds `.mesh peers` on W1 lists `w2` with trust `untrusted`. W2 does not list W1 yet: the
    relay does not replay W1's announce (the periodic "I am here" broadcast by which nodes learn of each other), and
-   Coyote re-announces hourly, so W2 lists `w1` only when that heartbeat lands (up to an hour). Wait
-   until both `.mesh peers` show the other before step 4. Hook on each: `mesh.peer.discovered` with
-   `COYOTE_MESH_FIRST_SEEN=true`.
+   Coyote re-announces hourly (plus a minute of slack, so the relay never counts a heartbeat as early), so W2 lists
+   `w1` only when that heartbeat lands (up to an hour). Wait until both `.mesh peers` show the other before step 4.
+   Hook on each: `mesh.peer.discovered` with `COYOTE_MESH_FIRST_SEEN=true`.
 4. W2: `.mesh status <W1-destination>`.
    Expect: refused locally with `... Status is only requested from trusted destinations.`
 5. W2: `.mesh trust <W1-destination>`.
