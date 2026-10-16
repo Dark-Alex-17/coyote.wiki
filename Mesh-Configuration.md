@@ -167,7 +167,7 @@ The rest is checked only when `enabled` is true: at load, at `.mesh on`, and at 
 below is armed, and the REPL joins the mesh whenever it has a session, in any context: before its first prompt when
 started with `--session`, and when you enter one later with `.session <name>` or `.agent <name> <session>` (an
 agent's default session included). The join is the `.mesh on --yes` path: it prints
-`mesh.enabled is true in config.yaml: joining the mesh for this session (`.mesh off` leaves it).`, then the same
+`mesh.enabled is true in config.yaml: joining the mesh for this session.`, then the same
 disclosure of what leaves the machine, and asks nothing. A precondition that `.mesh on` would refuse (no session, for
 example) is printed as the same error and the mesh stays off; the REPL goes on. Only the REPL joins: `coyote --macro`
 and a prompt given on the command line never start a node, so nothing outlives the command. The mesh needs a session:

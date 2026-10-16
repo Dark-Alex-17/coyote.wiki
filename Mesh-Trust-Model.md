@@ -40,7 +40,7 @@ Precedence when a request arrives, in order:
 
 What a grant gives the peer: it can fetch your status card, send you messages, ask your envoy questions, fetch the
 files in your share set and ask you for others with an access request (see [Mesh File Sharing](Mesh-File-Sharing)).
-Your own outbound is gated too. `.mesh reply` and `mesh__send` refuse a destination you do not trust
+Your own outbound is gated too. `.mesh message` and `mesh__send` refuse a destination you do not trust
 (`Nothing is sent to a destination this node does not trust.`), and `.mesh status <destination>` only asks trusted
 destinations.
 

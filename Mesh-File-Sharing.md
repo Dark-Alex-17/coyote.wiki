@@ -97,7 +97,7 @@ shapes exist, each the human's doing:
 
 | Shape      | Written by                                          | Scope                                                    | Consent                                   |
 |------------|-----------------------------------------------------|----------------------------------------------------------|-------------------------------------------|
-| lend       | `--attach <path>` on `.mesh reply` / `.mesh answer` when the file is over `mesh.fetch.inline_max_bytes` | the recipient; the referenced path; 15 minutes, one fetch; revoked if the send fails | the send itself (`.mesh reply` asks `Send it?`; `.mesh answer` sends at once) |
+| lend       | `--attach <path>` on `.mesh message` / `.mesh answer` when the file is over `mesh.fetch.inline_max_bytes` | the recipient; the referenced path; 15 minutes, one fetch; revoked if the send fails | the send itself (`.mesh message` asks `Send it?`; `.mesh answer` sends at once) |
 | one-off    | `.mesh grant <id>`                                  | the requesting instance; each requested path; 15 minutes (or `--for`, capped at 30d), one fetch per path | the verb |
 | standing   | `.mesh grant <id> --standing`, or a plain `.mesh allow` | an `allow` per requested path scoped to the requesting identity, in the share file | the verb; `.mesh unshare` takes it back |
 
@@ -282,10 +282,10 @@ TAB offers: trusted destinations whose last status card lists the `fetch` capabi
 trusted destination while no card has been heard), then the paths of the last `mesh__list` listing from that peer,
 then `--if-sha256 `.
 
-### `--attach` on `.mesh reply` and `.mesh answer`
+### `--attach` on `.mesh message` and `.mesh answer`
 
 ```text
-Usage: .mesh reply <destination> [--yes] "text" [--attach <path> [--force]]
+Usage: .mesh message <destination> [--yes] "text" [--attach <path> [--force]]
 Usage: .mesh answer <id> "text" [--attach <path> [--force]]
 ```
 
@@ -303,7 +303,7 @@ refused here rather than sent as a dead reference. The path is relative to the s
 
 `.mesh answer` with an access-request id is redirected to `grant`/`refuse` (above).
 
-TAB offers: after the destination or id, `--attach `, then share-root paths, then `--force`; `reply` also offers
+TAB offers: after the destination or id, `--attach `, then share-root paths, then `--force`; `message` also offers
 `--yes`.
 
 ### `.mesh inbox --purge-files`

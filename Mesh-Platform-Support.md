@@ -134,7 +134,7 @@ machines through joining, trusting, messaging, a knock and a key rotation, and s
    with `COYOTE_MESH_TRUST_TIER=destination`.
 8. W2: `.mesh status <W1-destination>`.
    Expect: the card (`name:`, `objective:`, `state:`, ..., `served:`).
-9. W2: `.mesh reply <W1-destination> "hello from w2"`.
+9. W2: `.mesh message <W1-destination> "hello from w2"`.
    Expect: `This sends your text to w1 (<dest8>, trust: trusted) over the mesh.`, then `Send it?` (or pass `--yes`),
    then `Sent <id8> to <dest8> (via direct).` W1's envoy answers (a model call on W1) with a reply carrying
    `in_reply_to`; W2 asked no question (only `mesh__ask` opens one), so it delivers the answer as a message: W2

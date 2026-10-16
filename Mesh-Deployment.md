@@ -268,7 +268,7 @@ Call the laptops A and B; every step runs on both unless it names one.
 
    The `interfaces:` entry is the shipped default, spelled out so it is visible; every other `mesh` key keeps its
    default. Start `coyote --session a` on A (`--session b` on B). With `enabled: true` the REPL joins by itself,
-   printing `` mesh.enabled is true in config.yaml: joining the mesh for this session (`.mesh off` leaves it). `` and then:
+   printing `mesh.enabled is true in config.yaml: joining the mesh for this session.` and then:
 
    ```text
    Mesh is on for this session.
@@ -300,7 +300,7 @@ Call the laptops A and B; every step runs on both unless it names one.
    `This trusts instance <dest8>: a peer you trust can message this node and ask it questions.`, asks
    `Trust <dest8>?` and prints `Trusted <dest8> (identity <id8>) - added.` Then the mirror on A with B's destination.
    Once each side has trusted the other, `.mesh peers` on both shows the other with trust `trusted`.
-5. First exchange, on A: `.mesh reply <B-destination> "hello from A"`. It previews `This sends your text to ...`,
+5. First exchange, on A: `.mesh message <B-destination> "hello from A"`. It previews `This sends your text to ...`,
    asks `Send it?` and prints `Sent <id8> to <dest8> (via direct).` On B, between prompts:
    `[mesh:message] <A's name or dest8> said: hello from A; envoy replied: ...` once B's envoy has answered (a model
    call on B), and `.mesh inbox` on B lists the message as `[message] from ... via direct at HH:MM UTC: hello from A`
@@ -410,7 +410,7 @@ In each: `.session <name>`, then `.mesh on`. Then:
    [Knocks](Mesh-Trust-Model#knocks)).
 4. `.mesh trust <B-destination>` in A.
 5. `.mesh status <A-destination>` in B renders A's card.
-6. `.mesh reply <A-destination> "text"` in B previews `This sends your text to ...` and asks `Send it?` (or pass
+6. `.mesh message <A-destination> "text"` in B previews `This sends your text to ...` and asks `Send it?` (or pass
    `--yes`); after `Sent <id8> to <dest8> (via direct).` the answer comes back: A's envoy answers (a model call on
    A) with a reply that carries `in_reply_to`. B opened no question for it, since only `mesh__ask` does, so B
    delivers the answer as a message: the idle line is `[mesh:message] <A's name> says: ...` and `.mesh inbox` on B
@@ -435,7 +435,7 @@ In each: `.session <name>`, then `.mesh on`. Then:
 - A peer already in the table is another matter. The transport is built afresh on every `.mesh on`, so `.mesh off`
   followed by `.mesh on` forgets every route, but not the peer table: a request to a trusted peer the transport has
   no route to asks the network for a path and waits up to 5 s for the answer, which the relay gives from its own
-  path table (it keeps a path for days). So a request to one peer (`.mesh status`, `.mesh reply`, a `mesh__ask`)
+  path table (it keeps a path for days). So a request to one peer (`.mesh status`, `.mesh message`, a `mesh__ask`)
   from a restarted node reaches a peer it already knew at once, without waiting for a heartbeat. A bulletin
   (`.mesh broadcast`) still goes only to peers the transport already has a route to, so right after a restart it
   reaches none of the persisted peers until their next heartbeat. The answer to a path request is not a sighting:
@@ -493,7 +493,7 @@ inside it runs under the host's identity and trust list; see [Sandboxes](Sandbox
 ## Success looks like
 
 Both nodes list each other in `.mesh peers` as `trusted`, `.mesh status <destination>` renders the other side's card
-within a few seconds, and a `.mesh reply` produces a `mesh.message.received` hook event on the receiver and, once the
+within a few seconds, and a `.mesh message` produces a `mesh.message.received` hook event on the receiver and, once the
 receiver's envoy has answered, a `[mesh:message] <name> says: ...` line on the sender (the answer is a reply on the
 wire, but the sender asked no question, so it lands as a message). Containers are on [Mesh Containers](Mesh-Containers);
 Windows machines on [Mesh Platform Support](Mesh-Platform-Support).

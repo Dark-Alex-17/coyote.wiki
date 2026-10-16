@@ -44,11 +44,11 @@ Wherever a verb takes a destination or identity, the first 8 characters are enou
 | `knocks`    | `.mesh knocks`                                                                                                                                                                          | List the untrusted nodes that knocked                                                            | on          |
 | `info`      | `.mesh info [<destination>]`                                                                                                                                                            | Show the mesh settings and this node, or one peer                                                | bare form works off; peer form on |
 | `status`    | `.mesh status ["objective"\|clear\|<destination>]`                                                                                                                                      | Show this node's status card, set its objective, or fetch a peer's card                          | own card and fetch on; set and clear work off |
-| `brief`     | `.mesh brief [set "text"\|clear\|auto\|manual\|off]`                                                                                                                                    | Show the brief peers receive, or set its text or mode                                            | either      |
+| `brief`     | `.mesh brief [note "text"\|note clear\|auto\|manual\|off]`                                                                                                                              | Show the brief your envoy answers peers with, or set its note or mode                            | either      |
 | `inbox`     | `.mesh inbox [--purge-files [--yes\|--dry-run]]`                                                                                                                                        | Drain the peer messages waiting for this node                                                    | drain works either; `--purge-files` on |
 | `pending`   | `.mesh pending`                                                                                                                                                                         | List the questions this node asked and the ones peers escalated to you                           | on          |
 | `answer`    | `.mesh answer <id> "text" [--attach <path> [--force]]`                                                                                                                                  | Answer an escalated question, or follow up on one this node asked                                | on          |
-| `reply`     | `.mesh reply <destination> [--yes] "text" [--attach <path> [--force]]`                                                                                                                  | Send your own text to one peer, bypassing the model                                              | on, trusted destination only |
+| `message`   | `.mesh message <destination> [--yes] "text" [--attach <path> [--force]]`                                                                                                                | Send your own text to one peer, bypassing the model                                              | on, trusted destination only |
 | `broadcast` | `.mesh broadcast [--yes] "text"`                                                                                                                                                        | Send a bulletin to every trusted peer with a known path                                          | on          |
 | `trust`     | `.mesh trust <destination> [--yes] [--label "text"] \| --identity <identity> [--yes] [--label "text"] \| --prune [--older-than 30d] [--dry-run\|--confirm prune-<N>]`                   | Trust one instance, or every instance of an identity, or prune stale trusted instances           | on          |
 | `untrust`   | `.mesh untrust <destination> [--yes\|--dry-run] \| --identity <identity> [--dry-run\|--confirm untrust-<identity-short>]`                                                               | Forget a trusted instance, or an identity with every instance bound to it; `untrust` forgets (an instance of an identity trusted for all is refused instead), `block` remembers and refuses | on |
@@ -342,16 +342,20 @@ TAB offers: the peer-table rows and `clear`.
 
 ### `.mesh brief`
 
-Bare `.mesh brief` prints `brief mode: <auto|manual|off>` and the brief as peers receive it, or
-`No brief is being served yet: it is assembled at the first turn boundary after the mesh is on.` The subcommands work
-with the node on or off:
+Bare `.mesh brief` prints `brief mode: <auto|manual|off>`, a `sections:` line and the brief as your envoy answers
+peers with it, or `No brief is being served yet: it is assembled at the first turn boundary after the mesh is on.`
+The `sections:` line names the four parts in order, present or not, joined by `·`: `card` or `card (empty)`;
+`digest (as of <time>)`, `digest (none yet)` under auto, or `digest (not used in <mode> mode)`; `your note` or
+`your note (none; .mesh brief note "text" sets it)`; `todo` or `todo (empty)`. The subcommands work with the node
+on or off:
 
-- `.mesh brief set "text"`: `Brief text set for this session; peers receive it with the next request.`
-- `.mesh brief clear`: `Brief text cleared.`
+- `.mesh brief note "text"`:
+  `Note set; your envoy includes it the next time it answers a peer (with the card and, in auto mode, the digest).`
+- `.mesh brief note clear`: `Note cleared; your envoy answers peers without it from now on.`
 - `.mesh brief auto|manual|off`:
   `Brief mode is <mode> for this session; config.yaml is not changed. It takes effect at the next turn boundary.`
 
-TAB offers: `set `, `clear`, `auto`, `manual`, `off`.
+TAB offers: `note `, `auto`, `manual`, `off`; after `note`: `clear`.
 
 ## Messages
 
@@ -413,14 +417,14 @@ An access-request id is sent to the verbs that decide one:
 `mesh.fetch.inline_max_bytes` (`` Attaching `<name>` (<size>) inline. ``), as a reference the peer may fetch once
 within 15 minutes above it (`` Attaching `<name>` (<size>) as a reference; <dest8> may fetch it once within 15m. ``).
 `--force` lifts only the built-in deny on the named file. The rules are on
-[Mesh File Sharing](Mesh-File-Sharing#--attach-on-mesh-reply-and-mesh-answer).
+[Mesh File Sharing](Mesh-File-Sharing#--attach-on-mesh-message-and-mesh-answer).
 
 TAB offers: the open question ids (the ones peers escalated, described by their text, and this node's own asked
 ids; never access requests), then `--attach `, share-root paths after it, then `--force`.
 
-### `.mesh reply`
+### `.mesh message`
 
-`.mesh reply <destination> "text"` previews `This sends your text to <name> (<dest8>, trust: trusted) over the mesh.`,
+`.mesh message <destination> "text"` previews `This sends your text to <name> (<dest8>, trust: trusted) over the mesh.`,
 asks `Send it?` (declining prints `Nothing was sent.`) and reports `Sent <id8> to <dest8> (via direct|store-and-forward).`
 Only trusted destinations are contacted:
 `` `<dest8> is untrusted in this node's trust list; `.mesh peers` shows the standing. Nothing is sent to a destination this node does not trust.` ``

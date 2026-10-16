@@ -98,14 +98,14 @@ only.
 .mesh peers                          # lists nodes as their announces arrive
 .mesh trust <destination>            # on BOTH sides, after verifying the hash out of band
 .mesh status <destination>           # the peer's status card
-.mesh reply <destination> "text"     # your own words, no model involved
+.mesh message <destination> "text"   # your own words, no model involved
 .mesh off
 ```
 
 A successful `.mesh on` prints `Mesh is on for this session.` followed by `identity:`, `destination:`, `instance:` and
 `interfaces:` rows. The hash to verify is the other side's `destination:` row: read it to each other over a channel you
 already trust (a call, the chat you use anyway) and compare it character for character; `.mesh trust` takes that
-destination. The peer's envoy, the built-in agent described below, answers a `.mesh reply`; the person at that
+destination. The peer's envoy, the built-in agent described below, answers a `.mesh message`; the person at that
 keyboard sees your text as well, in `.mesh inbox`. Every verb is on [Mesh Commands](Mesh-Commands); the per-host
 daemon setup is on [Mesh Deployment](Mesh-Deployment). Two laptops? See
 [Two laptops on one network](Mesh-Deployment#two-laptops-on-one-network) on Mesh Deployment.
@@ -273,7 +273,7 @@ order. `mesh.brief` picks the mode:
 | `off`    | Card only                                                                                           |
 
 Caps: digest 2000 characters, note 2000, whole brief 6000, todo 40 items. `.mesh brief` shows the brief peers receive
-and sets its text or mode for the session; `brief_model` and `digest_prompt` tune the digest.
+and sets its note or mode for the session; `brief_model` and `digest_prompt` tune the digest.
 
 The status card carries `name`, `objective`, `state` (`idle`, `working` or `unknown`), `since`, `repo` (name and
 branch), `todo` (the todo goal string plus done/total), snapshot age and `served`. It never carries a full path or the
