@@ -178,8 +178,11 @@ The failure text for a `lan` entry that cannot bind is:
 Failed to bind the mesh lan interface: <err>. Another process may hold the discovery port; remove the lan entry from mesh.interfaces or stop that process. Two Coyote sessions on one host need a local relay; see Mesh-Deployment.
 ```
 
-A relay that comes up later prints the idle line `[mesh] <label> connected`; see
-[Joining with some interfaces down](Mesh-Deployment#joining-with-some-interfaces-down).
+A relay that comes up later prints the idle line `[mesh] <label> connected`; one that reconnects after a restart
+prints `[mesh] <label> reconnected; announced`, or
+`[mesh] <label> reconnected; the heartbeat will announce it (last announce <age> ago)` when the node announced less
+than five minutes earlier. See [Joining with some interfaces down](Mesh-Deployment#joining-with-some-interfaces-down)
+and [Relay gotchas](Mesh-Deployment#relay-gotchas).
 
 With `--fresh` the first line reads `Mesh is on for this session (fresh id).` `.mesh on` when the node is already on
 answers

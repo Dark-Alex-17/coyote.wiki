@@ -425,6 +425,13 @@ In each: `.session <name>`, then `.mesh on`. Then:
   announce (at most an hour; `last seen` refreshes when it lands), while the earlier joiner lists the late one at
   once. `.mesh trust <destination>` needs the row, so on first contact turn both nodes on, do something else, and
   check `.mesh peers` on each side now and then.
+- When the relay restarts (an rnsd upgrade, a host reboot) it forgets every path it held through the closed
+  sockets. Each Coyote session's client reconnects on its own, and the node announces again as soon as the client
+  is back, printing `[mesh] <label> reconnected; announced` (for example
+  `[mesh] private 127.0.0.1:4242 reconnected; announced`), so peers reach each other again within seconds and no
+  `.mesh off`/`.mesh on` is needed. When the node announced less than five minutes earlier it prints
+  `[mesh] <label> reconnected; the heartbeat will announce it (last announce <age> ago)` instead, and the next
+  heartbeat carries the announce.
 - A peer already in the table is another matter. The transport is built afresh on every `.mesh on`, so `.mesh off`
   followed by `.mesh on` forgets every route, but not the peer table: a request to a trusted peer the transport has
   no route to asks the network for a path and waits up to 5 s for the answer, which the relay gives from its own

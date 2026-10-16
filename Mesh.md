@@ -177,7 +177,10 @@ While the REPL is idle, arrivals print as `[mesh] ...`, `[mesh:knock] ...`, `[me
 with the text capped at 160 characters. An access request prints as `"<who>" asks for <N> path(s):`, then the paths
 with whether each exists and its size, then the peer's reason and `grant: .mesh grant <id> [--standing] | refuse: .mesh refuse <id>`.
 A relay that was unreachable at `.mesh on` and comes up later prints `[mesh] <label> connected`
-(for example `[mesh] private 127.0.0.1:4242 connected`); no hook fires for it.
+(for example `[mesh] private 127.0.0.1:4242 connected`); no hook fires for it. A relay that restarts forgets every
+path it held, so when the client reconnects the node announces again and prints `[mesh] <label> reconnected; announced`,
+or `[mesh] <label> reconnected; the heartbeat will announce it (last announce <age> ago)` when the node announced
+less than five minutes earlier; no hook fires for either.
 
 The inbox holds 64 envelopes; when it is full the oldest is dropped and counted. `.mesh inbox` and `mesh__check_inbox`
 drain the same inbox.
