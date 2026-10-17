@@ -173,7 +173,10 @@ carries: `objective: ...`, `about: ...`, `repo: <name> @ <branch>` (`repo: <name
 or reply's `title: ...`, its `content`, its `fields:` (as JSON text) and each `text` or `data` part (headed
 `part <n> (text):` or `part <n> (data):`, a data part as JSON text) in one `text` block; the machine fields
 (`message_id`, `kind`, `thread`, `disposition`, `source_destination` and the rest) stay bare, and a `text` or `data`
-part keeps only its `type` next to the block.
+part keeps only its `type` next to the block; a message or reply with none of those pieces (for example a file-only
+message) also has `text: null`. The headings inside the block (`title:`, `part <n> (text):`, `part <n> (data):`,
+`fields:`) are rendered from the peer's message and are the peer's words too; the bare `parts` array next to the
+block is the trusted census of what the message carried.
 
 The inline `text` of a file fetched with `mesh__fetch` keeps the long form, as does the envoy's view of the message it
 answers (the envoy fills `<destination>` with the first 8 hex characters):
