@@ -184,12 +184,13 @@ than older posts.
    `systemctl --user enable --now coyote-rnsd`; logs with `journalctl --user -u coyote-rnsd`; the script hints
    `'loginctl enable-linger <user>' keeps it running when you are logged out`), a launchd agent `com.coyote.rnsd`
    (`~/Library/LaunchAgents/com.coyote.rnsd.plist`, log `~/Library/Logs/coyote-rnsd.log`), or a Windows Scheduled
-   Task `Coyote rnsd` that runs `rnsd` hidden at logon (log `%LOCALAPPDATA%\coyote\logs\rnsd.log`). A service that
-   is already running is never restarted; when its definition changed, the restart command is printed instead
-   (`systemctl --user restart coyote-rnsd`; on macOS the
-   `launchctl bootout gui/<uid>/com.coyote.rnsd && launchctl bootstrap gui/<uid> <plist>` pair, with your numeric
-   uid filled in, because launchd cannot reload a loaded agent in place; on Windows
-   `Stop-ScheduledTask -TaskName 'Coyote rnsd'; Start-ScheduledTask -TaskName 'Coyote rnsd'`).
+   Task `Coyote rnsd` that runs `rnsd` hidden at logon (log `%LOCALAPPDATA%\coyote\logs\rnsd.log`). A service whose
+   definition changed is restarted by the script (`systemctl --user daemon-reload && systemctl --user restart
+   coyote-rnsd`; on macOS `launchctl bootout gui/<uid>/com.coyote.rnsd`, then a wait of up to 5 s for launchd to
+   unload it, then `launchctl bootstrap gui/<uid> <plist>`, with your numeric uid filled in, because launchd cannot
+   reload a loaded agent in place). On Windows the task is re-registered in place and a running instance is not
+   restarted; `Stop-ScheduledTask -TaskName 'Coyote rnsd'; Start-ScheduledTask -TaskName 'Coyote rnsd'` is printed
+   for you to run. An unchanged definition restarts nothing.
 4. Wait for the daemon: `rnsd is listening on 127.0.0.1:4242`, or exit 3 after 30 s, after printing which config the
    service passes (`The service starts rnsd with --config <dir>, so it read <dir>/config`) and the last 10 lines of
    the service log.
@@ -241,10 +242,11 @@ from this machine and needs no inbound rule. macOS and Windows append a prompt w
 | `-h, --help`           | `-Help`              | Show help                                                                |
 
 Exit codes: `0` done or nothing to do; `1` usage; `2` unsupported OS or no way to install rnsd; `3` service installed
-but `127.0.0.1:4242` did not come up in 30 s. The installer with `--with-mesh` / `-WithMesh` exits `3` when the mesh
-setup failed; Coyote itself is still installed. On a TTY without the flag, when no `rnsd` is in its bin dir yet and it
-is not running as root, the installer asks `Set up the local Reticulum daemon for Coyote mesh now? [y/N]`; the
-PowerShell installer asks the same question as a Yes/No choice, without the `[y/N]` suffix, and not at all when `CI` is set.
+but it did not come up: `127.0.0.1:4242` stayed closed for 30 s, or launchd kept the old agent loaded for 5 s. The
+installer with `--with-mesh` / `-WithMesh` exits `3` when the mesh setup failed; Coyote itself is still installed. On a
+TTY without the flag, when no `rnsd` is in its bin dir yet and it is not running as root, the installer asks
+`Set up the local Reticulum daemon for Coyote mesh now? [y/N]`; the PowerShell installer asks the same question as a
+Yes/No choice, without the `[y/N]` suffix, and not at all when `CI` is set.
 
 ## Two laptops on one network
 

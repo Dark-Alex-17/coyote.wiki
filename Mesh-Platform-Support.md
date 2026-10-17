@@ -47,8 +47,9 @@ platform:
 - Linux: `scripts/mesh-relay.sh` registers the systemd user unit `coyote-rnsd`; `loginctl enable-linger <user>`
   keeps it running when you are logged out.
 - macOS: the script registers the LaunchAgent `com.coyote.rnsd` (`~/Library/LaunchAgents/com.coyote.rnsd.plist`,
-  log `~/Library/Logs/coyote-rnsd.log`). A changed plist is rewritten, but launchd cannot reload it in place, so the
-  `launchctl bootout gui/<uid>/com.coyote.rnsd && launchctl bootstrap gui/<uid> <plist>` pair is printed, not run.
+  log `~/Library/Logs/coyote-rnsd.log`). A changed plist is rewritten, and since launchd cannot reload it in place
+  the script restarts the agent itself: `launchctl bootout gui/<uid>/com.coyote.rnsd`, a wait of up to 5 s for
+  launchd to unload it, then `launchctl bootstrap gui/<uid> <plist>`.
   The config enables AutoInterface, and a LaunchAgent cannot raise the macOS firewall prompt itself: until Python is
   allowed, the log shows `AutoInterface[Coyote Local] No multicast echoes received on en0` (one line per interface)
   and no LAN peer is found. Allow it under System Settings > Network > Firewall > Options (Python, or rnsd), then
