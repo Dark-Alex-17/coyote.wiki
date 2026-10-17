@@ -350,8 +350,9 @@ The `sections:` line names the four parts in order, present or not, separated by
 on or off:
 
 - `.mesh brief note "text"`:
-  `Note set; your envoy includes it the next time it answers a peer (with the card and, in auto mode, the digest).`
-- `.mesh brief note clear`: `Note cleared; your envoy answers peers without it from now on.`
+  `` `Note set; your envoy includes it the next time it answers a peer (with the card and, in auto mode, the digest). Run `.mesh brief` to see what a peer is served.` ``
+- `.mesh brief note clear`:
+  `` `Note cleared; your envoy answers peers without it from now on. `.mesh brief note "text"` sets a new one.` ``
 - `.mesh brief auto|manual|off`:
   `Brief mode is <mode> for this session; config.yaml is not changed. It takes effect at the next turn boundary.`
 
