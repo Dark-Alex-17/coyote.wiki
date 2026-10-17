@@ -242,8 +242,9 @@ from this machine and needs no inbound rule. macOS and Windows append a prompt w
 | `-h, --help`           | `-Help`              | Show help                                                                |
 
 Exit codes: `0` done or nothing to do; `1` usage; `2` unsupported OS or no way to install rnsd; `3` service installed
-but it did not come up: `127.0.0.1:4242` stayed closed for 30 s, or launchd kept the old agent loaded for 5 s. The
-installer with `--with-mesh` / `-WithMesh` exits `3` when the mesh setup failed; Coyote itself is still installed. On a
+but it did not come up: `127.0.0.1:4242` stayed closed for 30 s, launchd kept the old agent loaded for 5 s, or the new
+service failed to start after the old one was stopped. The installer with `--with-mesh` / `-WithMesh` exits `3` when
+the mesh setup failed; Coyote itself is still installed. On a
 TTY without the flag, when no `rnsd` is in its bin dir yet and it is not running as root, the installer asks
 `Set up the local Reticulum daemon for Coyote mesh now? [y/N]`; the PowerShell installer asks the same question as a
 Yes/No choice, without the `[y/N]` suffix, and not at all when `CI` is set.
