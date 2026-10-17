@@ -344,7 +344,7 @@ TAB offers: the peer-table rows and `clear`.
 
 Bare `.mesh brief` prints `brief mode: <auto|manual|off>`, a `sections:` line and the brief as your envoy answers
 peers with it, or `No brief is being served yet: it is assembled at the first turn boundary after the mesh is on.`
-The `sections:` line names the four parts in order, present or not, joined by `·`: `card` or `card (empty)`;
+The `sections:` line names the four parts in order, present or not, separated by a dot: `card` or `card (empty)`;
 `digest (as of <time>)`, `digest (none yet)` under auto, or `digest (not used in <mode> mode)`; `your note` or
 `your note (none; .mesh brief note "text" sets it)`; `todo` or `todo (empty)`. The subcommands work with the node
 on or off:
