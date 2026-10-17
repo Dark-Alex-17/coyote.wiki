@@ -136,8 +136,8 @@ answer, never envoy-handled.
 Asking and replying is asynchronous: `mesh__ask` returns `next_action: "mesh__collect --id <id>"`, and the reply lands
 later as a `system_notifications` entry with `"channel": "mesh"` (events `peer_reply`, `peer_ask`, `peer_message`,
 `peer_bulletin`). That queue holds 64 events; overflow is folded into one `mesh_events_dropped` summary. Each entry
-carries a `next_action` the model can follow. Identical entries (same event, id and `next_action`) arriving before the
-next drain are folded into one carrying `count`; `peer_reply` entries stay one per question.
+carries a `next_action` the model can follow. Identical entries (same event, id, reporting tool and `next_action`)
+arriving before the next drain are folded into one carrying `count`; `peer_reply` entries stay one per question.
 
 | Event                                        | `next_action`                                                          |
 |----------------------------------------------|------------------------------------------------------------------------|
@@ -198,8 +198,8 @@ brief and read-only tools, so a peer can never read your transcript.
 An inbound message is routed like this:
 
 - A `message` or `ask` from a trusted peer goes to the envoy.
-- A reply to a question you asked, anything carrying `in_reply_to` (a reply closes the question; a `kind: note` interim
-  note leaves it open), and bulletins go to the inbox.
+- A reply to a question you asked, anything carrying `in_reply_to` (a reply closes the question, so there is nothing
+  left to collect; a `kind: note` interim note leaves it open, so keep collecting it), and bulletins go to the inbox.
 - An access request never reaches the envoy; it goes to you, as `[mesh:access]` and `.mesh pending`.
 
 The envoy queues 8 jobs; past that, messages go to the inbox instead. One run is capped at 120 s.
