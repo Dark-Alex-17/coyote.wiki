@@ -116,8 +116,8 @@ Nine `mesh__*` tools give the model the same reach you have from the REPL:
 
 | Tool                   | Arguments                                                                 | Returns                                                                 |
 |------------------------|---------------------------------------------------------------------------|-------------------------------------------------------------------------|
-| `mesh__peers`          | `with_status` (bool)                                                      | The peers heard, with trust standing; `/status` cards for trusted, reachable ones when `with_status` is true |
-| `mesh__send`           | `to`, `message` (<= 4000 chars), `title` (<= 120), `in_reply_to`, `thread` | The message id and `via` (`direct` or `store_and_forward`)             |
+| `mesh__peers`          | `with_status` (bool)                                                      | The peers heard, with trust standing and `compatibility` (`compatible`, or `incompatible` with a `compatibility_note`); `/status` cards for trusted, reachable ones when `with_status` is true |
+| `mesh__send`           | `to`, `message` (<= 4000 chars), `title` (<= 120), `in_reply_to`, `kind` (`reply` or `note`, with `in_reply_to`), `thread` | The message id and `via` (`direct` or `store_and_forward`); for a note, `kind: message` and `in_reply_to` |
 | `mesh__ask`            | `to`, `message`, `title`, `thread`, `timeout_secs` (<= 600), `wait`       | The question id at once, or the reply when `wait` is true               |
 | `mesh__collect`        | `id`, `timeout_secs`                                                      | The reply, or `status: pending` without cancelling the question         |
 | `mesh__check_inbox`    | none                                                                      | The waiting messages and bulletins, oldest first, grouped under `threads` by sender and thread, plus answered questions still to collect |
@@ -129,10 +129,15 @@ Nine `mesh__*` tools give the model the same reach you have from the REPL:
 `thread` continues a conversation. When it is absent on a root message it means the message's own id; when it is absent
 on a reply, the receiver inherits the answered message's thread.
 
+In one line each: send = fire-and-forget, the reply (if any) lands in the inbox; ask = expect exactly one reply, collect
+it with `mesh__collect`; a send with `in_reply_to` and `kind: "note"` = an interim note on an open question, not an
+answer, never envoy-handled.
+
 Asking and replying is asynchronous: `mesh__ask` returns `next_action: "mesh__collect --id <id>"`, and the reply lands
 later as a `system_notifications` entry with `"channel": "mesh"` (events `peer_reply`, `peer_ask`, `peer_message`,
 `peer_bulletin`). That queue holds 64 events; overflow is folded into one `mesh_events_dropped` summary. Each entry
-carries a `next_action` the model can follow:
+carries a `next_action` the model can follow. Identical entries (same event, id and `next_action`) arriving before the
+next drain are folded into one carrying `count`; `peer_reply` entries stay one per question.
 
 | Event                                        | `next_action`                                                          |
 |----------------------------------------------|------------------------------------------------------------------------|
@@ -193,7 +198,8 @@ brief and read-only tools, so a peer can never read your transcript.
 An inbound message is routed like this:
 
 - A `message` or `ask` from a trusted peer goes to the envoy.
-- A reply to a question you asked, anything carrying `in_reply_to`, and bulletins go to the inbox.
+- A reply to a question you asked, anything carrying `in_reply_to` (a reply closes the question; a `kind: note` interim
+  note leaves it open), and bulletins go to the inbox.
 - An access request never reaches the envoy; it goes to you, as `[mesh:access]` and `.mesh pending`.
 
 The envoy queues 8 jobs; past that, messages go to the inbox instead. One run is capped at 120 s.
