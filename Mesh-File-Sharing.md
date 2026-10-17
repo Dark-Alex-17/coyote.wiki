@@ -371,6 +371,9 @@ wrapped in the untrusted-content fence:
 === Untrusted content from peer <destination> ends ===
 ```
 
+This is the long form of the fence, used for file content; peer cards, messages and replies in tool results are
+fenced once each in the short per-peer form shown on [[Mesh]].
+
 Any inner line that would pass for a marker (one that starts with `===` after whitespace or invisible characters)
 is prefixed with `> `. A larger or non-UTF-8 file comes back as a `staged_path` only, and the model reads it with
 a file tool of its own. `mesh__list` entries are returned unfenced: every `path` has passed the wire-path grammar,
