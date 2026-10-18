@@ -156,7 +156,7 @@ Same shape as `allow` without an audience: `` Will write to <path>: deny `src/va
 question `` Deny 240 files matching `src/vault/*` to every peer? ``, and `` Denied `src/vault/*` to every peer; written to <path>. ``
 A deny on a protected directory is refused as pointless: `` `.git/` is never shared, so no deny is needed; nothing was written.``
 A hash in the pattern's place is redirected to the trust verb:
-`` `.mesh deny` takes a file pattern, not a peer; to refuse the instance <id8> run `.mesh untrust <destination>`.``
+`` `.mesh deny` takes a file pattern, not a peer; to refuse the instance <dest8> run `.mesh block <destination>`.``
 
 TAB offers: share-root paths, then `--global`, `--workspace`, `--yes`, `--dry-run`.
 

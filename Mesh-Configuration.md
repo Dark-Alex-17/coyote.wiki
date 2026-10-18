@@ -204,7 +204,7 @@ remembered for as long as the node runs from the refusal itself, whether or not 
 the old key's row ageing out of the table does not lift it. The memory names the key first heard holding the instance,
 which it never refuses, whichever key presents first, and refuses the other key only while the key first heard stays
 trusted for all destinations: `.mesh trust <new destination>` admits the new key and clears the memory,
-`.mesh block` of either key clears it too, and `.mesh untrust --identity <old key>` admits the new key for as long
+`.mesh block` of either key clears it too (`.mesh block --identity <key>`), and `.mesh untrust --identity <old key>` admits the new key for as long
 as the old one stays untrusted. The memory is in-process only (`peers.json` survives a restart, the memory does
 not), so after a restart the refusal stands only while the old key's row is still in the table.
 A destination you trusted explicitly is served in either mode, and an identity with no grant of its own is refused
@@ -252,7 +252,7 @@ The store is per instance: a fork (`.mesh on --fresh`, or a re-key) binds its ow
 remembers its own threads, and the `envoy memory` row of `.mesh info` and `.mesh status` counts the running
 instance's store alone; `.mesh memory forget all --dry-run` shows the total across every instance store.
 `.mesh memory forget <identity|all> [thread]` wipes conversations at will, and
-`.mesh untrust --identity` and `.mesh block` sweep the identity's threads from every instance store under the cache
+`.mesh untrust --identity`, `.mesh block --identity` and `.mesh forget --identity` sweep the identity's threads from every instance store under the cache
 directory, whether or not the memory is on; see [Mesh Commands](Mesh-Commands#memory).
 
 ## Function calling

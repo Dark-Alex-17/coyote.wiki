@@ -275,10 +275,10 @@ goes first), and 168 hours since the thread was last written. Remembered turns t
 context are left out of the run, oldest first, and stay remembered. The turns resumed into a run are charged to the
 sender's token budget with the rest of its prompt.
 
-Revoking trust takes the memory with it: `.mesh untrust --identity` and `.mesh block` forget every thread of the
-identity in every instance store under the cache directory whose index can be read (a store whose index cannot be read
-is counted and named so you can empty it with `.mesh memory forget all`), while `.mesh untrust <destination>` leaves
-them. To wipe at will, `.mesh memory forget <identity|all> [thread]` ([Mesh Commands](Mesh-Commands#memory)); it works
+Revoking trust takes the memory with it: `.mesh untrust --identity`, `.mesh block --identity` and `.mesh forget --identity`
+forget every thread of the identity in every instance store under the cache directory whose index can be read (a store
+whose index cannot be read is counted and named so you can empty it with `.mesh memory forget all`), while
+`.mesh untrust <destination>` and `.mesh block <destination>` leave them. To wipe at will, `.mesh memory forget <identity|all> [thread]` ([Mesh Commands](Mesh-Commands#memory)); it works
 with the node off and the memory off. `.mesh status` and `.mesh info` show an `envoy memory` line: `off`, or how many
 conversations of how many identities are held. The records live owner-only under
 `<COYOTE_CACHE_DIR>/mesh/envoy-sessions/<instance id>/`, one `<key>.yaml` per thread beside an `index.json`; see
