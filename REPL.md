@@ -168,8 +168,10 @@ Use the following commands to manage sessions in Coyote:
 
 ![sessions](./images/sessions/sessions-example.gif)
 
-For more information on sessions, including workspace-local sessions and the `--workspace`/`--global` flags, refer to 
-the [sessions documentation](Sessions).
+For more information on sessions, including workspace-local sessions and the `--workspace`/`--global` flags, refer to
+the [sessions documentation](Sessions). A [graph agent](Graph-Agents) holds a session when its `graph.yaml` carries a
+`session:` block; `.session` inside a graph agent without the block answers with an error that names the block (see
+[Graph Agents > Sessions](Graph-Agents#sessions)).
 
 ## `.agent` - Chat with an AI agent
 Coyote lets you build OpenAI GPT-style agents. The following commands let you interact with and manage your agents in 
@@ -179,6 +181,7 @@ Coyote:
 |----------------------|----------------------------------------------------------------------------------------------|
 | `.agent`             | Use an agent                                                                                 |
 | `.starter`           | Display and use conversation starters for the active agent                                   |
+| `.run`               | Run the graph with this prompt, skipping intent routing                                      |
 | `.clear todo`        | Clear the todo list and stop auto-continuation (requires `auto_continue: true` on the agent) |
 | `.edit agent-config` | Open the agent configuration in your preferred text editor                                   |
 | `.info agent`        | Display information about the active agent                                                   |
@@ -186,7 +189,29 @@ Coyote:
 
 ![agent](./images/agents/sql.gif)
 
-For more information on agents in Coyote and how to create them, refer to the [agents documentation](Agents).
+For more information on agents in Coyote and how to create them, refer to the [agents documentation](Agents). `.agent
+<name> <session>` engages a session on a [graph agent](Graph-Agents) only when its `graph.yaml` carries a `session:`
+block; without the block the command answers with an error that names the block.
+
+## `.run` - Run the graph with this prompt, skipping intent routing
+Inside a [graph agent](Graph-Agents) whose `graph.yaml` carries a `session:` block, every message you type is first
+routed: `run` sends it through the graph, `chat` answers it from the session instead (see
+[Graph Agents > Sessions](Graph-Agents#sessions)). `.run` skips the router and runs the graph with the text that follows
+it:
+
+```
+.run <prompt>
+```
+
+The prompt is seeded as `{{initial_prompt}}` exactly as a routed `run` would be, and the exchange, the run record and
+the `COYOTE_GRAPH_ROUTE=forced` hook variable follow from it. On a graph agent without the block, or with no session
+engaged, `.run` runs the graph just as a bare prompt does. Inside a config agent it errors: `.run only applies to
+graph-based agents`.
+
+`.run` is a built-in command, so a user [macro](Macros) named `run` is reached through `.macro run`.
+
+After `.run <prompt>`, `.undo` restores the bare prompt into the input buffer, so pressing Enter sends it through the
+router rather than forcing a run again.
 
 ## `.clear todo` - Clear the todo list
 Clears the todo list and stops auto-continuation. This command is available in any context (agents, sessions,
@@ -319,10 +344,6 @@ the trimmed history.
 > compressed (via `.compress session` or automatic compression), exchanges that were folded into the compressed
 > summary cannot be undone. `.undo` will return "Nothing to undo" once the uncompressed tail is exhausted, even
 > if compressed history exists. This is the same limitation as `.regenerate`.
-
-> **Graph agents:** `.undo` is not supported inside a graph-based agent. The graph manages its own state
-> independently of the session message list, so modifying that list could corrupt the graph's execution state.
-> Attempting `.undo` from inside a graph agent will produce an error.
 
 ## `.reasoning` - Set the reasoning effort level
 For models that support configurable reasoning (such as `gpt-5.6-sol`, `claude-opus-4-7`, `gemini-3-flash-preview`,

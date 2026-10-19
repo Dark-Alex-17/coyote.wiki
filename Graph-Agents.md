@@ -105,6 +105,18 @@ reducers:                      # optional; declares how parallel branches merge 
 initial_state:                 # optional seed state for the run
   topic: "auth"
 
+session:                       # optional; lets the agent hold a session (see "Sessions" below)
+  expose: [topic]              # state keys recorded with every run
+  route:
+    model: null                # model for the run-or-chat router; defaults to the current model
+    instructions: null         # extra guidance for the router
+  chat:
+    model: null                # model for chat turns; defaults to the session's model
+    instructions: |            # required: the agent's instructions for chat turns
+      Answer questions about the last run from its record.
+    memory: false              # opt in to the MEMORY.md section and the memory__* tools
+    tools: []                  # global tools the chat turn may call
+
 start: parse_input             # required: ID of the first node to run
 
 nodes:
@@ -200,6 +212,13 @@ nodes:
 - **`initial_state`:** A JSON-compatible object. Values are seeded into
   state before any node runs and are referenced from any node via `{{key}}`
   templates.
+- **`session`:** Optional. With this block the agent holds a session like a
+  normal agent: each message is routed to the graph (`run`) or answered from
+  the session (`chat`), and every run leaves a record the chat turn can read.
+  Without it the agent runs its graph on every message and refuses sessions.
+  Keys inside `session`, `route` and `chat` are checked; a mistyped block name
+  is ignored like any other unrecognised top-level key. See
+  [Sessions](#sessions).
 - **`max_concurrency`:** Caps the number of branches that can execute
   concurrently in any single parallel super-step. Default 8. Per-`map` nodes
   can override this with their own `max_concurrency` field. The graph-wide
@@ -2104,6 +2123,25 @@ startup.
   the sibling writer. Scripts are exempt because their reads are opaque
   to static analysis. See [Cross-branch reads are not visible](#cross-branch-reads-are-not-visible-gotcha)
   for the script caveat
+- **`session` block shape** (checked as the file loads, before any prompt):
+  `session.chat.instructions must be non-empty`; neither
+  `session.chat.instructions` nor `session.route.instructions` may contain
+  the `__INPUT__` placeholder; every `session.expose` key must be non-blank,
+  listed once, and declared somewhere (`session.expose key 'k' is not
+  declared anywhere (add it to initial_state, or have a node write it via
+  state_updates / output_schema)`); a denied tool in `session.chat.tools`
+  fails with `session.chat.tools entry 't' is not allowed in the chat turn
+  (write/spawn/builtin tools are denied)`. A key that is not one of
+  `expose`, `route`, `chat` (or, inside them, `model`, `instructions`,
+  `memory`, `tools`) is an unknown-field error
+- **`session` block against the agent** (checked when the agent is engaged
+  with `.agent` or `-a`, before any prompt): `session.chat.tools entry 't'
+  must name a GLOBAL tool declared for this agent (agent-local tools.*
+  subcommands are not allowed)`; `session.chat.model references unknown
+  model 'id'` / `session.route.model references unknown model 'id'`;
+  `session.chat.tools: tools unavailable on 'model' (no function calling)`
+  when `chat.tools` is non-empty and the effective chat model has no
+  function calling. See [Sessions](#sessions)
 
 **Warnings (printed, execution continues)**:
 
@@ -2111,6 +2149,14 @@ startup.
 - No `end` node reachable from the start via declared static edges
 - `approval` `routes` entry without a matching option
 - `rag` node with no `state_updates` (its retrieval result goes nowhere)
+- `session.chat.memory: memory tools unavailable on 'model' (no function
+  calling); the MEMORY.md section is inlined with the without-tools cap`
+  (the tail is dropped when memory is off); `session.chat.tools: function
+  calling is disabled (function_calling_support: false), so these tools will
+  not be declared`; `session.chat.memory: memory is disabled (memory: false),
+  so no MEMORY.md section and no memory tools`; and a `skill__*` entry in
+  `session.chat.tools` when the agent declares no skill functions. These
+  print as `Warning: ...` once when the agent is engaged
 
 > **Why some of these are warnings and not errors:** the validator only
 > follows **declared static edges** (`next`, `routes`, `fallback`,
@@ -2128,9 +2174,11 @@ A graph agent can be entered from three places, all of which seed the
 caller's prompt into state as `{{initial_prompt}}`:
 
 1. **Top-level CLI:** `coyote -a my-graph-agent "user prompt here"`
-2. **REPL:** When the active agent has a `graph.yaml`, every user
-   message in the REPL runs the graph fresh; the message becomes
-   `{{initial_prompt}}`
+2. **REPL:** When the active agent has a `graph.yaml`, a user message runs
+   the graph and becomes `{{initial_prompt}}`. With a `session:` block and a
+   session engaged, each message is first routed: `run` runs the graph,
+   `chat` answers from the session instead, and `.run <prompt>` forces a run
+   (see [Sessions](#sessions))
 3. **Child-agent spawn:** When another (graph or normal) agent invokes
    this one via Coyote's sub-agent mechanism, the parent's request becomes
    `{{initial_prompt}}` for the child graph
@@ -2139,6 +2187,194 @@ After the graph finishes, any sub-agents this graph spawned via
 `agent`-type nodes are cancelled, so a graph cannot leak background tool
 loops. The graph's final `end` node output is what's returned to the
 caller.
+
+---
+
+# Sessions
+
+A graph agent holds a session when its `graph.yaml` carries a `session:`
+block. Without the block the agent runs its graph on every message and
+turns every session request down: `--session` on the CLI, a session name
+passed to `.agent`, `.session` or `.undo` inside the agent all answer with
+
+> Graph-based agent '<name>' has no `session:` block in its graph.yaml, so it
+> cannot hold a session. Add a `session:` block (see the Graph Agents wiki
+> page, "Sessions") to enable one.
+
+and an app-level `agent_session` default is skipped for it rather than
+applied.
+
+## The block
+
+```yaml
+session:
+  expose: [topic]              # state keys recorded with every run
+  route:
+    model: null                # model for the run-or-chat router; defaults to the current model
+    instructions: null         # extra guidance for the router
+  chat:
+    model: null                # model for chat turns; defaults to the session's model
+    instructions: |            # required: the agent's instructions for chat turns
+      Answer questions about the last run from its record.
+    memory: false              # opt in to the MEMORY.md section and the memory__* tools
+    tools: []                  # global tools the chat turn may call
+```
+
+- **`expose`:** State keys whose final value every run records. Each key
+  must be declared: an `initial_state` key, a `variables` name, a key some
+  node writes through `state_updates` or an `output_schema` property, or a
+  `map` node's `collect_into`. A script node's writes are opaque, so a key
+  only a script sets must be seeded in `initial_state`. Keys are listed
+  once and never blank. A key the run never wrote is recorded as `null`.
+- **`route`:** Optional. `model` is the model the router answers with (the
+  current model when unset); `instructions` is extra guidance placed in the
+  router's prompt. Neither instructions field may contain `__INPUT__`.
+- **`chat`:** `instructions` (required, non-empty) is the agent's system
+  prompt for the session; a chat turn runs under it, a run does not read it.
+  `model` is the chat turn's model (the session's model when unset).
+  `memory: true` opts the agent into the `MEMORY.md` section and the
+  `memory__*` tools, which a graph agent otherwise never has; with it on, the
+  graph's own `llm` nodes may call the memory tools too. `tools` names the
+  global tools a chat turn may call.
+
+Keys inside `session`, `route` and `chat` are checked as the file loads, so
+`session.chat.tool:` is an error. The block's name itself is not: an
+unrecognised top-level key such as `sesion:` is ignored by the loader like
+any other, so a mistyped block name silently disables sessions and the
+agent behaves as if it had no block.
+
+### Tools in the chat turn
+
+Every `chat.tools` entry must name a GLOBAL tool declared for the agent
+(`global_tools` in `graph.yaml` plus the built-ins); an agent-local
+`tools.*` subcommand cannot be listed. A denied name fails as the file
+loads:
+
+Denied in `chat.tools`: `fs_write`, `fs_patch`, `fs_rm`, `fs_mkdir`,
+`execute_command`, `git_command`, `execute_py_code`, `execute_sql_code`,
+`send_mail`, `send_twilio`, and every tool under `agent__*`, `job__*`,
+`todo__*`, `user__*`, `memory__*`.
+
+The memory tools arrive through `chat.memory` instead of the list;
+`skill__*` tools may be listed by name (the agent is warned when it declares
+no skill functions, as with `skills_enabled: false` or function calling
+off); `fetch_url_via_curl` and `fetch_url_via_jina` stay listable, as
+read-class egress.
+
+When the chat turn's model has no function calling, a non-empty
+`chat.tools` is an error when the agent is engaged. With `chat.model` unset
+the chat turn uses the session's model, so a model switched to mid-session
+(`.model`) is judged at the turn: the chat turn then declares no tools and
+prints `Warning: session.chat.tools: tools unavailable on
+'<model>' (no function calling)` once per session. With `chat.memory: true`
+on such a model the `MEMORY.md` section is still inlined, with the
+without-tools cap, and the warning says so.
+
+## Routing
+
+With the block and a session engaged, every message is classified before
+anything runs. The router is one model call (the `route.model`, or the
+current model) that sees the graph's `description`, `route.instructions`,
+whether a run record exists, the last six user and assistant messages (cut
+from the front to 4096 bytes) and the new message, and answers
+`{"decision": "run"}` or `{"decision": "chat"}`. A dimmed `routing: run`
+or `routing: chat` line prints before the branch executes. The router's
+call fires its own `llm.request.*` hooks. A router that fails or answers
+anything else fails the turn; there is no silent default. Under `dry_run`
+the model echoes the prompt, which is not a decision, so a routed turn
+fails there; `.run` still works.
+
+- **`run`:** The graph runs as usual, the message becomes
+  `{{initial_prompt}}`, the `end` output is stored as the assistant turn,
+  and the run record below replaces the previous one.
+- **`chat`:** One ordinary model turn against the session: the history,
+  `chat.instructions`, `chat.tools` (tool rounds included) and, for that
+  request only, the run record ahead of the message. The graph does not
+  run and nothing but the exchange is stored.
+- **`.run <prompt>`** forces the `run` branch and skips the router. On a
+  graph agent without the block, or with no session engaged, the graph
+  runs exactly as a bare prompt would. `.run` is a built-in, so a user
+  macro named `run` is reached through `.macro run`.
+- **`.regenerate`** replays the last message through the router again.
+
+A message typed into a graph agent with the block but no session engaged
+runs the graph, as does a bare prompt on a graph agent without the block.
+
+## The run record
+
+Every routed run stores a record on the session: when it completed, the
+prompt as typed, the output, the exposed keys and a trace with one line per
+node visit. The chat turn receives it rendered as
+
+````
+Last graph run (completed 2026-10-16T18:04:11.233456+00:00)
+
+### Output
+```
+The final report ...
+```
+
+### Exposed state
+```
+topic: auth
+```
+
+### Trace
+1. parse_input (llm) -> decide [812 ms]
+1. decide (script) -> done [3 ms]
+1. done (end) -> END [0 ms]
+````
+
+The leading number is that node's visit count, the `### Exposed state`
+part is omitted when `expose` is empty, and the fences grow past any
+backtick run inside the text. The record travels with the request only;
+the stored user message is the text as typed. It is persisted in the
+session file as `last_run:` (a workspace session keeps it under
+`.coyote/sessions/<agent>/`, in the same trust class as the transcript),
+survives `.save session`, `.fork` and reloads, and is cleared by
+`.empty session`, or by `.undo` when the undone exchange is the run that
+produced it.
+
+## Sessions in the REPL
+
+- `.session <name>`, `.agent <name> <session>`, `--session <name>` and an
+  app-level `agent_session` default all engage a session on a graph agent
+  with the block. A temporary session is auto-named from its first exchange,
+  a run included.
+- <kbd>Tab</kbd> completion lists sessions for a graph agent only when its
+  graph carries the block.
+- `.undo` removes the last exchange and restores the prompt for editing;
+  after `.run <prompt>` the restored text is the bare prompt, so pressing
+  Enter sends it through the router rather than forcing a run again.
+- `.compress session` folds a session with graph runs in it like any other.
+
+## Validation when the agent is engaged
+
+The block's shape is checked as `graph.yaml` loads (see
+[Validation](#validation)). The checks that need the agent's own tool set
+and models run when the agent is engaged with `.agent <name>` or `-a
+<name>`, before any prompt: an error refuses the agent, a warning prints as
+`Warning: session.chat...` once per session attach (running `.session
+<name>` after `.agent` attaches again, so the memory warning may print once
+more on the first chat turn).
+
+## What bypasses the block
+
+The block applies to the REPL only. A one-shot `coyote -a <agent> "prompt"`,
+a parent agent's `agent__spawn`, and a graph `agent` node always run the
+graph: no router, no `routing:` line, no run record. A headless
+`--agent <name> --session <name>` writes the session like any other turn but
+without `last_run:`, so a later REPL chat turn over that session has no run
+to recall until a run happens there.
+
+## Hooks
+
+A routed turn's `turn.completed`, `turn.interrupted` or `turn.failed` event
+carries `COYOTE_GRAPH_BRANCH` (`run` or `chat`) and `COYOTE_GRAPH_ROUTE`
+(`classified` when the router decided, `forced` after `.run`). `turn.started`
+fires before the branch is decided and never carries them; a turn that ran
+the graph without routing (no block, no session, a directive) omits them.
+See [Hooks](Hooks#turn-events).
 
 ---
 
@@ -2198,12 +2434,11 @@ A short, honest list of things that bite people:
 
 - **A graph agent is `graph.yaml`-only**. It must not also have a
   `config.yaml`. Both files present is a hard load error.
-- **Graph agents do not support sessions**. A graph manages its own state
-  (`GraphState`), so there is no conversational history to persist.
-  Explicitly requesting a session is a hard error. `--session` on the
-  CLI, a session name passed to `.agent` in the REPL, or running
-  `.session` while inside a graph agent. Any app-level `agent_session`
-  default is silently skipped for graph agents rather than applied.
+- **Sessions need a `session:` block**, and a mistyped block name is not
+  an error: `sesion:` is ignored like any other unrecognised top-level key,
+  so the agent quietly behaves as if it had no block and turns every
+  session request down. Only keys inside `session`, `route` and `chat` are
+  checked. See [Sessions](#sessions).
 - **RAG is per-node, not agent-wide**. Graph agents do RAG via `rag`
   nodes (each with its own knowledge base); there is no agent-wide
   `documents` field at the `graph.yaml` top level.

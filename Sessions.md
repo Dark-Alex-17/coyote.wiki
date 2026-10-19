@@ -70,6 +70,8 @@ both locations.
 - `--list-sessions` (CLI) prints the merged, de-duplicated names across both scopes, one per line.
 - <kbd>Tab</kbd> completion for `.session`, `.agent <name>`, and the `--session` CLI flag offers sessions from both 
   scopes, labeled `workspace` or `global`. Completion for `.save session` offers the `--workspace` and `--global` flags.
+  For a [graph agent](Graph-Agents) the session names are offered only when its `graph.yaml` carries a `session:`
+  block; a graph agent without the block holds no session (see [Graph Agents > Sessions](Graph-Agents#sessions)).
 - `.delete session` lists both copies of a twin separately (`<name> (workspace)` / `<name> (global)`) so you can pick 
   exactly which file to remove.
 

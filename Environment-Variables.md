@@ -108,6 +108,8 @@ the environment of every hook process (which ones are present depends on the eve
 | `COYOTE_SESSION_ID`                 | The active session's name, when a session is present                                                                                                            |
 | `COYOTE_AGENT_NAME`                 | The active agent's name, when an agent is present                                                                                                               |
 | `COYOTE_ERROR`                      | The turn's error text, on `turn.failed`                                                                                                                         |
+| `COYOTE_GRAPH_BRANCH`               | `run` or `chat`, on `turn.completed` / `turn.interrupted` / `turn.failed` when the turn went through a graph agent's `session:` block                           |
+| `COYOTE_GRAPH_ROUTE`                | `classified` (the router decided) or `forced` (`.run`), on the same events as `COYOTE_GRAPH_BRANCH`                                                             |
 | `COYOTE_TOOL_NAME`                  | The tool name (prefixes intact, e.g. `user__select`, `mcp_invoke_github`), on `tool.*` and `job.*` events                                                       |
 | `COYOTE_TOOL_DURATION_MS`           | Tool wall-clock duration, on `tool.completed`                                                                                                                   |
 | `COYOTE_TOOL_ERROR`                 | The tool's error text, on `tool.failed`                                                                                                                         |
