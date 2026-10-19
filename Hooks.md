@@ -429,12 +429,13 @@ gets through. No mesh event writes a payload file.
 - `mesh.trust.granted` fires only when `.mesh trust` adds a record. Trusting a destination or identity that is
   already trusted updates the record (a new label, a lifted refusal) and fires nothing. Trusting the new destination
   of a rotated instance is an `Added` grant that fires; clearing the old records' key-change marks rides along with it.
-- `mesh.trust.revoked` fires once per record that was actually granting trust: an untrust or block of an identity
-  fires for the identity tier only if that row granted identity-tier trust, plus once per destination record it
-  removed. Removing an identity row that granted nothing fires nothing. Nor does a refusal: `untrust` or `forget`
-  on an instance of an identity trusted for all keeps the record and writes a refusal, which fires nothing, as do the
-  record it binds for an instance that had none, a lift of that refusal by `.mesh trust`, `unblock` and every dry
-  run. A hook learns of a refusal only from `.mesh` output.
+- `mesh.trust.revoked` fires once per record that was actually granting trust: `untrust --identity` fires once, for
+  the identity tier, when that row granted identity-tier trust (the destination records bound to it stay and fire
+  nothing); a block or forget of an identity fires for the identity tier only if that row granted identity-tier
+  trust, plus once per destination record it removed. Removing an identity row that granted nothing fires nothing.
+  Nor does a refusal: a deny `block <destination>` writes with no record to take (an instance served by its
+  identity's grant alone) fires nothing, as do a lift of that refusal by `.mesh trust`, `unblock` and every dry run.
+  A hook learns of a refusal only from `.mesh` output.
 - `COYOTE_MESH_TRUST_TIER`: `identity` or `destination`.
 - `COYOTE_MESH_PEER_IDENTITY`: always set on a grant; **omitted** on a revocation when the record carried none.
 - `COYOTE_MESH_PEER_DESTINATION`: set for destination-tier records. **Omitted** for identity-tier ones.

@@ -149,7 +149,7 @@ offers trusted destinations, then trusted identities.
 
 ```text
 Usage: .mesh deny "src/vault/*" [--global|--workspace] [--yes|--dry-run]
-  Never share files matching a pattern, whatever `allow` says; a share rule, not a peer refusal (that is `untrust`)
+  Never share files matching a pattern, whatever `allow` says; a share rule, not a peer refusal (that is `block`)
 ```
 
 Same shape as `allow` without an audience: `` Will write to <path>: deny `src/vault/*` to every peer. ``, the broad

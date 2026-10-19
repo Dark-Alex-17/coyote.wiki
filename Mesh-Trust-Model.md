@@ -94,12 +94,12 @@ sentences below can name it. What each verb writes to `trust.yaml`, and what the
 |------------------------------------------|-----------------------------------------------------------------------------------------------------------------------------|-------------------------------------------------------------------------------------------------|
 | `.mesh trust <destination>`              | A destination record bound to the identity that announced it, and an identity record for that identity if none exists; a deny on the destination is lifted | Served from that instance                                                                       |
 | `.mesh trust --identity <identity>`      | The identity record carries `all destinations`; denies on its instances stay (the preview counts them)                     | Served from every instance it announces, the denied ones excepted                               |
-| `.mesh untrust <destination>`            | The destination record goes and nothing else: the identity record stays, and a deny on the destination stays (`.mesh unblock <destination>` lifts it). Refused, and nothing written, when the identity is trusted for all, since the grant would serve the instance anyway: `` `Destination <dest8> belongs to identity <id8>, which this node trusts fully, so untrusting the destination alone would change nothing. To stop serving just this instance, run .mesh block <destination>. To stop trusting the whole identity, run .mesh untrust --identity <identity>.` `` | Refused from that instance, out loud: a knock from it is filed again, since the identity stays known |
-| `.mesh untrust --identity <identity>`    | Dry run first, then `--confirm untrust-<short>`: the identity record, every destination record bound to it and the denies on those go; the envoy's memory of it is swept | A stranger: dropped in silence from every instance, until trusted again                         |
+| `.mesh untrust <destination>`            | The destination record goes and nothing else: the identity record stays, and a deny on the destination stays; the line then ends `` `It stays blocked, so it is refused without a knock; .mesh unblock <destination> lifts that.` `` Refused, and nothing written, when the identity is trusted for all, since the grant would serve the instance anyway: `` `Destination <dest8> belongs to identity <id8>, which this node trusts fully, so untrusting the destination alone would change nothing. To stop serving just this instance, run .mesh block <destination>. To stop trusting the whole identity, run .mesh untrust --identity <identity>.` `` | Refused from that instance, out loud: a knock from it is filed again, since the identity stays known |
+| `.mesh untrust --identity <identity>`    | Dry run first, then `--confirm untrust-<short>`: the grant for all destinations goes and nothing else. The destination records bound to the identity stay trusted on their own, the denies on them stay, the envoy's memory of it stays, and the identity record itself stays (granting nothing) while an instance on disk names it; once none does, a second `untrust --identity` removes that entry. Refused when the record holds no grant while instances are bound to it: `` `Identity <identity> holds no grant for all destinations, so there is no grant to withdraw; its N instance(s) are trusted on their own. .mesh untrust <destination> stops serving one, .mesh forget --identity <identity> erases them all.` `` | Served from the instances it keeps records for; refused, out loud, from any other, since the identity stays known |
 | `.mesh block <destination>`              | A deny on the destination; its trust record, if any, goes; the identity record stays. Works on a hash the list and the peer table have never seen | Refused from that instance without a knock; its identity's other instances are unchanged        |
 | `.mesh block --identity <identity>`      | A block on the identity; its identity record and every destination record bound to it go; denies on its instances stay; the envoy's memory of it is swept. Works on an identity the list has never seen | Dropped in silence from every instance, knocks included                                         |
-| `.mesh unblock <destination>`            | The deny goes; nothing is trusted                                                                                           | Whatever its identity's standing says: served again under an identity grant, otherwise refused  |
-| `.mesh unblock --identity <identity>`    | The block goes; nothing is trusted, and denies on its instances stay                                                        | No longer dropped as blocked; with no record left it is a stranger until trusted again          |
+| `.mesh unblock <destination>`            | The deny goes; nothing is granted, and the line says what the list still holds for it: an identity grant, its own record, or nothing (`.mesh trust <destination>` serves it again) | Whatever the list still holds says: served again under an identity grant or its own record, otherwise refused |
+| `.mesh unblock --identity <identity>`    | The block goes; nothing is trusted, and denies on its instances stay. Refused when no block is there: `` `Identity <identity> is not blocked, so there is nothing to unblock; .mesh block --identity <identity> silences it, .mesh trust --identity <identity> serves every instance.` `` | No longer dropped as blocked; with no record left it is a stranger until trusted again          |
 | `.mesh forget --identity <identity>`     | Dry run first, then `--confirm forget-<short>`: the identity record, every destination record bound to it, every deny on one of its instances, its block and its knocks go, and the envoy's memory of it is swept | A stranger, as if never heard                                                                   |
 | `.mesh trust --prune [--older-than 30d]` | Dry run lists trusted instances not heard from in the period and prints `prune-<N>`; denied destinations and identities are never pruned; expired knocks are dropped too | Pruned instances are refused; the rest is unchanged                                             |
 
@@ -110,6 +110,8 @@ whose instance was denied (the block takes the record and leaves the deny). `.me
 `` `Destination <destination> is blocked and has no trust record, so there is nothing to untrust; .mesh unblock <destination> lifts the block.` ``
 and a destination the list holds nothing of at all gets
 `` `Destination <destination> is not in the trust list, so there is nothing to untrust; .mesh block <destination> refuses it, .mesh trust <destination> serves it.` ``
+`unblock` on a destination that is not blocked gets
+`` `Destination <destination> is not blocked, so there is nothing to unblock; .mesh block <destination> refuses it, .mesh trust <destination> serves it.` ``
 `.mesh unblock <destination>` lifts the deny whether or not the peer has been heard; `.mesh trust <destination>` lifts
 it too, once the peer is in the peer table (the table is saved and survives a restart) or has knocked.
 
@@ -118,12 +120,12 @@ looked at. The preview and result strings are on [Mesh Commands](Mesh-Commands#t
 
 Hook silence: `mesh.trust.granted` fires for a new destination record or a new identity grant, and
 `mesh.trust.revoked` once per grant or record a verb removes, `COYOTE_MESH_TRUST_REASON` saying which verb:
-`untrust` for a record `untrust <destination>` removed and for the grant and each record `untrust --identity` or
-`forget --identity` removed; `block` for a record `block <destination>` took with the deny and for the grant and each
-record `block --identity` removed; `prune` for each pruned record. A deny written with no record to take, a block on an
-identity the list held nothing of, `unblock` in either form, a dry run, a declined prompt and the refused `untrust`
-fire nothing. A hook author learns of a deny or a block as such only from `.mesh` output, never from `mesh.trust.*`;
-see [Hooks](Hooks#mesh-events).
+`untrust` for a record `untrust <destination>` removed, for the grant `untrust --identity` withdrew (once, with no
+destination: the bound records stay) and for the grant and each record `forget --identity` removed; `block` for a
+record `block <destination>` took with the deny and for the grant and each record `block --identity` removed; `prune`
+for each pruned record. A deny written with no record to take, a block on an identity the list held nothing of,
+`unblock` in either form, a dry run, a declined prompt and the refused `untrust` fire nothing. A hook author learns of
+a deny or a block as such only from `.mesh` output, never from `mesh.trust.*`; see [Hooks](Hooks#mesh-events).
 
 ## Key changes
 
@@ -174,8 +176,9 @@ either way.
 > whichever of the two presents first. `.mesh trust <new destination>` admits the new key and clears the memory;
 > `.mesh block` of either key clears it too (`.mesh block --identity <key>`), so a new key you blocked and later unblocked and trusted again is
 > judged against the table afresh; `.mesh untrust --identity <old key>` admits the new key for as long as the old
-> key stays untrusted, since the memory refuses only while the key it names is trusted for all destinations. A key
-> you trust with `--identity` that the memory alone refuses, the old row gone, is still told once itself. The
+> key's grant stays withdrawn (its bound records stay trusted and refuse nothing), since the memory refuses only
+> while the key it names is trusted for all destinations. A key you trust with `--identity` that the memory alone
+> refuses, the old row gone, is still told once itself. The
 > memory is in-process only (`peers.json` survives a restart, the memory does not), so after a restart the refusal
 > stands only while the old key's row is still in the table. `.mesh peers`
 > still labels the refused identity by its grant (`trusted`); the one `error:` line is your signal. Use destination
