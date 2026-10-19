@@ -2327,7 +2327,10 @@ topic: auth
 
 The leading number is that node's visit count, the `### Exposed state`
 part is omitted when `expose` is empty, and the fences grow past any
-backtick run inside the text. The record travels with the request only;
+backtick run inside the text. Each trace line ends in `-> <node>` for the
+node routed to next or `-> END` for an end node; a hop taken over a node's
+`fallback:` edge renders as `-> <node> (fallback)`, the same mark the
+console narration gives it. The record travels with the request only;
 the stored user message is the text as typed. It is persisted in the
 session file as `last_run:` (a workspace session keeps it under
 `.coyote/agents/<agent>/sessions/`, in the same trust class as the transcript),
