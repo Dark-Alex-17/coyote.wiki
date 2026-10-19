@@ -343,8 +343,10 @@ announced since) is not refused out of hand: the verb prints
 a relay gives from its path table, or the peer itself gives by announcing again. Only when nothing answers is the request refused:
 `` `Destination <hash> could not be reached: this node asked the network for a route to it and got no answer within 5 s. The peer may be offline or on a network this node cannot reach. A status request is answered live or not at all, so nothing was queued; try again in a minute. `.mesh peers` shows when it was last heard.` ``
 The answer to a path request is not a sighting: `last seen` in `.mesh peers` moves only on an announce the peer sent on its own.
-A peer that has your identity on its list but has not trusted this instance refuses the request:
-`The mesh peer refused the request: no access (0xf1). A status request is answered live or not at all; nothing queues it for later.`
+A peer that has your identity on its list but has not trusted this instance refuses the request, and the line says
+which side has to act (`<name>` is the peer's announced display name, and a peer without one is named by `<dest8>`
+alone; `<hash>` is this node's own destination, the one the peer's owner trusts):
+`<name> (<dest8>) refused the request: it has not trusted this instance (<hash>). Its owner can run .mesh trust <hash>. (This node does trust <dest8>.) A status request is answered live or not at all; nothing queues it for later.`
 A peer that has never trusted anything of your identity drops the request without a reply, and after 30 s you read
 `No response to the mesh request /status within 30.0s. A status request is answered live or not at all; nothing queues it for later.`
 (see [Knocks](Mesh-Trust-Model#knocks)).
@@ -442,6 +444,9 @@ Only trusted destinations are contacted:
 `` `<dest8> is untrusted in this node's trust list; `.mesh peers` shows the standing. Nothing is sent to a destination this node does not trust.` ``
 A destination not in the peer table is refused with
 `` `Destination <hash> has not been heard from: it is not in the peer table. Only peers this node has heard announce can be contacted; check `.mesh peers`.` ``
+A trusted peer that has not trusted this instance in turn refuses the message out loud, and the line says which side
+has to act (`<hash>` is this node's own destination, the one the peer's owner trusts):
+`<name> (<dest8>) refused the request: it has not trusted this instance (<hash>). Its owner can run .mesh trust <hash>. (This node does trust <dest8>.)`
 `--yes` counts either directly before the destination or as the first word after it; anywhere else it is text to
 send. `--attach <path> [--force]` works as it does for `.mesh answer`; the attaching line is printed before
 `Send it?`, and a reference's lend is taken back if the send fails.
@@ -533,8 +538,9 @@ With no propagation node heard, a silent peer is an error that says what a knock
 and an unreachable peer with no propagation node heard is the error
 `` `The peer is unreachable and no propagation node is known yet to hold the knock for it. Run `.mesh peers` to see which nodes this Coyote has heard from.` ``
 
-A peer that refuses a message from an untrusted instance answers
-`` `The peer does not trust this instance and refused the message; `.mesh knock <destination>` asks it to` ``.
+A peer that refuses a message or a status request from an instance it has not trusted names the command its owner
+runs, which is what the knock asks for:
+`<name> (<dest8>) refused the request: it has not trusted this instance (<hash>). Its owner can run .mesh trust <hash>. (This node does trust <dest8>.)`
 
 TAB offers: the peer-table rows, `--yes`, `--intro `.
 

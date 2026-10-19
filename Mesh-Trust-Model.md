@@ -68,8 +68,10 @@ even decoded: your side prints nothing, fires no hook and records nothing, and t
 so its `.mesh status` waits out the 30 s request timeout and prints
 `No response to the mesh request /status within 30.0s. A status request is answered live or not at all; nothing queues it for later.`
 An identity that is on your list, at any tier, asking from an instance you have not trusted is refused out loud: the
-requester reads `The mesh peer refused the request: no access (0xf1). ...` and your side prints the knock line
-below. A knock is registered by a refused direct request, by a `/knock` request sent with `.mesh knock`, or by the
+requester reads
+`<name> (<dest8>) refused the request: it has not trusted this instance (<hash>). Its owner can run .mesh trust <hash>. (This node does trust <dest8>.)`
+(naming you by your display name and short hash, and itself by the full destination you would trust) and your side
+prints the knock line below. A knock is registered by a refused direct request, by a `/knock` request sent with `.mesh knock`, or by the
 store-and-forward form of that knock fetched from a propagation node when the knocker could not reach you.
 
 A knock is not first contact. It is heard only by a peer that already trusts this identity in some form, typically
