@@ -2330,7 +2330,7 @@ part is omitted when `expose` is empty, and the fences grow past any
 backtick run inside the text. The record travels with the request only;
 the stored user message is the text as typed. It is persisted in the
 session file as `last_run:` (a workspace session keeps it under
-`.coyote/sessions/<agent>/`, in the same trust class as the transcript),
+`.coyote/agents/<agent>/sessions/`, in the same trust class as the transcript),
 survives `.save session`, `.fork` and reloads, and is cleared by
 `.empty session`, or by `.undo` when the undone exchange is the run that
 produced it.
