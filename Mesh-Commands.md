@@ -260,10 +260,13 @@ name                 identity   dest       age       intro
 bob                  0c1d2e3f   5e6f7a8b   4m ago    hello from bob
 carol                9a8b7c6d   1e2f3a4b   12m ago   (no intro)
 2 knock(s). Names and intros are peer-supplied text.
+2 knock(s) from 0c1d2e3f dropped in the last 10 min (rate limit; next accepted in 6m)
 ```
 
 Or `No knocks. An untrusted node that wants in appears here.`. What registers a knock is on
-[Mesh Trust Model](Mesh-Trust-Model); `.mesh knock` sends one.
+[Mesh Trust Model](Mesh-Trust-Model); `.mesh knock` sends one. Knocks the rate limit dropped (3 per identity back
+to back, then one per 10 minutes) are counted per identity and listed after the footer with when the next one is
+accepted; an identity whose every knock was dropped is listed under the `No knocks` sentence.
 
 TAB offers: nothing.
 

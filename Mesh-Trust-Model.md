@@ -94,8 +94,9 @@ trust: .mesh trust <destination> | who: .mesh info <destination> | silence: .mes
 The name and intro are peer-supplied; quotes inside them become apostrophes so peer text cannot pose as the frame.
 With no `display_name` announced the line opens `A peer (identity <hash>) knocks from instance <hash>`.
 Knocks are kept in `<COYOTE_CACHE_DIR>/mesh/knocks.jsonl`: 256 entries at most, 16 per identity, retained for
-`knock_retention_hours`. Per identity, 3 knocks land back to back and then one per 10 minutes. `.mesh knocks` lists
-them and `.mesh trust --prune` drops the expired ones.
+`knock_retention_hours`; `.mesh knocks` lists them and `.mesh trust --prune` drops the expired ones. Per identity,
+3 knocks land back to back and then one per 10 minutes; `.mesh knocks` counts the ones that were dropped and says
+when the next one is accepted.
 
 ## deny, block, untrust, prune
 
