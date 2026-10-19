@@ -106,7 +106,7 @@ sentences below can name it. What each verb writes to `trust.yaml`, and what the
 A deny with no record behind it is left by `block <destination>` of an instance that had none (one known only from the
 peer table, or never heard), by `untrust <destination>` of a denied record, and by `block --identity` of an identity
 whose instance was denied (the block takes the record and leaves the deny). `.mesh peers` lists such a destination as
-`denied`, with `never` for its age while no peer announces from it. `untrust` on it says
+`blocked (instance)`, with `never` for its age while no peer announces from it. `untrust` on it says
 `` `Destination <destination> is blocked and has no trust record, so there is nothing to untrust; .mesh unblock <destination> lifts the block.` ``
 and a destination the list holds nothing of at all gets
 `` `Destination <destination> is not in the trust list, so there is nothing to untrust; .mesh block <destination> refuses it, .mesh trust <destination> serves it.` ``

@@ -208,19 +208,26 @@ TAB offers: `--yes`.
 ### `.mesh peers`
 
 ```text
-name                 dest       identity   trust      hops  last seen
-alice                1a2b3c4d   9f8e7d6c   trusted       1  12s ago
-bob                  7c8d9e0f   4a5b6c7d   trusted       1  40s ago
-bob                  3b4c5d6e   4a5b6c7d   trusted       1  2h ago (superseded by 7c8d9e0f: same identity announced a new instance)
-(no name)            5e6f7a8b   0c1d2e3f   untrusted     2  2h ago (stale: no announce for 2 heartbeats; forgotten after about 3 h)
+name                 dest       identity   trust              hops  last seen
+alice                1a2b3c4d   9f8e7d6c   trusted               1  12s ago
+bob                  7c8d9e0f   4a5b6c7d   trusted               1  40s ago
+bob                  3b4c5d6e   4a5b6c7d   trusted               1  2h ago (superseded by 7c8d9e0f: same identity announced a new instance)
+(no name)            5e6f7a8b   0c1d2e3f   untrusted             2  2h ago (stale: no announce for 2 heartbeats; forgotten after about 3 h)
 4 peer(s). Names are peer-supplied text. Full hashes: `.mesh info <dest>`.
+trust: trusted = this instance is served; known = its identity is known, this instance is not trusted; untrusted = nothing known; blocked (instance) = .mesh block <destination>; blocked (identity) = .mesh block --identity <identity>
 stale = silent for 2+ hourly heartbeats, dropped after about 3 h; superseded = this identity moved to the instance named
 ```
 
-Trust is one of `trusted`, `untrusted`, `denied`, `blocked`; `denied` is an instance `.mesh block <destination>` refused,
-whatever its identity's standing. The `last seen` column keeps the age; a marker after it says why a row is not current, and
-the last line is the legend: `stale = silent for 2+ hourly heartbeats, dropped after about 3 h; superseded = this
-identity moved to the instance named`. A heartbeat is an hour (plus a minute of slack, so the relay never counts a
+Trust is one of `trusted`, `known`, `untrusted`, `blocked (instance)`, `blocked (identity)`; `trusted` is an instance
+this node serves, `known` an instance of an identity the list knows (it or another of its instances was trusted) that
+has no record of its own and no all-destinations grant, `untrusted` one the list knows nothing of, `blocked (instance)`
+one `.mesh block <destination>` refused, whatever its identity's standing, and `blocked (identity)` one whose identity
+`.mesh block --identity <identity>` refused. The trust legend repeats this on the second-to-last line: `trust: trusted =
+this instance is served; known = its identity is known, this instance is not trusted; untrusted = nothing known;
+blocked (instance) = .mesh block <destination>; blocked (identity) = .mesh block --identity <identity>`. The `last
+seen` column keeps the age; a marker after it says why a row is not current, and the last line is the legend: `stale =
+silent for 2+ hourly heartbeats, dropped after about 3 h; superseded = this identity moved to the instance named`. A
+heartbeat is an hour (plus a minute of slack, so the relay never counts a
 heartbeat as early). A stale row is one that has not announced for two heartbeats and is dropped from the table after
 three. A superseded row is a stale row whose identity has since announced from another destination (as after `.mesh
 on --fresh`) under the same name; the marker names the new instance and the old row still ages out on its own. Two
@@ -663,7 +670,7 @@ stop serving one instance of an identity trusted with `--identity`. Preview
 `This blocks instance <dest8>: it is refused without a knock and its trust record, if any, is removed; identity <id8> is otherwise unchanged.`
 (the identity clause is left out when the node cannot tell the identity), question `Block <dest8>?`, result
 `Blocked <dest8>: it is refused without a knock (identity <id8> otherwise unchanged). .mesh unblock <destination> lifts it.`
-followed by `Removed its trust record.` when there was one. `.mesh peers` then shows it as `denied`. A destination
+followed by `Removed its trust record.` when there was one. `.mesh peers` then shows it as `blocked (instance)`. A destination
 already blocked with no record left to remove says `<dest8> is already blocked.` and `Nothing was changed.`, unless
 `--note` is given, which rewrites the note. It works on a hash the trust list and the peer table have never seen.
 
