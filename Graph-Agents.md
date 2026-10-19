@@ -2131,7 +2131,8 @@ startup.
   declared anywhere (add it to initial_state, or have a node write it via
   state_updates / output_schema)`); a denied tool in `session.chat.tools`
   fails with `session.chat.tools entry 't' is not allowed in the chat turn
-  (write/spawn/builtin tools are denied)`. A key that is not one of
+  (the agent__, job__, todo__, user__ and memory__ built-in families are
+  refused)`. A key that is not one of
   `expose`, `route`, `chat` (or, inside them, `model`, `instructions`,
   `memory`, `tools`) is an unknown-field error
 - **`session` block against the agent** (checked when the agent is engaged
@@ -2250,16 +2251,13 @@ Every `chat.tools` entry must name a GLOBAL tool declared for the agent
 `tools.*` subcommand cannot be listed. A denied name fails as the file
 loads:
 
-Denied in `chat.tools`: `fs_write`, `fs_patch`, `fs_rm`, `fs_mkdir`,
-`execute_command`, `git_command`, `execute_py_code`, `execute_sql_code`,
-`send_mail`, `send_twilio`, and every tool under `agent__*`, `job__*`,
-`todo__*`, `user__*`, `memory__*`.
+Denied in `chat.tools`: every tool under `agent__*`, `job__*`, `todo__*`,
+`user__*`, `memory__*`.
 
 The memory tools arrive through `chat.memory` instead of the list;
 `skill__*` tools may be listed by name (the agent is warned when it declares
 no skill functions, as with `skills_enabled: false` or function calling
-off); `fetch_url_via_curl` and `fetch_url_via_jina` stay listable, as
-read-class egress.
+off).
 
 When the chat turn's model has no function calling, a non-empty
 `chat.tools` is an error when the agent is engaged. With `chat.model` unset
