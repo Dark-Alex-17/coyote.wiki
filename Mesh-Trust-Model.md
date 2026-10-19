@@ -10,6 +10,12 @@ request showing up on your side as a request to be trusted. A **propagation node
 is offline until they fetch it; that is what "store-and-forward" means below. A **link** is a direct encrypted
 connection between two nodes. The **envoy** is the built-in agent that answers trusted peers for you.
 
+Four more words say where a peer stands with you. A **stranger** is an identity this node has no entry for; its
+requests are refused silently and leave no trace. A **known** identity has an entry because one of its instances was
+trusted; its other instances may knock but are not served. A **trusted** instance is a destination with a record, or
+any instance of an identity trusted for all destinations, and is served. A **blocked** instance or identity is
+refused, and a blocked identity is dropped in silence.
+
 The wire side is specified separately as SCOPE; the full specification lives in the scope-protocol repository,
 https://github.com/Dark-Alex-17/scope-protocol. You do not need it to manage trust.
 
@@ -18,6 +24,12 @@ first change to it (a refusal or a block counts as much as a grant). Every write
 `mesh/trust.yaml.lock` for its read-modify-write, so two sessions on one config dir never overwrite each other's
 records, and each session reloads the file before every decision when another one wrote it: a trust, untrust or block
 made in one REPL holds in the other at once.
+
+The file opens with a comment header that explains its sections, so it reads on its own: `identities` are the
+identities this node knows, each saying whether every instance is trusted or only its other instances may knock;
+`destinations` are the instances trusted and served; `denied_destinations` are instances refused by
+`.mesh block <destination>`; `blocked_identities` are identities refused by `.mesh block --identity <identity>`; and
+`version` is the file format. A hand edit is read on the next look, the same as a write by another session.
 
 ## Two tiers
 

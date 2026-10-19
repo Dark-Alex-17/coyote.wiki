@@ -123,16 +123,18 @@ machines through joining, trusting, messaging, a knock and a key rotation, and s
 4. W2: `.mesh status <W1-destination>`.
    Expect: refused locally with `... Status is only requested from trusted destinations.`
 5. W2: `.mesh trust <W1-destination>`.
-   Expect: `Trust <short>?`, then `Trusted <dest-short> (identity <id-short>) - added.` Hook: `mesh.trust.granted`
-   with `COYOTE_MESH_TRUST_TIER=destination`.
+   Expect: `Trust <short>?`, then
+   `Trusted <dest-short> (identity <id-short>) - added. Its identity is now known - other instances of it may knock - but only this destination is trusted.`
+   Hook: `mesh.trust.granted` with `COYOTE_MESH_TRUST_TIER=destination`.
 6. W2: `.mesh status <W1-destination>` again.
    Expect: `Asking <short> for its status card; Ctrl-C cancels...`, then after the 30 s request timeout
    `No response to the mesh request /status within 30.0s. A status request is answered live or not at all; nothing queues it for later.`
    W1 drops the request silently because W2's identity is not on its list at any tier: nothing is printed there,
    no hook fires, and `.mesh knocks` shows `No knocks. An untrusted node that wants in appears here.`
 7. W1: `.mesh trust <W2-destination>`.
-   Expect: `Trust <short>?`, then `Trusted <dest-short> (identity <id-short>) - added.` Hook: `mesh.trust.granted`
-   with `COYOTE_MESH_TRUST_TIER=destination`.
+   Expect: `Trust <short>?`, then
+   `Trusted <dest-short> (identity <id-short>) - added. Its identity is now known - other instances of it may knock - but only this destination is trusted.`
+   Hook: `mesh.trust.granted` with `COYOTE_MESH_TRUST_TIER=destination`.
 8. W2: `.mesh status <W1-destination>`.
    Expect: the card (`name:`, `objective:`, `state:`, ..., `served:`).
 9. W2: `.mesh message <W1-destination> "hello from w2"`.

@@ -553,8 +553,10 @@ it has, `trust` answers only its generic error:
 
 - `.mesh trust <destination>` previews
   `This trusts instance <dest8>: a peer you trust can message this node and ask it questions.`, asks `Trust <dest8>?`
-  and prints `Trusted <dest8> (identity <id8>) - added.` (or `- updated`). When the same instance was trusted before
-  under another identity, a second line follows:
+  and prints
+  `Trusted <dest8> (identity <id8>) - added. Its identity is now known - other instances of it may knock - but only this destination is trusted.`
+  (or `- updated.` in place of `- added.`). When the same instance was trusted before under another identity, a
+  second line follows:
   `This instance was trusted before as <old destination> under another identity; that record's key-change mark is cleared. The old record stays trusted for the old key; .mesh untrust <old destination> stops serving the old key.`
   When the old key's identity is trusted for all destinations, that untrust would be refused, so the line ends
   `.mesh block <old destination> refuses the old key, .mesh untrust --identity <old identity> withdraws the grant.` instead.

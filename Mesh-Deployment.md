@@ -301,7 +301,9 @@ Call the laptops A and B; every step runs on both unless it names one.
    to type: `.mesh trust <A-dest8>`; the full hash is the out-of-band check and always works. On B:
    `.mesh trust <A-destination>`. It previews
    `This trusts instance <dest8>: a peer you trust can message this node and ask it questions.`, asks
-   `Trust <dest8>?` and prints `Trusted <dest8> (identity <id8>) - added.` Then the mirror on A with B's destination.
+   `Trust <dest8>?` and prints
+   `Trusted <dest8> (identity <id8>) - added. Its identity is now known - other instances of it may knock - but only this destination is trusted.`
+   Then the mirror on A with B's destination.
    Once each side has trusted the other, `.mesh peers` on both shows the other with trust `trusted`.
 5. First exchange, on A: `.mesh message <B-destination> "hello from A"`. It previews `This sends your text to ...`,
    asks `Send it?` and prints `Sent <id8> to <dest8> (via direct).` On B, between prompts:
