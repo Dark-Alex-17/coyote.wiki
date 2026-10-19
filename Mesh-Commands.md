@@ -596,7 +596,7 @@ rows read `<label or identity-short> . <hops> hops . <age>`, knock rows `<label>
   or, when a deny stands on it,
   `` `Destination <destination> is blocked and has no trust record, so there is nothing to untrust; .mesh unblock <destination> lifts the block.` ``
   or, when the identity it resolves to is blocked,
-  `` `Destination <destination> is not in the trust list, so there is nothing to untrust; its identity <identity> is blocked: .mesh unblock --identity <identity> first, then .mesh trust <destination> serves it.` ``
+  `` `Destination <destination> is not in the trust list, so there is nothing to untrust; its identity <id8> is blocked: .mesh unblock --identity <identity> first, then .mesh trust <destination> serves it.` ``
 - `.mesh untrust --identity <identity>` withdraws the identity's grant for all destinations and nothing else: the
   records of its instances stay trusted on their own, the denies on them stay, and while any record is bound the
   envoy's memory of it stays (`forget --identity` is the sweep); with none bound the identity is a stranger again
@@ -608,17 +608,20 @@ rows read `<label or identity-short> . <hops> hops . <age>`, knock rows `<label>
   With the token:
   `Untrusted identity <id8>: its grant for all destinations is withdrawn; N instance(s) stay trusted on their own. .mesh forget --identity <identity> erases them too.`
   or, with none bound,
-  `Untrusted identity <id8>: its grant for all destinations is withdrawn; no instance of it is trusted and the envoy's memory of it is gone. .mesh trust --identity <identity> grants it again.`
+  `Untrusted identity <id8>: its grant for all destinations is withdrawn; no instance of it is trusted. .mesh trust --identity <identity> grants it again.`
   followed by `Forgot the N envoy conversations remembered of it.` when there were any.
   An identity record that holds no grant and names no instance any more (the binding-only entry `untrust
   <destination>` leaves once the last instance goes) is worded as an entry, not a grant: the dry run opens
   `Untrusting identity <identity> removes its entry from the trust list, which holds no grant and names no instance of it:`
   and offers `To remove the entry, run: ...`; with the token:
-  `Untrusted identity <id8>: the trust list no longer names it; no instance of it is trusted and the envoy's memory of it is gone. .mesh trust --identity <identity> grants it again.`
+  `Untrusted identity <id8>: the trust list no longer names it; no instance of it is trusted. .mesh trust --identity <identity> grants it again.`
+  followed by `Forgot the N envoy conversations remembered of it.` when there were any.
   An identity on the list without a grant, whose instances are trusted on their own, is refused with the verbs that act on them:
   `` `Identity <identity> holds no grant for all destinations, so there is no grant to withdraw; its N instance(s) are trusted on their own. .mesh untrust <destination> stops serving one, .mesh forget --identity <identity> erases them all.` ``
   An identity not on the list is refused:
   `Identity <identity> is not in the trust list, so there is nothing to untrust; .mesh trust --identity <identity> grants it, .mesh block --identity <identity> silences it.`
+  or, when it is blocked,
+  `` `Identity <id8> is blocked and holds no trust record, so there is nothing to untrust; .mesh unblock --identity <identity> lifts the block.` ``
   `--identity` with `--yes`:
   `` `.mesh untrust --identity` takes `--confirm untrust-<identity-short>` from a dry run, not `--yes`. ``
 
@@ -661,8 +664,8 @@ stop serving one instance of an identity trusted with `--identity`. Preview
 (the identity clause is left out when the node cannot tell the identity), question `Block <dest8>?`, result
 `Blocked <dest8>: it is refused without a knock (identity <id8> otherwise unchanged). .mesh unblock <destination> lifts it.`
 followed by `Removed its trust record.` when there was one. `.mesh peers` then shows it as `denied`. A destination
-already blocked with no record left to remove says `<dest8> is already blocked.` and `Nothing was changed.` It works
-on a hash the trust list and the peer table have never seen.
+already blocked with no record left to remove says `<dest8> is already blocked.` and `Nothing was changed.`, unless
+`--note` is given, which rewrites the note. It works on a hash the trust list and the peer table have never seen.
 
 `.mesh block --identity <identity>` previews
 `This blocks identity <id8>: its knocks are dropped without a word, and every trust record for it, identity and instances alike, is removed.`,
@@ -683,12 +686,12 @@ it keeps, gets
 `nothing is trusted and its identity <id8> is blocked: .mesh unblock --identity <identity> first, then .mesh trust <destination> serves it.`
 and a hash no record and no peer row binds to an identity (the record went with the block and the peer has not
 announced since) gets
-`no trust record names its identity any more; an identity trusted for all destinations serves it once it announces, otherwise .mesh trust <destination> serves it.`
+`no trust record names its identity; once it announces or knocks, an identity trusted for all destinations serves it, otherwise .mesh trust <destination> does.`
 since a standing identity grant may serve it the moment it announces.
 A destination that is not blocked is refused:
 `Destination <destination> is not blocked, so there is nothing to unblock; .mesh block <destination> refuses it, .mesh trust <destination> serves it.`
 or, for an instance of a blocked identity,
-`Destination <destination> is not blocked, so there is nothing to unblock; its identity <identity> is blocked: .mesh unblock --identity <identity> first, then .mesh trust <destination> serves it.`
+`Destination <destination> is not blocked, so there is nothing to unblock; its identity <id8> is blocked: .mesh unblock --identity <identity> first, then .mesh trust <destination> serves it.`
 
 `.mesh unblock --identity <identity>` previews
 `This lifts the block on identity <id8>, so it may knock again; trust is not restored.`, asks `Unblock <id8>?` and
