@@ -550,7 +550,8 @@ and an unreachable peer with no propagation node heard is the error
 `` `The peer is unreachable and no propagation node is known yet to hold the knock for it. Run `.mesh peers` to see which nodes this Coyote has heard from.` ``
 
 A peer that refuses a message or a status request from an instance it has not trusted names the command its owner
-runs, and ends on the fact that this node does trust it; the refused request itself reached the peer as a knock:
+runs, and ends on the fact that this node does trust it. Unless the peer blocked this instance (the wire does not say),
+the refused request itself reached it as a knock:
 `"<name>" (<dest8>) refused the request: it has not trusted this instance (<hash>). Its owner can run .mesh trust <hash> (or .mesh unblock <hash> if it blocked this instance). (This node does trust <dest8>.)`
 
 TAB offers: the peer-table rows, `--yes`, `--intro `.
