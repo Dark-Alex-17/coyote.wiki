@@ -101,6 +101,14 @@ When `save_session` is set to `true` and you don't provide an explicit session n
 session), Coyote will automatically save your session when you exit. These auto-saved sessions behave differently from 
 manually saved sessions in a few important ways.
 
+A named session under `save_session: true` is written more often. Once it has a file on disk (you loaded it with 
+`.session <name>` or saved it once with `.save session`), Coyote writes it back to that file after every completed or 
+interrupted turn and after every tool-loop checkpoint (the point mid-turn where a long run of tool calls is committed 
+to the session so it can be compressed), as well as on exit, so a crash loses at most the turn in flight. A temporary 
+session has no file until you exit, so it is written once, on exit, under `_/` as described below. A session started 
+with `.session <new-name>` has no file either until its first `.save session` or exit, so its per-turn writes begin 
+after that. A failed per-turn write is logged and retried on exit, where the error is reported.
+
 ## How Auto-Save Works
 
 When you exit a temporary session with `save_session: true`, Coyote:
@@ -162,7 +170,7 @@ session type:
 
 | `save_session` | Session Type       | Mode | Behavior                                                                                 |
 |----------------|--------------------|------|------------------------------------------------------------------------------------------|
-| `true`         | Named session      | Any  | Auto-saves to `<sessions_dir>/<name>.yaml`                                               |
+| `true`         | Named session      | Any  | Auto-saves to `<sessions_dir>/<name>.yaml` on exit, and after every completed or interrupted turn and tool-loop checkpoint once that file exists |
 | `true`         | Temporary (`temp`) | Any  | Auto-saves to `<sessions_dir>/_/<timestamp>[-autoname].yaml`                             |
 | `false`        | Any                | Any  | Never saves                                                                              |
 | `null`         | Any                | REPL | Prompts "Save session?" (if you say yes with a temp session, you'll be asked for a name) |
@@ -180,7 +188,7 @@ The following settings are available to customize the default behavior of sessio
 
 | Setting                  | Description                                                                                                                                                                                                                                                                                                                                                            |
 |--------------------------|------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
-| `save_session`           | Controls the persistence of the session. <br><ul><li>If `true`, then any time you're in a session, changes will auto-save unless explicitly defined otherwise.</li> <li>If `false`, then any time you're in a session, changes will not auto-save unless explicitly specified otherwise.</li><li>If `null`, Coyote will always prompt the user for what to do.</li></ul> |
+| `save_session`           | Controls the persistence of the session. <br><ul><li>If `true`, changes auto-save: a named session that already has a file is written after every completed or interrupted turn and tool-loop checkpoint as well as on exit, and a temporary session is written once on exit under `_/`.</li> <li>If `false`, then any time you're in a session, changes will not auto-save unless explicitly specified otherwise.</li><li>If `null`, Coyote will always prompt the user for what to do.</li></ul> |
 | `compression_threshold`  | Defines the token count threshold at which Coyote will compress the session to save on the context length                                                                                                                                                                                                                                                                |
 | `compression_safety_valve` | Fraction of the model's input window (default `0.8`) at which compression is forced regardless of `compression_threshold`. Compared against the larger of Coyote's local token estimate and the prompt-token count the provider reported for the last request. Global only; agents cannot override it.                                                                 |
 | `summarization_prompt`   | This is the prompt that is used to compress the session up to a given point when compression is triggered                                                                                                                                                                                                                                                              |
