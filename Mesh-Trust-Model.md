@@ -73,9 +73,11 @@ requester reads
 (naming you by your display name in quotes and your short hash, and itself by the full destination you would trust;
 a quote inside the name becomes an apostrophe so peer text cannot pose as the rest of the line) and your side prints
 the knock line below. An instance you blocked with `.mesh block <destination>` reads the same line but registers no
-knock; the refusal on the wire does not say whether a trust is missing or a block stands, hence the `.mesh unblock`
-aside. A knock is registered by a refused direct request, by a `/knock` request sent with `.mesh knock`, or by the
-store-and-forward form of that knock fetched from a propagation node when the knocker could not reach you.
+knock, and so does an identity whose key change you saw (its record is marked instead, and `.mesh trust` on the new
+destination clears the mark); the refusal on the wire does not say whether a trust is missing, a block stands or a key
+changed, hence the `.mesh unblock` aside. A knock is registered by a refused direct request, by a `/knock` request sent
+with `.mesh knock`, or by the store-and-forward form of that knock fetched from a propagation node when the knocker
+could not reach you.
 
 A knock is not first contact. It is heard only by a peer that already trusts this identity in some form, typically
 because you are asking from a new instance of a known identity; a peer that has never trusted you drops it in
