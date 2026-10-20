@@ -353,7 +353,7 @@ A peer that has your identity on its list but has not trusted this instance refu
 which side has to act (`<name>` is the peer's announced display name, in quotes with any quote inside it turned into
 an apostrophe, and a peer without one is named by `<dest8>` alone; `<hash>` is this node's own destination, the one
 the peer's owner trusts):
-`"<name>" (<dest8>) refused the request: it has not trusted this instance (<hash>). Its owner can run .mesh trust <hash>. (This node does trust <dest8>.) A status request is answered live or not at all; nothing queues it for later.`
+`"<name>" (<dest8>) refused the request: it has not trusted this instance (<hash>). Its owner can run .mesh trust <hash> (or .mesh unblock <hash> if it blocked this instance). (This node does trust <dest8>.) A status request is answered live or not at all; nothing queues it for later.`
 A peer that has never trusted anything of your identity drops the request without a reply, and after 30 s you read
 `No response to the mesh request /status within 30.0s. A status request is answered live or not at all; nothing queues it for later.`
 (see [Knocks](Mesh-Trust-Model#knocks)).
@@ -453,7 +453,7 @@ A destination not in the peer table is refused with
 `` `Destination <hash> has not been heard from: it is not in the peer table. Only peers this node has heard announce can be contacted; check `.mesh peers`.` ``
 A trusted peer that has not trusted this instance in turn refuses the message out loud, and the line says which side
 has to act (`<hash>` is this node's own destination, the one the peer's owner trusts; the peer's name stays in its quotes):
-`"<name>" (<dest8>) refused the request: it has not trusted this instance (<hash>). Its owner can run .mesh trust <hash>. (This node does trust <dest8>.)`
+`"<name>" (<dest8>) refused the request: it has not trusted this instance (<hash>). Its owner can run .mesh trust <hash> (or .mesh unblock <hash> if it blocked this instance). (This node does trust <dest8>.)`
 `--yes` counts either directly before the destination or as the first word after it; anywhere else it is text to
 send. `--attach <path> [--force]` works as it does for `.mesh answer`; the attaching line is printed before
 `Send it?`, and a reference's lend is taken back if the send fails.
@@ -476,7 +476,7 @@ Bulletin <id8>: 1 delivered, 1 store-and-forward, 1 unreachable, 0 refused.
 
 A recipient that has not trusted this instance is counted refused, and its line carries the peer's own refusal in
 place of a `refused: <reason>`, in the words `.mesh message` prints for it:
-`  carol (0c1d2e3f): "carol" (0c1d2e3f) refused the request: it has not trusted this instance (<hash>). Its owner can run .mesh trust <hash>. (This node does trust 0c1d2e3f.)`
+`  carol (0c1d2e3f): "carol" (0c1d2e3f) refused the request: it has not trusted this instance (<hash>). Its owner can run .mesh trust <hash> (or .mesh unblock <hash> if it blocked this instance). (This node does trust 0c1d2e3f.)`
 
 With no trusted peer reachable:
 `` `No trusted peer has a known path right now; nothing was sent. `.mesh peers` lists what this node has heard from.` ``
@@ -551,7 +551,7 @@ and an unreachable peer with no propagation node heard is the error
 
 A peer that refuses a message or a status request from an instance it has not trusted names the command its owner
 runs, and ends on the fact that this node does trust it; the refused request itself reached the peer as a knock:
-`"<name>" (<dest8>) refused the request: it has not trusted this instance (<hash>). Its owner can run .mesh trust <hash>. (This node does trust <dest8>.)`
+`"<name>" (<dest8>) refused the request: it has not trusted this instance (<hash>). Its owner can run .mesh trust <hash> (or .mesh unblock <hash> if it blocked this instance). (This node does trust <dest8>.)`
 
 TAB offers: the peer-table rows, `--yes`, `--intro `.
 
