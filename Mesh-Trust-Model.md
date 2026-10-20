@@ -69,9 +69,10 @@ so its `.mesh status` waits out the 30 s request timeout and prints
 `No response to the mesh request /status within 30.0s. A status request is answered live or not at all; nothing queues it for later.`
 An identity that is on your list, at any tier, asking from an instance you have not trusted is refused out loud: the
 requester reads
-`<name> (<dest8>) refused the request: it has not trusted this instance (<hash>). Its owner can run .mesh trust <hash>. (This node does trust <dest8>.)`
-(naming you by your display name and short hash, and itself by the full destination you would trust) and your side
-prints the knock line below. A knock is registered by a refused direct request, by a `/knock` request sent with `.mesh knock`, or by the
+`"<name>" (<dest8>) refused the request: it has not trusted this instance (<hash>). Its owner can run .mesh trust <hash>. (This node does trust <dest8>.) .mesh knock <dest8> asks it to.`
+(naming you by your display name in quotes and your short hash, and itself by the full destination you would trust;
+a quote inside the name becomes an apostrophe so peer text cannot pose as the rest of the line) and your side prints
+the knock line below. A knock is registered by a refused direct request, by a `/knock` request sent with `.mesh knock`, or by the
 store-and-forward form of that knock fetched from a propagation node when the knocker could not reach you.
 
 A knock is not first contact. It is heard only by a peer that already trusts this identity in some form, typically
@@ -96,7 +97,8 @@ With no `display_name` announced the line opens `A peer (identity <hash>) knocks
 Knocks are kept in `<COYOTE_CACHE_DIR>/mesh/knocks.jsonl`: 256 entries at most, 16 per identity, retained for
 `knock_retention_hours`; `.mesh knocks` lists them and `.mesh trust --prune` drops the expired ones. Per identity,
 3 knocks land back to back and then one per 10 minutes; `.mesh knocks` counts the ones that were dropped and says
-when the next one is accepted.
+when the next one is accepted, then which of its listed knocks `.mesh trust` serves it on, or that none is on file.
+The gate remembers 16 drops per identity, so a count at that cap reads `16+`.
 
 ## deny, block, untrust, prune
 

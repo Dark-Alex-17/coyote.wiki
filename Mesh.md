@@ -155,6 +155,12 @@ A failed send comes back as `status: error` with one of these kinds: `not_truste
 `not_running`, `content_too_long`, `title_too_long`, `invalid_fields`, `invalid_parts`, `refused`, `direct`,
 `incompatible_version`, `no_propagation_node`, `propagation`, `not_acknowledged`.
 
+A peer that has this node's identity on its list but has not trusted the instance asking refuses the request itself,
+and every tool that asked it (`mesh__send`, `mesh__fetch`, `mesh__list`, `mesh__request_access`, a `mesh__broadcast`
+recipient) reports `kind: "refused"`, the `message` the REPL prints for it (see
+[Mesh Trust Model](Mesh-Trust-Model#knocks)) and the same `next_action`, which a `mesh__peers` row carries beside its `status_error`:
+`Nothing on this node unblocks it: the peer's owner must run .mesh trust <hash> there. Tell the operator; at the prompt, .mesh knock <dest8> asks the peer to.`
+
 A send that fell back to store-and-forward is spelled three ways: `via: "store_and_forward"` in the tool result,
 `(via store-and-forward)` on the REPL line and `COYOTE_MESH_VIA=store-and-forward` in the hook environment.
 

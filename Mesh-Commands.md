@@ -260,13 +260,16 @@ name                 identity   dest       age       intro
 bob                  0c1d2e3f   5e6f7a8b   4m ago    hello from bob
 carol                9a8b7c6d   1e2f3a4b   12m ago   (no intro)
 2 knock(s). Names and intros are peer-supplied text.
-2 knock(s) from 0c1d2e3f dropped in the last 10 min (rate limit; next accepted in 6m)
+2 knock(s) from 0c1d2e3f dropped in the last 10 min (rate limit; next accepted in 6m); its earlier knocks are listed above, .mesh trust 5e6f7a8b9c0d1e2f3a4b5c6d7e8f9a0b on one of them serves it
 ```
 
 Or `No knocks. An untrusted node that wants in appears here.`. What registers a knock is on
 [Mesh Trust Model](Mesh-Trust-Model); `.mesh knock` sends one. Knocks the rate limit dropped (3 per identity back
 to back, then one per 10 minutes) are counted per identity and listed after the footer with when the next one is
-accepted; an identity whose every knock was dropped is listed under the `No knocks` sentence.
+accepted. The line ends with what serves the identity: `.mesh trust` on its newest listed knock (the full
+destination, ready to paste), or `none of its knocks is on file` when every knock of it was dropped, in which case
+the line sits under the `No knocks` sentence. The gate remembers 16 drops per identity, so a count at that cap
+reads `16+`.
 
 TAB offers: nothing.
 
@@ -347,9 +350,10 @@ a relay gives from its path table, or the peer itself gives by announcing again.
 `` `Destination <hash> could not be reached: this node asked the network for a route to it and got no answer within 5 s. The peer may be offline or on a network this node cannot reach. A status request is answered live or not at all, so nothing was queued; try again in a minute. `.mesh peers` shows when it was last heard.` ``
 The answer to a path request is not a sighting: `last seen` in `.mesh peers` moves only on an announce the peer sent on its own.
 A peer that has your identity on its list but has not trusted this instance refuses the request, and the line says
-which side has to act (`<name>` is the peer's announced display name, and a peer without one is named by `<dest8>`
-alone; `<hash>` is this node's own destination, the one the peer's owner trusts):
-`<name> (<dest8>) refused the request: it has not trusted this instance (<hash>). Its owner can run .mesh trust <hash>. (This node does trust <dest8>.) A status request is answered live or not at all; nothing queues it for later.`
+which side has to act (`<name>` is the peer's announced display name, in quotes with any quote inside it turned into
+an apostrophe, and a peer without one is named by `<dest8>` alone; `<hash>` is this node's own destination, the one
+the peer's owner trusts):
+`"<name>" (<dest8>) refused the request: it has not trusted this instance (<hash>). Its owner can run .mesh trust <hash>. (This node does trust <dest8>.) .mesh knock <dest8> asks it to. A status request is answered live or not at all; nothing queues it for later.`
 A peer that has never trusted anything of your identity drops the request without a reply, and after 30 s you read
 `No response to the mesh request /status within 30.0s. A status request is answered live or not at all; nothing queues it for later.`
 (see [Knocks](Mesh-Trust-Model#knocks)).
@@ -448,8 +452,8 @@ Only trusted destinations are contacted:
 A destination not in the peer table is refused with
 `` `Destination <hash> has not been heard from: it is not in the peer table. Only peers this node has heard announce can be contacted; check `.mesh peers`.` ``
 A trusted peer that has not trusted this instance in turn refuses the message out loud, and the line says which side
-has to act (`<hash>` is this node's own destination, the one the peer's owner trusts):
-`<name> (<dest8>) refused the request: it has not trusted this instance (<hash>). Its owner can run .mesh trust <hash>. (This node does trust <dest8>.)`
+has to act (`<hash>` is this node's own destination, the one the peer's owner trusts; the peer's name stays in its quotes):
+`"<name>" (<dest8>) refused the request: it has not trusted this instance (<hash>). Its owner can run .mesh trust <hash>. (This node does trust <dest8>.) .mesh knock <dest8> asks it to.`
 `--yes` counts either directly before the destination or as the first word after it; anywhere else it is text to
 send. `--attach <path> [--force]` works as it does for `.mesh answer`; the attaching line is printed before
 `Send it?`, and a reference's lend is taken back if the send fails.
@@ -469,6 +473,10 @@ asks `Send the bulletin?` and prints one line per recipient followed by a tally:
   (no name) (9c8d7e6f): unreachable: <reason>
 Bulletin <id8>: 1 delivered, 1 store-and-forward, 1 unreachable, 0 refused.
 ```
+
+A recipient that has not trusted this instance is counted refused, and its line carries the peer's own refusal in
+place of a `refused: <reason>`, in the words `.mesh message` prints for it:
+`  carol (0c1d2e3f): "carol" (0c1d2e3f) refused the request: it has not trusted this instance (<hash>). Its owner can run .mesh trust <hash>. (This node does trust 0c1d2e3f.) .mesh knock 0c1d2e3f asks it to.`
 
 With no trusted peer reachable:
 `` `No trusted peer has a known path right now; nothing was sent. `.mesh peers` lists what this node has heard from.` ``
@@ -542,8 +550,8 @@ and an unreachable peer with no propagation node heard is the error
 `` `The peer is unreachable and no propagation node is known yet to hold the knock for it. Run `.mesh peers` to see which nodes this Coyote has heard from.` ``
 
 A peer that refuses a message or a status request from an instance it has not trusted names the command its owner
-runs, which is what the knock asks for:
-`<name> (<dest8>) refused the request: it has not trusted this instance (<hash>). Its owner can run .mesh trust <hash>. (This node does trust <dest8>.)`
+runs, and ends on the knock that asks for it:
+`"<name>" (<dest8>) refused the request: it has not trusted this instance (<hash>). Its owner can run .mesh trust <hash>. (This node does trust <dest8>.) .mesh knock <dest8> asks it to.`
 
 TAB offers: the peer-table rows, `--yes`, `--intro `.
 
@@ -564,8 +572,12 @@ it has, `trust` answers only its generic error:
   `This trusts instance <dest8>: a peer you trust can message this node and ask it questions.`, asks `Trust <dest8>?`
   and prints
   `Trusted <dest8> (identity <id8>) - added. Its identity is now known - other instances of it may knock - but only this destination is trusted.`
-  (or `- updated.` in place of `- added.`). When the same instance was trusted before under another identity, a
-  second line follows:
+  A repeat grant on an instance already trusted prints
+  `Trusted <dest8> (identity <id8>) - updated. Its identity is known - other instances of it may knock - but only this destination is trusted.`
+  and when the identity is trusted for all destinations the line ends
+  `Its identity is trusted for all destinations, so every instance of it is served.` instead, since it was serving
+  every instance before and still is. When the same instance was trusted before under another identity, a second
+  line follows:
   `This instance was trusted before as <old destination> under another identity; that record's key-change mark is cleared. The old record stays trusted for the old key; .mesh untrust <old destination> stops serving the old key.`
   When the old key's identity is trusted for all destinations, that untrust would be refused, so the line ends
   `.mesh block <old destination> refuses the old key, .mesh untrust --identity <old identity> withdraws the grant.` instead.

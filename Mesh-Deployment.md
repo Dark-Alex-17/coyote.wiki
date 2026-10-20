@@ -410,7 +410,7 @@ In each: `.session <name>`, then `.mesh on`. Then:
    out the 30 s request timeout and prints
    `No response to the mesh request /status within 30.0s. A status request is answered live or not at all; nothing queues it for later.`
    A prints nothing and its `.mesh knocks` stays empty. The silence is deliberate: a stranger gets no answer at all,
-   while a refusal out loud (`<name> (<dest8>) refused the request: it has not trusted this instance (<hash>). ...`,
+   while a refusal out loud (`"<name>" (<dest8>) refused the request: it has not trusted this instance (<hash>). ...`,
    naming the command the refusing side's owner runs) is what a peer gets when its identity is already on the list
    but the requesting instance is not (see
    [Knocks](Mesh-Trust-Model#knocks)).
