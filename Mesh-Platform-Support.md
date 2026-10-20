@@ -158,7 +158,7 @@ machines through joining, trusting, messaging, a knock and a key rotation, and s
     request fail at the path request, and then within 5 s:
     `` `Destination <hash> could not be reached: this node asked the network for a route to it and got no answer within 5 s. The peer may be offline or on a network this node cannot reach. A status request is answered live or not at all, so nothing was queued; try again in a minute. `.mesh peers` shows when it was last heard.` ``
     Expect W2 to see
-    `"w1" (<W1 dest8>) refused the request: it has not trusted this instance (<new W2 destination>). Its owner can run .mesh trust <new W2 destination>. (This node does trust <W1 dest8>.) .mesh knock <W1 dest8> asks it to. A status request is answered live or not at all; nothing queues it for later.`
+    `"w1" (<W1 dest8>) refused the request: it has not trusted this instance (<new W2 destination>). Its owner can run .mesh trust <new W2 destination>. (This node does trust <W1 dest8>.) A status request is answered live or not at all; nothing queues it for later.`
     and W1 to print
     `"w2" (identity <hash>) knocks from instance <hash>` with the `trust: | who: | silence:` line, and `.mesh knocks`
     lists it: W2's identity is on W1's list through the step 7 grant, but the new instance is not, which is the one

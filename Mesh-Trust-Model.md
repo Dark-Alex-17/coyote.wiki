@@ -69,7 +69,7 @@ so its `.mesh status` waits out the 30 s request timeout and prints
 `No response to the mesh request /status within 30.0s. A status request is answered live or not at all; nothing queues it for later.`
 An identity that is on your list, at any tier, asking from an instance you have not trusted is refused out loud: the
 requester reads
-`"<name>" (<dest8>) refused the request: it has not trusted this instance (<hash>). Its owner can run .mesh trust <hash>. (This node does trust <dest8>.) .mesh knock <dest8> asks it to.`
+`"<name>" (<dest8>) refused the request: it has not trusted this instance (<hash>). Its owner can run .mesh trust <hash>. (This node does trust <dest8>.)`
 (naming you by your display name in quotes and your short hash, and itself by the full destination you would trust;
 a quote inside the name becomes an apostrophe so peer text cannot pose as the rest of the line) and your side prints
 the knock line below. A knock is registered by a refused direct request, by a `/knock` request sent with `.mesh knock`, or by the
