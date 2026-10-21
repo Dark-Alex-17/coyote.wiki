@@ -256,6 +256,55 @@ to remove the last exchange from the session and restore your original prompt fo
 > **REPL only.** When running Coyote as a one-shot CLI command (`coyote <prompt>`), Ctrl+C aborts as usual. Mid-stream interruption
 > is a REPL-only feature.
 
+## Interrupting a turn with background work
+
+Ctrl+C works in two stages when the turn has spawned [background agents](Agents#spawning--collecting-agents) or
+[background jobs](Background-Jobs). The first press interrupts the turn; the second press, at the idle prompt,
+cancels whatever the turn left running.
+
+**First press, mid-turn.** The turn ends after the current tool batch completes, so every tool call still gets its
+result. If the model was blocked in `agent__collect` or `job__collect`, that call returns
+`{"status":"interrupted", ...}` and the child or job keeps running. The in-flight tool rounds are saved to the
+session, followed by a marker as the model's last turn:
+
+```
+[Turn interrupted by the user before the tool loop finished. Background tasks started above were left uncollected; reclaim each with agent__collect / job__collect, or cancel it, before relying on its result.]
+```
+
+The [turn-end guardrail](Background-Jobs#the-turn-end-guardrail) does not run on an interrupted turn: no reminders,
+no forced cancellation. Background agents and jobs stay registered and running, and a dim notice tells you so:
+
+```
+⏸ Turn interrupted; 2 background task(s) still running: a1 (agent), j2 (job). Press Ctrl-C again to cancel them, or type to continue.
+```
+
+When only a sub-agent's own children are still alive, the notice reads `Turn interrupted; background work is still
+running. Press Ctrl-C again to cancel it, or type to continue.` instead. If the Ctrl+C landed during the model's text
+stream rather than a tool round, the partial text is saved exactly as described above and the same notice prints
+when tasks are running.
+
+**Type to continue.** Your next message goes to the model with the saved tool results (including the `interrupted`
+collect result) and the marker in its history. It can collect the tasks again, keep working, or cancel them with
+`agent__cancel` / `job__cancel`. At the end of that turn the guardrail applies as usual.
+
+**Second press, at the idle prompt.** Every background agent is cancelled (recursively, including its own children)
+and every job's process group receives SIGTERM. Coyote confirms with
+`Cancelled the background task(s) left running by the interrupted turn.` above the usual
+`(To exit, press Ctrl+D or enter ".exit")` hint. Ctrl+C at an idle prompt with nothing running prints only the exit
+hint.
+
+A background child started with `agent__spawn` never treats your Ctrl+C as its own interrupt; its own
+`agent__collect` / `job__collect` waits keep waiting until their target finishes, is cancelled, or an escalation is
+pending. Agent nodes inside a graph run are foreground work of the turn and abort with it (see
+[Abort and cancellation](Graph-Agents#abort-and-cancellation)).
+
+> **`.continue` is refused after an interrupted tool round.** There is no model reply to continue, so
+> [`.continue`](REPL#continue---continue-the-previous-response) answers "Unable to continue the response". Use
+> `.regenerate`, `.undo`, `.recover`, or a fresh prompt instead.
+
+> **Known limitation.** A second Ctrl+C that lands in the sub-second window between the collect returning and the
+> prompt reappearing is swallowed. Press it again once the prompt is back.
+
 # Error Recovery
 
 During long agentic sessions, errors can interrupt generation mid-chain; e.g. transient API errors (rate
@@ -287,6 +336,8 @@ error, restoring full tool call context so the model can continue the task rathe
 > are checkpointed. Any tool call that the model had begun streaming but not yet completed at the moment of failure
 > is not included, meaning the model will need to re-issue it.
 
-> **Ctrl+C during generation also triggers recovery.** If you interrupt a streaming response with Ctrl+C while a
-> session is active, the same checkpoint is written and `.recover` is available afterward. This is also the time
-> when users can inject additional prompts or context to long-running prompts.
+> **`.recover` after Ctrl+C.** Interrupting a turn with Ctrl+C does not write the `[Response interrupted due to
+> error]` checkpoint; the partial response or the interrupted tool rounds are saved as described under
+> [Mid-Stream Interruption](#mid-stream-interruption). `.recover` is still available afterward, exactly as after any
+> completed turn: it sends `"Please continue from where you left off."` (or your message) on top of the saved history,
+> which is a convenient way to add context to a long-running task before letting the model carry on.

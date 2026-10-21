@@ -263,8 +263,11 @@ node type:
   reaches every nested graph agent directly. A child graph is also cancelled
   when its parent aborts or times out; its in-flight synchronous tool then
   runs to `tool_timeout` before the child unwinds. A child agent's own
-  `agent__spawn`ed subagents are cancelled with it, but its `job__start`ed
-  jobs stay in `job__list` until the next prompt's Ctrl-C.
+  `agent__spawn`ed subagents and `job__start`ed jobs are cancelled with it.
+  Background tasks spawned by the root turn itself are a different matter: a
+  mid-turn Ctrl-C in the REPL leaves them running, and the next Ctrl-C at the
+  idle prompt cancels them (see
+  [Interrupting a turn with background work](Sessions#interrupting-a-turn-with-background-work)).
 - **Teammates:** a cancelled branch or item still retires its identity, so
   peers see it as finished.
 

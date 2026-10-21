@@ -329,13 +329,18 @@ then exactly one terminal event, `agent.completed`, `agent.interrupted`, or `age
 
 - **Ctrl-C during an agent's turn** (top-level `--agent` runs, `--execute`, macros, and the REPL agent context alike)
   closes the bracket as interrupted.
-- **Cancellation is interruption.** A spawned sub-agent cancelled via `agent__cancel`, or swept up when a REPL
-  Ctrl-C recursively cancels everything a turn spawned, fires `agent.interrupted`, not `agent.failed`.
+- **Cancellation is interruption.** A spawned sub-agent cancelled via `agent__cancel`, or swept up when a second
+  Ctrl-C at the idle REPL prompt cancels the background tasks an interrupted turn left running, fires
+  `agent.interrupted`, not `agent.failed`. The first Ctrl-C mid-turn fires `turn.interrupted` for the turn only:
+  background children keep running and fire nothing until they finish or are cancelled. See
+  [Interrupting a turn with background work](Sessions#interrupting-a-turn-with-background-work).
 - **Graph agent nodes** make the same distinction: a node whose sub-agent was aborted fires `agent.interrupted`
   where an actual failure would have fired `agent.failed`.
 - **Deliberate exits are not interruptions.** Switching away from a REPL agent context (`.agent` back to none, or
   `exit`) and pressing Ctrl-C/Ctrl-D at an **idle** REPL prompt close the bracket as `agent.completed` because nothing was
-  in flight to interrupt. The shell-assistant `e`(xit) path likewise always closes as a completion.
+  in flight to interrupt. The exception is an idle-prompt Ctrl-C that still has background tasks to cancel: that
+  press is an interruption and the bracket closes as `agent.interrupted`. The shell-assistant `e`(xit) path likewise
+  always closes as a completion.
 
 ## Escalation events
 

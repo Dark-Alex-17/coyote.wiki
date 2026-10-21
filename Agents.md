@@ -636,10 +636,14 @@ When `can_spawn_agents` is enabled, the agent receives tools for spawning and ma
 |-------------------------|------------------------------------------------------------------------------------------------------------------------|
 | `agent__spawn`          | Spawn a child agent in the background, optionally passing its declared `variables`. Returns an agent ID immediately.  |
 | `agent__check`          | Non-blocking check: is the agent done? Returns `PENDING` or the result.                                                |
-| `agent__collect`        | Blocking wait: wait for an agent to finish, return its output.                                                         |
+| `agent__collect`        | Blocking wait: wait for an agent to finish, return its output. A user Ctrl-C during the wait returns `{"status":"interrupted"}` and leaves the child running; collect it again or cancel it later. |
 | `agent__list_available` | List all agent types installed and available to spawn (name + description + declared variables). Discovery counterpart to `agent__spawn`. |
 | `agent__list_running`   | List all subagents you have spawned, with their status.                                                                |
 | `agent__cancel`         | Cancel a running agent by ID.                                                                                          |
+
+Ctrl-C in the REPL is two-stage around spawned children: the first press interrupts only the parent's turn, and a
+second press at the idle prompt cancels the children (see
+[Interrupting a turn with background work](Sessions#interrupting-a-turn-with-background-work)).
 
 The core pattern is **Spawn -> Continue -> Collect**:
 

@@ -147,6 +147,10 @@ After 3 reminders without action, coyote cancels the remaining tasks and discard
 lets the turn end. In practice the model collects on the first reminder; the guardrail exists so results are never
 silently abandoned.
 
+The guardrail never runs on a turn you interrupted with Ctrl-C. Background tasks survive the interrupt and stay
+collectable from the next prompt; a second Ctrl-C at the idle prompt cancels them. See
+[Interrupting a turn with background work](Sessions#interrupting-a-turn-with-background-work).
+
 ## Configuration
 
 ```yaml
@@ -183,9 +187,10 @@ max_concurrent_jobs: 2      # budget for the whole graph run; omit to inherit th
 * **Snapshot semantics.** A job runs against a snapshot of the config, environment, and `PATH` taken at
   `job__start`. Changes made afterwards don't affect a running job. A job only produces output; it never mutates
   session state.
-* **No persistence.** Jobs die with the coyote process. Quitting the REPL kills every job's process group; there is
-  no reattach-after-restart. Switching agents (`.agent`) also cancels running jobs. Background work belongs to the
-  context that started it.
+* **No persistence.** Jobs die with the coyote process. Quitting the REPL kills every job's process group, and a
+  `coyote --macro <name> -s <session>` run does the same at exit; there is no reattach-after-restart. Switching
+  agents (`.agent`) also cancels running jobs. A mid-turn Ctrl-C does not kill jobs; the Ctrl-C at the idle prompt
+  that follows it does. Background work belongs to the context that started it.
 * **Two output channels.** While running, everything the tool produces (its output file (sampled ~every 300 ms)
   plus raw stdout+stderr) streams into a bounded ring buffer (last 64 KiB). That's the
   `output_tail` that `job__check` shows, with `output_bytes_captured` counting everything ever written and
