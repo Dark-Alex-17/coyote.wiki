@@ -27,81 +27,78 @@ to enable it globally. See the [Tools](Tools#enablingdisabling-global-tools) doc
 ## Sandbox Support
 
 If you run Coyote inside a [Sandbox](Sandboxes), custom tools need to declare their external binary and network
-dependencies in an `sbx-mixin.yaml` next to the tool. Otherwise the tool fails silently inside the sandbox even though
-it works on your host.
+dependencies in a mixin kit under the custom-tools kit root. Otherwise the tool fails silently inside the sandbox even
+though it works on your host.
 
-Two layouts work:
-
-**Per-tool mixin:** Co-located with the tool itself, applies whenever any sandbox is launched. Use this when the tool
-is meaningful as a portable unit you'd share via [Bundles](Bundles):
+Custom-tool kits live in one place:
 
 ```
-<coyote-config-dir>/functions/<your-tool-dir>/
-├── tools.sh
-├── sbx-mixin.yaml
-└── files/                # optional: static resources auto-mounted into the sandbox
-    └── home/
-        └── .config/my-tool/rules.toml
+<coyote-config-dir>/functions/kits/<handle>/<handle>.yaml
 ```
 
-**Global custom-tools mixin:** Covers all your custom tools at once. Use this when several tools share the same
-binary/domain needs and you don't want to duplicate:
-
-```
-<coyote-config-dir>/functions/sbx-mixin.yaml
-```
-
-Both are auto-discovered by Coyote on every `coyote --sandbox`. No flags or registration required. If you drop a
-sibling `files/` directory next to either mixin, its contents get staged into the mixin's kit and injected into the
-sandbox via sbx's [static-files convention](https://docs.docker.com/ai/sandboxes/customize/kits/#inject-files). See
-[Sandboxes: Bundling static files alongside a mixin](Sandboxes#bundling-static-files-alongside-a-mixin) for the
-caveats.
+Coyote scans `functions/kits/` only; a kit placed next to a script under `functions/tools/` is not discovered. Write
+one kit per tool (named after it) when the tool stands on its own, or one kit covering several tools when they share
+the same binary/domain needs. Every kit under the root is discovered the next time
+`coyote --sandbox` creates a sandbox. No flags or registration required. The yaml is the whole kit: a static file the
+tool needs inside the sandbox travels inline as a lifecycle `files[]` entry. See
+[Sandboxes: Bundling static files alongside a mixin](Sandboxes#bundling-static-files-alongside-a-mixin).
 
 ### Example: a custom tool that uses `httpie`
 
 ```
-<coyote-config-dir>/functions/my-httpie-tool/
-├── tools.sh
-└── sbx-mixin.yaml
+<coyote-config-dir>/functions/
+├── tools/
+│   └── my_httpie_tool.sh
+└── kits/
+    └── my-httpie-tool/
+        └── my-httpie-tool.yaml
 ```
 
-`sbx-mixin.yaml`:
+`my-httpie-tool.yaml`:
 
 ```yaml
-schemaVersion: "2"
+# syntax=docker/sandbox-kit:3
+schemaVersion: "3"
 kind: mixin
-name: my-httpie-tool
 description: Adds httpie + access to example-api.com for the my-httpie-tool custom tool
-
-permissions:
-  network:
-    allow:
-      - "example-api.com"
-
-setup:
-  install:
-    - command: |
-        sudo apt-get update
-        sudo apt-get install -y httpie
-      user: "1000"
-      description: Install httpie for use by my-httpie-tool
+capabilities:
+  - type: com.docker.sandbox/network-policy@1
+    config:
+      runtime:
+        allow:
+          - example-api.com
+      install:
+        allow:
+          - archive.ubuntu.com
+          - archive.ubuntu.com:80
+          - security.ubuntu.com
+          - security.ubuntu.com:80
+  - type: com.docker.sandbox/lifecycle@1
+    config:
+      install:
+        - command: |
+            sudo apt-get update
+            sudo apt-get install -y httpie
+          user: "1000"
+          description: Install httpie for use by my-httpie-tool
 ```
 
 See [Sandboxes: Extending the Sandbox](Sandboxes#extending-the-sandbox-auto-discovered-mixins) for the full discovery
-path table and the [official sbx mixin reference](https://docs.docker.com/ai/sandboxes/customize/kits/) for the schema.
+path table and the [official sbx kit reference](https://docs.docker.com/ai/sandboxes/customize/kits/) for the schema.
 
 ### Sandbox caveats
 
 - **Custom tools that shell out to host-installed binaries fail in the sandbox** unless those binaries are also
-  installed by the tool's mixin (or a global mixin, or the base kit).
+  installed by the tool's kit (or a top-level user kit, or the release image).
 - **Custom tools that hit external APIs fail on DNS resolution** if the domain isn't in any network allow list
-  (`permissions.network.allow`; v1: `network.allowedDomains`).
-  The sandbox proxy denies all unlisted traffic.
-- **Mixin install steps run as UID 1000 (the `agent` user) with passwordless sudo.** Don't assume root home paths;
-  use `~/` or explicit `/home/agent/` if you need a known location.
-- **When sharing a custom tool, ship its `sbx-mixin.yaml` alongside it.** Without it, recipients will hit silent
-  sandbox failures with no obvious cause. See [Bundles: Sandbox Implications](Bundles#sandbox-implications)
-  for the security implications of a shared mixin.
+  (`config.runtime.allow` of a `network-policy@1` capability; install hooks use `config.install.allow`). The sandbox
+  proxy denies all unlisted traffic.
+- **Install hooks run as the `user` the entry names; `"1000"` is the `agent` user, which has passwordless sudo.**
+  Don't assume root home paths; use `~/` or explicit `/home/agent/` if you need a known location.
+- **When sharing a custom tool, ship its kit too.** Without it, recipients will hit silent sandbox failures with no
+  obvious cause. A [bundle](Bundles) carries `functions/tools/` but not `functions/kits/`, so either put the kit under
+  an agent's `kits/` dir when the tool travels with an agent, or tell recipients what to drop under their own
+  `functions/kits/`. See [Bundles: Sandbox Implications](Bundles#sandbox-implications) for what a shared kit grants.
 
 ## Environment Variables
 All tools have access to the following environment variables that provide context about the current execution environment:

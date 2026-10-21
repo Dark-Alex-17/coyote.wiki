@@ -508,8 +508,8 @@ clients:
       scopes: [openid, profile]
 ```
 
-**Sandbox bonus:** when `IS_SANDBOX=1` (set automatically by `coyote --sandbox`), Coyote renders a scannable QR code
-in the terminal so you can point your phone camera at the verification URL and complete the flow in seconds.
+**Sandbox bonus:** when `IS_SANDBOX=1` (set by the sandbox image every `coyote --sandbox` runs), Coyote renders a
+scannable QR code in the terminal so you can point your phone camera at the verification URL and complete the flow in seconds.
 
 ### Flow 3: Client Credentials (M2M)
 

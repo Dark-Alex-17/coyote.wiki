@@ -69,7 +69,7 @@ You can also customize the files and directories that Coyote loads its configura
 | Environment Variable   | Description                                                                                                                                                                            | Default Value                     |
 |------------------------|----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|-----------------------------------|
 | `COYOTE_CONFIG_DIR`    | Customize the location of the Coyote configuration directory. Also holds the [mesh](Mesh) identity and trust list (`mesh/`).                                                            | `<user-config-dir>/coyote`        |
-| `COYOTE_CACHE_DIR`     | Customize the location of the Coyote cache directory. Used for the log file, OAuth tokens, the embedded sbx kit cache, the embedded sbx vault-provider mixin cache, and the [mesh](Mesh) peer table, knocks, correlations, propagation fetch store and instance locks (`mesh/`; the full list is on [What is on disk](Mesh#what-is-on-disk)). | `<user-cache-dir>/coyote`         |
+| `COYOTE_CACHE_DIR`     | Customize the location of the Coyote cache directory. Used for the log file, OAuth tokens, the sbx kit cache (`sbx-kits/`: the extracted base kit and the generated `coyote-mcp` kit), and the [mesh](Mesh) peer table, knocks, correlations, propagation fetch store and instance locks (`mesh/`; the full list is on [What is on disk](Mesh#what-is-on-disk)). | `<user-cache-dir>/coyote`         |
 | `COYOTE_ENV_FILE`      | Customize the location of the `.env` file to load at startup.                                                                                                                          | `<coyote-config-dir>/.env`        |
 | `COYOTE_CONFIG_FILE`   | Customize the location of the global `config.yaml` configuration file.                                                                                                                 | `<coyote-config-dir>/config.yaml` |
 | `COYOTE_ROLES_DIR`     | Customize the location of the `roles` directory.                                                                                                                                       | `<coyote-config-dir>/roles`       |
@@ -147,18 +147,19 @@ variables set by the `mesh.*` events, listed under [Mesh events](Hooks#mesh-even
 # Sandbox Related Variables
 The following variable controls Coyote's [Sandbox mode](Sandboxes):
 
-| Environment Variable | Description                                                                                                                                                                                                                                             | Default Value                                                       |
-|----------------------|---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|---------------------------------------------------------------------|
-| `COYOTE_SANDBOX_KIT` | Override the path to the sbx kit used by `coyote --sandbox`. When set, Coyote skips extracting its embedded kit and passes this directory to `sbx create --kit` instead. Use for kit development, hardening, or pointing at a fork of the embedded kit. | `coyote --info \| grep sbx_kit_dir \| awk '{print $2}'` (extracted) |
+| Environment Variable | Description                                                                                                                                                                                                                                                                                                                | Default Value                                                                 |
+|----------------------|----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|-------------------------------------------------------------------------------|
+| `COYOTE_SANDBOX_KIT` | Override the base kit `coyote --sandbox` builds from. The path must be a **workload kit** directory (`kind: workload`, holding `<handle>.yaml` and `<handle>.dockerfile`). When set, Coyote skips extracting its embedded kit and passes this directory as the positional base kit of the create call. Use for kit development, hardening, or pointing at a fork of the embedded kit. | `<sbx_kits_dir>/coyote/`, where `coyote --info \| grep sbx_kits_dir` prints the cache root (extracted) |
 
 **Notes:**
 
 - If `COYOTE_SANDBOX_KIT` points to a non-existent path, `coyote --sandbox` aborts with an error before any sandbox is
   created.
-- The path is passed verbatim to `sbx create --kit`; it must be a valid sbx kit (containing `spec.yaml`), not just any
-  directory.
-- No environment variables map to the sandbox-mode CLI flags (`--fresh`, `--no-mixins`). These are intentionally 
-  CLI-only. They're one-time per-invocation decisions, not configuration knobs.
+- A directory that is not a workload kit (no `<handle>.dockerfile`, or `kind: mixin`) is refused the same way, before
+  any sandbox is created. Discovered mixin kits and the generated `coyote-mcp` kit still apply on top of the override;
+  see [Sandboxes: Custom Kit Override](Sandboxes#custom-kit-override).
+- No environment variable maps to the sandbox-mode CLI flag `--fresh`. It is intentionally CLI-only: a one-time
+  per-invocation decision, not a configuration knob.
 
 # Logging Related Variables
 The following variables can be used to change the log level of Coyote or the location of the log file:

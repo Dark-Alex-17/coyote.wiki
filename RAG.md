@@ -258,7 +258,11 @@ Point IDs may be integers or UUIDs; both work.
 
 ### Attached RAGs inside a sandbox
 If you run Coyote in a [sandbox](Sandboxes), an attached RAG's host is allow-listed and its API key is handed to the
-sbx proxy automatically, so queries work inside the sandbox exactly as they do outside. See
+sbx proxy automatically, so queries work inside the sandbox exactly as they do outside. The attach wizard writes the
+allow list as a mixin kit at `<config-dir>/rags/kits/rag-<id>/rag-<id>.yaml` (handle `rag-<id>`, where `<id>` is the
+RAG's name lowercased, runs of other characters turned into a single dash, edge dashes trimmed; an agent-scoped
+RAG's kit sits under that agent's `kits/` dir instead). It is discovered like any other kit, and deleting the RAG
+removes it. See
 [Sandboxes > Credentials & Secrets](Sandboxes#credentials--secrets).
 
 # Supported Document Sources

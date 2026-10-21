@@ -51,9 +51,10 @@ or from inside the Coyote REPL:
 ```
 
 > ⚠️ **Heads up: Sandbox implications.** If you use [Sandbox mode](Sandboxes) and the bundle includes any
-> `sbx-mixin.yaml` files, installing it grants those mixins network access and install privileges inside your
-> sandboxes the next time you `coyote --sandbox`. See [Sandbox Implications](#sandbox-implications) at the bottom of
-> this page before installing bundles from sources you don't fully trust.
+> sbx kit dirs (`agents/<agent>/kits/<handle>/<handle>.yaml`), installing it grants those kits network access and
+> install privileges inside the next sandbox you create with `coyote --sandbox`. See
+> [Sandbox Implications](#sandbox-implications) at the bottom of this page before installing bundles from sources you
+> don't fully trust.
 
 ---
 
@@ -639,54 +640,59 @@ Coyote shells out to the system `git` binary. Install git for your platform and 
 
 ## Sandbox Implications
 
-If you use Coyote's [Sandbox mode](Sandboxes), installing a shared bundle that contains any `sbx-mixin.yaml`
-files is a **privilege escalation event**. Those mixins are auto-discovered and applied silently on your next
-`coyote --sandbox`, granting:
+If you use Coyote's [Sandbox mode](Sandboxes), installing a shared bundle that contains any sbx kit dir
+(`agents/<agent>/kits/<handle>/<handle>.yaml`, or a `kits/` dir under an agent's `hooks/`, under `roles/`,
+`roles/hooks/` or `hooks/`: a bundle carries those trees whole) is a **privilege escalation event**. Those kits are
+auto-discovered and applied silently the next time `coyote --sandbox` creates a sandbox, granting:
 
-- **Network access** to every domain listed in the mixin's `permissions.network.allow` (v1: `network.allowedDomains`).
-- **Install commands** run with passwordless sudo inside the sandbox (the agent user has full sudo).
-- **Environment variables** set in `environment.variables`.
+- **Network access** to every domain in the kit's `network-policy@1` allow lists: `config.runtime.allow` for the
+  running sandbox, `config.install.allow` for its install hooks.
+- **Install hooks**: every `lifecycle@1` `install[]` command runs at sandbox create as the `user` the entry names
+  (`"1000"` is the agent user, which has passwordless sudo; `"0"` is root).
+- **Files written into the sandbox** by the lifecycle capability's `files[]` entries, at whatever `path` they name.
+- **Credential declarations** (`credential@1`): a `service` the sandbox will ask you to bind a secret to, and
+  `inject` rules that put that secret into request headers for the listed domains.
+- **Instructions to the agent** (`agent-context@1`): inline `content` that sbx places beside the mounted workspace and
+  the agent inside the sandbox reads as guidance, so it can steer what the agent does with your project.
 
 This is fine for bundles you trust (your own configs, your team's shared repo). It can be dangerous for bundles from
 unknown sources.
 
 ### Before installing a bundle from a source you don't fully trust
 
-1. **Grep the repo for `sbx-mixin.yaml` files** and read each one, then list any sibling `files/` trees they'll drop
-   into your sandbox:
+1. **Find every kit in the repo** and read each one:
    ```sh
    git clone --depth 1 https://github.com/<source>/<repo> /tmp/audit
-   find /tmp/audit -name 'sbx-mixin.yaml' -exec cat {} +
-   find /tmp/audit -type d -name files -path '*/agents/*' -o -type d -name files -path '*/functions/*'
+   find /tmp/audit -path '*/kits/*' \( -name '*.yaml' -o -name '*.dockerfile' \) -exec cat {} +
    ```
+   A `.dockerfile` under `kits/` is a red flag on its own: a mixin kit may not carry one, so Coyote refuses to launch
+   with it, but it tells you what the author wanted baked into your image.
 2. **Look specifically at**:
-   - `permissions.network.allow` (v1: `network.allowedDomains`): What domains are being added to the sandbox's allowlist?
-   - `setup.install` (v1: `commands.install`): What commands run with passwordless sudo? Do they pull from a recognized source
-     (apt repo, official installer, signed release) or arbitrary URLs?
-   - `environment.variables`: Do any look like credential exfiltration vectors (`*_API_URL` pointing at unknown
-     hosts, `LD_PRELOAD`, etc.)?
-   - **Sibling `files/` trees next to any `sbx-mixin.yaml`**: These are auto-mounted into the sandbox via sbx's
-     [static-files convention](https://docs.docker.com/ai/sandboxes/customize/kits/#inject-files). Look for anything
-     landing at `files/home/.config/*` (agent config overrides), `files/home/.local/bin/*` (executables on `$PATH`),
-     or `files/workspace/*` (files dropped into your project dir). See
-     [Sandboxes: Bundling static files alongside a mixin](Sandboxes#bundling-static-files-alongside-a-mixin).
-3. **First-run with `--no-mixins` to verify the bundle's non-sandbox features work** without granting any sandbox
-   elevation:
-   ```sh
-   coyote --sandbox skeptical-test --fresh --no-mixins
-   ```
-   Then re-launch without `--no-mixins` once you've reviewed and accepted the mixins.
+   - `capabilities[].type`: Which of the four mixin capabilities does the kit use? A kit that only needs a domain
+     has no business declaring install hooks or credentials.
+   - `config.runtime.allow` / `config.install.allow`: What domains are being added to the sandbox's allow lists?
+   - The lifecycle `install[].command` entries and their `user`: What runs at sandbox create, and as whom? Do they
+     pull from a recognized source (apt repo, official installer, signed release) or arbitrary URLs?
+   - `files[].path`: Where do written files land? Look for anything under `/home/agent/.config/` (config overrides),
+     `/home/agent/.local/bin/` (executables on `$PATH`), or the mounted workspace (files dropped into your project
+     dir). See [Sandboxes: Bundling static files alongside a mixin](Sandboxes#bundling-static-files-alongside-a-mixin).
+   - The `credential` `service` and `inject` rules: Which secret will you be asked to bind, and to which domain and
+     header does the proxy send it? A domain you don't recognize next to an `Authorization` header is an
+     exfiltration vector.
+3. **Decide before you launch.** There is no flag that creates a sandbox with the kits left out: every discovered
+   kit applies at create. Move a kit dir aside if you want the bundle's other features without it, and if a sandbox
+   was created with kits you've since rejected, `sbx rm <name>` undoes it.
 
 ### Runtime audit
 
-Every `coyote --sandbox` prints a [verbose mixin log](Sandboxes#verbose-mixin-log) listing each mixin about to be
-applied along with its install/domain counts. Skim it the first time a bundle's mixin is applied. If something looks
-off, abort with Ctrl-C (only safe before `sbx create` starts running install commands; once installs begin, use
-`sbx rm <name>` after to clean up).
+Every `coyote --sandbox` that creates a sandbox prints a [verbose mixin log](Sandboxes#verbose-mixin-log) listing
+each kit about to be applied along with its install/domain counts. Skim it the first time a bundle's kit is applied.
+If something looks off, abort with Ctrl-C (only safe before `sbx create` starts running install commands; once
+installs begin, use `sbx rm <name>` after to clean up).
 
 ### When sharing your own bundle
 
-If you publish a config repo, **document any `sbx-mixin.yaml` files in your `README.md`**. Explain what they add to
-the sandbox and why, and if any of them ship a sibling `files/` tree, spell out what lands where (e.g. "installs a
-`~/.gitconfig` and a helper at `~/.local/bin/foo`"). Users who land on your repo will trust you more if you make the
-privilege grants explicit instead of letting them discover via grep.
+If you publish a config repo, **document any kit dirs in your `README.md`**. Explain what each adds to the sandbox
+and why, and if any of them write lifecycle `files[]`, spell out what lands where (e.g. "installs a `~/.gitconfig`
+and a helper at `~/.local/bin/foo`"). Users who land on your repo will trust you more if you make the privilege
+grants explicit instead of letting them discover via grep.

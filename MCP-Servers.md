@@ -933,24 +933,30 @@ mechanisms cover most MCP needs automatically:
   credentials, which are proxy-injected into request headers where possible, exposed as `COYOTE_SECRET_<NAME>`
   env vars otherwise. Any number of secrets per server is supported, and your `mcp.json` works unmodified inside
   the sandbox. See [Sandboxes: The generated coyote-mcp mixin](Sandboxes#the-generated-coyote-mcp-mixin).
-- **The bundled `functions/sbx-mixin.yaml`** (installed via `coyote --install functions`) allowlists what the
+- **The bundled `functions/kits/built-in-tools` kit** (installed via `coyote --install functions`) allowlists what the
   built-in `mcp.json` needs beyond its URLs: the npm registry and Docker registries that npx/uvx/docker-based
   MCP servers pull from, the ddg-search endpoints, plus the github (`api.githubcopilot.com`) and atlassian
   (`mcp.atlassian.com`) MCP hosts.
 
-You only need your own mixin for domains Coyote can't derive from `mcp.json`: OAuth authorization hosts,
+You only need your own kit for domains Coyote can't derive from `mcp.json`: OAuth authorization hosts,
 registries for custom containerized servers, or URLs hidden inside `args` (e.g. `mcp-remote <url>`). Brief example:
 
+```text
+<config-dir>/kits/my-mcp-domains/my-mcp-domains.yaml
+```
+
 ```yaml
-# ~/.config/coyote/sbx-mixin.yaml
-schemaVersion: "2"
+# syntax=docker/sandbox-kit:3
+schemaVersion: "3"
 kind: mixin
-name: my-mcp-domains
-permissions:
-  network:
-    allow:
-      - "auth.example-mcp.com"
-      - "sso.example-corp.com"
+description: OAuth hosts for my remote MCP servers
+capabilities:
+  - type: com.docker.sandbox/network-policy@1
+    config:
+      runtime:
+        allow:
+          - auth.example-mcp.com
+          - sso.example-corp.com
 ```
 
 See [Sandboxes: Extending the Sandbox](Sandboxes#extending-the-sandbox-auto-discovered-mixins) for the full discovery
@@ -959,10 +965,10 @@ path table.
 ## Sandbox caveats
 
 - **Servers whose URL lives in `args` are not auto-allowed** (e.g. `npx mcp-remote https://…`). Coyote only derives
-  egress from each server's `url` field; add such domains to a user mixin.
+  egress from each server's `url` field; add such domains to a kit of your own.
 - **Containerized MCP servers (`docker run -i ...`) require their image registry in the network allow list.** The
   sandbox's nested Docker daemon needs to pull the image. Declare `ghcr.io`, `registry-1.docker.io`, and
-  `auth.docker.io` (or whichever registry you pull from) explicitly. The built-in `functions/sbx-mixin.yaml` already
+  `auth.docker.io` (or whichever registry you pull from) explicitly. The built-in `functions/kits/built-in-tools` kit already
   covers these for the defaults.
 - **OAuth-based remote MCP servers (e.g. Atlassian via `mcp-remote`) need the OAuth host's domain too.** Failures
   here often look like indefinite hangs at "Authorizing..." with no useful error.

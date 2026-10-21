@@ -170,15 +170,26 @@ response, not mid-stream. A real-time permission bridge would require a concurre
 
 ---
 
-# Sbx-Kit Headless Profile
+# Headless Coyote inside a sandbox
 
-The embedded sbx kit ships a `headless` profile for running Coyote in unattended mode inside a sandbox. Set 
-`COYOTE_PROMPT_FILE` to the path of a prompt file before launching:
+Create the [sandbox](Sandboxes) once with `coyote --sandbox <name>` (or let that first run create it), then hand
+`sbx run` the Coyote flags you want: everything after `--` reaches the `coyote` inside the sandbox.
 
 ```shell
-export COYOTE_PROMPT_FILE=/path/to/prompt.txt
-sbx run coyote --profile headless
+coyote --sandbox my-project          # creates the sandbox; exit the REPL once it is up
+sbx run --name my-project -- --headless -f /path/to/prompt.txt
 ```
 
-The headless profile passes `--headless -f "${COYOTE_PROMPT_FILE}"` to Coyote and sets `COYOTE_LOG_LEVEL=WARN` to 
-reduce noise on stderr. For ACP use inside a sandbox, override the entrypoint directly via `sbx run --entrypoint`.
+The prompt file has to be a path the sandbox sees, so keep it inside the mounted workspace (or `sbx cp` it in
+first). The sandbox image sets `COYOTE_LOG_LEVEL=INFO`; for quieter stderr, put `COYOTE_LOG_LEVEL=WARN` in the
+sandbox's `/home/agent/.config/coyote/.env`, which Coyote loads before anything else:
+
+```shell
+sbx exec my-project sh -c 'echo COYOTE_LOG_LEVEL=WARN >> /home/agent/.config/coyote/.env'
+```
+
+For ACP use inside a sandbox, pass `--acp-server` the same way:
+
+```shell
+sbx run --name my-project -- --acp-server
+```

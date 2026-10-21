@@ -56,28 +56,29 @@ your `mcp.json` is left untouched. Use `coyote --install mcp-config` to reset th
 ## Sandbox Compatibility
 
 If you run Coyote inside a [Sandbox](Sandboxes), tools that need extra binaries or network access only work when
-they're declared in an [`sbx-mixin.yaml`](Sandboxes#extending-the-sandbox-auto-discovered-mixins) somewhere on the discovery path. Coyote ships two relevant pre-built 
-mixins:
+they're declared in a [kit under one of the discovery roots](Sandboxes#extending-the-sandbox-auto-discovered-mixins).
+Two things cover the built-in tools:
 
-- **Base kit prerequisites:** The sandbox base kit already installs `jq`, `curl`, `git`, `uv`, `pandoc`, `bzip2`,
-  `usql`, `iwec`, and `ast-grep` for you. Built-in tools that depend on these need no further setup.
-- **`assets/functions/sbx-mixin.yaml`:** When projected into your config via `coyote --install functions`, this mixin
-  allowlists the network domains the built-in tools and default MCP servers reach: Wikipedia, arxiv, jina, wttr,
-  WolframAlpha, Perplexity, Tavily, Twilio, github MCP, atlassian MCP, ddg-search MCP, npm registry, and common Docker
-  registries.
+- **Release image prerequisites:** The sandbox image already installs `jq`, `curl`, `git`, `uv`, `pandoc`, `bzip2`,
+  `usql`, `iwec`, and `ast-grep` for you (the repo's `Dockerfile` is the full list). Built-in tools that depend on
+  these need no further setup.
+- **The one kit Coyote ships for them, `<config-dir>/functions/kits/built-in-tools/`:** written by
+  `coyote --install functions` (or any normal `coyote` start), it allows the network domains the built-in tools and
+  default MCP servers reach: Wikipedia, arxiv, jina, wttr, WolframAlpha, Perplexity, Tavily, Twilio, github MCP,
+  atlassian MCP, ddg-search MCP, npm registry, and common Docker registries.
 
 For tools you wrote yourself, see [Custom Tools — Sandbox Support](Custom-Tools#sandbox-support).
 
 ### Sandbox caveats
 
 - Built-in tools that hit external services (e.g. `fetch_url_via_curl.sh`, the search tools, the weather tools) will
-  fail silently inside a sandbox unless their domains are declared in some mixin. The bundled global tools mixin
-  covers the built-in defaults; custom tools must extend.
+  fail silently inside a sandbox unless their domains are declared in some kit. The `built-in-tools` kit covers the
+  built-in defaults; custom tools bring their own.
 - Tool failures inside the sandbox often look like generic command failures or DNS errors. Check the [sandbox proxy
   log](Sandboxes#troubleshooting) before assuming the tool itself is broken.
-- If a tool needs a binary that's not in the base kit _and_ not in any mixin, it will fail with `command not found`
-  even though it works fine on your host. Add the install step to the appropriate mixin and re-run
-  `coyote --sandbox <name>` after `sbx rm <name>`.
+- If a tool needs a binary that's not in the release image _and_ not installed by any kit, it will fail with
+  `command not found` even though it works fine on your host. Add an install hook to the appropriate kit, then
+  `sbx rm <name>` and re-run `coyote --sandbox <name>` so the new sandbox picks it up.
 
 # Configuration
 Tools can be used in a handful of contexts:

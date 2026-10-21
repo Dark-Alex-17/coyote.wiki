@@ -22,8 +22,8 @@ coyote --info | grep 'agents_dir' | awk '{print $2}'
 If you're looking for more example agents, refer to the [built-in agents](https://github.com/Dark-Alex-17/coyote/blob/main/assets/agents).
 
 > **Running an agent inside a [Docker Sandbox](Sandboxes)?** If the agent needs external binaries (`pandoc`, `usql`,
-> etc.) or specific network domains, ship a per-agent `sbx-mixin.yaml` alongside its `config.yaml`. See
-> [Sandbox Support](#sandbox-support) at the bottom of this page.
+> etc.) or specific network domains, ship a kit under the agent's `kits/` dir
+> (`agents/<agent>/kits/<handle>/<handle>.yaml`). See [Sandbox Support](#sandbox-support) at the bottom of this page.
 
 ---
 
@@ -1100,8 +1100,9 @@ yourself are not affected.
 # Sandbox Support
 
 If you run Coyote inside a [Sandbox](Sandboxes), agents that need external binaries or specific network domains
-must ship a per-agent `sbx-mixin.yaml` alongside their `config.yaml` (or `graph.yaml`). Coyote discovers these
-automatically on every `coyote --sandbox`. No flags or registration required.
+ship a mixin kit under the agent's `kits/` dir, next to their `config.yaml` (or `graph.yaml`). Coyote discovers it
+the next time `coyote --sandbox` creates a sandbox. No flags or registration required. A hook script the agent runs
+inside the sandbox can declare its own needs the same way under `agents/<agent>/hooks/kits/`.
 
 Layout:
 
@@ -1109,58 +1110,65 @@ Layout:
 <coyote-config-dir>/agents/<my-agent>/
 ├── config.yaml
 ├── tools.sh
-├── sbx-mixin.yaml     # <- gets auto-applied alongside the embedded base kit
-└── files/             # <- optional sibling: dotfiles/scripts/refs auto-mounted into the sandbox
-    └── home/
-        └── .config/my-tool/settings.json
-        workspace/
-        └── .editorconfig
+└── kits/
+    └── <handle>/
+        └── <handle>.yaml     # <- applied alongside the embedded base kit at sandbox create
 ```
 
-The sibling `files/` directory is optional. If present, its contents are staged into the mixin's kit and injected into
-the sandbox via [sbx's static-files convention](https://docs.docker.com/ai/sandboxes/customize/kits/#inject-files):
-`files/home/*` lands under `/home/agent/`, `files/workspace/*` lands under the mounted workspace. See
-[Sandboxes: Bundling static files alongside a mixin](Sandboxes#bundling-static-files-alongside-a-mixin) for the
-caveats (symlinks rejected, tree contents hashed into the kit identity, exec bits preserved).
+The directory name, the yaml stem and the kit's handle are the same string, and the yaml is the whole kit: static
+files the agent needs inside the sandbox travel inline as lifecycle `files[]` entries. See
+[Sandboxes: Bundling static files alongside a mixin](Sandboxes#bundling-static-files-alongside-a-mixin).
 
 ## Example
 
 A custom agent that uses `httpie` to call an internal API:
 
+```text
+<coyote-config-dir>/agents/internal-api-agent/kits/agent-internal-api/agent-internal-api.yaml
+```
+
 ```yaml
-# <coyote-config-dir>/agents/internal-api-agent/sbx-mixin.yaml
-schemaVersion: "2"
+# syntax=docker/sandbox-kit:3
+schemaVersion: "3"
 kind: mixin
-name: agent-internal-api
 description: Installs httpie and allows access to our internal API host
-
-permissions:
-  network:
-    allow:
-      - "internal-api.example.com"
-
-setup:
-  install:
-    - command: |
-        sudo apt-get update
-        sudo apt-get install -y httpie
-      user: "1000"
-      description: Install httpie for the internal-api-agent
+capabilities:
+  - type: com.docker.sandbox/network-policy@1
+    config:
+      runtime:
+        allow:
+          - internal-api.example.com
+      install:
+        allow:
+          - archive.ubuntu.com
+          - archive.ubuntu.com:80
+          - security.ubuntu.com
+          - security.ubuntu.com:80
+  - type: com.docker.sandbox/lifecycle@1
+    config:
+      install:
+        - command: |
+            sudo apt-get update
+            sudo apt-get install -y httpie
+          user: "1000"
+          description: Install httpie for the internal-api-agent
 ```
 
 See [Sandboxes: Extending the Sandbox](Sandboxes#extending-the-sandbox-auto-discovered-mixins) for the full discovery
-path table and the [official sbx mixin reference](https://docs.docker.com/ai/sandboxes/customize/kits/) for the schema.
+path table and the [official sbx kit reference](https://docs.docker.com/ai/sandboxes/customize/kits/) for the schema.
 
 ## Sandbox caveats
 
-- **Per-agent mixins are applied on _every_ `coyote --sandbox` regardless of which agent you invoke.** Mixin discovery
+- **Per-agent kits are applied to every sandbox you create, regardless of which agent you invoke.** Kit discovery
   is global by design (matches Coyote's "everything in the config dir is live" model). Users with many agents pay
-  the install cost for all of their mixins once on first-run; subsequent attaches are instant.
-- **Agents that spawn sub-agents need the spawned agents' mixin requirements too.** Either co-locate them in the
-  parent agent's mixin or rely on each spawned agent shipping its own; both work.
-- **Built-in agents shipped via `coyote --install agents` may project new `sbx-mixin.yaml` files into your config
-  on update.** Re-running the sandbox after such an install surfaces them in the verbose log with the extra
-  installs/domains they bring. Not a bug, just visibility.
-- **The `sql` agent's `usql` install is in the base kit, not a per-agent mixin.** Same for `pandoc` (used by
-  `fetch_url_via_curl`). Both ship with every Coyote sandbox automatically. See `assets/sbx-kit/spec.yaml` for the
-  full base prereq list.
+  the install cost for all of their kits once, when the sandbox is created; attaches to an existing sandbox are
+  instant, and a kit added later is picked up only by sandboxes created after it (`sbx rm <name>` and relaunch).
+- **Agents that spawn sub-agents need the spawned agents' kit requirements too.** Either co-locate them in the
+  parent agent's kit or rely on each spawned agent shipping its own; both work.
+- **Built-in agents ship their own kits.** The agent installer (a normal `coyote` start, or `coyote --install agents`)
+  writes `agents/sisyphus/kits/sisyphus-ddg` and `agents/probe/kits/agent-probe` into your config dir. The next
+  sandbox you create lists them in the verbose log with the extra installs/domains they bring. Not a bug, just
+  visibility.
+- **The `sql` agent's `usql` install is in the release image, not a per-agent kit.** Same for `pandoc` (used by
+  `fetch_url_via_curl`). Both ship with every Coyote sandbox automatically; the repo's `Dockerfile` is the full list
+  of what the image preinstalls.
