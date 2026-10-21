@@ -278,8 +278,8 @@ A path outside the wire grammar is refused before the request:
 `--if-sha256` takes the 64-hex sha256 a previous fetch printed. Ctrl-C prints `` Fetch of `<path>` interrupted; nothing was staged. ``
 The bytes are never printed.
 
-TAB offers: trusted destinations whose last status card lists the `fetch` capability, labelled `... . fetch` (every
-trusted destination while no card has been heard), then the paths of the last `mesh__list` listing from that peer,
+TAB offers: the heard peers this node trusts, the ones whose last status card lists the `fetch` capability tagged
+`... . fetch` and none hidden for a card not heard yet, then the paths of the last `mesh__list` listing from that peer,
 then `--if-sha256 `.
 
 ### `--attach` on `.mesh message` and `.mesh answer`

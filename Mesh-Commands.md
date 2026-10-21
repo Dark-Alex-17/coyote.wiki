@@ -99,7 +99,15 @@ what each prints.
   that verb's usage rather than pointing at `sync`. A verb given a token it does not take answers
   `Unexpected '<token>'.` followed by its usage.
 - **TAB completion** knows every verb name and, per verb, the flags and the data rows it takes (peers, knocks,
-  trust records, share patterns, pending ids); each section below says what it offers.
+  trust records, share patterns, pending ids); each section below says what it offers. Every verb that takes a
+  destination completes it from the same row, `<name or id8> . <dest8> . <trust> . <hops> hops . heard <age>`:
+  the trust record's label, else the announced name, else the identity's short hash (or the destination's own, for
+  a block on a hash never heard); the destination's short hash; the trust column's word (`trusted`, `known`,
+  `untrusted`, `blocked (instance)`, `blocked (identity)`); then how far and how long ago it was heard, or
+  `heard never` for a record no cache has heard from. A destination with several cached knocks is offered once,
+  with its newest knock's age. A knocker's row ends with its intro, when it sent one; a destination the peer table
+  also holds reads from the peer table and carries no intro. The verbs differ only in which rows they keep; the
+  rows come from the peer table, the knock cache and the trust list, never from the network.
 - **Peer text is data.** Names, intros, titles, message bodies and file paths come from the peer, not from Coyote;
   the footers under each listing say so.
 
@@ -314,7 +322,7 @@ cache directory. See
 `Names and intros are peer-supplied text.` A destination in neither the peer table nor the knock cache is refused:
 `` `Destination <hash> has not been heard from: it is not in the peer table and has not knocked. Run `.mesh peers` or `.mesh knocks` to see who has.` ``
 
-TAB offers: the peer-table rows, then the knock-cache rows.
+TAB offers: the heard peers, then the knockers (one row per destination).
 
 ## The status card and the brief
 
@@ -358,7 +366,7 @@ A peer that has never trusted anything of your identity drops the request withou
 `No response to the mesh request /status within 30.0s. A status request is answered live or not at all; nothing queues it for later.`
 (see [Knocks](Mesh-Trust-Model#knocks)).
 
-TAB offers: the peer-table rows and `clear`.
+TAB offers: the heard peers this node trusts (the ones the verb would send to) and `clear`.
 
 ### `.mesh brief`
 
@@ -458,7 +466,7 @@ has to act (`<hash>` is this node's own destination, the one the peer's owner tr
 send. `--attach <path> [--force]` works as it does for `.mesh answer`; the attaching line is printed before
 `Send it?`, and a reference's lend is taken back if the send fails.
 
-TAB offers: the peer-table rows and `--yes`; after the destination `--attach `, share-root paths after it, then
+TAB offers: the heard peers this node trusts and `--yes`; after the destination `--attach `, share-root paths after it, then
 `--force`.
 
 ### `.mesh broadcast`
@@ -554,7 +562,8 @@ runs, and ends on the fact that this node does trust it. Unless the peer blocked
 key change (the wire does not say), the refused request itself reached it as a knock:
 `"<name>" (<dest8>) refused the request: it has not trusted this instance (<hash>). Its owner can run .mesh trust <hash> (or .mesh unblock <hash> if it blocked this instance). (This node does trust <dest8>.)`
 
-TAB offers: the peer-table rows, `--yes`, `--intro `.
+TAB offers: the heard peers, trusted or not, minus the blocked destinations and a blocked identity's instances (the
+verb refuses both), `--yes`, `--intro `.
 
 ## Trust
 
@@ -604,10 +613,9 @@ it has, `trust` answers only its generic error:
 Trusting an instance or identity that is blocked is refused:
 `` `Identity <identity> is blocked. Run `.mesh unblock --identity <identity>` first if you want to trust it.` ``
 
-TAB offers: the knock-cache rows with a verifiable name hash and the heard peers, minus blocked identities (peer
-rows read `<label or identity-short> . <hops> hops . <age>`, knock rows `<label> . <identity-short> . <age> . <intro>`);
-`--identity ` (then the peer-table identities minus blocked ones); `--prune` (then `--older-than `, `--dry-run`,
-`--confirm `).
+TAB offers: the heard peers, then the knockers, each with a verifiable name hash and minus a blocked identity's (a
+blocked instance stays, since `trust` lifts the block); `--identity ` (then the peer-table identities minus blocked
+ones); `--prune` (then `--older-than `, `--dry-run`, `--confirm `).
 
 ### `.mesh untrust`
 
@@ -659,8 +667,10 @@ rows read `<label or identity-short> . <hops> hops . <age>`, knock rows `<label>
 `untrust` stops serving; `block` remembers: an instance `block <destination>` refused does not knock, and a blocked
 identity's knocks are dropped.
 
-TAB offers: the trusted destination records that are not blocked, labelled `<label> . <short hash> . trusted <since>`
-(a blocked destination is offered under `unblock`); `--identity ` (then the identities the verb takes: those holding
+TAB offers: the destination records, heard or not (an instance covered by an identity grant alone has no record and
+is not offered; a record whose identity is trusted for all destinations is left out, since `untrust` refuses it and
+points at `--identity`; a blocked destination is offered under `unblock`); `--identity ` (then the identities the verb takes,
+labelled `<label> . <short hash> . trusted <since>`: those holding
 a grant for all destinations, or an entry no instance names; one without a grant whose instances stand is refused and left out); `--dry-run`.
 
 ### `.mesh forget`
@@ -732,9 +742,10 @@ An identity that is not blocked is refused:
 `Identity <identity> is not blocked, so there is nothing to unblock; .mesh block --identity <identity> silences it, .mesh trust --identity <identity> serves every instance.`
 Unblocking an identity does not lift a deny on one of its instances; `.mesh unblock <destination>` does.
 
-TAB offers: for `block`, the knockers and heard peers minus the blocked destinations, then `--identity ` (then the
-known identities, knockers first, minus the blocked ones); for `unblock`, the blocked destinations, labelled
-`blocked . <age>`, then `--identity ` (then the blocked identities, labelled the same way).
+TAB offers: for `block`, the heard peers and the knockers minus the blocked destinations and a blocked identity's
+instances (an instance covered by an identity grant included), then `--identity ` (then the known identities,
+knockers first, minus the blocked ones); for `unblock`, the blocked destinations, heard or not, then `--identity `
+(then the blocked identities, labelled `blocked . <age>`).
 
 ### `.mesh rotate`
 
@@ -787,7 +798,7 @@ place are each refused with the sentence that teaches the right spelling; they a
 
 TAB offers: share-root paths (directories with a trailing `/`) while the mesh is on, then `--peer `, `--force`,
 `--global`, `--workspace`, `--yes`, `--dry-run`, each pair dropping once its partner is typed; `--peer <TAB>` offers
-trusted destinations, then trusted identities.
+the destination records, then the trusted identities.
 
 ### `.mesh deny`
 
@@ -851,9 +862,9 @@ the hash of the copy you hold answers `` The peer's copy of `<path>` still has t
 when nothing changed. An untrusted destination is refused with the trust refusal and the tail
 `Nothing is fetched from a destination this node does not trust.`
 
-TAB offers: the trusted destinations whose last status card lists the `fetch` capability (labelled `... . fetch`;
-every trusted destination while no card has been heard), then the paths of the last `mesh__list` listing from that
-peer, then `--if-sha256 `.
+TAB offers: the heard peers this node trusts, the ones whose last status card lists the `fetch` capability tagged
+`... . fetch` and none hidden for a card not heard yet, then the paths of the last `mesh__list` listing from that peer,
+then `--if-sha256 `.
 
 ## Memory
 
