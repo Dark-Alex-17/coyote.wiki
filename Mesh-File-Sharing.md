@@ -284,9 +284,16 @@ then one of:
 |----------------|-----------------------------------------------------------------------------------------------------------|
 | staged         | `` Staged `docs/guide.md` from <dest8>: 4213 bytes, sha256 <hex>, at <inbox path>. `` then `The file is the peer's; move it into the tree yourself if you want it there.` |
 | not modified   | `` The peer's copy of `docs/guide.md` still has the sha256 you hold; nothing was fetched. `` (with `--if-sha256`) |
-| not shared     | `` <dest8> does not share `docs/guide.md` with this node (or it does not exist; the two are not told apart). Ask the person at that node to `.mesh allow` it, or to `.mesh grant` a request the model makes with mesh__request_access. `` |
+| not shared     | `` <dest8> did not serve `docs/guide.md`: either it is not shared with this node or it does not exist there - a peer never says which. To get it, ask the person at that node to run .mesh allow docs/guide.md, or let the model request access with mesh__request_access. `` |
+| not shared, attachment already fetched | `` `docs/guide.md` was a one-time attachment from <dest8> and this node already fetched it (staged at <inbox path>). Ask for it again if you need a fresh copy. `` |
+| not shared, grant expired | `` the grant for `docs/guide.md` from <dest8> expired at <time>; ask again with mesh__request_access, or ask the person at that node to run .mesh allow docs/guide.md. `` |
+| not shared, card without `fetch` | `<dest8> does not share files; it may run an older Coyote or have sharing off.` |
 | too large      | `` <dest8> serves files of at most <limit> bytes and `docs/guide.md` is larger. `` plus the ceiling note below when the limit is the single-segment ceiling |
 | no file service | `<dest8> does not share files; it may run an older Coyote or have sharing off.`                          |
+
+The three `not shared, ...` rows are checked first, from what this node remembers about the peer: an attachment
+reference it already fetched, a grant it was given that has run out, the peer's last status card lacking the `fetch`
+capability. The peer's answer is the same `not_shared` either way; nothing on the wire changes.
 
 A path outside the wire grammar is refused before the request:
 `` `<path>` breaks the `<rule>` rule of the wire path grammar; pass a path exactly as `.mesh shares --peer` or mesh__list shows it.``
@@ -294,8 +301,10 @@ A path outside the wire grammar is refused before the request:
 The bytes are never printed.
 
 TAB offers: the heard peers this node trusts, the ones whose last status card lists the `fetch` capability tagged
-`... . fetch` and none hidden for a card not heard yet, then the paths of the last `mesh__list` listing from that peer,
-then `--if-sha256 `.
+`... . fetch` and none hidden for a card not heard yet, then the paths this node has a claim on from that peer -
+unfetched attachment references (`attachment from <msg id8>, not fetched`), unexpired grants (`granted until <time>`
+or `granted, standing`), then the last `mesh__list` listing (`<size> B . listed <age>`), each path once - then
+`--if-sha256 `.
 
 ### `--attach` on `.mesh message` and `.mesh answer`
 

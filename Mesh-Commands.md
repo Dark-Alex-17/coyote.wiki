@@ -107,7 +107,9 @@ what each prints.
   `heard never` for a record no cache has heard from. A destination with several cached knocks is offered once,
   with its newest knock's age. A knocker's row ends with its intro, when it sent one; a destination the peer table
   also holds reads from the peer table and carries no intro. The verbs differ only in which rows they keep; the
-  rows come from the peer table, the knock cache and the trust list, never from the network.
+  rows come from the peer table, the knock cache and the trust list, never from the network. The `fetch` path
+  argument completes from the peer's unfetched attachment references, then the grants it gave this node that have
+  not expired, then its last listing, each path once.
 - **Listings are tables.** `peers`, `knocks`, `shares`, `shares --effective` and the bare `info` draw the same
   bordered table as `.list agents`, sized to the terminal (a cell wraps within its row when the window is narrower
   than the content); their footers and legends stay plain lines under it. One-line confirmations, the status card
@@ -904,7 +906,13 @@ TAB offers: the pending access-request ids, labelled `<peer short> . <N paths> .
 tree. It prints `` Fetching `<path>` from <dest8> over the mesh (up to 120 s)... ``, then an empty line, then
 `` Staged `<path>` from <dest8>: N bytes, sha256 <hex>, at <inbox path>. `` with
 `The file is the peer's; move it into the tree yourself if you want it there.` A path the peer does not share:
-`` <dest8> does not share `<path>` with this node (or it does not exist; the two are not told apart). Ask the person at that node to `.mesh allow` it, or to `.mesh grant` a request the model makes with mesh__request_access. ``
+`` <dest8> did not serve `<path>`: either it is not shared with this node or it does not exist there - a peer never says which. To get it, ask the person at that node to run .mesh allow <path>, or let the model request access with mesh__request_access. ``
+Before that generic sentence, what this node remembers about the peer is checked, nothing on the wire changing: an
+attachment reference it already fetched answers
+`` `<path>` was a one-time attachment from <dest8> and this node already fetched it (staged at <inbox path>). Ask for it again if you need a fresh copy. ``,
+a grant it was given that has run out answers
+`` the grant for `<path>` from <dest8> expired at <time>; ask again with mesh__request_access, or ask the person at that node to run .mesh allow <path>. ``,
+and a last status card without the `fetch` capability answers the no-file-service sentence below.
 Too large: `` <dest8> serves files of at most <limit> bytes and `<path>` is larger. `` A peer without file
 service: `<dest8> does not share files; it may run an older Coyote or have sharing off.` `--if-sha256 <hex>` with
 the hash of the copy you hold answers `` The peer's copy of `<path>` still has the sha256 you hold; nothing was fetched. ``
@@ -912,8 +920,10 @@ when nothing changed. An untrusted destination is refused with the trust refusal
 `Nothing is fetched from a destination this node does not trust.`
 
 TAB offers: the heard peers this node trusts, the ones whose last status card lists the `fetch` capability tagged
-`... . fetch` and none hidden for a card not heard yet, then the paths of the last `mesh__list` listing from that peer,
-then `--if-sha256 `.
+`... . fetch` and none hidden for a card not heard yet, then the paths this node has a claim on from that peer -
+unfetched attachment references (`attachment from <msg id8>, not fetched`), unexpired grants (`granted until <time>`
+or `granted, standing`), then the last `mesh__list` listing (`<size> B . listed <age>`), each path once - then
+`--if-sha256 `.
 
 ## Memory
 
