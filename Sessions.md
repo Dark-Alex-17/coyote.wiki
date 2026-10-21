@@ -93,7 +93,10 @@ just considered 'temporary' sessions.
 
 Sessions you persist and then load again later will inherit the same configuration as was used during the last usage of 
 that session. That is to say, if you had certain tools or MCP servers enabled when you were last in that session, they 
-will be available again when you continue that session.
+will be available again when you continue that session. A session a [graph agent](Graph-Agents) engages under a
+`session:` block whose `chat.agent` names a config agent also records that chat agent's name, its variables and its
+rendered system prompt in the session yaml (`chat_agent`, `chat_agent_variables`, `chat_agent_instructions`); see
+[Graph Agents > Sessions](Graph-Agents#handing-chat-turns-to-a-config-agent).
 
 # Auto-Saved Sessions
 

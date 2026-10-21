@@ -111,8 +111,11 @@ session:                       # optional; lets the agent hold a session (see "S
     model: null                # model for the run-or-chat router; defaults to the current model
     instructions: null         # extra guidance for the router
   chat:
+    # or hand every chat turn to a config agent instead of the four keys below:
+    # agent: research-helper
+    # variables: { tone: terse }
     model: null                # model for chat turns; defaults to the session's model
-    instructions: |            # required: the agent's instructions for chat turns
+    instructions: |            # required unless agent: is set
       Answer questions about the last run from its record.
     memory: false              # opt in to the MEMORY.md section and the memory__* tools
     tools: []                  # global tools the chat turn may call
@@ -2134,7 +2137,17 @@ startup.
   (the agent__, job__, todo__, user__ and memory__ built-in families are
   refused)`. A key that is not one of
   `expose`, `route`, `chat` (or, inside them, `model`, `instructions`,
-  `memory`, `tools`) is an unknown-field error
+  `memory`, `tools`, and under `chat` also `agent`, `variables`) is an
+  unknown-field error
+- **`session.chat.agent` shape** (checked as the file loads):
+  `session.chat.agent must be non-empty`; `session.chat.agent must be a
+  plain agent name (no path separators or reserved names)`;
+  `session.chat.agent is exclusive with instructions, model, memory and
+  tools` (the default `memory: false` and `tools: []` may stay);
+  `session.chat.agent must not name the graph agent itself`;
+  `session.chat.variables value for '<key>' must not contain '__INPUT__'`;
+  `session.chat.variables requires session.chat.agent`. See
+  [Handing chat turns to a config agent](#handing-chat-turns-to-a-config-agent)
 - **`session` block against the agent** (checked when the agent is engaged
   with `.agent` or `-a`, before any prompt): `session.chat.tools entry 't'
   must name a GLOBAL tool declared for this agent (agent-local tools.*
@@ -2143,6 +2156,13 @@ startup.
   `session.chat.tools: tools unavailable on 'model' (no function calling)`
   when `chat.tools` is non-empty and the effective chat model has no
   function calling. See [Sessions](#sessions)
+- **`session.chat.agent` against the agents directory** (checked when the
+  agent is engaged, and by `--info`): `session.chat.agent must name a config
+  agent (config.yaml); '<name>' is a graph agent`; `session.chat.agent must
+  name a config agent (config.yaml); '<name>' has no config.yaml`;
+  `session.chat.variables names '<key>', which agent '<name>' does not
+  declare (declared: a, b, c)`, or `(declares no variables)` when the agent
+  declares none
 
 **Warnings (printed, execution continues)**:
 
@@ -2214,8 +2234,11 @@ session:
     model: null                # model for the run-or-chat router; defaults to the current model
     instructions: null         # extra guidance for the router
   chat:
+    # or hand every chat turn to a config agent instead of the four keys below:
+    # agent: research-helper
+    # variables: { tone: terse }
     model: null                # model for chat turns; defaults to the session's model
-    instructions: |            # required: the agent's instructions for chat turns
+    instructions: |            # required unless agent: is set
       Answer questions about the last run from its record.
     memory: false              # opt in to the MEMORY.md section and the memory__* tools
     tools: []                  # global tools the chat turn may call
@@ -2236,7 +2259,9 @@ session:
   `memory: true` opts the agent into the `MEMORY.md` section and the
   `memory__*` tools, which a graph agent otherwise never has; with it on, the
   graph's own `llm` nodes may call the memory tools too. `tools` names the
-  global tools a chat turn may call.
+  global tools a chat turn may call. Instead of these four keys, `agent`
+  names a config agent that answers every chat turn, with `variables`
+  pre-setting its variables (see [below](#handing-chat-turns-to-a-config-agent)).
 
 Keys inside `session`, `route` and `chat` are checked as the file loads, so
 `session.chat.tool:` is an error. The block's name itself is not: an
@@ -2267,6 +2292,89 @@ prints `Warning: session.chat.tools: tools unavailable on
 '<model>' (no function calling)` once per session. With `chat.memory: true`
 on such a model the `MEMORY.md` section is still inlined, with the
 without-tools cap, and the warning says so.
+
+### Handing chat turns to a config agent
+
+Instead of inline `chat.instructions`, `chat.model`, `chat.memory` and
+`chat.tools`, the block may name a config agent that answers every chat
+turn:
+
+```yaml
+session:
+  expose: [topic]
+  chat:
+    agent: research-helper        # agents/research-helper/config.yaml
+    variables: { tone: terse }    # optional; every key must be one the agent declares
+```
+
+Checked as the file loads (each is an error that aborts startup):
+
+- `session.chat.agent must be non-empty`.
+- `session.chat.agent must be a plain agent name (no path separators or
+  reserved names)`: the name is taken untrimmed and must be one path
+  component, not `.` or `..`, with no Windows reserved device name and no
+  trailing dot or space.
+- `session.chat.agent is exclusive with instructions, model, memory and
+  tools`: `memory: false` and `tools: []` are the defaults and may stay
+  beside `agent:`; any `instructions`, any `model`, `memory: true` or a
+  non-empty `tools` is the error.
+- `session.chat.agent must not name the graph agent itself`.
+- `session.chat.variables value for '<key>' must not contain '__INPUT__'`.
+- `session.chat.variables requires session.chat.agent`.
+
+Checked when the agent is engaged (`--info` runs the same pass):
+
+- `session.chat.agent must name a config agent (config.yaml); '<name>' is a
+  graph agent`. This check comes first: a graph agent is refused even when
+  it also has a `config.yaml`.
+- `session.chat.agent must name a config agent (config.yaml); '<name>' has
+  no config.yaml`.
+- `session.chat.variables names '<key>', which agent '<name>' does not
+  declare (declared: a, b, c)`, or `(declares no variables)` when the agent
+  declares none.
+
+The chat agent is built once, when the graph agent is engaged (`.agent
+<graph-agent>`, `-a <graph-agent>`, `--session`), exactly as `.agent
+<chat-agent>` would build it: its required variables without a default are
+prompted for on a terminal, and without one the engage fails with `The
+following agent variables are required:` wrapped as `Failed to engage chat
+agent '<chat-agent>' for graph agent '<graph-agent>'`. `chat.variables` is
+the only way to pre-set the chat agent's variables: the `key=value` extras
+of `.agent <graph-agent> <session> key=value` reach the graph agent's own
+variables only.
+
+A chat turn is answered by the chat agent with all of its own instructions,
+model and tools (`global_tools`, its `tools.*` subcommands, MCP servers,
+skills, memory setting and the built-in tool families; none of the
+`chat.tools` denials apply), with the run record inlined for that request
+only, over the shared session transcript. The `run` branch and the router
+keep the graph agent's and the session's model.
+
+The session is born from the chat agent: the recorded system prompt is the
+chat agent's rendered instructions and its compression settings govern the
+session; its model and tools apply per request only and are never written
+into the session. A session resumed under the block that was born with
+inline chat instructions prints `Warning: session '<name>' was born with
+inline chat instructions; its recorded system prompt stays as is`; one born
+under another chat agent prints `Warning: session '<name>' was born with
+chat agent '<agent>'; its recorded system prompt stays as is`. The chat
+agent is re-seated with its shared variables; the warning is not an error.
+
+`chat.agent` added or renamed in `graph.yaml` after the agent was engaged
+refuses the next chat turn with `session.chat.agent changed since the agent
+was engaged; run '.exit agent' and then '.agent <graph-agent> <session>'
+again` (the session name is quoted when it has spaces; the command sigil
+follows `command_prefix`). Dropping the key makes the next chat turn inline:
+the graph agent answers it with the session model and its own tools, while
+the chat agent stays parked (its memory setting still applies and
+`COYOTE_GRAPH_CHAT_AGENT` still names it) until the agent is re-engaged.
+
+A chat turn's `turn.completed`, `turn.interrupted` or `turn.failed` event
+adds `COYOTE_GRAPH_CHAT_AGENT=<chat-agent>` (the agent engaged for the
+block) beside `COYOTE_GRAPH_BRANCH=chat`; `turn.started` and run turns never
+carry it. Tools fired inside the chat turn run under the chat agent's hooks
+with `COYOTE_AGENT_NAME=<chat-agent>`, while the turn events stay the graph
+agent's. No `agent.*` lifecycle event fires for the chat agent.
 
 ## Routing
 
@@ -2375,7 +2483,9 @@ carries `COYOTE_GRAPH_BRANCH` (`run` or `chat`) and `COYOTE_GRAPH_ROUTE`
 (`classified` when the router decided, `forced` after `.run`). `turn.started`
 fires before the branch is decided and never carries them; a turn that ran
 the graph without routing (no block, no session, a directive) omits them.
-See [Hooks](Hooks#turn-events).
+A `chat` turn under a block with `chat.agent` also carries
+`COYOTE_GRAPH_CHAT_AGENT`, the name of the config agent engaged for the
+block. See [Hooks](Hooks#turn-events).
 
 ---
 
