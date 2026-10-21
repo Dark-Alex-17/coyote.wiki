@@ -115,6 +115,9 @@ what each prints.
 - **A progress line, then a blank line, then the result.** Every verb that waits on the network (`status`, `sync`,
   `knock`, `fetch`, `answer`, `grant`, `refuse`) prints what it is doing (`... Ctrl-C cancels...`, `Sending your
   answer to <dest8> over the mesh...`), an empty line, and then the result, the refusal or the interrupted notice.
+  The path-request line a `status`, `knock` or `fetch` prints first when it has to ask the network for a route
+  (`No route to <dest8> yet; asking the network for one (up to 5 s); Ctrl-C cancels...`) is followed by its own
+  empty line before the verb's progress line.
 - **Peer text is data.** Names, intros, titles, message bodies and file paths come from the peer, not from Coyote;
   the footers under each listing say so.
 
@@ -385,8 +388,9 @@ then an empty line, then the card in the same shape. Only trusted destinations a
 `` `<dest8> is untrusted in this node's trust list; `.mesh peers` shows the standing. Status is only requested from trusted destinations.` ``
 A trusted peer this node's transport holds no route to (its announce was heard before a restart, say, and it has not
 announced since) is not refused out of hand: the verb prints
-`No route to <dest8> yet; asking the network for one (up to 5 s); Ctrl-C cancels...` and waits up to 5 s for the answer
-a relay gives from its path table, or the peer itself gives by announcing again. Only when nothing answers is the request refused:
+`No route to <dest8> yet; asking the network for one (up to 5 s); Ctrl-C cancels...`, then an empty line, then the
+`Asking <dest8> ...` line once a route arrives; it waits up to 5 s for the answer a relay gives from its path table,
+or the peer itself gives by announcing again. Only when nothing answers is the request refused:
 `` `Destination <hash> could not be reached: this node asked the network for a route to it and got no answer within 5 s. The peer may be offline or on a network this node cannot reach. A status request is answered live or not at all, so nothing was queued; try again in a minute. `.mesh peers` shows when it was last heard.` ``
 The answer to a path request is not a sighting: `last seen` in `.mesh peers` moves only on an announce the peer sent on its own.
 A peer that has your identity on its list but has not trusted this instance refuses the request, and the line says
@@ -581,8 +585,9 @@ The intro is capped at 200 characters:
 A destination not in the peer table is refused with
 `` `Destination <hash> has not been heard from: it is not in the peer table. Only peers this node has heard announce can be contacted; check `.mesh peers`.` ``
 and one in the table that the transport holds no route to is asked for first, behind
-`No route to <dest8> yet; asking the network for one (up to 5 s); Ctrl-C cancels...`; when that path request of up
-to 5 s goes unanswered the knock is refused with
+`No route to <dest8> yet; asking the network for one (up to 5 s); Ctrl-C cancels...`, then an empty line, then the
+`Knocking on <dest8> ...` line once a route arrives; when that path request of up to 5 s goes unanswered the knock
+is refused with
 `` `Destination <hash> could not be reached: this node asked the network for a route to it and got no answer within 5 s. The peer may be offline or on a network this node cannot reach. Try again in a minute; nothing was queued for it, because a knock can be held on a propagation node only after the peer's announce has been heard. `.mesh peers` shows when it was last heard.` ``
 With no propagation node heard, a silent peer is an error that says what a knock is for:
 `` `Knocked on <dest8>; no answer. A knock is heard only by a peer that already trusts this identity (a new instance of a known identity). For first contact, exchange destination hashes and run `.mesh trust <destination>` on both sides. No propagation node is known yet to hold the knock for it.` ``
