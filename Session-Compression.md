@@ -94,12 +94,48 @@ Chunks are cut at message boundaries. A single message too large for one chunk i
 tool-round boundaries, then per tool result, and a single result that is still too big is truncated for the summarizer
 only; a long text message is split into parts. The saved session file is never truncated.
 
+## What the summarizer sees of a tool message
+
+A tool message carries more than the summary needs. Besides the call, its output and the model's narration, each
+result can hold provider-side reasoning payloads: Anthropic thinking signatures and redacted-thinking data, OpenAI
+encrypted reasoning, Gemini thought signatures. These are opaque base64 proofs that the provider asks to see again
+only on the tool turn currently in progress; they say nothing about what happened, and in a long tool-loop session
+they can be most of the bytes. The summarizer is sent none of them, only the readable reasoning text when a provider
+exposes one. The chunk budget is measured on exactly the text the summarizer will receive, so a chunk that looks small
+to Coyote does not arrive large at the provider.
+
+## When the summarizer rejects a chunk
+
+The 60% chunk size is an estimate; the summarizer's own tokenizer has the last word. If a summarization request comes
+back with a "prompt is too long" style error, Coyote halves the chunk size and re-slices the history from the first
+message of the rejected chunk, keeping the summary it has already built. A re-sliced chunk that comes out identical
+to the rejected one (a single message that still fits whole) is not sent again; the size halves once more until the
+message splits into parts or a tool result is truncated. At most four halvings are tried. If the summarizer still
+rejects the chunk, compression fails with the provider's error, prefixed with
+`session compression gave up after 4 chunk-budget halvings`, and the session is left exactly as it was. Each halving
+prints a `Warning: the summarizer rejected a ... chunk as too long` line on stderr.
+
+Only "too long" errors are retried this way; any other failure (a rate limit, a timeout) ends the compression at once.
+When a `compression_model` is set and fails for one of those other reasons, Coyote retries the same request on the
+session's own model.
+
 The result replaces the folded messages with one leading system message that contains the original system prompt
 followed by the summary, introduced by `summary_context_prompt`. The tail follows it unchanged.
 
 If the whole session was folded (the tail was empty), the most recent user exchange is re-attached to the next
 request so the model still sees the last thing you said, but only if that exchange fits the same token budget.
 Otherwise the model continues from the summary alone.
+
+## What the archive keeps
+
+Folded messages are archived in the session file, not deleted, so `.redraw session` and the archived-message count
+in `.info session` still see them. One thing is dropped on the way in: the Anthropic thinking blocks on archived tool
+messages. An archived exchange can only ever be replayed as a finished, earlier turn (and always ends with the
+model's text reply, never mid tool call), and the provider does not want those blocks on earlier turns, so keeping
+them would only make the session file grow by the size of every signature the session ever produced. The sweep covers
+the whole archive each time compression runs, so a session file written before this rule shrinks on its next
+compression. OpenAI reasoning items are kept, because that protocol does want them back with their tool call however
+old the turn.
 
 # Tool loops and checkpoints
 
@@ -324,6 +360,12 @@ Token budget = min(threshold / 2, 0.8 x window / 4). Checkpoint size = window / 
   adjust `summarization_prompt` to tell the summarizer what to preserve.
 - **A request is rejected as too long right after a compression.** The kept tail is too large for the provider's real
   count. Lower `compression_keep_last` or `compression_safety_valve`.
+- **Compression fails with `gave up after 4 chunk-budget halvings`.** The summarizer rejected one chunk at every size
+  Coyote tried, down to a single message split into parts. Pick a `compression_model` with a larger window, or run
+  `.compress session` with a larger `compression_keep_last` so the oversized message stays in the tail.
+- **Compression runs a little early on long tool loops with a thinking model.** The local estimate counts the
+  reasoning signatures stored with each tool result, which the provider does not count against prior turns. The
+  estimate errs on the safe side; no setting needs changing.
 - **You want a one-off bigger fold.** Run `.compress session 0` to fold everything without changing any setting.
 
 See [REPL](REPL) for the full `.compress` and `.set` command reference and [Sessions](Sessions) for the rest of the
