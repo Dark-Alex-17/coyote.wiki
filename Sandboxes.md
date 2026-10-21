@@ -1,16 +1,29 @@
-Coyote can launch itself inside an isolated **Docker Sandbox** (`sbx`) with one command. This gives you a disposable, 
-hypervisor-isolated environment where Coyote runs against your project workspace without having access to the rest of 
+Coyote can launch itself inside an isolated **Docker Sandbox** (`sbx`) with one command. This gives you a disposable,
+hypervisor-isolated environment where Coyote runs against your project workspace without having access to the rest of
 your host machine.
 
-Sandbox mode is powered by [Docker Sandboxes](https://docs.docker.com/ai/sandboxes/). Coyote does not implement its own 
-container layer. It delegates everything to the `sbx` CLI: lifecycle, isolation, networking, image management, and 
-process supervision. Coyote's only job is to orchestrate the bootstrap (build a sandbox of the right shape, copy your 
-config in, inject your LLM and MCP credentials into the sbx secret store, attach you to a running session) and then get
-out of the way.
+Sandbox mode is powered by [Docker Sandboxes](https://docs.docker.com/ai/sandboxes/). Coyote does not implement its own
+container layer. It delegates everything to the `sbx` CLI: lifecycle, isolation, networking, image management, and
+process supervision. Coyote's only job is to orchestrate the bootstrap (compose a sandbox of the right shape from sbx
+kits, copy your config in, inject your LLM and MCP credentials into the sbx secret store, attach you to a running
+session) and then get out of the way.
+
+## Requirements
+
+Coyote's sandbox kits use the v3 kit format, which needs `sbx` v0.45.0 or newer. Install or update the CLI with the
+[Docker Sandboxes install guide](https://docs.docker.com/ai/sandboxes/get-started/). Coyote runs `sbx version` before
+anything else and refuses an older release with:
+
+```
+sbx v<found> is too old: Coyote's sandbox kits use the v3 kit format, which needs sbx v0.45.0 or newer (https://docs.docker.com/ai/sandboxes/get-started/)
+```
+
+A `sbx version` whose output Coyote cannot read is let through with a warning in the log, so a changed output format
+never locks you out. Older sandboxes made before the v3 kits can be removed with `sbx rm <name>` and recreated.
 
 ## Quick Start
 
-Install the `sbx` CLI first ([Docker Sandboxes install guide](https://docs.docker.com/ai/sandboxes/get-started/)). Then from any directory:
+From any directory:
 
 ```bash
 # Sandbox named after the current directory's basename
@@ -19,7 +32,7 @@ coyote --sandbox
 # Or with an explicit name
 coyote --sandbox my-project
 
-# Start fresh with no copied config, MCP secrets, or generated MCP mixin; LLM credentials still injected via proxy
+# Start fresh with no copied config, MCP secrets, or generated MCP kit; LLM credentials still injected via proxy
 coyote --sandbox throwaway --fresh
 ```
 
@@ -28,13 +41,16 @@ Pull time depends on your connection speed; once the image is cached locally, su
 Attaches to an existing sandbox are instant: your config, vault state, sessions, OAuth tokens, and installed tools
 persist inside the sandbox until you `sbx rm` it.
 
-Re-running `coyote --sandbox [NAME]` with the same name **re-attaches** to the existing sandbox silently rather than 
+Re-running `coyote --sandbox [NAME]` with the same name **re-attaches** to the existing sandbox silently rather than
 creating a fresh one. `--fresh` is ignored on re-attach (it only affects sandbox creation).
+
+Run `coyote` on the host at least once before `--sandbox`: the launch needs a host `config.yaml`, and that first start
+is also what writes the [built-in kits](#built-in-kits-coyote-ships) into your config dir.
 
 ### Multiple sandboxes per workspace
 
-Pass a distinct name for each sandbox you want to keep alive against the same directory. Coyote will treat them as fully 
-independent sbx sandboxes. This is handy for branch-per-sandbox workflows, spike vs. main, or running two Coyote 
+Pass a distinct name for each sandbox you want to keep alive against the same directory. Coyote will treat them as fully
+independent sbx sandboxes. This is handy for branch-per-sandbox workflows, spike vs. main, or running two Coyote
 sessions with different vault providers side by side:
 
 ```bash
@@ -44,96 +60,96 @@ coyote --sandbox spike            # create/attach to sandbox 'spike'
 coyote --sandbox review           # create/attach to sandbox 'review'
 ```
 
-`sbx ls` shows each one. Manage them individually with `sbx stop <NAME>`, `sbx rm <NAME>`, etc. The bare 
-`coyote --sandbox` (no name) still resolves to the current directory basename, so treat that as your default sandbox 
+`sbx ls` shows each one. Manage them individually with `sbx stop <NAME>`, `sbx rm <NAME>`, etc. The bare
+`coyote --sandbox` (no name) still resolves to the current directory basename, so treat that as your default sandbox
 and use explicit names for the rest.
 
-> **Tip:** Inside the sandbox REPL, prefix any line with `!` to run a shell command without going through `sbx exec 
-> <name> -- <cmd>` to modify the sandbox state; .e.g, `!apt-get update`, `!git pull`, `!cargo build`, etc. Output 
+> **Tip:** Inside the sandbox REPL, prefix any line with `!` to run a shell command without going through `sbx exec
+> <name> -- <cmd>` to modify the sandbox state; e.g. `!apt-get update`, `!git pull`, `!cargo build`, etc. Output
 > streams to your terminal, Ctrl-C interrupts long-running commands, and you don't spend any tokens because no output is
 > sent to the LLM. See [REPL - `!<command>`](REPL#command---run-an-arbitrary-shell-command) for details.
 
 ## What `--sandbox` actually does
 
-Coyote bundles a pre-built [sbx kit](https://docs.docker.com/ai/sandboxes/customize/kits/) (its sandbox manifest) directly inside the binary. When you run `--sandbox`, 
-it executes this sequence:
+Coyote bundles its base [sbx kit](https://docs.docker.com/ai/sandboxes/customize/kits/) (a workload kit named `coyote`)
+inside the binary. When you run `--sandbox`, it executes this sequence:
 
 ```bash
-# 1. Extract the embedded base kit to your local cache (skipped on hash-match)
-coyote --info | grep -i "sbx_kit_dir" | awk '{print $2}'
+# 1. Check that sbx is installed and new enough (see "Requirements").
+sbx version
 
-# 2. Discover mixins:
-#    - Walk known discovery paths for user-authored sbx-mixin.yaml files
+# 2. Resolve the base kit: $COYOTE_SANDBOX_KIT if set (see "Custom Kit Override"),
+#    otherwise the embedded kit extracted to <cache>/sbx-kits/coyote/ (skipped on
+#    hash-match). `coyote --info` prints the cache root as sbx_kits_dir. Then check
+#    that a host config.yaml exists.
 
-# 3. Log what's about to be applied (info! and println!). See "Verbose
-#    mixin log" below.
+# 3. Plan the coyote-mcp kit from mcp.json (skipped if --fresh): which secrets to
+#    register and the kit document declaring your remote MCP servers' egress and
+#    proxy-managed credentials. Nothing is registered yet.
 
-# 4. Inject your LLM API credentials into the sbx global secret store (host-side).
-#    Coyote reads your host config, finds any {{SECRET_NAME}} placeholder in your
-#    client's api_key, decrypts it from your host vault, and registers it:
-sbx secret set <llm-provider>    # e.g. anthropic, openai, gemini
-# (skipped silently if already registered; see "Updating a registered secret")
-
-# 5. Inject MCP secrets and generate the coyote-mcp mixin (host-side, skipped if --fresh).
-#    Coyote scans your mcp.json for {{SECRET_NAME}} placeholders anywhere in each server
-#    config (env, headers, args, URLs, every occurrence of every secret; any number of
-#    secrets per server), decrypts each distinct secret on the host, and registers it
-#    one of two ways:
-sbx secret set <secret-name>     # proxy-injectable header secrets, e.g. {{GITHUB_PAT}} → github-pat
-sbx secret set-custom --env COYOTE_SECRET_<NAME> <host>...
-#    ...for everything else, plus every attached RAG's driver secrets: the env var
-#    holds a placeholder the proxy swaps for the real value at the network edge
-# (each secret skipped silently if already registered)
-#    Coyote then renders a "coyote-mcp" mixin kit that declares each proxy-managed
-#    credential and allows egress to every remote MCP server. See "The generated coyote-mcp mixin".
-
-# 6. Check if a sandbox with this name already exists
+# 4. Check if a sandbox with this name already exists
 sbx ls
 
-# 7. If not, create it with the base kit + every discovered mixin + the generated
-#    coyote-mcp mixin layered on
-sbx create \
-  --name <NAME> \
-  --kit <cache>/sbx-kit/ \
-  --kit <user-mixin-1> \
-  --kit <user-mixin-N> \
-  --kit <cache>/sbx-mixin-kits/<hash>/ \
-  coyote .
+# 5. For a NEW sandbox only: discover kits (see "Extending the Sandbox"), write the
+#    generated kit to <cache>/sbx-kits/coyote-mcp/coyote-mcp.yaml, and run the
+#    composition checks across the base kit, every discovered kit and the generated
+#    one. A refused composition stops here, before any secret is registered or the
+#    vault is opened.
 
-# 8. Copy your host config into the sandbox (skipped if --fresh). vault.yml is
-#    excluded. The vault is not used inside the sandbox. Each top-level entry is
-#    copied individually to sidestep a macOS `docker cp` quirk that silently drops
-#    files carrying `com.apple.provenance` xattrs when tarred as a recursive copy.
+# 6. Open the host vault and register secrets (host-side). Your LLM api_key placeholder:
+sbx secret set <llm-provider>    # e.g. anthropic, openai, gemini
+# (skipped silently if already registered; see "Updating a registered secret")
+#    Then, unless --fresh, every {{SECRET_NAME}} placeholder anywhere in mcp.json
+#    (env, headers, args, URLs, every occurrence of every secret) plus every attached
+#    RAG's driver secrets, one of two ways:
+sbx secret set <secret-name>     # proxy-injectable header secrets, e.g. {{GITHUB_PAT}} -> github-pat
+sbx secret set-custom --env COYOTE_SECRET_<NAME> <host>...
+#    ...for everything else: the env var holds a placeholder the proxy swaps for the
+#    real value at the network edge. (each secret skipped silently if already registered)
+
+# 7. NEW sandbox: log what is about to be applied (see "Verbose mixin log"), then create
+#    it from the base kit + every discovered kit + the generated coyote-mcp kit
+sbx create --name <NAME> <base-kit-dir> --kit <kit-dir> ... --kit <cache>/sbx-kits/coyote-mcp .
+
+# 8. NEW sandbox: copy your host config into it (skipped if --fresh). vault.yml is
+#    excluded. The vault is not used inside the sandbox. OAuth tokens from the host
+#    cache dir are copied too. Each top-level entry is copied individually to sidestep
+#    a macOS `docker cp` quirk that silently drops files carrying
+#    `com.apple.provenance` xattrs when tarred as a recursive copy.
 sbx exec <NAME> sh -c "sudo mkdir -p /home/agent/.config/coyote && sudo chown agent:agent /home/agent/.config/coyote"
 for entry in ~/.config/coyote/*; do
   sbx cp "$entry" <NAME>:/home/agent/.config/coyote/
 done
 sbx exec <NAME> sh -c "sudo chown -R agent:agent /home/agent/.config/coyote"
 
-# 9. Hand control to sbx (Coyote's process is replaced). `--kit` is re-passed
-#    on reattach because sbx expects it even when the sandbox already exists.
-exec sbx run --name <NAME> --kit <cache>/sbx-kit/
+# 8'. EXISTING sandbox: warn if mcp.json changed since the sandbox was created (its
+#    baked-in rules are stale; `sbx rm <NAME>` and relaunch to apply the new ones).
+
+# 9. Hand control to sbx. Kits are read only at create time, so run takes none.
+sbx run --name <NAME>
 ```
 
-Once `sbx run` takes over, Coyote on the host exits and your terminal is connected to Coyote inside the sandbox. All 
-signals (Ctrl-C, etc.) flow straight through.
+Once `sbx run` takes over, your terminal is connected to Coyote inside the sandbox. All signals (Ctrl-C, etc.) flow
+straight through. Arguments after `--` go to the Coyote inside: `sbx run --name <NAME> -- --info`.
 
-> Coyote handles steps 1–5, 8, and the `--name` argument of step 7. Everything else is `sbx` doing its job.
+> Coyote handles steps 1 to 3, 5, 6, 8, 8' and the kit list of step 7. Everything else is `sbx` doing its job.
 
 ### Verbose mixin log
 
-Before `sbx create` runs, Coyote emits a single block to both the log and stdout naming every mixin about to be applied:
+Before `sbx create` runs, Coyote emits a single block to both the log and stdout, one line per discovered kit naming
+the discovery root it came from and what it adds:
 
 ```
-Applying 2 sbx mixin(s):
-  ~/.config/coyote/functions/sbx-mixin.yaml               (adds: 0 installs, 20 domains)
-  ~/.config/coyote/agents/my-python-dev/sbx-mixin.yaml    (adds: 1 install, 1 domain)
+Applying 2 sbx kit(s):
+  functions (adds: 0 install hook(s), 19 runtime domain(s), 0 install domain(s))
+  agents/sisyphus (adds: 0 install hook(s), 16 runtime domain(s), 0 install domain(s))
 ```
 
-If zero mixins were discovered, you'll see `No sbx mixins discovered.` in the log (no terminal noise).
+If zero kits were discovered, you'll see `No sbx kits discovered.` in the log (no terminal noise). The generated
+`coyote-mcp` kit is not listed; the log covers discovered kits only.
 
-Skim this log on first launch and after installing any [shared bundle](Bundles). It's your 
-audit point for what each mixin grants in terms of installs and network domain allowances.
+Skim this log on first launch and after installing any [shared bundle](Bundles). It's your
+audit point for what each kit grants in terms of install hooks and network domain allowances.
 
 ## Lifecycle: use the sbx CLI
 
@@ -154,54 +170,56 @@ Run `sbx --help` for the full surface. None of these are reimplemented in Coyote
 
 ## Credentials & Secrets
 
-The vault is **not used inside a sandbox**. Instead, Coyote registers your LLM API credentials and MCP secrets with 
-the sbx secret store **on your host** before the sandbox starts. Inside the sandbox, each credential is supplied one 
+The vault is **not used inside a sandbox**. Instead, Coyote registers your LLM API credentials and MCP secrets with
+the sbx secret store **on your host** before the sandbox starts. Inside the sandbox, each credential is supplied one
 of two ways, and in both, the real value never enters the VM:
 
-- **Proxy-injected service secrets.** The sbx network proxy intercepts outbound HTTPS requests and writes the real 
-  credential into the request header at the network edge. The environment inside the VM only ever holds the literal 
-  string `proxy-managed`. Used for LLM providers, and for any MCP secret whose every occurrence is a conflict-free 
+- **Proxy-injected service secrets.** The sbx network proxy intercepts outbound HTTPS requests and writes the real
+  credential into the request header at the network edge. The environment inside the VM only ever holds the literal
+  string `proxy-managed`. Used for LLM providers, and for any MCP secret whose every occurrence is a conflict-free
   request-header value (see [the demotion rules](#the-generated-coyote-mcp-mixin)).
-- **Placeholder-based custom secrets.** Everything else (e.g. MCP secrets that can't be expressed as a proxy header 
-  rule, and every attached RAG's driver secrets) is registered with `sbx secret set-custom`. Inside the sandbox, 
-  `COYOTE_SECRET_<NAME>` holds a unique placeholder (`sbx-cs-…`); whenever that placeholder appears in an outbound 
-  HTTP(S) request header to one of the secret's target hosts, the proxy swaps in the real value at the network 
-  edge. Coyote resolves `{{SECRET_NAME}}` placeholders from those env vars at startup. Either way, your `mcp.json` 
+- **Placeholder-based custom secrets.** Everything else (e.g. MCP secrets that can't be expressed as a proxy header
+  rule, and every attached RAG's driver secrets) is registered with `sbx secret set-custom`. Inside the sandbox,
+  `COYOTE_SECRET_<NAME>` holds a unique placeholder (`sbx-cs-...`); whenever that placeholder appears in an outbound
+  HTTP(S) request header to one of the secret's target hosts, the proxy swaps in the real value at the network
+  edge. Coyote resolves `{{SECRET_NAME}}` placeholders from those env vars at startup. Either way, your `mcp.json`
   works unmodified inside the sandbox. See [Placeholder-based custom secrets](#placeholder-based-custom-secrets).
 
 ### How injection works
 
-Before `sbx create`, Coyote:
+Before `sbx create` (and again on every re-attach), Coyote:
 
 1. Reads your host `config.yaml` and locates any `{{SECRET_NAME}}` placeholder in your configured client's `api_key` field.
 2. Decrypts that secret from your host vault.
 3. Registers it with `sbx secret set <service>` (e.g. `anthropic`, `openai`, `gemini`).
-4. Unless `--fresh` is passed, repeats the same process for **every** `{{SECRET_NAME}}` placeholder found anywhere in 
-   your `mcp.json` server configurations; i.e. `env`, `headers`, `args`, URLs, any nested field. There is no limit on the 
-   number of secrets per server, and one secret may be shared by several servers. Each **distinct secret** is 
-   registered once: proxy-injectable ones as a service secret under their kebab-cased name (`{{GITHUB_PAT}}` 
+4. Unless `--fresh` is passed, repeats the same process for **every** `{{SECRET_NAME}}` placeholder found anywhere in
+   your `mcp.json` server configurations; i.e. `env`, `headers`, `args`, URLs, any nested field. There is no limit on the
+   number of secrets per server, and one secret may be shared by several servers. Each **distinct secret** is
+   registered once: proxy-injectable ones as a service secret under their kebab-cased name (`{{GITHUB_PAT}}`
    registers as `github-pat`), the rest as [placeholder-based custom secrets](#placeholder-based-custom-secrets).
-5. Registers every attached RAG's driver secrets as placeholder-based custom secrets too. A vault secret missing 
+5. Registers every attached RAG's driver secrets as placeholder-based custom secrets too. A vault secret missing
    for an MCP server fails the launch; one missing for a RAG only warns. That RAG's queries would fail, nothing else.
 
-Secrets already registered with `sbx` are silently skipped to keep re-attaches fast. See 
+Secrets already registered with `sbx` are silently skipped to keep re-attaches fast. See
 [Updating a registered secret](#updating-a-registered-secret) if you've rotated a credential.
 
-If your LLM client uses **OAuth** instead of an API key (`auth: oauth` in your config), no secret is injected. The 
+If your LLM client uses **OAuth** instead of an API key (`auth: oauth` in your config), no secret is injected. The
 sbx proxy handles OAuth natively without a stored key.
 
 ### Attached RAG collections
 
-A RAG [attached to a remote Qdrant collection](RAG#qdrant--attaching-an-existing-collection) needs two things to work
+A RAG [attached to a remote Qdrant collection](RAG#qdrant---attaching-an-existing-collection) needs two things to work
 inside a sandbox, and Coyote arranges both without being asked: the collection's host has to be reachable through the
 network policy, and the API key has to reach the server without ever entering the VM.
 
-When you attach a RAG, Coyote writes a small mixin next to it declaring the host as an allowed domain. On launch that
-mixin is discovered alongside the generated `coyote-mcp` one, and every secret referenced by the RAG's driver
-configuration is registered as a [placeholder-based custom secret](#placeholder-based-custom-secrets) targeting the
-host(s) found in that configuration (any http(s) URL in the values contributes its host; the `host`/`url` keys also
-accept a bare `host[:port]`). Inside the sandbox the driver sees the placeholder; the proxy swaps in the real key at
-the network edge. Queries then behave identically inside and outside the sandbox.
+When you attach a RAG, Coyote writes a mixin kit named `rag-<id>` under the `kits/` dir beside the RAG's yaml
+(`<config-dir>/rags/kits/rag-<id>/rag-<id>.yaml` for a global RAG, `<config-dir>/agents/<agent>/kits/rag-<id>/` for an
+agent-scoped one) declaring the host as an allowed domain. On launch that kit is discovered alongside the generated
+`coyote-mcp` one, and every secret referenced by the RAG's driver configuration is registered as a
+[placeholder-based custom secret](#placeholder-based-custom-secrets) targeting the host(s) found in that configuration
+(any http(s) URL in the values contributes its host; the `host`/`url` keys also accept a bare `host[:port]`). Inside
+the sandbox the driver sees the placeholder; the proxy swaps in the real key at the network edge. Queries then behave
+identically inside and outside the sandbox.
 
 This is also why a RAG's `api_key` must be a `{{SECRET_NAME}}` placeholder rather than the key itself: Coyote reads
 that placeholder back out to learn which vault secret to hand to sbx. A literal key can't be provisioned, so Coyote
@@ -209,67 +227,73 @@ refuses to load a RAG configured that way and tells you which secret to create.
 
 ### The generated `coyote-mcp` mixin
 
-Alongside secret registration, every non-`--fresh` launch renders a mixin kit named `coyote-mcp` and 
-passes it to `sbx create` as an extra `--kit`. It carries two things:
+Alongside secret registration, every non-`--fresh` launch renders a mixin kit named `coyote-mcp` at
+`<cache>/sbx-kits/coyote-mcp/coyote-mcp.yaml` and passes it to `sbx create` as the last `--kit`. It carries two
+things:
 
-- **Network egress for your MCP servers.** Every remote server `url` in `mcp.json` contributes an entry to the 
-  sandbox's network allow list (HTTPS on the default port as a bare host, anything else as `host:port`). You don't 
-  need to hand-maintain a mixin just to reach the MCP servers you've already configured.
-- **One credential declaration per proxy-managed secret.** Each entry names the sbx service (`github-pat`), the 
-  in-sandbox env var (`COYOTE_SECRET_GITHUB_PAT`), and the proxy inject rules that let sbx write the real value 
-  into request headers at the network edge (`proxyManaged: true`). Custom secrets are **not** declared in the 
-  mixin (sbx binds them itself), but their target hosts still contribute allow-list entries (ports preserved).
+- **Network egress for your MCP servers.** Every remote server `url` in `mcp.json` contributes an entry to the
+  sandbox's runtime network allow list (HTTPS on the default port as a bare host, anything else as `host:port`). You
+  don't need to hand-maintain a kit just to reach the MCP servers you've already configured.
+- **One credential declaration per proxy-managed secret.** Each entry names the sbx service (`github-pat`), the
+  in-sandbox env var (`COYOTE_SECRET_GITHUB_PAT`), and the proxy inject rules that let sbx write the real value
+  into request headers at the network edge (`proxyManaged: true`). Custom secrets are **not** declared in the
+  kit (sbx binds them itself), but their target hosts still contribute allow-list entries (ports preserved).
 
-When sbx asks you to approve credential bindings on the first interactive run, each entry carries a description 
+When sbx asks you to approve credential bindings on the first interactive run, each entry carries a description
 naming the vault secret and the MCP server(s) that use it, so you can tell exactly what you're approving.
 
-A secret is proxy-managed only when **every** occurrence of it across all servers is a single-placeholder HTTPS 
+The service id of each declaration is the vault secret's name lowercased with runs of other characters turned into a
+single dash. The composition checks refuse a service that another kit already binds in the same phase, so a vault
+secret named like one of the [base kit](#the-base-kit) services (`OPENAI`, `anthropic`, ...) is refused with a
+remedy: rename the vault secret (or its env placeholder) so its sandbox service id differs.
+
+A secret is proxy-managed only when **every** occurrence of it across all servers is a single-placeholder HTTPS
 header value. It is provisioned as a placeholder-based custom secret instead when any of these apply:
 
 - It appears anywhere other than a request header: `env`, `args`, a URL, or any nested field.
 - Its header value holds more than one placeholder (e.g. `Basic {{USER}}:{{PASS}}`) or a literal `%`.
 - The server URL isn't HTTPS. (Non-default ports are fine: the inject rule targets `host:port`, mirroring the allow-list format.)
-- **Two different secrets target the same header on the same domain**; e.g. two `mcp.json` entries pointing at 
-  the same host with different `Authorization` bearer tokens. The proxy injects per domain + header and cannot 
-  tell which credential a given request needs, so Coyote provisions *all* the conflicting secrets as custom 
-  secrets and explains why on stderr at launch. Because custom secrets are swapped by **placeholder value**, not 
-  by domain + header, the conflict resolves itself: each secret gets its own placeholder and every server 
+- **Two different secrets target the same header on the same domain**; e.g. two `mcp.json` entries pointing at
+  the same host with different `Authorization` bearer tokens. The proxy injects per domain + header and cannot
+  tell which credential a given request needs, so Coyote provisions *all* the conflicting secrets as custom
+  secrets and explains why on stderr at launch. Because custom secrets are swapped by **placeholder value**, not
+  by domain + header, the conflict resolves itself: each secret gets its own placeholder and every server
   authenticates correctly. Different secrets in different headers on one domain are fine and stay proxy-managed.
 
-Either way, every server's domain stays in the generated allow list, so connectivity is never affected; only the 
+Either way, every server's domain stays in the generated allow list, so connectivity is never affected; only the
 mechanism carrying the secret changes.
 
-> **Not covered:** servers whose URL is buried in `args` rather than the `url` field (e.g. `npx mcp-remote 
-> https://…`) contribute no allow entry, because Coyote only derives egress from `url`. Add those domains to a 
-> [user mixin](#extending-the-sandbox-auto-discovered-mixins).
+> **Not covered:** servers whose URL is buried in `args` rather than the `url` field (e.g. `npx mcp-remote
+> https://...`) contribute no allow entry, because Coyote only derives egress from `url`. Add those domains to a
+> [kit of your own](#extending-the-sandbox-auto-discovered-mixins).
 
 ### Placeholder-based custom secrets
 
-`sbx secret set-custom` binds an env var to a secret value and a set of target hosts. Inside the sandbox the env 
-var holds a unique placeholder (`sbx-cs-…`); whenever that placeholder appears verbatim in an outbound HTTP(S) 
+`sbx secret set-custom` binds an env var to a secret value and a set of target hosts. Inside the sandbox the env
+var holds a unique placeholder (`sbx-cs-...`); whenever that placeholder appears verbatim in an outbound HTTP(S)
 request header to a target host, the proxy substitutes the real value at the network edge. Semantics worth knowing:
 
-- **The secret must reach the wire verbatim, in a header.** A secret that gets *transformed* before it's sent (e.g. 
-  AWS SigV4 request signing, HMAC computation, a client that encodes or locally inspects the key), can never work 
-  under this scheme: the placeholder would be signed or encoded instead of the key. Such secrets have no sandbox 
+- **The secret must reach the wire verbatim, in a header.** A secret that gets *transformed* before it's sent (e.g.
+  AWS SigV4 request signing, HMAC computation, a client that encodes or locally inspects the key), can never work
+  under this scheme: the placeholder would be signed or encoded instead of the key. Such secrets have no sandbox
   support today.
-- **Host-scoped targets.** Targets are host-only (sbx rejects `host:port` targets; the network allow list keeps 
-  the port). When Coyote can't derive any host for a secret (e.g. a stdio server whose config contains no URL)  
-  it registers the wildcard target `'**'` and says so at launch; the swap then applies to any destination the 
+- **Host-scoped targets.** Targets are host-only (sbx rejects `host:port` targets; the network allow list keeps
+  the port). When Coyote can't derive any host for a secret (e.g. a stdio server whose config contains no URL)
+  it registers the wildcard target `'**'` and says so at launch; the swap then applies to any destination the
   sandbox is allowed to reach.
-- **Write-once values, drift-safe targets.** Re-launches skip secrets already registered with the right targets. 
-  If the derived host set changes, Coyote removes the old registration (by placeholder) and re-registers with the 
-  **union** of old and new targets. It never narrows a registration. An existing registration targeting `'**'` is 
+- **Write-once values, drift-safe targets.** Re-launches skip secrets already registered with the right targets.
+  If the derived host set changes, Coyote removes the old registration (by placeholder) and re-registers with the
+  **union** of old and new targets. It never narrows a registration. An existing registration targeting `'**'` is
   left alone with a note that it's wider than needed.
-- **Existing sandboxes.** Value updates reach running sandboxes, but a **newly registered env var** only exists in 
-  sandboxes created after it; Coyote prints a restart notice when that happens. Separately, Coyote hashes the 
-  generated mixin per sandbox and warns on re-attach when the sandbox's baked-in network and credential rules have 
+- **Existing sandboxes.** Value updates reach running sandboxes, but a **newly registered env var** only exists in
+  sandboxes created after it; Coyote prints a restart notice when that happens. Separately, Coyote hashes the
+  generated kit per sandbox and warns on re-attach when the sandbox's baked-in network and credential rules have
   drifted from your current config. Remove and re-create the sandbox to pick up the new rules.
 
 ### First-run wizard inside the sandbox
 
-If the sandbox has no Coyote config (e.g. after `--fresh` or on a brand-new sandbox), Coyote runs a lightweight 
-first-run wizard when it starts inside the sandbox:
+If the sandbox has no Coyote config (a sandbox created with `--fresh`), Coyote runs a lightweight first-run wizard
+when it starts inside the sandbox:
 
 1. Pick your API provider.
 2. For providers that support OAuth (Claude, OpenAI, Gemini, and any openai-compatible provider with bundled OAuth), optionally choose OAuth instead of an API key.
@@ -279,7 +303,7 @@ The resulting `config.yaml` contains no secrets. Credentials are still managed e
 
 ### Updating a registered secret
 
-Coyote skips secrets that are already registered to avoid unnecessary prompts on every sandbox launch. If you've 
+Coyote skips secrets that are already registered to avoid unnecessary prompts on every sandbox launch. If you've
 rotated a credential, update it manually on your host:
 
 ```bash
@@ -295,7 +319,7 @@ echo "ghp-new-value" | sbx secret set --force github-pat
 
 The updated credential takes effect immediately; you do not need to restart the sandbox.
 
-Placeholder-based custom secrets are keyed by placeholder instead. Update the value in your vault first 
+Placeholder-based custom secrets are keyed by placeholder instead. Update the value in your vault first
 (`coyote --update-secret`), then:
 
 ```bash
@@ -304,216 +328,271 @@ sbx secret rm --placeholder sbx-cs-XXXX -f   # drop the old registration
 coyote --sandbox <NAME>                      # next launch re-registers it from the vault
 ```
 
-Re-registration mints a **new placeholder**, so existing sandboxes hold a stale env value: re-create the sandbox, 
+Re-registration mints a **new placeholder**, so existing sandboxes hold a stale env value: re-create the sandbox,
 or update the env var inside it to the new placeholder (Coyote and sbx both print the exact value to use).
 
 ### Vault operations inside the sandbox
 
-Vault management commands (`coyote --add-secret`, `--update-secret`, `--delete-secret`, `--list-secrets`, and `.vault` 
-REPL commands) are **disabled inside the sandbox** and will return an error directing you to your host. Manage your 
+Vault management commands (`coyote --add-secret`, `--update-secret`, `--delete-secret`, `--list-secrets`, and `.vault`
+REPL commands) are **disabled inside the sandbox** and will return an error directing you to your host. Manage your
 vault from your host machine.
 
 ## Extending the Sandbox: Auto-Discovered Mixins
 
-To add applications, network allowances, environment variables, or files to your sandbox beyond what the base kit 
-provides, drop an `sbx-mixin.yaml` file at any of these locations and Coyote will discover and apply it automatically 
-on every `coyote --sandbox`:
+To add applications, network allowances, credentials, or files to your sandbox beyond what the base kit provides, drop
+a mixin kit directory under the `kits/` dir of any of these roots and Coyote discovers it on the next
+`coyote --sandbox` that creates a sandbox, walking the roots in this order:
 
-| Discovery path                                       | Purpose                                                   |
-|------------------------------------------------------|-----------------------------------------------------------|
-| `<config-dir>/sbx-mixin.yaml`                        | Top-level user mixin. Applies to every sandbox you launch |
-| `<config-dir>>/functions/sbx-mixin.yaml`             | Mixin for global custom tools                             |
-| `<config-dir>/functions/<tool>/sbx-mixin.yaml`       | Per-custom-tool mixin (alphabetical)                      |
-| `<config-dir>/agents/<agent>/sbx-mixin.yaml`         | Per-agent mixin (alphabetical), applied for every sandbox |
-| `<config-dir>/agents/<agent>/hooks/*.sbx-mixin.yaml` | Sidecar mixins next to an agent's [hook](Hooks) scripts   |
-| `<config-dir>/hooks/*.sbx-mixin.yaml`                | Sidecar mixins next to your global [hook](Hooks) scripts  |
-| `<workspace-root>/.coyote/sbx-mixin.yaml`            | Workspace mixin (walk-up search from cwd)                 |
+| Discovery path                                                   | Purpose                                                          |
+|------------------------------------------------------------------|------------------------------------------------------------------|
+| `<config-dir>/kits/<handle>/<handle>.yaml`                       | Top-level user kit. Applies to every sandbox you launch          |
+| `<config-dir>/functions/kits/<handle>/<handle>.yaml`             | Kits for global [custom tools](Custom-Tools)                     |
+| `<config-dir>/agents/<agent>/kits/<handle>/<handle>.yaml`        | Per-agent kits, applied for every sandbox                        |
+| `<config-dir>/agents/<agent>/hooks/kits/<handle>/<handle>.yaml`  | Kits next to an agent's [hook](Hooks) scripts                    |
+| `<config-dir>/rags/kits/<handle>/<handle>.yaml`                  | RAG kits Coyote generates as `rag-<id>` on attach                |
+| `<config-dir>/roles/kits/<handle>/<handle>.yaml`                 | Kits for [roles](Roles)                                          |
+| `<config-dir>/roles/hooks/kits/<handle>/<handle>.yaml`           | Kits next to role hook scripts                                   |
+| `<config-dir>/hooks/kits/<handle>/<handle>.yaml`                 | Kits next to your global [hook](Hooks) scripts                   |
+| `<ancestor>/.coyote/kits/<handle>/<handle>.yaml`                 | Workspace kits: every ancestor of the current dir, nearest first |
 
-> Coyote does not recursively scan for `sbx-mixin.yaml` anywhere else. These paths (plus the RAG-driver sidecars
-> described below) are the whole surface, meaning anything outside is ignored. Hook-directory mixins let a hook script
-> that runs inside the sandbox declare its own installs and network needs, and roles enjoy the same shape: sidecar
-> `*.sbx-mixin.yaml` files in `roles/` and `roles/hooks/` are discovered too.
+Within one root, kit directories apply in name order. All agent `kits/` roots come before all agent `hooks/kits/`
+roots. Coyote does not scan for kits anywhere else; these roots are the whole surface, so a kit outside them is
+ignored. Hook-directory kits let a hook script that runs inside the sandbox declare its own install hooks and network
+needs.
 
-The `<workspace-root>` walk follows the same convention as [Memory](Memory): Coyote walks up from your current directory
-looking for the first ancestor containing `.coyote/sbx-mixin.yaml`. Use this to ship per-project sandbox extensions in 
-your repo.
+The workspace walk follows the same convention as [Memory](Memory): Coyote walks up from your current directory and
+applies the `.coyote/kits/` dir of every ancestor that has one. Use this to ship per-project sandbox extensions in
+your repo. The same goes for a repo you cloned: its `.coyote/kits/` grants its install hooks, egress and credential
+declarations the next time you create a sandbox from that directory, so review such a kit the way you would review a
+[bundle](Bundles).
 
-### Mixin file format
+Rules the launch enforces, each a hard stop with the offending path in the message:
 
-Mixins are standard sbx kit YAML with `kind: mixin`. Here's a complete working example that adds `ruff` to every 
-sandbox:
+- The handles `coyote` (the base kit) and `coyote-mcp` (the generated kit) are reserved.
+- A handle may appear once across all roots; `sbx kit handle '<h>' is declared twice: <a> and <b>` names both.
+- A kit that fails to load or is not a valid mixin aborts the launch before anything is registered.
+- The composition checks also refuse a credential `(service, phase)` or a lifecycle `files[].path` declared twice
+  across the base kit, every discovered kit and the generated `coyote-mcp` kit. The earliest kit owns the entry; the
+  message names both.
 
-```yaml
-# <config-dir>/sbx-mixin.yaml
-schemaVersion: "2"
-kind: mixin
-name: my-python-tooling
-description: Install the ruff Python linter for use in any sandbox
+### Kit layout
 
-permissions:
-  network:
-    allow:
-      - "files.pythonhosted.org"
-      - "pypi.org"
+A kit is a directory named after its handle holding exactly one `<handle>.yaml`; the directory name, the yaml stem
+and the handle are the same string. The yaml opens with the kit syntax line, declares `schemaVersion: "3"` and
+`kind: mixin`, and lists its capabilities. A mixin may not carry a `<handle>.dockerfile`; only a workload kit (the
+base kit) has one. Here's a complete working example that adds `ruff` to every sandbox:
 
-setup:
-  install:
-    - command: "uv tool install ruff"
-      user: "1000"
-      description: Install ruff via uv
+```text
+<config-dir>/kits/python-tooling/python-tooling.yaml
 ```
 
-After saving this file, your next `coyote --sandbox` automatically applies it. See the [official sbx kit reference](https://docs.docker.com/ai/sandboxes/customize/kits/)
-for the full mixin schema.
+```yaml
+# syntax=docker/sandbox-kit:3
+schemaVersion: "3"
+kind: mixin
+displayName: Python tooling
+description: Install the ruff Python linter for use in any sandbox
+capabilities:
+  - type: com.docker.sandbox/network-policy@1
+    config:
+      install:
+        allow:
+          - files.pythonhosted.org
+          - pypi.org
+      runtime:
+        allow:
+          - files.pythonhosted.org
+          - pypi.org
+  - type: com.docker.sandbox/lifecycle@1
+    config:
+      install:
+        - command: uv tool install ruff
+          user: "1000"
+          description: Install ruff via uv
+```
+
+After saving this file, your next `coyote --sandbox` applies it to any sandbox it creates. See the
+[official sbx kit reference](https://docs.docker.com/ai/sandboxes/customize/kits/) for the full schema. A kit that
+still carries a top-level key from the earlier kit grammar (`name`, `permissions`, `setup`, `credentials`,
+`environment`, `extends`, ...) is refused with a message naming the key; sbx validates the rest of the schema.
 
 ### What a mixin can declare
 
-A mixin can carry everything a full kit can **except** `sandbox` (base image/entrypoint), `extends`, and
-`mixins`, as those belong to the base kit. The full authoring surface:
+A mixin declares capabilities. Four are available to it; `com.docker.sandbox/sbx@1` belongs to the base kit and is
+refused in a mixin.
 
-| Section | Purpose |
-|---------|---------|
-| `permissions.network.allow` | Extra egress domains. Bare host = HTTPS on 443; use `host:port` for anything else. `*.host` matches **exactly one** subdomain label. It covers `api.host` but not `a.b.host`, and not the bare `host` itself. There is no allow-all `'*'`. |
-| `setup.install` | One-time install commands, run once when the sandbox is created. `command` is a shell **string** (run via `sh -c`); set `user: "0"` for root or `"1000"` for the agent user. |
-| `setup.startup` | Commands run on **every** sandbox start. `command` is an **argv list** (e.g. `['sh', '-c', '...']`); add `background: true` for daemons. |
-| `setup.files` | Files written into the sandbox: `path`, `content`, `mode`. Only `${WORKDIR}` is expanded inside `content`. Other `${...}` sequences are rejected (unbraced `$VAR` in scripts is fine). |
-| `environment.variables` | Static environment variables. |
-| `credentials` | Secret declarations: each entry names an sbx service and an env var, and may add `apiKey.inject` rules so the sandbox proxy writes the real value into request headers at the network edge (`proxyManaged: true`). Bind values with `sbx secret set <service>`. Every inject `domain` **must** also appear in your `permissions.network.allow`. |
-| `agentInstructions.content` | Instructions for the agent running inside the sandbox, written to the sandbox's `kits-memory/<mixin-name>.md` and progressively disclosed. (A mixin's `filename` field is ignored, and only the base kit controls the primary instructions file.) |
+| Capability | Purpose |
+|------------|---------|
+| `com.docker.sandbox/network-policy@1` | Extra egress: `config.runtime.allow` for the running sandbox, `config.install.allow` for install hooks. Bare host = HTTPS on 443; use `host:port` for anything else. `*.host` matches **exactly one** subdomain label. It covers `api.host` but not `a.b.host`, and not the bare `host` itself. There is no allow-all `'*'`. |
+| `com.docker.sandbox/credential@1` | A proxy-managed secret: `config.service` names the sbx service, `config.phase` is `runtime` (the default), `install`, or a list of both, and `config.apiKey.{name,proxyManaged,inject[{domain,header,format}]}` says which env var holds the sentinel and where the proxy writes the real value. Every inject `domain` **must** also appear in that phase's allow list. Bind values with `sbx secret set <service>`. |
+| `com.docker.sandbox/lifecycle@1` | `install[]` commands run once at create, `startup[]` commands run on every start; each entry has a `command` string (sbx runs it with `/bin/sh`), an optional `user` (`"0"` root, `"1000"` agent) and `description`. `files[{path,mode,content,overwrite}]` writes files into the sandbox. A mixin may not set `interactive`. |
+| `com.docker.sandbox/agent-context@1` | Instructions for the agent running inside the sandbox, as inline `content`. `filename` is allowed only together with `directory`. |
 
-Composition across the base kit and all mixins is additive: allow lists concatenate, `setup` entries append in kit
-order, and environment variables merge with later kits overriding earlier ones on key collisions. Kit names must be
-unique across everything passed to one sandbox.
+Allow lists from every kit add up, so a domain only has to be allowed once. Handles, credential services per phase and
+lifecycle file paths have to be unique across the whole set (see the rules above).
 
-The `credentials` section deserves a call-out: it means a custom tool's mixin can ship real proxy-managed auth, not
-just open domains. For example, a tool hitting an internal API could declare:
+The credential capability means a custom tool's kit can ship real proxy-managed auth, not just open domains. For
+example, a tool hitting an internal API could ship `<config-dir>/kits/internal-api/internal-api.yaml`:
 
 ```yaml
-credentials:
-  - service: internal-api
+# syntax=docker/sandbox-kit:3
+schemaVersion: "3"
+kind: mixin
+description: Internal API token for the my-report tool
+capabilities:
+  - type: com.docker.sandbox/network-policy@1
+    config:
+      runtime:
+        allow:
+          - internal-api.example.com
+  - type: com.docker.sandbox/credential@1
+    optional: true
     description: Internal API token for the my-report tool
-    apiKey:
-      name: INTERNAL_API_TOKEN
-      proxyManaged: true
-      inject:
-        - domain: internal-api.example.com
-          scheme: bearer
+    config:
+      service: internal-api
+      phase: runtime
+      apiKey:
+        name: INTERNAL_API_TOKEN
+        proxyManaged: true
+        inject:
+          - domain: internal-api.example.com
+            header: Authorization
+            format: "Bearer %s"
 ```
 
 Inside the sandbox, `INTERNAL_API_TOKEN` holds the literal string `proxy-managed`; the real value (bound once via
 `sbx secret set internal-api`) never enters the VM. Requests to `internal-api.example.com` get the
-`Authorization: Bearer <token>` header added at the proxy. Use `header:` + `format: "%s"` instead of
-`scheme: bearer` for non-standard headers (exactly one `%s` required, and `format`/`scheme` are mutually exclusive).
+`Authorization: Bearer <token>` header added at the proxy. `format` takes exactly one `%s`.
 
 ### Bundling static files alongside a mixin
 
-For content that doesn't need runtime substitution (dotfiles, tool configs, helper scripts, cheatsheets, reference 
-material, etc.), drop it into a `files/` directory alongside the `sbx-mixin.yaml`. Coyote stages the whole tree into the
-cache-backed kit it hands to `sbx`, and sbx applies its normal
-[static-files convention](https://docs.docker.com/ai/sandboxes/customize/kits/#inject-files): `files/home/*` lands 
-under `/home/agent/`, `files/workspace/*` lands under the mounted workspace, and so on.
+For a mixin, `<handle>.yaml` is the whole kit: no dockerfile, and no sibling tree of files that sbx copies in. Small
+files travel inline, as `files[]` entries of the lifecycle capability; each one names the `path` it lands at inside
+the sandbox, an optional `mode`, and whether to `overwrite` a file already there:
 
-```text
-<config-dir>/agents/researcher/
-├── sbx-mixin.yaml
-└── files/
-    ├── home/
-    │   └── .config/my-tool/settings.json     # → /home/agent/.config/my-tool/settings.json
-    └── workspace/
-        └── .editorconfig                     # → <workspace>/.editorconfig
+```yaml
+  - type: com.docker.sandbox/lifecycle@1
+    config:
+      files:
+        - path: /home/agent/.local/bin/my-report
+          mode: "0755"
+          overwrite: true
+          content: |
+            #!/bin/sh
+            exec curl -fsS https://internal-api.example.com/report "$@"
 ```
 
-The convention applies to **every** discovery path in the table above: the workspace mixin, per-tool mixins, RAG
-sidecars, and the top-level user mixin can each ship a sibling `files/`. There's no per-source special-casing.
+Anything larger (binaries, package trees) is fetched by an `install[]` command from a host in the install allow list,
+or baked into the image by a workload kit's `<handle>.dockerfile` (see [Custom Kit Override](#custom-kit-override)).
 
-Use `files/` for static content; use the mixin's [`setup.files`](#what-a-mixin-can-declare) entries for content that 
-needs `${WORKDIR}` substitution or has to be generated at startup.
+### Built-in kits Coyote ships
 
-**Caveats:**
+Coyote ships three mixin kits and writes them into your config dir when you run `coyote` on the host. They are
+discovered like any other kit, so a brand-new install has to start `coyote` once before `--sandbox` sees them:
 
-- **The `files/` directory must be a sibling of the `sbx-mixin.yaml`, not somewhere else in the config tree.** Coyote 
-  doesn't recurse into arbitrary paths. A tree at `<config-dir>/files/...` with no adjacent mixin is ignored, and a 
-  file (rather than a directory) named `files` next to the mixin is also ignored.
-- **Symlinks inside the tree are rejected with an error** at sandbox-launch time. This is deliberate: a symlink 
-  pointing at `/etc/passwd` in a shared bundle would silently exfiltrate host content into the sandbox. Copy the file 
-  in for real, or reference it via a `setup.files` `content:` entry.
-- **The tree's contents are hashed into the kit identity.** Editing any file under `files/` invalidates the cached kit 
-  dir on the next `coyote --sandbox`, so iteration is safe. No stale content is served from cache.
-- **Executable bits are preserved on Unix.** Scripts placed at e.g. `files/home/.local/bin/my-helper` land runnable 
-  inside the sandbox.
-- **UTF-8 paths only.** A file whose path Coyote can't render as UTF-8 (rare, but possible on some filesystems) is 
-  rejected at wrap time so the kit hash stays deterministic across platforms.
+- `<config-dir>/functions/kits/built-in-tools/` allows the domains used by every built-in global tool and the
+  default MCP server set: Wikipedia, arxiv, jina, wttr, WolframAlpha, Perplexity, Tavily, Twilio, github MCP,
+  atlassian MCP, ddg-search MCP, npm registry, Docker registries.
+- `<config-dir>/agents/sisyphus/kits/sisyphus-ddg/` allows DuckDuckGo plus a curated set of common content domains
+  for the Sisyphus agent's web-search MCP server, and tells the agent how to ask for more.
+- `<config-dir>/agents/probe/kits/agent-probe/` preinstalls Hurl and grpcurl for the probe agent through install
+  hooks, with the GitHub release endpoints and Ubuntu mirrors those installs download from in its install allow list.
 
-### Built-in mixins Coyote ships
+The generated `coyote-mcp` kit is the fourth kit on a non-`--fresh` launch; it is rendered into the cache, not the
+config dir. See [The generated coyote-mcp mixin](#the-generated-coyote-mcp-mixin).
 
-Coyote already ships mixins for the most common needs. They get auto-applied whenever they're relevant — you don't need to do anything to enable them:
+### Sharing kits with others
 
-- **Built-in tools mixin** (auto-applied when `coyote --install functions` has run). Allowlists the domains used by 
-  every built-in global tool and the default MCP server set: Wikipedia, arxiv, jina, wttr, WolframAlpha, Perplexity, 
-  Tavily, Twilio, github MCP, atlassian MCP, ddg-search MCP, npm registry, Docker registries.
-- **`coyote-mcp` mixin** (auto-generated on every non-`--fresh` launch; not a file on disk). Declares your 
-  proxy-managed MCP credentials and allowlists every remote MCP server in your `mcp.json`. See
-  [The generated coyote-mcp mixin](#the-generated-coyote-mcp-mixin). It does not appear in the verbose mixin log,
-  which only lists discovered mixin *files*.
+A kit in `<config-dir>/agents/<agent>/kits/` travels with the agent if you publish it via the [Bundles](Bundles)
+mechanism. See that page for the security implications. Installing a bundle that ships a kit grants the included
+install hooks and network domains the next time you `coyote --sandbox` creates a sandbox.
 
-You can list everything that's about to be applied via the [verbose mixin log](#verbose-mixin-log) on every launch.
+## The base kit
 
-### Sharing mixins with others
+The embedded `coyote` kit is a workload kit: `coyote.yaml` plus `coyote.dockerfile`. The dockerfile builds on the
+release image (`FROM darkalex17/coyote:v<version>`) and sets the environment every Coyote sandbox runs with:
+`IS_SANDBOX=1`, `COYOTE_CONFIG_DIR=/home/agent/.config/coyote`, `COYOTE_LOG_LEVEL=INFO`, `EDITOR=nano` and
+`GOOGLE_API_KEY=proxy-managed` (the conventional variable for sandbox tools that talk to Google; Coyote's own Gemini
+client reads `GEMINI_API_KEY`, which the kit's `gemini` credential binds, so this one only carries the proxy
+sentinel). The yaml declares:
 
-A mixin in `<config-dir>/agents/<agent>/sbx-mixin.yaml` travels with the agent if you publish it via the [Bundles](Bundles)
-mechanism. See that page for the security implications. Installing a bundle that ships an `sbx-mixin.yaml` grants the 
-included install commands and network domains the next time you `coyote --sandbox`.
+- the runtime allow list for Coyote's own needs (GitHub releases and model registry, package managers, LLM API and
+  OAuth endpoints);
+- 21 optional proxy-managed credentials, one per LLM provider (`openai`, `anthropic`, `gemini`, `cohere`, `groq`,
+  `openrouter`, `ai21`, `cloudflare`, `deepinfra`, `deepseek`, `mistral`, `perplexity`, `voyageai`, `xai`, `jina`,
+  `ernie`, `hunyuan`, `minimax`, `moonshot`, `qianwen`, `zhipuai`). Inside the sandbox each provider's env var
+  (`OPENAI_API_KEY`, ...) holds the literal `proxy-managed` whether or not a value is bound; an unbound one simply
+  never gets a real header;
+- one lifecycle install hook that configures git SSH commit signing, and one lifecycle file,
+  `/home/agent/.config/git/ssh-signing-key-command` (mode `0755`), that resolves the forwarded agent key. There is no
+  startup hook;
+- an agent-context file, `COYOTE.md`, which sbx places beside the mounted workspace (in its parent directory).
+
+A sandbox created with `--fresh` gets no copied config, so the first `coyote` inside runs the
+[first-run wizard](#first-run-wizard-inside-the-sandbox).
 
 ## Custom Kit Override
 
-If you want to point Coyote at a completely different kit instead of the embedded one (e.g. for development, hardening, 
-or a fork), set `COYOTE_SANDBOX_KIT`:
+If you want to point Coyote at a completely different base kit instead of the embedded one (e.g. for development,
+hardening, or a fork), set `COYOTE_SANDBOX_KIT` to a **workload kit directory**: `kind: workload`, holding
+`<handle>.yaml` and `<handle>.dockerfile`:
 
 ```bash
 COYOTE_SANDBOX_KIT=./my-fork-of-coyote-kit/ coyote --sandbox
 ```
 
-When this environment variable is set, Coyote skips the embedded-kit extraction entirely and passes the override path 
-straight to `sbx`. Use this sparingly. The embedded kit is what every documented `coyote --sandbox` workflow assumes.
+When this environment variable is set, Coyote skips the embedded-kit extraction entirely, loads the override as a
+workload kit (a missing dockerfile or a `kind: mixin` is refused) and passes its path to `sbx create` in place of the
+base kit. Discovered kits and the generated `coyote-mcp` kit still apply on top. The dockerfile is where
+`IS_SANDBOX=1`, `COYOTE_CONFIG_DIR`, `COYOTE_LOG_LEVEL`, `EDITOR` and `GOOGLE_API_KEY` come from, so a fork needs to
+keep them. Use this sparingly. The embedded kit is what every documented `coyote --sandbox` workflow assumes.
 
 ## Nesting
 
-Sandbox mode refuses to start a sandbox if `$IS_SANDBOX` is already set. The bundled kit exports `IS_SANDBOX=1` inside 
-every Coyote sandbox, so running `coyote --sandbox` from within a sandbox is a no-op error because you're already in one.
+Sandbox mode refuses to start a sandbox if `$IS_SANDBOX` is already set. The base kit's dockerfile sets `IS_SANDBOX=1`
+inside every Coyote sandbox, so running `coyote --sandbox` from within a sandbox is a no-op error because you're
+already in one.
 
 ## Troubleshooting
 
-If something looks wrong, these are your three debugging flags:
+If something looks wrong, these are your two debugging switches:
 
-| Flag                 | Effect                                                                                   | Use when…                                                                 |
+| Switch               | Effect                                                                                   | Use when                                                                  |
 |----------------------|------------------------------------------------------------------------------------------|---------------------------------------------------------------------------|
-| `--fresh`            | Skips host config copy, MCP secret injection, and the generated `coyote-mcp` mixin (so MCP servers get no auto egress); LLM credentials still injected via proxy | You want a clean-slate sandbox with no copied state                      |
-| `COYOTE_SANDBOX_KIT` | Points at an alternate base kit instead of the embedded one                              | Developing a fork of the kit or hardening for a specific environment      |
+| `--fresh`            | Skips host config copy, MCP secret injection, and the generated `coyote-mcp` kit (so MCP servers get no auto egress); LLM credentials still injected via proxy | You want a clean-slate sandbox with no copied state                      |
+| `COYOTE_SANDBOX_KIT` | Points at an alternate workload kit instead of the embedded one                          | Developing a fork of the kit or hardening for a specific environment      |
 
 ### Common failures
 
-- **A mixin causes `sbx create` to abort.** Check the verbose mixin log to identify which mixin was being applied when 
-  it failed. Open that mixin file and inspect its `setup.install` (v1: `commands.install`) block. Temporarily move the file aside to confirm.
-- **A malformed `sbx-mixin.yaml` aborts launch before `sbx create` runs.** Coyote fails fast with a parse error naming 
-  the file. Fix the YAML or temporarily move it aside.
-- **An API request from inside the sandbox fails with an auth error.** The secret may not have been registered or may 
-  be stale. Run `sbx secret ls` on your host to check, then see 
+- **`sbx v... is too old`.** Update the `sbx` CLI; see [Requirements](#requirements).
+- **A kit causes `sbx create` to abort.** Check the verbose kit log to identify which kits were being applied when
+  it failed. Inspect each kit's lifecycle `install` hooks. Temporarily move the kit directory aside to confirm.
+- **A malformed kit aborts launch before `sbx create` runs.** Coyote fails fast with a message naming the kit dir:
+  a missing or misnamed `<handle>.yaml`, a wrong first line, a `schemaVersion` other than `"3"`, a top-level key
+  from the earlier kit grammar, a dockerfile beside a mixin, a reserved or repeated handle, or an inject domain
+  missing from the allow list. Fix the kit or temporarily move it aside.
+- **The launch refuses a credential service declared twice.** A vault secret's service id collides with one the base
+  kit or another kit binds. Rename the vault secret (or its env placeholder) as the message says.
+- **An API request from inside the sandbox fails with an auth error.** The secret may not have been registered or may
+  be stale. Run `sbx secret ls` on your host to check, then see
   [Updating a registered secret](#updating-a-registered-secret).
-- **A custom tool fails with `command not found`.** The tool's required binary isn't installed in the sandbox. Add it 
-  to the matching mixin (per-tool, per-agent, or top-level user mixin). See [Custom Tools](Custom-Tools#sandbox-support).
-- **A network request from inside the sandbox hangs or fails.** The domain isn't in any allow list 
-  (`permissions.network.allow`; v1: `network.allowedDomains`). Remote MCP servers from `mcp.json` are auto-allowed 
-  via the generated [`coyote-mcp` mixin](#the-generated-coyote-mcp-mixin); anything else needs a user mixin. The 
-  sandbox's proxy denies all unlisted traffic silently.
+- **A custom tool fails with `command not found`.** The tool's required binary isn't installed in the sandbox. Add an
+  install hook to the matching kit (per-tool, per-agent, or top-level user kit). See [Custom Tools](Custom-Tools#sandbox-support).
+- **A network request from inside the sandbox hangs or fails.** The domain isn't in any runtime allow list. Remote
+  MCP servers from `mcp.json` are auto-allowed via the generated [`coyote-mcp` kit](#the-generated-coyote-mcp-mixin);
+  anything else needs a kit of your own. The sandbox's proxy denies all unlisted traffic silently. Install hooks have
+  their own `install.allow` list.
+- **The MCP config changed warning on re-attach.** The sandbox was created with older `mcp.json` rules. `sbx rm <NAME>`
+  and relaunch to bake in the current ones.
 
 ## When not to use sandbox mode
 
-- **You only need filesystem isolation, not network or process isolation**. sandbox mode trades a few minutes of 
-  first-run setup and ongoing VM overhead (one Docker daemon per sandbox) for full hypervisor isolation. If you only 
+- **You only need filesystem isolation, not network or process isolation**. sandbox mode trades a few minutes of
+  first-run setup and ongoing VM overhead (one Docker daemon per sandbox) for full hypervisor isolation. If you only
   want to restrict which files Coyote can touch, the existing per-tool permission model is lighter weight.
 - **Fast one-off shell commands**. Sandbox attach is fast on warm sandboxes, but cold-start (first-time image pull)
   takes time.
-- **You need to interact with host-only resources** (the host's clipboard, host system services, certain GUI 
+- **You need to interact with host-only resources** (the host's clipboard, host system services, certain GUI
   integrations). Sandboxes can't see the host beyond the mounted workspace and the proxy-mediated network.
 
 ## Mesh inside a sandbox
@@ -529,7 +608,7 @@ network that needs no central server. It works inside a sandbox with three thing
   others), or
   `COYOTE_MESH_RNSD=0` to start none and point `type: private` or `type: public` at a relay yourself (see
   [Mesh Deployment](Mesh-Deployment) and [Mesh Containers](Mesh-Containers)).
-- The relay has to be allowed through the egress policy: add its `host:port` to a mixin's `permissions.network.allow`.
+- The relay has to be allowed through the egress policy: add its `host:port` to a kit's runtime allow list.
   A bare host means HTTPS on 443, so a relay on any other port has to be written `host:port`, as in
   [What a mixin can declare](#what-a-mixin-can-declare). The same entry covers the in-sandbox daemon's
   `COYOTE_MESH_RELAY` dial.
