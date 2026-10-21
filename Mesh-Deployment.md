@@ -51,8 +51,8 @@ The default. `private` makes Coyote a TCP client to a Reticulum transport node
 ([TCP Server Interface](https://markqvist.github.io/Reticulum/manual/interfaces.html#tcp-server-interface)); with the
 shipped `private 127.0.0.1:4242` that node is the host's own `rnsd`. Every session on the host dials it, the daemon's
 AutoInterface (Reticulum's automatic discovery of other machines on the same local network) reaches the other hosts
-on the LAN, and `.mesh info` reports `reach: the configured relay and the peers it reaches`. Setup is in
-[Setting up rnsd](#setting-up-rnsd).
+on the LAN, and the `reach` row of `.mesh info` reads `via rnsd at 127.0.0.1:4242 - rnstatus shows what it reaches`.
+Setup is in [Setting up rnsd](#setting-up-rnsd).
 
 ### 2. The team: a relay or propagation node in rnsd's config
 
@@ -486,7 +486,7 @@ messages are fetched back automatically: once a propagation node is heard after 
 `mesh.propagation_sync_interval_secs` seconds (default 300; `0` and `announce: false` both leave only `.mesh sync`),
 and `.mesh sync` runs one now (see [Mesh Commands](Mesh-Commands#mesh-sync)). The node table is not kept across
 restarts, so after a restart the first fetch waits for the node's next announce (up to `announce_interval`, 30 minutes
-with the shipped `lxmd.config`). You cannot pick a node by hand; the nearest by hops is used.
+with the shipped `lxmd.config`). Coyote uses the nearest by hops (an operator-pinned node is not supported yet).
 
 ## Identity portability
 

@@ -306,38 +306,39 @@ TAB offers: nothing.
 
 ### `.mesh info`
 
-The bare form works with the node off. It prints one `key` / `value` table: every `mesh:` key with the value in
-effect (`digest_prompt` shows `default` or `custom`, a zero cost ceiling shows `0 (off)`; the `about`,
-`fetch.inline_max_bytes`, `fetch.max_bytes`, `fetch.inbox_dir` and the six `envoy_memory.*` rows are among them),
-then a `reach` row that sums up who the configured interfaces can reach (`this link-local segment only`,
-`the configured relay and the peers it reaches`, `world-visible via a community node (public interface)`, or both),
-then either a `node` row reading `off` or the node facts. The node facts, shown here without the settings rows
-above them in the same table:
+The bare form works with the node off, when the line `node: off - .mesh on joins` comes first. It prints one
+`key` / `value` table: every `mesh:` key with the value in effect (`digest_prompt` shows `default` or `custom`, a
+zero cost ceiling shows `0 (off)`; the `about`, `fetch.inline_max_bytes`, `fetch.max_bytes`, `fetch.inbox_dir` and
+the six `envoy_memory.*` rows are among them), then a `reach` row, then, with the node on, the node facts. The
+`reach` row sums up who the interfaces can reach, the joined interfaces while the node is on and the configured ones
+while it is off: `this link-local segment only` (`lan` alone),
+`via rnsd at 127.0.0.1:4242 - rnstatus shows what it reaches` (every private relay is on this host's loopback, so it
+is the local daemon and only its own `rnstatus` knows what lies beyond it),
+`the configured relay relay.example:4242 and the peers it reaches` (a relay elsewhere; several list as
+`the configured relays a, b and the peers they reach`), `world-visible via a community node (public interface)`, or
+that text plus `, plus the configured relay and the peers it reaches`. The node facts, shown here without the
+settings rows above them in the same table:
 
 ```text
-┌───────────────────────┬────────────────────────────────────────────────────────────────┐
-│ key                   ┆ value                                                          │
-╞═══════════════════════╪════════════════════════════════════════════════════════════════╡
-│ node                  ┆ on                                                             │
-├╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌┼╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌┤
-│ identity              ┆ <identity hash>                                                │
-├╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌┼╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌┤
-│ identity predecessors ┆ none                                                           │
-├╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌┼╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌┤
-│ destination           ┆ <destination hash>                                             │
-├╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌┼╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌┤
-│ instance              ┆ <instance id>                                                  │
-├╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌┼╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌┤
-│ interfaces[0]         ┆ private 127.0.0.1:4242  connected                              │
-├╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌┼╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌┤
-│ key changes           ┆ none                                                           │
-├╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌┼╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌┤
-│ envoy memory          ┆ off                                                            │
-├╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌┼╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌┤
-│ propagation_nodes     ┆ none heard yet                                                 │
-├╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌┼╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌┤
-│ selection             ┆ nearest by hops (an operator-pinned node is not supported yet) │
-└───────────────────────┴────────────────────────────────────────────────────────────────┘
+┌───────────────────┬───────────────────────────────────┐
+│ key               ┆ value                             │
+╞═══════════════════╪═══════════════════════════════════╡
+│ identity          ┆ <identity hash>                   │
+├╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌┼╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌┤
+│ destination       ┆ <destination hash>                │
+├╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌┼╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌┤
+│ instance          ┆ <instance id>                     │
+├╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌┼╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌┤
+│ interfaces[0]     ┆ private 127.0.0.1:4242  connected │
+├╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌┼╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌┤
+│ joined            ┆ <age>                             │
+├╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌┼╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌┤
+│ last announce     ┆ <age> (next in <span>)            │
+├╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌┼╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌┤
+│ envoy memory      ┆ off                               │
+├╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌┼╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌┤
+│ propagation_nodes ┆ none heard yet                    │
+└───────────────────┴───────────────────────────────────┘
 ```
 
 While the node is on, the `interfaces[i]  <label>  <state>` rows replace the config block's `interfaces[i]` rows, one
@@ -345,15 +346,22 @@ per configured interface; the state is `connected`, `unreachable, retrying: <rea
 5 s) or `unreachable: <reason>` (a `lan` bind failure, not retried). With the node off the config rows are shown
 instead: `interfaces[i]  private 127.0.0.1:4242`, `lan` or `public host:port (world-visible)`.
 
-`identity predecessors` counts the identities retired by `.mesh rotate` and names the latest; `key changes` reads
-`N instance(s) announced under another identity; see .mesh peers` when any record is marked, a denied one included;
-`propagation_nodes[i]` rows list each propagation node heard with its hop count and age, nearest first, and the
-`selection` row names the rule the node picks one by; `envoy memory` is `off`
-while `envoy_memory.enabled` is false, else how many conversations of how many identities this instance's store
-holds (`3 conversations, 2 identities`), or `unreadable: <error>` when the store cannot be read. The count is this
-instance's store alone; `.mesh memory forget all --dry-run` shows the total across every instance store under the
-cache directory. See
-[Conversation memory](Mesh#conversation-memory).
+`joined` is how long ago the node joined (`12m ago`). `last announce` is how long ago this node last sent an
+announce of any kind (the start announce, a connect or reconnect, or the hourly heartbeat) and how long until the
+heartbeat's next tick, as `<age> (next in <span>)`: the heartbeat ticks every 61 minutes from the moment the node
+joined, and an announce between ticks does not move it. With `announce: false` the row reads `never (announce is off)`.
+
+Two rows appear only when there is something to report. `identity predecessors`, after the `identity` row, counts the
+identities retired by `.mesh rotate` and names the latest (`1 (latest <short> rotated 3d ago)`; `unreadable: <error>`
+when the file cannot be read). `key changes`, after `last announce`, reads
+`N instance(s) announced under another identity; see .mesh peers` when any record is marked, a denied one included.
+
+`propagation_nodes[i]` rows list each propagation node heard with its hop count and age, nearest first; the node
+posts to the top one, see [Propagation nodes](Mesh-Deployment#propagation-nodes) for the rule. `envoy memory` is
+`off` while `envoy_memory.enabled` is false, else how many conversations of how many identities this instance's
+store holds (`3 conversations, 2 identities`), or `unreadable: <error>` when the store cannot be read. The count is
+this instance's store alone; `.mesh memory forget all --dry-run` shows the total across every instance store under
+the cache directory. See [Conversation memory](Mesh#conversation-memory).
 
 `.mesh info <destination>` needs the node on and prints `destination:`, `identity:`, `name:`, `trust:`, `protocol:`,
 `hops:`, `last seen:`, then `knocked: no` or `knocked: <age>, intro: <text>`, and the footer

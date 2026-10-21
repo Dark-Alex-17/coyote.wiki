@@ -384,7 +384,8 @@ sudo scripts/mesh-netns/teardown.sh
   next announce, and a held message whose sender has not announced since the restart is kept on the node until three
   syncs and at least one peer heartbeat (an hour) have passed, then dropped; the sender's public key, which the sync
   needs to verify the message, is not kept across restarts either.
-- Choosing a fixed propagation node yourself is not supported; `.mesh info` says so under `selection`.
+- Choosing a fixed propagation node yourself is not supported (see
+  [Propagation nodes](Mesh-Deployment#propagation-nodes)).
 - A fetch serves at most `min(mesh.fetch.max_bytes, 1048447)` bytes, about 1 MiB, whatever `max_bytes` says: the
   current transport layer can only send a file that fits one segment. A larger file is answered `too_large` with that
   limit. This is a limit of today's Coyote, not of the protocol; once the transport layer sends larger files,
