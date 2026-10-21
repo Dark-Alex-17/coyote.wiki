@@ -214,13 +214,13 @@ Files every trusted peer can fetch from <root>:
 ╞═════════════════════╪═══════════════╡
 │ docs/.env.local     ┆ built-in deny │
 ├╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌┼╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌┤
-│ docs/guide.md       ┆               │
+│ docs/guide.md       ┆ shared        │
 ├╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌┼╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌┤
 │ src/vault/keys.yaml ┆ denied        │
 └─────────────────────┴───────────────┘
 ```
 
-The verdict is empty for a file a fetch would get and `built-in deny`, `denied`, `protected` or `not allowed` where
+The verdict reads `shared` for a file a fetch would get and `built-in deny`, `denied`, `protected` or `not allowed` where
 it would be refused. A list past 1000 entries ends with
 `` listing capped at 1000 entries; narrow the patterns, or pass `--peer <hash>` to see one peer's view.`` and an
 empty one says `Nothing resolves: no allow rule names an existing file under <root>.` A share file that failed to

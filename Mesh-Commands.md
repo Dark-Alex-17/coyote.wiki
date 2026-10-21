@@ -237,6 +237,7 @@ TAB offers: `--yes`.
 ├╌╌╌╌╌╌╌╌╌╌╌┼╌╌╌╌╌╌╌╌╌╌┼╌╌╌╌╌╌╌╌╌╌┼╌╌╌╌╌╌╌╌╌╌╌┼╌╌╌╌╌╌┼╌╌╌╌╌╌╌╌╌╌╌┼╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌┤
 │ (no name) ┆ 5e6f7a8b ┆ 0c1d2e3f ┆ untrusted ┆    2 ┆ 2h ago    ┆ (stale: no announce for 2 heartbeats; forgotten after about 3 h) │
 └───────────┴──────────┴──────────┴───────────┴──────┴───────────┴──────────────────────────────────────────────────────────────────┘
+1a2b3c4d key changed: announced under identity 2b3c4d5e 5m ago; the grant stays with 9f8e7d6c. If the peer rotated, verify out of band, then .mesh trust 6d7e8f9a6d7e8f9a6d7e8f9a6d7e8f9a; otherwise .mesh block --identity 2b3c4d5e2b3c4d5e2b3c4d5e2b3c4d5e; .mesh untrust 1a2b3c4d1a2b3c4d1a2b3c4d1a2b3c4d stops serving the old key
 4 peer(s). Names are peer-supplied text. Full hashes: `.mesh info <dest>`.
 trust: trusted = this instance is served; known = its identity is known, this instance is not trusted; untrusted = nothing known; blocked (instance) = .mesh block <destination>; blocked (identity) = .mesh block --identity <identity>
 stale = silent for 2+ hourly heartbeats, dropped after about 3 h; superseded = this identity moved to the instance named
@@ -258,10 +259,12 @@ on --fresh`) under the same name; the marker names the new instance and the old 
 live instances under one identity (two sessions on one host) are never marked: a row still announcing is current.
 `.mesh info <dest>` prints the same marker on its `last seen` line. A peer running an incompatible protocol version has
 the compatibility line in its `state` cell, under the marker if it has one. A trusted instance that later announced
-under a different identity (its key changed) carries this in its `state` cell:
+under a different identity (its key changed) gets a plain line under the table, before the `N peer(s)` line, led by
+the instance's `dest`; one line per marked row, in the order of the rows. The line is kept out of the table so the
+hashes in it are never split across lines and stay copyable:
 
 ```text
-key changed: announced under identity <new8> <age>; the grant stays with <old8>. If the peer rotated, verify out of band, then .mesh trust <new destination>; otherwise .mesh block --identity <new identity>; .mesh untrust <old destination> stops serving the old key
+<dest8> key changed: announced under identity <new8> <age>; the grant stays with <old8>. If the peer rotated, verify out of band, then .mesh trust <new destination>; otherwise .mesh block --identity <new identity>; .mesh untrust <old destination> stops serving the old key
 ```
 
 When the old key's identity is trusted for all destinations, `.mesh untrust <old destination>` would be refused, so
@@ -864,7 +867,7 @@ per rule, columns `kind`, `pattern`, `layer` and `note`, the note being `every t
 `lifts the built-in deny for this file` or `ignored: overrides are honoured from the global file only`. With no rules:
 `` No share rules in <global> or <workspace>. `.mesh allow docs/**` shares docs/ with every trusted peer. ``
 `--peer <hash>` keeps the rules that apply to that peer; `--effective` prints `Files <audience> can fetch from <root>:`
-and a `path` / `verdict` table, the verdict empty for a file a fetch would get and `built-in deny`, `denied`,
+and a `path` / `verdict` table, the verdict `shared` for a file a fetch would get and `built-in deny`, `denied`,
 `protected` or `not allowed` where it would be refused, or `Nothing resolves: no allow rule names an existing file under <root>.`
 Samples are on [Mesh File Sharing](Mesh-File-Sharing#mesh-shares).
 
