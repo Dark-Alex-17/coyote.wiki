@@ -108,6 +108,13 @@ what each prints.
   with its newest knock's age. A knocker's row ends with its intro, when it sent one; a destination the peer table
   also holds reads from the peer table and carries no intro. The verbs differ only in which rows they keep; the
   rows come from the peer table, the knock cache and the trust list, never from the network.
+- **Listings are tables.** `peers`, `knocks`, `shares`, `shares --effective` and the bare `info` draw the same
+  bordered table as `.list agents`, sized to the terminal (a cell wraps within its row when the window is narrower
+  than the content); their footers and legends stay plain lines under it. One-line confirmations, the status card
+  and `pending` are plain text.
+- **A progress line, then a blank line, then the result.** Every verb that waits on the network (`status`, `sync`,
+  `knock`, `fetch`, `answer`, `grant`, `refuse`) prints what it is doing (`... Ctrl-C cancels...`, `Sending your
+  answer to <dest8> over the mesh...`), an empty line, and then the result, the refusal or the interrupted notice.
 - **Peer text is data.** Names, intros, titles, message bodies and file paths come from the peer, not from Coyote;
   the footers under each listing say so.
 
@@ -216,11 +223,17 @@ TAB offers: `--yes`.
 ### `.mesh peers`
 
 ```text
-name                 dest       identity   trust              hops  last seen
-alice                1a2b3c4d   9f8e7d6c   trusted               1  12s ago
-bob                  7c8d9e0f   4a5b6c7d   trusted               1  40s ago
-bob                  3b4c5d6e   4a5b6c7d   trusted               1  2h ago (superseded by 7c8d9e0f: same identity announced a new instance)
-(no name)            5e6f7a8b   0c1d2e3f   untrusted             2  2h ago (stale: no announce for 2 heartbeats; forgotten after about 3 h)
+┌───────────┬──────────┬──────────┬───────────┬──────┬───────────┬──────────────────────────────────────────────────────────────────┐
+│ name      ┆ dest     ┆ identity ┆ trust     ┆ hops ┆ last seen ┆ state                                                            │
+╞═══════════╪══════════╪══════════╪═══════════╪══════╪═══════════╪══════════════════════════════════════════════════════════════════╡
+│ alice     ┆ 1a2b3c4d ┆ 9f8e7d6c ┆ trusted   ┆    1 ┆ 12s ago   ┆                                                                  │
+├╌╌╌╌╌╌╌╌╌╌╌┼╌╌╌╌╌╌╌╌╌╌┼╌╌╌╌╌╌╌╌╌╌┼╌╌╌╌╌╌╌╌╌╌╌┼╌╌╌╌╌╌┼╌╌╌╌╌╌╌╌╌╌╌┼╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌┤
+│ bob       ┆ 7c8d9e0f ┆ 4a5b6c7d ┆ trusted   ┆    1 ┆ 40s ago   ┆                                                                  │
+├╌╌╌╌╌╌╌╌╌╌╌┼╌╌╌╌╌╌╌╌╌╌┼╌╌╌╌╌╌╌╌╌╌┼╌╌╌╌╌╌╌╌╌╌╌┼╌╌╌╌╌╌┼╌╌╌╌╌╌╌╌╌╌╌┼╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌┤
+│ bob       ┆ 3b4c5d6e ┆ 4a5b6c7d ┆ trusted   ┆    1 ┆ 2h ago    ┆ (superseded by 7c8d9e0f: same identity announced a new instance) │
+├╌╌╌╌╌╌╌╌╌╌╌┼╌╌╌╌╌╌╌╌╌╌┼╌╌╌╌╌╌╌╌╌╌┼╌╌╌╌╌╌╌╌╌╌╌┼╌╌╌╌╌╌┼╌╌╌╌╌╌╌╌╌╌╌┼╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌┤
+│ (no name) ┆ 5e6f7a8b ┆ 0c1d2e3f ┆ untrusted ┆    2 ┆ 2h ago    ┆ (stale: no announce for 2 heartbeats; forgotten after about 3 h) │
+└───────────┴──────────┴──────────┴───────────┴──────┴───────────┴──────────────────────────────────────────────────────────────────┘
 4 peer(s). Names are peer-supplied text. Full hashes: `.mesh info <dest>`.
 trust: trusted = this instance is served; known = its identity is known, this instance is not trusted; untrusted = nothing known; blocked (instance) = .mesh block <destination>; blocked (identity) = .mesh block --identity <identity>
 stale = silent for 2+ hourly heartbeats, dropped after about 3 h; superseded = this identity moved to the instance named
@@ -233,25 +246,25 @@ one `.mesh block <destination>` refused, whatever its identity's standing, and `
 `.mesh block --identity <identity>` refused. The trust legend repeats this on the second-to-last line: `trust: trusted =
 this instance is served; known = its identity is known, this instance is not trusted; untrusted = nothing known;
 blocked (instance) = .mesh block <destination>; blocked (identity) = .mesh block --identity <identity>`. The `last
-seen` column keeps the age; a marker after it says why a row is not current, and the last line is the legend: `stale =
+seen` column keeps the age; the `state` column says why a row is not current, and the last line is the legend: `stale =
 silent for 2+ hourly heartbeats, dropped after about 3 h; superseded = this identity moved to the instance named`. A
 heartbeat is an hour (plus a minute of slack, so the relay never counts a
 heartbeat as early). A stale row is one that has not announced for two heartbeats and is dropped from the table after
 three. A superseded row is a stale row whose identity has since announced from another destination (as after `.mesh
 on --fresh`) under the same name; the marker names the new instance and the old row still ages out on its own. Two
 live instances under one identity (two sessions on one host) are never marked: a row still announcing is current.
-`.mesh info <dest>` prints the same marker on its `last seen` line. A peer running an incompatible protocol version gets a
-second, indented line. A trusted instance that later announced under a different identity (its key changed) gets a
-marker line:
+`.mesh info <dest>` prints the same marker on its `last seen` line. A peer running an incompatible protocol version has
+the compatibility line in its `state` cell, under the marker if it has one. A trusted instance that later announced
+under a different identity (its key changed) carries this in its `state` cell:
 
 ```text
-                     key changed: announced under identity <new8> <age>; the grant stays with <old8>. If the peer rotated, verify out of band, then .mesh trust <new destination>; otherwise .mesh block --identity <new identity>; .mesh untrust <old destination> stops serving the old key
+key changed: announced under identity <new8> <age>; the grant stays with <old8>. If the peer rotated, verify out of band, then .mesh trust <new destination>; otherwise .mesh block --identity <new identity>; .mesh untrust <old destination> stops serving the old key
 ```
 
 When the old key's identity is trusted for all destinations, `.mesh untrust <old destination>` would be refused, so
-the marker ends `.mesh block <old destination> refuses the old key, .mesh untrust --identity <old identity> withdraws the grant`
+the text ends `.mesh block <old destination> refuses the old key, .mesh untrust --identity <old identity> withdraws the grant`
 instead.
-On a destination `.mesh block <destination>` refused, the marker says `the old key stays refused under <old8>` and ends
+On a destination `.mesh block <destination>` refused, the text says `the old key stays refused under <old8>` and ends
 `.mesh unblock <old destination> lifts the block, .mesh forget --identity <old identity> erases the old key, the block on it included`
 instead.
 When no heard peer announces from the new destination, the middle reads
@@ -264,11 +277,15 @@ TAB offers: nothing; the verb takes no arguments.
 ### `.mesh knocks`
 
 ```text
-name                 identity   dest       age       intro
-bob                  0c1d2e3f   5e6f7a8b   4m ago    hello from bob
-carol                9a8b7c6d   1e2f3a4b   12m ago   (no intro)
+┌───────┬──────────┬──────────┬─────────┬────────────────┐
+│ name  ┆ identity ┆ dest     ┆ age     ┆ intro          │
+╞═══════╪══════════╪══════════╪═════════╪════════════════╡
+│ bob   ┆ 0c1d2e3f ┆ 5e6f7a8b ┆ 4m ago  ┆ hello from bob │
+├╌╌╌╌╌╌╌┼╌╌╌╌╌╌╌╌╌╌┼╌╌╌╌╌╌╌╌╌╌┼╌╌╌╌╌╌╌╌╌┼╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌┤
+│ carol ┆ 9a8b7c6d ┆ 1e2f3a4b ┆ 12m ago ┆ (no intro)     │
+└───────┴──────────┴──────────┴─────────┴────────────────┘
 2 knock(s). Names and intros are peer-supplied text.
-2 knock(s) from 0c1d2e3f dropped in the last 10 min (rate limit; next accepted in 6m); its earlier knocks are listed above, .mesh trust 5e6f7a8b9c0d1e2f3a4b5c6d7e8f9a0b on one of them serves it
+2 knock(s) from 0c1d2e3f dropped in the last 10 min (rate limit; next accepted in 6m); its earlier knocks are listed above, .mesh trust 5e6f7a8b5e6f7a8b5e6f7a8b5e6f7a8b on one of them serves it
 ```
 
 Or `No knocks. An untrusted node that wants in appears here.`. What registers a knock is on
@@ -283,24 +300,38 @@ TAB offers: nothing.
 
 ### `.mesh info`
 
-The bare form works with the node off. It prints every `mesh:` key with the value in effect (`digest_prompt`
-shows `default` or `custom`, a zero cost ceiling shows `0 (off)`; the `about`, `fetch.inline_max_bytes`,
-`fetch.max_bytes`, `fetch.inbox_dir` and the six `envoy_memory.*` rows are among them), then a `reach` row that sums
-up who the configured interfaces can reach (`this link-local segment only`,
+The bare form works with the node off. It prints one `key` / `value` table: every `mesh:` key with the value in
+effect (`digest_prompt` shows `default` or `custom`, a zero cost ceiling shows `0 (off)`; the `about`,
+`fetch.inline_max_bytes`, `fetch.max_bytes`, `fetch.inbox_dir` and the six `envoy_memory.*` rows are among them),
+then a `reach` row that sums up who the configured interfaces can reach (`this link-local segment only`,
 `the configured relay and the peers it reaches`, `world-visible via a community node (public interface)`, or both),
-then either `node off` or the node facts:
+then either a `node` row reading `off` or the node facts. The node facts, shown here without the settings rows
+above them in the same table:
 
 ```text
-  node                            on
-  identity                        <identity hash>
-  identity predecessors           none
-  destination                     <destination hash>
-  instance                        <instance id>
-  interfaces[0]                   private 127.0.0.1:4242  connected
-  key changes                     none
-  envoy memory                    off
-  propagation_nodes               none heard yet
-  selection: nearest by hops (an operator-pinned node is not supported yet)
+┌───────────────────────┬────────────────────────────────────────────────────────────────┐
+│ key                   ┆ value                                                          │
+╞═══════════════════════╪════════════════════════════════════════════════════════════════╡
+│ node                  ┆ on                                                             │
+├╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌┼╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌┤
+│ identity              ┆ <identity hash>                                                │
+├╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌┼╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌┤
+│ identity predecessors ┆ none                                                           │
+├╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌┼╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌┤
+│ destination           ┆ <destination hash>                                             │
+├╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌┼╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌┤
+│ instance              ┆ <instance id>                                                  │
+├╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌┼╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌┤
+│ interfaces[0]         ┆ private 127.0.0.1:4242  connected                              │
+├╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌┼╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌┤
+│ key changes           ┆ none                                                           │
+├╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌┼╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌┤
+│ envoy memory          ┆ off                                                            │
+├╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌┼╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌┤
+│ propagation_nodes     ┆ none heard yet                                                 │
+├╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌┼╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌┤
+│ selection             ┆ nearest by hops (an operator-pinned node is not supported yet) │
+└───────────────────────┴────────────────────────────────────────────────────────────────┘
 ```
 
 While the node is on, the `interfaces[i]  <label>  <state>` rows replace the config block's `interfaces[i]` rows, one
@@ -310,7 +341,8 @@ instead: `interfaces[i]  private 127.0.0.1:4242`, `lan` or `public host:port (wo
 
 `identity predecessors` counts the identities retired by `.mesh rotate` and names the latest; `key changes` reads
 `N instance(s) announced under another identity; see .mesh peers` when any record is marked, a denied one included;
-`propagation_nodes[i]` rows list each propagation node heard with its hop count and age; `envoy memory` is `off`
+`propagation_nodes[i]` rows list each propagation node heard with its hop count and age, nearest first, and the
+`selection` row names the rule the node picks one by; `envoy memory` is `off`
 while `envoy_memory.enabled` is false, else how many conversations of how many identities this instance's store
 holds (`3 conversations, 2 identities`), or `unreadable: <error>` when the store cannot be read. The count is this
 instance's store alone; `.mesh memory forget all --dry-run` shows the total across every instance store under the
@@ -348,8 +380,8 @@ text as the `.mesh info` row, counting this instance's store alone.
 `` `Objective set to "<objective>" for this session; peers see it in this node's status card and brief. `.mesh status clear` removes it.` ``
 `.mesh status clear` prints `Objective override cleared; the card shows the session's own objective.`
 
-`.mesh status <destination>` asks a trusted peer for its card (`Asking <dest8> for its status card; Ctrl-C cancels...`)
-and renders it in the same shape. Only trusted destinations are asked:
+`.mesh status <destination>` asks a trusted peer for its card: it prints `Asking <dest8> for its status card; Ctrl-C cancels...`,
+then an empty line, then the card in the same shape. Only trusted destinations are asked:
 `` `<dest8> is untrusted in this node's trust list; `.mesh peers` shows the standing. Status is only requested from trusted destinations.` ``
 A trusted peer this node's transport holds no route to (its announce was heard before a restart, say, and it has not
 announced since) is not refused out of hand: the verb prints
@@ -435,8 +467,8 @@ TAB offers: nothing.
 
 ### `.mesh answer`
 
-`.mesh answer <id> "text"` prints `Sending your answer to <dest8> over the mesh...` and then either `Answered <id8>.`
-for a question a peer escalated to you, or `Sent <id8> to <dest8> as a reply to <id8> (via direct|store-and-forward).`
+`.mesh answer <id> "text"` prints `Sending your answer to <dest8> over the mesh...`, then an empty line, then either
+`Answered <id8>.` for a question a peer escalated to you, or `Sent <id8> to <dest8> as a reply to <id8> (via direct|store-and-forward).`
 as a follow-up on a question this node asked. An unknown id is refused:
 `` `No open question has id <id>. `.mesh pending` lists the ones this node knows about.` ``
 An access-request id is sent to the verbs that decide one:
@@ -502,7 +534,7 @@ REPL is idle a sync that brought something in prints one `[mesh:propagation] syn
 line (duplicates, discarded and deferred counts are added when non-zero); a sync that found nothing prints nothing, and
 a sync that failed prints `[mesh:propagation] sync from <node8> failed: <reason>` once, not again until the reason
 changes or a sync succeeds. `.mesh sync` runs one now, prints
-`Asking the nearest propagation node for held messages; Ctrl-C cancels...` before the network call and then either
+`Asking the nearest propagation node for held messages; Ctrl-C cancels...`, then an empty line, then either
 `Nothing held for this node at <node8>.` or
 `Fetched from <node8>: N listed, N wanted, N received, N delivered, N duplicates, N discarded, N deferred.`
 While the automatic sync is running it prints `A sync is already running; wait for it to finish.` and succeeds; a
@@ -537,7 +569,7 @@ table; an untrusted destination is fine (a knock is for a peer that has not trus
 It previews
 `` `This knocks on <name> (<dest8>, trust: untrusted) so it can trust this instance, with intro "text"; if the peer is unreachable the knock is stored with a propagation node. A knock is heard only by a peer that already trusts this identity; for first contact use `.mesh trust` on both sides.` ``
 (or `without an intro`), asks `Knock?` (declining prints `Nothing was sent.`), prints
-`Knocking on <dest8>; Ctrl-C cancels...` before the network call and reports
+`Knocking on <dest8>; Ctrl-C cancels...`, then an empty line, then reports
 `Knocked on <dest8> directly; the peer decides whether to trust this instance.` when the peer answered (a refusal
 counts: it means the knock was filed). A link that came up but drew no reply within the request timeout is a peer
 that does not trust this identity; with a propagation node heard the knock is stored anyway and the report reads
@@ -822,20 +854,21 @@ the mesh is off), then `--global`, `--workspace`, `--yes`, `--dry-run`.
 
 ### `.mesh shares`
 
-Works with the node off. Prints `Share rules (global <path>; workspace <path> (absent)):` and one row per rule,
-`<kind> <pattern> <layer> <note>`, the note being `every trusted peer`, `peer <id8>`,
+Works with the node off. Prints `Share rules (global <path>; workspace <path> (absent)):` and a table with one row
+per rule, columns `kind`, `pattern`, `layer` and `note`, the note being `every trusted peer`, `peer <id8>`,
 `lifts the built-in deny for this file` or `ignored: overrides are honoured from the global file only`. With no rules:
 `` No share rules in <global> or <workspace>. `.mesh allow docs/**` shares docs/ with every trusted peer. ``
 `--peer <hash>` keeps the rules that apply to that peer; `--effective` prints `Files <audience> can fetch from <root>:`
-with one path per line, marked `(built-in deny)`, `(denied)`, `(protected)` or `(not allowed)` where a fetch would be
-refused, or `Nothing resolves: no allow rule names an existing file under <root>.`
+and a `path` / `verdict` table, the verdict empty for a file a fetch would get and `built-in deny`, `denied`,
+`protected` or `not allowed` where it would be refused, or `Nothing resolves: no allow rule names an existing file under <root>.`
+Samples are on [Mesh File Sharing](Mesh-File-Sharing#mesh-shares).
 
 TAB offers: `--peer `, `--effective`.
 
 ### `.mesh grant` and `.mesh refuse`
 
 Both take the id of an access request from `.mesh pending` or the `[mesh:access]` notification. `.mesh grant <id>`
-prints `` Paths asked for: `<path>`, ... ``, `Sending your answer to <dest8> over the mesh...` and
+prints `` Paths asked for: `<path>`, ... ``, `Sending your answer to <dest8> over the mesh...`, then an empty line, then
 `Granted <id8>: N paths for <dest8> until <rfc3339>, each fetchable once (via direct|store-and-forward).`; `--for 30m|2h|1d`
 sets the life (past 30 days: `` `--for` is capped at 30d; a longer grant is `--standing`. ``); `--standing` writes an
 allow per path for the requesting identity instead (`` Will write to <path>: allow `<path>`, ... for identity <id8>. ``,
@@ -852,7 +885,7 @@ TAB offers: the pending access-request ids, labelled `<peer short> . <N paths> .
 ### `.mesh fetch`
 
 `.mesh fetch <destination> <path>` fetches one file a trusted peer shares into the staging inbox, never into the
-tree. It prints `` Fetching `<path>` from <dest8> over the mesh (up to 120 s)... `` and then
+tree. It prints `` Fetching `<path>` from <dest8> over the mesh (up to 120 s)... ``, then an empty line, then
 `` Staged `<path>` from <dest8>: N bytes, sha256 <hex>, at <inbox path>. `` with
 `The file is the peer's; move it into the tree yourself if you want it there.` A path the peer does not share:
 `` <dest8> does not share `<path>` with this node (or it does not exist; the two are not told apart). Ask the person at that node to `.mesh allow` it, or to `.mesh grant` a request the model makes with mesh__request_access. ``

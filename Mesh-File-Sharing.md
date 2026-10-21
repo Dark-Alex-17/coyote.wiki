@@ -188,10 +188,17 @@ Inspection only; it works with the node off and never prints a file's contents.
 
 ```text
 Share rules (global <config_dir>/mesh/shares.yaml; workspace <root>/.coyote/mesh-shares.yaml (absent)):
-  allow     docs/**                                  global     every trusted peer
-  allow     src/lib.rs                               global     peer 1a2b3c4d
-  deny      src/vault/*                              global
-  override  config/.env.example                      global     lifts the built-in deny for this file
+┌──────────┬─────────────────────┬────────┬───────────────────────────────────────┐
+│ kind     ┆ pattern             ┆ layer  ┆ note                                  │
+╞══════════╪═════════════════════╪════════╪═══════════════════════════════════════╡
+│ allow    ┆ docs/**             ┆ global ┆ every trusted peer                    │
+├╌╌╌╌╌╌╌╌╌╌┼╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌┼╌╌╌╌╌╌╌╌┼╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌┤
+│ allow    ┆ src/lib.rs          ┆ global ┆ peer 1a2b3c4d                         │
+├╌╌╌╌╌╌╌╌╌╌┼╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌┼╌╌╌╌╌╌╌╌┼╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌┤
+│ deny     ┆ src/vault/*         ┆ global ┆                                       │
+├╌╌╌╌╌╌╌╌╌╌┼╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌┼╌╌╌╌╌╌╌╌┼╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌┤
+│ override ┆ config/.env.example ┆ global ┆ lifts the built-in deny for this file │
+└──────────┴─────────────────────┴────────┴───────────────────────────────────────┘
 ```
 
 A workspace override carries `ignored: overrides are honoured from the global file only`; an allow whose `peer`
@@ -202,12 +209,19 @@ when none is left). `--effective` resolves the rules against the disk and prints
 
 ```text
 Files every trusted peer can fetch from <root>:
-  docs/guide.md
-  docs/.env.local  (built-in deny)
-  src/vault/keys.yaml  (denied)
+┌─────────────────────┬───────────────┐
+│ path                ┆ verdict       │
+╞═════════════════════╪═══════════════╡
+│ docs/.env.local     ┆ built-in deny │
+├╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌┼╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌┤
+│ docs/guide.md       ┆               │
+├╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌┼╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌┤
+│ src/vault/keys.yaml ┆ denied        │
+└─────────────────────┴───────────────┘
 ```
 
-Marks are `(built-in deny)`, `(denied)`, `(protected)` and `(not allowed)`; a list past 1000 entries ends with
+The verdict is empty for a file a fetch would get and `built-in deny`, `denied`, `protected` or `not allowed` where
+it would be refused. A list past 1000 entries ends with
 `` listing capped at 1000 entries; narrow the patterns, or pass `--peer <hash>` to see one peer's view.`` and an
 empty one says `Nothing resolves: no allow rule names an existing file under <root>.` A share file that failed to
 load is quoted and followed by `Nothing is shared until it is fixed.`
@@ -225,8 +239,8 @@ Usage: .mesh refuse <id>
 
 An access request arrives as a `[mesh:access]` notification (below) and sits in `.mesh pending` under
 `Access requests (decide with grant or refuse):` until one of these verbs answers it. The bare grant is one-off:
-it prints `` Paths asked for: `src/x.rs`, `docs/y.md`. ``, `Sending your answer to <dest8> over the mesh...` and
-`Granted <id8>: 2 paths for <dest8> until <rfc3339>, each fetchable once (via direct|store-and-forward).`
+it prints `` Paths asked for: `src/x.rs`, `docs/y.md`. ``, `Sending your answer to <dest8> over the mesh...`, then an empty line,
+then `Granted <id8>: 2 paths for <dest8> until <rfc3339>, each fetchable once (via direct|store-and-forward).`
 `--for` takes whole days, hours or minutes; past 30 days it is refused:
 `` `--for` is capped at 30d; a longer grant is `--standing`.`` `--standing` writes an allow per requested path
 scoped to the requesting identity, previewing `` Will write to <path>: allow `src/x.rs`, `docs/y.md` for identity <id8>. ``
@@ -262,7 +276,7 @@ and in the peer table. A peer the transport holds no route to (heard before a re
 network first, behind `No route to <dest8> yet; asking the network for one (up to 5 s); Ctrl-C cancels...`;
 a peer nothing on the network answers for is refused with
 `` `Destination <hash> could not be reached: this node asked the network for a route to it and got no answer within 5 s. The peer may be offline or on a network this node cannot reach. A fetch runs live or not at all, so nothing was queued; try again in a minute. `.mesh peers` shows when it was last heard.` ``
-The verb prints `` Fetching `docs/guide.md` from <dest8> over the mesh (up to 120 s)... ``
+The verb prints `` Fetching `docs/guide.md` from <dest8> over the mesh (up to 120 s)... ``, then an empty line,
 then one of:
 
 | Outcome        | Printed                                                                                                   |

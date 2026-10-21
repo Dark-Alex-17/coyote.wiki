@@ -291,10 +291,11 @@ Call the laptops A and B; every step runs on both unless it names one.
    on the second only after its next announce, up to an hour later, and nothing hurries it (see
    [Relay gotchas](#relay-gotchas)). Brand-new peers appear within an hour; known peers are reachable at once. Until
    then the answer is
-   `No peers heard yet. Nodes appear here as their announces arrive.`; after, one row per node under the
-   `name  dest  identity  trust  hops  last seen` header, `(no name)  <dest8>  <id8>  untrusted  1  12s ago`
-   (`<dest8>` is the first 8 characters of the destination; `display_name`, when set, replaces `(no name)`). Wait
-   until both tables show the other.
+   `No peers heard yet. Nodes appear here as their announces arrive.`; after, a table with one row per node under
+   the columns `name`, `dest`, `identity`, `trust`, `hops`, `last seen` and `state`; a peer just heard reads
+   `(no name)`, `<dest8>`, `<id8>`, `untrusted`, `1`, `12s ago` and an empty `state` cell (`<dest8>` is the first
+   8 characters of the destination; `display_name`, when set, replaces `(no name)`). Wait until both tables show
+   the other.
 4. Trusting: the person at A reads A's `destination:` row from the block above (the `destination` row of `.mesh info`
    is the same value) to the person at B, over a call or the chat you already use, and B compares it character for
    character. Once A is listed in B's `.mesh peers`, the 8 characters that table shows are enough to read aloud and

@@ -112,7 +112,7 @@ mesh:
 | `envoy_memory.max_bytes`     | bytes                    | `65536`          | Most bytes of turn text kept per thread; the oldest exchange goes first. Kept turns that do not fit the envoy model's context are left out of the run, oldest first, and stay remembered | >= 1 when enabled |
 | `envoy_memory.ttl_hours`     | hours                    | `168`            | Hours a thread is remembered after its last written exchange                                                   | >= 1 when enabled           |
 
-`.mesh info` prints every row as loaded, `about`, `fetch.inline_max_bytes`, `fetch.max_bytes`, `fetch.inbox_dir` and
+`.mesh info` prints every key as a row of one `key` / `value` table, `about`, `fetch.inline_max_bytes`, `fetch.max_bytes`, `fetch.inbox_dir` and
 the six `envoy_memory.*` keys included; `digest_prompt` shows `default` or `custom` (the prompt body is never printed) and a zero cost ceiling shows
 `0 (off)`; a zero sync interval shows `0 (manual)`, and one made inert by `announce: false` shows
 `300 (off: announce is false)`. With the node on, an `envoy memory` row follows the node facts: `off`, or how many
