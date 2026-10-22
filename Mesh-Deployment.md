@@ -309,9 +309,11 @@ Call the laptops A and B; every step runs on both unless it names one.
 5. First exchange, on A: `.mesh message <B-destination> "hello from A"`. It previews `This sends your text to ...`,
    asks `Send it?` and prints `Sent <id8> to <dest8> (via direct).` On B, between prompts:
    `[mesh:message] <A's name or dest8> said: hello from A; envoy replied: ...` once B's envoy has answered (a model
-   call on B), and `.mesh inbox` on B lists the message as `[message] from ... via direct at HH:MM UTC: hello from A`
-   and the answer under it. The answer reaches A as a `[mesh:message] ... says: ...` line, as step 6 of
-   [Two sessions on one host](#two-sessions-on-one-host) describes. Every other verb is on [Mesh Commands](Mesh-Commands).
+   call on B), and `.mesh inbox` on B lists the message as `message . from ... . direct . HH:MM UTC . thread <id8>`
+   over `  hello from A`, and the answer under it headed `this node -> <A's name or dest8> (<dest8>)` and ending
+   `answering <id8>`. The answer reaches A as a
+   `[mesh:message] ... says: ...` line, as step 6 of [Two sessions on one host](#two-sessions-on-one-host) describes.
+   Every other verb is on [Mesh Commands](Mesh-Commands).
 6. When it does not work:
    - No peers after an hour: `rnstatus` on both; the `AutoInterface[Coyote Local]` block quoted in
      [Setting up rnsd](#setting-up-rnsd) must read `1 reachable`, else the daemons do not hear each other: the network
@@ -421,8 +423,8 @@ In each: `.session <name>`, then `.mesh on`. Then:
    `--yes`); after `Sent <id8> to <dest8> (via direct).` the answer comes back: A's envoy answers (a model call on
    A) with a reply that carries `in_reply_to`. B opened no question for it, since only `mesh__ask` does, so B
    delivers the answer as a message: the idle line is `[mesh:message] <A's name> says: ...` and `.mesh inbox` on B
-   shows `[message] from <A's name> (<dest8>) via direct at HH:MM UTC: ... (reply to <id8>)`. `[mesh:reply]` and
-   `[reply]` are only ever printed for answers to `mesh__ask` questions.
+   shows `message . from <A's name> (<dest8>) . direct . HH:MM UTC . thread <id8>` over the indented text.
+   `[mesh:reply]` and a `reply` header are only ever printed for answers to `mesh__ask` questions.
 
 ## Relay gotchas
 

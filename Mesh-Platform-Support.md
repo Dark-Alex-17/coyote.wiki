@@ -142,9 +142,10 @@ machines through joining, trusting, messaging, a knock and a key rotation, and s
    then `Sent <id8> to <dest8> (via direct).` W1's envoy answers (a model call on W1) with a reply carrying
    `in_reply_to`; W2 asked no question (only `mesh__ask` opens one), so it delivers the answer as a message: W2
    prints `[mesh:message] w1 says: ...` and `.mesh inbox` on W2 shows
-   `[message] from w1 (<dest8>) via direct at HH:MM UTC: ... (reply to <id8>)`. `[mesh:reply]` and `[reply]` appear
-   only for answers to `mesh__ask` questions. Hooks: `mesh.message.sent` on W2 with `COYOTE_MESH_VIA=direct`;
-   `mesh.message.received` on W1 with `COYOTE_MESH_ROUTED=envoy`.
+   `message . from w1 (<dest8>) . direct . HH:MM UTC . thread <id8>` over the indented text; `.mesh inbox` on W1
+   shows the answer it sent headed `this node -> w2 (<dest8>)` and ending `answering <id8>`. `[mesh:reply]` and a
+   `reply` header appear only for answers to `mesh__ask` questions. Hooks: `mesh.message.sent` on W2 with
+   `COYOTE_MESH_VIA=direct`; `mesh.message.received` on W1 with `COYOTE_MESH_ROUTED=envoy`.
 10. Knock check. W2: `.mesh off`, `.mesh on --fresh` (a new destination under the same identity), then
     `.mesh status <W1-destination>`.
     Expect: the request goes through without waiting for W1's next heartbeat. The rejoined W2 has a fresh transport

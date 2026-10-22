@@ -439,20 +439,40 @@ TAB offers: `note `, `auto`, `manual`, `off`; after `note`: `clear`.
 
 ### `.mesh inbox`
 
-One line per waiting message, then the inbox is empty:
+One block per waiting message, a blank line between blocks, then the inbox is empty:
 
 ```text
-[message] from bob (5e6f7a8b) via direct at 14:02 UTC: build status: the CI run is green
-  file: ci.log (2048 B) staged at <cache_dir>/mesh/inbox/<instance id>/5e6f7a8b9c0d1e2f5e6f7a8b9c0d1e2f/ci.log
-[reply] from alice (1a2b3c4d) via store-and-forward at 14:05 UTC: yes, merged (reply to 7c9d2e1f)
-answered awaiting collect: 7c9d2e1f
+message . from bob (5e6f7a8b) . direct . 14:02 UTC . thread 3f4a5b6c
+  build status
+  the CI run is green; the log is attached
+  file: ci.log (2048 B) -> ~/.cache/coyote/mesh/inbox/<instance id>/5e6f7a8b9c0d1e2f5e6f7a8b9c0d1e2f/ci.log
+
+reply . from alice (1a2b3c4d) . store-and-forward . 14:05 UTC . thread 7c9d2e1f
+  yes, merged
+  answered, awaiting collect
+
+this node -> bob (5e6f7a8b) . direct . 14:06 UTC . answering 3f4a5b6c
+  Read it; the run is green on my side too.
 ```
 
-The kind is `message`, `ask`, `reply` or `bulletin`; `via` is `direct` or `store-and-forward`; the title, when any,
-precedes the content. A message's parts follow it indented: `text: <text>`, `data: N bytes`, or
-`file: <name> (<size> B) staged at <path>` / `fetchable as <path>` (a reference the peer lent, see
-[Mesh File Sharing](Mesh-File-Sharing#grants)) / `not kept`. With nothing waiting: `Inbox is empty.` If the inbox
-overflowed since the last drain, a warning follows: `WARNING: N peer message(s) were dropped because the inbox was full.`
+The header line is painted in the tool-call colour (plain under `NO_COLOR`) and reads, dot-separated: the kind
+(`message`, `ask`, `reply` or `bulletin`), `from <name> (<dest8>)`, the route (`direct` or `store-and-forward`), the
+arrival time, and `thread <id8>`, the conversation the message belongs to (its own id when it opened one). A reply to
+something other than the thread's root adds `reply to <id8>`. A reply this node itself sent, whether its envoy
+answered the peer or you typed the answer with `.mesh answer` (the inbox cannot tell them apart; the id answered is
+the same), heads `this node -> <peer> (<dest8>)` instead, naming the peer it answered, and ends `answering <id8>`,
+the id it answered; `mesh__check_inbox` marks those entries `from_self: true`.
+
+The body is indented two spaces and word-wrapped to the terminal width: the title, when any, first, then
+the content. Parts follow, each indented: `text: <text>`, `data: N bytes`, or `file: <name> (<size> B) -> <path>`
+(the staged copy, `~/...` when it is under your home directory) / `fetchable as <path>` (a reference the peer lent,
+see [Mesh File Sharing](Mesh-File-Sharing#grants)) / `not kept`; `(N parts dropped)` counts the parts that did not
+survive admission. A reply that says more than its text adds `disposition: <word> (<what it means>)` with the word
+`answered`, `escalated`, `refused` or `budget_exhausted`, and `retry after: N s` when the peer named a wait. A reply
+that answered one of this node's open `mesh__ask` questions ends its block with `answered, awaiting collect`; an
+answered question whose reply is no longer in the inbox is listed after the blocks as `answered, awaiting collect:
+<id8>, ...`. With nothing waiting: `Inbox is empty.` If the inbox overflowed since the last drain, a warning follows
+on stderr: `WARNING: N peer message(s) were dropped because the inbox was full.`
 
 `.mesh inbox --purge-files` (node on) removes every file staged under this instance's inbox directory after
 `Remove N files (<size>) staged under <inbox root>? They are the peers' copies; this cannot be undone.` and prints

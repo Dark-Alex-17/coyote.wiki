@@ -338,7 +338,8 @@ Usage: .mesh inbox [--purge-files [--yes|--dry-run]]
 ```
 
 Bare `.mesh inbox` drains messages (see [Mesh Commands](Mesh-Commands#mesh-inbox)); a message with a file part adds
-`  file: <name> (<size> B) staged at <path>`, `fetchable as <path>` (a reference the peer lent) or `not kept`.
+`  file: <name> (<size> B) -> <path>` (the staged copy, `~/...` under your home directory), `fetchable as <path>`
+(a reference the peer lent) or `not kept`.
 `--purge-files` needs the node on and removes this instance's staging directory after
 `Remove 3 files (1.2 MB) staged under <inbox root>? They are the peers' copies; this cannot be undone.`, printing
 `Removed 3 files (1.2 MB) from <inbox root>.`; `--dry-run` prints `Would remove 3 files (1.2 MB) staged under <inbox root>:`
