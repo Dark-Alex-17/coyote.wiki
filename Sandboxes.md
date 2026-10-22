@@ -412,9 +412,8 @@ capabilities:
 ```
 
 After saving this file, your next `coyote --sandbox` applies it to any sandbox it creates. See the
-[official sbx kit reference](https://docs.docker.com/ai/sandboxes/customize/kits/) for the full schema. A kit that
-still carries a top-level key from the earlier kit grammar (`name`, `permissions`, `setup`, `credentials`,
-`environment`, `extends`, ...) is refused with a message naming the key; sbx validates the rest of the schema.
+[official sbx kit reference](https://docs.docker.com/ai/sandboxes/customize/kits/) for the full schema; Coyote
+checks the kit shape above and sbx validates the rest of the schema when it builds the kit.
 
 ### What a mixin can declare
 
@@ -568,9 +567,9 @@ If something looks wrong, these are your two debugging switches:
 - **A kit causes `sbx create` to abort.** Check the verbose kit log to identify which kits were being applied when
   it failed. Inspect each kit's lifecycle `install` hooks. Temporarily move the kit directory aside to confirm.
 - **A malformed kit aborts launch before `sbx create` runs.** Coyote fails fast with a message naming the kit dir:
-  a missing or misnamed `<handle>.yaml`, a wrong first line, a `schemaVersion` other than `"3"`, a top-level key
-  from the earlier kit grammar, a dockerfile beside a mixin, a reserved or repeated handle, or an inject domain
-  missing from the allow list. Fix the kit or temporarily move it aside.
+  a missing or misnamed `<handle>.yaml`, a wrong first line, a `schemaVersion` other than `"3"`, a dockerfile
+  beside a mixin, a reserved or repeated handle, or an inject domain missing from the allow list. Fix the kit or
+  temporarily move it aside.
 - **The launch refuses a credential service declared twice.** A vault secret's service id collides with one the base
   kit or another kit binds. Rename the vault secret (or its env placeholder) as the message says.
 - **An API request from inside the sandbox fails with an auth error.** The secret may not have been registered or may
