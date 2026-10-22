@@ -726,13 +726,15 @@ a grant for all destinations, or an entry no instance names; one without a grant
 ### `.mesh forget`
 
 `.mesh forget --identity <identity>` erases everything this node knows of an identity, so it is a stranger again: its
-grant, the records of its instances, every deny on one of them, its block, its knocks and the envoy's memory of it. It
+grant, the records of its instances, every deny on one of them, its block, its knocks, the attachment references and
+grants remembered from its instances and the envoy's memory of it. It
 takes `--identity` only and is a dry run: `Forgetting identity <identity> erases:` with one row per item
 (`  identity <id8>`; `  instance <hash>  <label>  last seen <age>`, ending `  blocked` when a deny stands on it;
 `  block on instance <hash>` for a deny with no record; `  block on identity <id8>`; `  N knocks`;
-`  N remembered envoy conversations`), then
+`  N remembered attachments and grants from its instances` for the attachment references, grants and pending access
+requests the node holds in memory from the identity's instances; `  N remembered envoy conversations`), then
 `This was a dry run; nothing changed. To erase everything this node knows of this identity, run: .mesh forget --identity <identity> --confirm forget-<id8>`.
-With the token: `Forgot identity <id8>: grants, blocks, knocks and envoy memory erased; it is a stranger again.`, the
+With the token: `Forgot identity <id8>: grants, blocks, knocks, remembered attachments and envoy memory erased; it is a stranger again.`, the
 same rows, then `Forgot the N envoy conversations remembered of it.` when there were any. An identity nothing is
 recorded of is refused; memory the envoy still holds of an identity the trust list and the knock cache know nothing of
 is reason enough to run it, and the dry run lists that memory alone. When the knock cache cannot be rewritten the rows
@@ -910,9 +912,8 @@ tree. It prints `` Fetching `<path>` from <dest8> over the mesh (up to 120 s)...
 Before that generic sentence, what this node remembers about the peer is checked, nothing on the wire changing: an
 attachment reference it already fetched answers
 `` `<path>` was a one-time attachment from <dest8> and this node already fetched it (staged at <inbox path>). Ask for it again if you need a fresh copy. ``,
-a grant it was given that has run out answers
-`` the grant for `<path>` from <dest8> expired at <time>; ask again with mesh__request_access, or ask the person at that node to run .mesh allow <path>. ``,
-and a last status card without the `fetch` capability answers the no-file-service sentence below.
+then a grant it was given that has run out answers
+`` The grant for `<path>` from <dest8> expired at <time>; ask again with mesh__request_access, or ask the person at that node to run .mesh allow <path>. ``.
 Too large: `` <dest8> serves files of at most <limit> bytes and `<path>` is larger. `` A peer without file
 service: `<dest8> does not share files; it may run an older Coyote or have sharing off.` `--if-sha256 <hex>` with
 the hash of the copy you hold answers `` The peer's copy of `<path>` still has the sha256 you hold; nothing was fetched. ``
