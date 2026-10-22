@@ -731,8 +731,8 @@ grants remembered from its instances and the envoy's memory of it. It
 takes `--identity` only and is a dry run: `Forgetting identity <identity> erases:` with one row per item
 (`  identity <id8>`; `  instance <hash>  <label>  last seen <age>`, ending `  blocked` when a deny stands on it;
 `  block on instance <hash>` for a deny with no record; `  block on identity <id8>`; `  N knocks`;
-`  N remembered attachments and grants from its instances` for the attachment references, grants and pending access
-requests the node holds in memory from the identity's instances; `  N remembered envoy conversations`), then
+`  N remembered attachments, grants and access requests from its instances`, worded in the singular for one, counting the
+attachment references, grants and pending access requests the node holds in memory from the identity's instances; `  N remembered envoy conversations`), then
 `This was a dry run; nothing changed. To erase everything this node knows of this identity, run: .mesh forget --identity <identity> --confirm forget-<id8>`.
 With the token: `Forgot identity <id8>: grants, blocks, knocks, remembered attachments and envoy memory erased; it is a stranger again.`, the
 same rows, then `Forgot the N envoy conversations remembered of it.` when there were any. An identity nothing is
@@ -741,7 +741,7 @@ is reason enough to run it, and the dry run lists that memory alone. When the kn
 are still printed and an error line follows:
 `The knock cache could not be rewritten, so its knocks may still be listed: <error>; .mesh forget --identity <identity> again rewrites it.`
 The refusal for a stranger reads:
-`Identity <identity> is a stranger already: no grant, block, knock or envoy memory is recorded for it, so there is nothing to forget. .mesh memory forget <identity> --dry-run lists what the envoy memory on disk holds of it.`
+`Identity <identity> is a stranger already: no grant, block, knock, remembered attachment or envoy memory is recorded for it, so there is nothing to forget. .mesh memory forget <identity> --dry-run lists what the envoy memory on disk holds of it.`
 A destination is refused with the verbs that act on one:
 `.mesh forget takes --identity <id>: a destination is untrusted with .mesh untrust <destination> or refused with .mesh block <destination>.`
 `--identity` with `--yes`:
