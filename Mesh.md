@@ -204,8 +204,10 @@ While the REPL is idle, arrivals print as `[mesh] ...`, `[mesh:knock] ...`, `[me
 `[mesh:propagation] ...` and `[mesh:access] ...` lines; the `[mesh:...]` prefix is shown in the tool-call name colour
 when colour is on. A peer message line reads `<name or first 8 of destination> says|asks|replies|announces: <text>`.
 Peer text longer than 160 characters is cut at a word boundary within those 160 characters, marked `...` and followed
-by `(full text: .mesh inbox)` (`(full text: .mesh knocks)` for a knock intro); the command tail of the line, such as
-`answer with .mesh answer <id> <text>`, is always kept. An access request prints as `"<who>" asks for <N> path(s):`, then the paths
+by `(full text: .mesh inbox)` (`(full text: .mesh knocks)` for a knock intro, `(full text: .mesh pending)` for a
+question the envoy escalated to you, since it is filed under `.mesh pending` before the inbox copy lands); the command
+tail of the line, such as `answer with .mesh answer <id> <text>`, is always kept. An access request prints as
+`"<who>" asks for <N> path(s):`, then the paths
 with whether each exists and its size, then the peer's reason and `grant: .mesh grant <id> [--standing] | refuse: .mesh refuse <id>`.
 A relay that was unreachable at `.mesh on` and comes up later prints `[mesh] <label> connected`
 (for example `[mesh] private 127.0.0.1:4242 connected`); no hook fires for it. A relay that restarts forgets every
@@ -231,7 +233,8 @@ An inbound message is routed like this:
 The envoy queues 8 jobs; past that, messages go to the inbox instead. One run is capped at 120 s.
 
 Anything that asks the session to do, change, decide or commit something is escalated to you: the envoy files the
-question, you see `` <who> asks: ...; answer with `.mesh answer <id> <text>` ``, and the peer is told
+question under `.mesh pending`, you see `` <who> asks: <text>; answer with `.mesh answer <id> <text>` `` (with
+`(full text: .mesh pending)` before the command when the text was cut), and the peer is told
 `escalated to the human; no answer yet (ref <id>)`. With `envoy_escalation_timeout: 0` (the default) the hand-off is
 immediate; otherwise the run is held up to that many seconds (never past the 120 s ceiling) for your `.mesh answer`.
 
