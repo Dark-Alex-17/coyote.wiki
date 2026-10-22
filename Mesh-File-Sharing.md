@@ -285,10 +285,10 @@ then one of:
 | staged         | `` Staged `docs/guide.md` from <dest8>: 4213 bytes, sha256 <hex>, at <inbox path>. `` then `The file is the peer's; move it into the tree yourself if you want it there.` |
 | not modified   | `` The peer's copy of `docs/guide.md` still has the sha256 you hold; nothing was fetched. `` (with `--if-sha256`) |
 | not shared     | `` <dest8> did not serve `docs/guide.md`: either it is not shared with this node or it does not exist there - a peer never says which. To get it, ask the person at that node to run .mesh allow docs/guide.md, or let the model request access with mesh__request_access. `` |
-| not shared, attachment already fetched | `` `docs/guide.md` was a one-time attachment from <dest8> and this node already fetched it (staged at <inbox path>). Ask for it again if you need a fresh copy. `` |
+| not shared, attachment already fetched | `` `docs/guide.md` was a one-time attachment from <dest8> and this node already fetched it (staged at <inbox path>). Ask for it again with .mesh message <dest8> if you need a fresh copy. ``; ` It is no longer at that path.` follows when the staged copy is gone |
 | not shared, grant expired | `` The grant for `docs/guide.md` from <dest8> expired at <time>; ask again with mesh__request_access, or ask the person at that node to run .mesh allow docs/guide.md. `` |
 | too large      | `` <dest8> serves files of at most <limit> bytes and `docs/guide.md` is larger. `` plus the ceiling note below when the limit is the single-segment ceiling |
-| no file service | `<dest8> does not share files; it may run an older Coyote or have sharing off.`                          |
+| no file service | `<dest8> does not share files; it may run an older Coyote or have sharing off. .mesh info <dest8> shows what its last status card advertises; ask the person at that node to upgrade or turn sharing on, then try again.` |
 
 The two `not shared, ...` rows are checked first, from what this node remembers about the peer: an attachment
 reference it already fetched, then a grant it was given that has run out. The peer's answer is the same `not_shared`
@@ -380,7 +380,7 @@ Three of the nine `mesh__*` tools are the file side; the full table is on [Mesh]
 | Tool                   | Parameters                                                                   | Returns                                                                                  |
 |------------------------|------------------------------------------------------------------------------|------------------------------------------------------------------------------------------|
 | `mesh__list`           | `peer` (required), `prefix`, `cursor`                                        | one page of entries (`path`, `size`, `sha256`, `mtime`) and `next`                       |
-| `mesh__fetch`          | `peer` (required), `path` (required), `if_sha256`                            | `staged_path`, `size`, `sha256`; `text` when inline; `not_modified`; `not_shared` with `reason` (`already_fetched` with `already_staged_at` + `message_id`, `grant_expired` with `expired_at`, or `unknown`) and a `next_action` naming the `mesh__request_access` call; `too_large` |
+| `mesh__fetch`          | `peer` (required), `path` (required), `if_sha256`                            | `staged_path`, `size`, `sha256`; `text` when inline; `not_modified`; `not_shared` with `reason` (`already_fetched` with `already_staged_at` + `message_id` and `already_staged_present` saying whether that copy is still there, `grant_expired` with `expired_at`, or `unknown`) and a `next_action` naming the `mesh__request_access` call; `too_large` |
 | `mesh__request_access` | `peer` (required), `paths` (required, 1 to 16), `reason` (required, at most 500 characters, written for the peer's human) | `granted` (fetch until `expires`), `pending` (the decision arrives as a `system_notifications` entry, read with `mesh__collect --id <id>`), or `refused` with `duplicate` or `too_many_pending` |
 
 This node holds at most 5 pending requests per requesting identity (`too_many_pending`); an identical request is

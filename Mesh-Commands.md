@@ -726,8 +726,8 @@ a grant for all destinations, or an entry no instance names; one without a grant
 ### `.mesh forget`
 
 `.mesh forget --identity <identity>` erases everything this node knows of an identity, so it is a stranger again: its
-grant, the records of its instances, every deny on one of them, its block, its knocks, the attachment references and
-grants remembered from its instances and the envoy's memory of it. It
+grant, the records of its instances, every deny on one of them, its block, its knocks, the attachment references,
+grants and access requests remembered from its instances and the envoy's memory of it. It
 takes `--identity` only and is a dry run: `Forgetting identity <identity> erases:` with one row per item
 (`  identity <id8>`; `  instance <hash>  <label>  last seen <age>`, ending `  blocked` when a deny stands on it;
 `  block on instance <hash>` for a deny with no record; `  block on identity <id8>`; `  N knocks`;
@@ -911,11 +911,12 @@ tree. It prints `` Fetching `<path>` from <dest8> over the mesh (up to 120 s)...
 `` <dest8> did not serve `<path>`: either it is not shared with this node or it does not exist there - a peer never says which. To get it, ask the person at that node to run .mesh allow <path>, or let the model request access with mesh__request_access. ``
 Before that generic sentence, what this node remembers about the peer is checked, nothing on the wire changing: an
 attachment reference it already fetched answers
-`` `<path>` was a one-time attachment from <dest8> and this node already fetched it (staged at <inbox path>). Ask for it again if you need a fresh copy. ``,
-then a grant it was given that has run out answers
+`` `<path>` was a one-time attachment from <dest8> and this node already fetched it (staged at <inbox path>). Ask for it again with .mesh message <dest8> if you need a fresh copy. ``
+(` It is no longer at that path.` follows when the staged copy is gone), then a grant it was given that has run out answers
 `` The grant for `<path>` from <dest8> expired at <time>; ask again with mesh__request_access, or ask the person at that node to run .mesh allow <path>. ``.
 Too large: `` <dest8> serves files of at most <limit> bytes and `<path>` is larger. `` A peer without file
-service: `<dest8> does not share files; it may run an older Coyote or have sharing off.` `--if-sha256 <hex>` with
+service: `<dest8> does not share files; it may run an older Coyote or have sharing off. .mesh info <dest8> shows what its last status card advertises; ask the person at that node to upgrade or turn sharing on, then try again.`
+`--if-sha256 <hex>` with
 the hash of the copy you hold answers `` The peer's copy of `<path>` still has the sha256 you hold; nothing was fetched. ``
 when nothing changed. An untrusted destination is refused with the trust refusal and the tail
 `Nothing is fetched from a destination this node does not trust.`
