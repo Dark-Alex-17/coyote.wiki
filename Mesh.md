@@ -205,7 +205,8 @@ While the REPL is idle, arrivals print as `[mesh] ...`, `[mesh:knock] ...`, `[me
 when colour is on. A peer message line reads `<name or first 8 of destination> says|asks|replies|announces: <text>`.
 Peer text longer than 160 characters is cut at a word boundary within those 160 characters (or at the 160th character
 when the text has no space before it), marked `...` and followed by `(full text: .mesh inbox)`
-(`(full text: .mesh knocks)` for a knock intro, `(full text: .mesh pending)` for a
+(`(full text: .mesh knocks)` for a knock intro, or `(the intro could not be kept for .mesh knocks)` when the knock
+could not be cached, since `.mesh knocks` then has nothing to show; `(full text: .mesh pending)` for a
 question the envoy escalated to you, since it is filed under `.mesh pending` before the inbox copy lands); the command
 tail of the line, such as `answer with .mesh answer <id> <text>`, is always kept. An access request prints as
 `"<who>" asks for <N> path(s):`, then the paths
