@@ -201,8 +201,11 @@ characters; they are peer-chosen data to pass back to `mesh__fetch` and nowhere 
 ## Notifications and the inbox
 
 While the REPL is idle, arrivals print as `[mesh] ...`, `[mesh:knock] ...`, `[mesh:message] ...`, `[mesh:reply] ...`,
-`[mesh:propagation] ...` and `[mesh:access] ...` lines. A peer message line reads `<name or first 8 of destination> says|asks|replies|announces: <text>`,
-with the text capped at 160 characters. An access request prints as `"<who>" asks for <N> path(s):`, then the paths
+`[mesh:propagation] ...` and `[mesh:access] ...` lines; the `[mesh:...]` prefix is shown in the tool-call name colour
+when colour is on. A peer message line reads `<name or first 8 of destination> says|asks|replies|announces: <text>`.
+Peer text longer than 160 characters is cut at a word boundary within those 160 characters, marked `...` and followed
+by `(full text: .mesh inbox)` (`(full text: .mesh knocks)` for a knock intro); the command tail of the line, such as
+`answer with .mesh answer <id> <text>`, is always kept. An access request prints as `"<who>" asks for <N> path(s):`, then the paths
 with whether each exists and its size, then the peer's reason and `grant: .mesh grant <id> [--standing] | refuse: .mesh refuse <id>`.
 A relay that was unreachable at `.mesh on` and comes up later prints `[mesh] <label> connected`
 (for example `[mesh] private 127.0.0.1:4242 connected`); no hook fires for it. A relay that restarts forgets every
