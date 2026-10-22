@@ -456,15 +456,17 @@ this node -> bob (5e6f7a8b) . direct . 14:06 UTC . answering 3f4a5b6c
 ```
 
 The header line is painted in the tool-call colour (plain under `NO_COLOR`) and reads, dot-separated: the kind
-(`message`, `ask`, `reply` or `bulletin`), `from <name> (<dest8>)`, the route (`direct` or `store-and-forward`), the
-arrival time, and `thread <id8>`, the conversation the message belongs to (its own id when it opened one). A reply to
-something other than the thread's root adds `reply to <id8>`. A reply this node itself sent, whether its envoy
-answered the peer or you typed the answer with `.mesh answer` (the inbox cannot tell them apart; the id answered is
-the same), heads `this node -> <peer> (<dest8>)` instead, naming the peer it answered, and ends `answering <id8>`,
-the id it answered; `mesh__check_inbox` marks those entries `from_self: true`.
+(`message`, `ask`, `reply` or `bulletin`), `from <name> (<dest8>)` (`from unknown ()` for a message that names no
+source), the route (`direct` or `store-and-forward`), the arrival time, and `thread <id8>`, the conversation the
+message belongs to (its own id when it opened one). A reply to something other than the thread's root adds
+`reply to <id8>`. A reply this node itself sent, whether its envoy answered the peer or you typed the answer with
+`.mesh answer` (the inbox cannot tell them apart; the id answered is the same), heads `this node -> <peer> (<dest8>)`
+instead, naming the peer it answered, and ends `answering <id8>`, the id it answered; `mesh__check_inbox` marks those
+entries `from_self: true`.
 
 The body is indented two spaces and word-wrapped to the terminal width: the title, when any, first, then
-the content. Parts follow, each indented: `text: <text>`, `data: N bytes`, or `file: <name> (<size> B) -> <path>`
+the content. Parts and the disposition lines below wrap the same way, their continuation rows hanging under the
+label. Parts follow, each indented: `text: <text>`, `data: N bytes`, or `file: <name> (<size> B) -> <path>`
 (the staged copy, `~/...` when it is under your home directory) / `fetchable as <path>` (a reference the peer lent,
 see [Mesh File Sharing](Mesh-File-Sharing#grants)) / `not kept`; `(N parts dropped)` counts the parts that did not
 survive admission. A reply that says more than its text adds `disposition: <word> (<what it means>)` with the word
