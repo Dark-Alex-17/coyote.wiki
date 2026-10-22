@@ -36,6 +36,10 @@ things like
 * **Built-in user interaction tools:** When function calling is enabled in the REPL, the `user__select`, `user__confirm`,
   `user__input`, and `user__checkbox` tools are always available for interactive prompts. These are not injected in the
   one-shot CLI mode.
+* **Two-stage Ctrl-C:** Pressing Ctrl-C while the model is working interrupts the turn so you can send another prompt,
+  and pressing it again at the idle prompt cancels any background work the interrupted turn left running; the REPL
+  prints this hint under the welcome banner, which appears only on a plain start, not when Coyote starts straight
+  into an agent or a RAG. See [Interrupting a turn with background work](Sessions#interrupting-a-turn-with-background-work).
 
 ---
 

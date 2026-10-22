@@ -151,6 +151,7 @@ over stdin/stdout:
 | `env`     | no       | Environment variables for the subprocess |
 | `cwd`     | no       | Working directory for the subprocess     |
 | `allowedTools` | no  | Tool-name patterns the model may call (see [Restricting MCP Tools](#restricting-mcp-tools-tool-whitelists)) |
+| `initializeTimeout` | no | Seconds to wait for the server's initialize handshake; 0 disables the bound; default 300 |
 
 ## HTTP (Streamable HTTP) Servers
 
@@ -176,6 +177,7 @@ For remote MCP servers that support the Streamable HTTP transport:
 | `oauth.callbackPort` | no       | Callback port for the OAuth redirect listener. Required when the server enforces a specific redirect URI port |
 | `oauth.redirectHost` | no       | Hostname used in the OAuth redirect URI. Defaults to `127.0.0.1`. Set to `localhost` if the server's registered redirect URI uses that form instead (e.g. some Slack OAuth apps) |
 | `allowedTools`       | no       | Tool-name patterns the model may call (see [Restricting MCP Tools](#restricting-mcp-tools-tool-whitelists))   |
+| `initializeTimeout`  | no       | Seconds to wait for the server's initialize handshake; 0 disables the bound; default 300                     |
 
 ## SSE Servers
 
@@ -205,6 +207,7 @@ prefer `http` where the server supports it):
 | `oauth.callbackPort` | no       | Callback port for the OAuth redirect listener. Required when the server enforces a specific redirect URI port |
 | `oauth.redirectHost` | no       | Hostname used in the OAuth redirect URI. Defaults to `127.0.0.1`. Set to `localhost` if the server's registered redirect URI uses that form instead (e.g. some Slack OAuth apps) |
 | `allowedTools`       | no       | Tool-name patterns the model may call (see [Restricting MCP Tools](#restricting-mcp-tools-tool-whitelists))   |
+| `initializeTimeout`  | no       | Seconds to wait for the server's initialize handshake; 0 disables the bound; default 300                     |
 
 **Note:** Both `http` and `sse` types use the same underlying transport, which auto-negotiates the
 protocol with the server. The `type` field primarily serves as documentation of which protocol the
@@ -977,4 +980,5 @@ path table.
   starting Coyote, or inject the secret as an env var via the [Vault](Vault) instead.
 - **The `npx`/`uvx` MCP server install pulls from public registries on first run.** That can take 30+ seconds
   inside a fresh sandbox while it downloads and compiles. This is normal. Subsequent attaches reuse the cached
-  install.
+  install. That first run has to finish within the server's initialize bound (300 seconds by default); raise or
+  disable it with `initializeTimeout` for slow installs.

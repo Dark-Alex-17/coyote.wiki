@@ -295,7 +295,11 @@ hint.
 
 A background child started with `agent__spawn` never treats your Ctrl+C as its own interrupt; its own
 `agent__collect` / `job__collect` waits keep waiting until their target finishes, is cancelled, or an escalation is
-pending. Agent nodes inside a graph run are foreground work of the turn and abort with it (see
+pending. The same goes for its model requests and its tool-scope refreshes (`skill__load` / `skill__unload`): they
+carry no Ctrl+C listener of their own, so a child in the middle of a model request keeps running, and only
+`agent__cancel`, the second Ctrl+C, or the child finishing ends them; a tool-scope refresh also gives up when an MCP
+server's initialize handshake outlives its `initializeTimeout` (see [MCP Servers](MCP-Servers)). Agent nodes inside a
+graph run are foreground work of the turn and abort with it (see
 [Abort and cancellation](Graph-Agents#abort-and-cancellation)).
 
 > **`.continue` is refused after an interrupted tool round.** There is no model reply to continue, so
