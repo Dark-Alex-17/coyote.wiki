@@ -462,7 +462,7 @@ message belongs to (its own id when it opened one). A reply to something other t
 `reply to <id8>`. A reply this node itself sent, whether its envoy answered the peer or you typed the answer with
 `.mesh answer` (the inbox cannot tell them apart; the id answered is the same), heads `this node -> <peer> (<dest8>)`
 instead, naming the peer it answered, and ends `answering <id8>`, the id it answered; `mesh__check_inbox` marks those
-entries `from_self: true`.
+entries `from_self: true`, marked when this node files them, so they stay marked after `.mesh off`.
 
 The body is indented two spaces and word-wrapped to the terminal width: the title, when any, first, then
 the content. Parts and the disposition lines below wrap the same way, their continuation rows hanging under the
