@@ -440,8 +440,8 @@ on or off:
 
 - `.mesh brief note "text"`:
   `` `Note set; your envoy includes it the next time it answers a peer (with the card and, in auto mode, the digest). Run `.mesh brief` to see what your envoy answers from.` ``
-  Under `off` the note is kept but no brief carries it, and the bare verb shows no sections, so the confirmation points at the modes instead:
-  `` `Note set; your envoy includes it the next time it answers a peer (with the card and, in auto mode, the digest). Brief mode is off, so it is held until `.mesh brief auto` or `.mesh brief manual`.` ``
+  Under `off` the note is kept but no brief carries it, and the bare verb shows no sections, so the confirmation names the modes that will carry it:
+  `` `Note set, but brief mode is off, so your envoy does not include it until `.mesh brief auto` or `.mesh brief manual`; then it goes with the card (and, in auto mode, the digest).` ``
 - `.mesh brief note clear`:
   `` `Note cleared; your envoy answers peers without it from now on. `.mesh brief note "text"` sets a new one.` ``
 - `.mesh brief auto|manual|off`:
