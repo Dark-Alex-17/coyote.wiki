@@ -506,8 +506,9 @@ access request . alice (1a2b3c4d) . asked 1m ago . id 9e8d7c6b
 ```
 
 The header line is painted in the tool-call colour (plain under `NO_COLOR`) and reads, dot-separated: the state, the
-peer as `<name> (<dest8>)` (`unknown` when this node has never heard the peer's name), when the question arrived as a
-relative age (`asked <age>` for a peer's question or access request, `sent <age>` for one this node asked), and
+peer as `<name> (<dest8>)` (the short destination standing in for the name when this node has never heard one, so an
+unheard asker reads `<dest8> (<dest8>)`), when the question arrived as a relative age (`asked <age>` for a peer's
+question or access request, `sent <age>` for one this node asked), and
 `id <id8>`. An asked question's state is `open`, `escalated: the peer's human has been asked` or
 `answered, awaiting collect`; a peer's question reads `awaiting your answer`; an access request reads `access request`.
 The body is indented two spaces and word-wrapped to the terminal width: the question, then for a peer's question
@@ -525,8 +526,9 @@ envoy's framing), so you read what you are answering. With `"text"` on the line 
 `Sending your answer to <dest8> over the mesh...`, then an empty line, then either
 `Answered <id8>.` for a question a peer escalated to you, or `Sent <id8> to <dest8> as a reply to <id8> (via direct|store-and-forward).`
 as a follow-up on a question this node asked. Without text, a terminal gets the prompt `Your answer:`; the typed text
-is sent the same way, and an empty answer or a cancelled prompt (Esc, Ctrl-C) prints `Nothing sent.` and leaves the
-question open. When standard input is not a terminal there is no prompt, and the bare form is refused:
+is sent the same way, and an empty answer or a cancelled prompt (Esc, Ctrl-C) prints
+`Nothing was sent: the answer was left blank or cancelled. Answer later with .mesh answer <id> "<text>".`, and the
+question stays open. When standard input is not a terminal there is no prompt, and the bare form is refused:
 `` `.mesh answer <id>` needs the text to send, and standard input is not a terminal, so there is no prompt to type it into; pass it on the line: `.mesh answer <id> "<text>"`. ``
 An unknown id is refused before any block is printed:
 `` `No open question has id <id>. `.mesh pending` lists the ones this node knows about.` ``
