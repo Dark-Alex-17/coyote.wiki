@@ -143,6 +143,9 @@ To whom:
 Turn it off again with `.mesh off`.
 ```
 
+Under brief mode manual the brief row drops the digest; under off it reads
+`brief: none (brief mode is off): your envoy answers peers with nothing about this session behind it; peers that ask still get the status card; .mesh brief auto or .mesh brief manual turns it on`.
+
 With `announce: false` the first line reads `announce: nothing until you contact a peer (announce: false)` and the
 sync line `propagation sync: off (announce: false); .mesh sync runs one`; with `propagation_sync_interval_secs: 0`
 it reads `propagation sync: off (propagation_sync_interval_secs: 0); .mesh sync runs one`. A display
@@ -401,7 +404,7 @@ The card is followed by one line, `envoy memory: off` or `envoy memory: N conver
 text as the `.mesh info` row, counting this instance's store alone.
 
 `.mesh status "objective"` sets the objective override for this session, node on or off:
-`` `Objective set to "<objective>" for this session; peers that ask see it in this node's status card and, unless brief mode is off, in the brief your envoy answers from. `.mesh status clear` removes it.` ``
+`` `Objective set to "<objective>" for this session; peers that ask see it in this node's status card; unless brief mode is off, your envoy also answers from it. `.mesh status clear` removes it.` ``
 `.mesh status clear` prints `Objective override cleared; the card shows the session's own objective.`
 
 `.mesh status <destination>` asks a trusted peer for its card: it prints `Asking <dest8> for its status card; Ctrl-C cancels...`,
@@ -985,6 +988,8 @@ TAB offers: share-root paths, then `--global`, `--workspace`, `--yes`, `--dry-ru
 both files hold it, each holder is listed under `` `docs/**` is held by: `` and `` Remove all N rules for `docs/**`? ``
 is asked first. Nothing held:
 `` No share rule has the pattern `docs/**` in <global> or <workspace>; `.mesh shares` lists them. ``
+A flag naming the file that does not hold it:
+`` `docs/**` is held by <global> (allow), not by <workspace>. Run `.mesh unshare docs/** --global` to remove it from <global>. ``
 
 TAB offers: the existing patterns of both files, labelled `<allow|deny|override> . <global|workspace>` (works while
 the mesh is off), then `--global`, `--workspace`, `--yes`, `--dry-run`.
@@ -1034,7 +1039,8 @@ attachment reference it already fetched answers
 `` `<path>` was a one-time attachment from <dest8> and this node already fetched it (staged at <inbox path>). Ask for it again with .mesh message <dest8> if you need a fresh copy. ``
 (` That copy is no longer at that path.` follows when the staged copy is gone), then a grant it was given that has run out answers
 `` The grant for `<path>` from <dest8> expired at <time>; ask again with mesh__request_access, or ask the person at that node to run .mesh allow <path>. ``.
-Too large: `` <dest8> serves files of at most <limit> bytes and `<path>` is larger. `` A peer without file
+Too large: `` <dest8> serves files of at most <limit> bytes and `<path>` is larger. Ask <dest8>'s human for a smaller copy, or for the file another way. ``
+(the per-file ceiling note takes the place of the last sentence when the limit is that ceiling). A peer without file
 service: `<dest8> does not share files; it may run an older Coyote or have sharing off. .mesh info <dest8> shows what its last status card advertises; ask the person at that node to upgrade or turn sharing on, then try again.`
 `--if-sha256 <hex>` with
 the hash of the copy you hold answers `` The peer's copy of `<path>` still has the sha256 you hold; nothing was fetched. ``
