@@ -241,6 +241,8 @@ question under `.mesh pending`, you see `` <who> asks: <text>; answer with `.mes
 immediate; otherwise the run is held up to that many seconds (never past the 120 s ceiling) for your `.mesh answer`.
 Escalations reach you only through the REPL, as that idle line, `.mesh pending` and `.mesh answer`; a headless or ACP
 session has no way to see or answer them.
+An escalated question you never answer expires after 7 days; the node then prints one `[mesh:message]` line saying it
+expired unanswered, and the peer is told nothing. `.mesh dismiss <id>` closes one earlier and tells the peer you declined.
 
 Every reply carries a `disposition` on the wire. What the peer hears, by what it sent:
 

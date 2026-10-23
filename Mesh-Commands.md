@@ -48,6 +48,7 @@ Wherever a verb takes a destination or identity, the first 8 characters are enou
 | `inbox`     | `.mesh inbox [--purge-files [--yes\|--dry-run]]`                                                                                                                                        | Drain the peer messages waiting for this node                                                    | drain works either; `--purge-files` on |
 | `pending`   | `.mesh pending`                                                                                                                                                                         | List the questions this node asked and the ones peers escalated to you                           | on          |
 | `answer`    | `.mesh answer <id> ["text"] [--attach <path> [--force]]`                                                                                                                                | Answer an escalated question, or follow up on one this node asked                                | on          |
+| `dismiss`   | `.mesh dismiss <id> [--silent] \| --all [--silent] [--yes\|--dry-run]`                                                                                                                  | Dismiss an escalated question: the asker hears that you declined, or nothing with --silent       | on          |
 | `message`   | `.mesh message <destination> [--yes] "text" [--attach <path> [--force]]`                                                                                                                | Send your own text to one peer, bypassing the model                                              | on, trusted destination only |
 | `broadcast` | `.mesh broadcast [--yes] "text"`                                                                                                                                                        | Send a bulletin to every trusted peer with a known path                                          | on          |
 | `trust`     | `.mesh trust <destination> [--yes] [--label "text"] \| --identity <identity> [--yes] [--label "text"] \| --prune [--older-than 30d] [--dry-run\|--confirm prune-<N>]`                   | Trust one instance, or every instance of an identity, or prune stale trusted instances           | on          |
@@ -115,8 +116,8 @@ what each prints.
   than the content); their footers and legends stay plain lines under it. One-line confirmations, the status card
   and `pending` are plain text.
 - **A progress line, then a blank line, then the result.** Every verb that waits on the network (`status`, `sync`,
-  `knock`, `fetch`, `answer`, `grant`, `refuse`) prints what it is doing (`... Ctrl-C cancels...`, `Sending your
-  answer to <dest8> over the mesh...`), an empty line, and then the result, the refusal or the interrupted notice.
+  `knock`, `fetch`, `answer`, `dismiss`, `grant`, `refuse`) prints what it is doing (`... Ctrl-C cancels...`, `Sending
+  your answer to <dest8> over the mesh...`), an empty line, and then the result, the refusal or the interrupted notice.
   The path-request line a `status`, `knock` or `fetch` prints first when it has to ask the network for a route
   (`No route to <dest8> yet; asking the network for one (up to 5 s); Ctrl-C cancels...`) is followed by its own
   empty line before the verb's progress line.
@@ -459,10 +460,12 @@ The header line is painted in the tool-call colour (plain under `NO_COLOR`) and 
 (`message`, `ask`, `reply` or `bulletin`), `from <name> (<dest8>)` (`from unknown ()` for a message that names no
 source), the route (`direct` or `store-and-forward`), the arrival time, and `thread <id8>`, the conversation the
 message belongs to (its own id when it opened one). A reply to something other than the thread's root adds
-`reply to <id8>`. A reply this node itself sent, whether its envoy answered the peer or you typed the answer with
-`.mesh answer` (the inbox cannot tell them apart; the id answered is the same), heads `this node -> <peer> (<dest8>)`
+`reply to <id8>`. A reply this node itself sent, whether its envoy answered the peer, you typed the answer with
+`.mesh answer` or you declined it with `.mesh dismiss` (the inbox cannot tell the envoy's answer from yours; the id
+answered is the same), heads `this node -> <peer> (<dest8>)`
 instead, naming the peer it answered, and ends `answering <id8>`, the id it answered; `mesh__check_inbox` marks those
-entries `from_self: true`, marked when this node files them, so they stay marked after `.mesh off`.
+entries `from_self: true`, marked when this node files them, so they stay marked after `.mesh off`. Its disposition
+line reads `disposition: answered (you answered; the question is closed)` or `disposition: refused (you declined to answer)`.
 
 The body is indented two spaces and word-wrapped to the terminal width: the title, when any, first, then
 the content. Parts and the disposition lines below wrap the same way, their continuation rows hanging under the
@@ -495,12 +498,12 @@ open . bob (5e6f7a8b) . sent 3m ago . id 3f4a5b6c
   Please rename the branch before you merge it.
   answer: .mesh answer 3f4a5b6c9d0e1f2a3f4a5b6c9d0e1f2a "..."
 Questions peers asked (escalated to you):
-awaiting your answer . alice (1a2b3c4d) . asked 2m ago . id 7c9d2e1f
+awaiting your answer . alice (1a2b3c4d) . asked 2m ago . id 7c9d2e1f . expires in 6d
   Please delete docs/notes.md.
   envoy asks: alice wants docs/notes.md deleted in this checkout; do you want that done?
   answer: .mesh answer 7c9d2e1f8a7b6c5d7c9d2e1f8a7b6c5d "..."
 Access requests (decide with grant or refuse):
-access request . alice (1a2b3c4d) . asked 1m ago . id 9e8d7c6b
+access request . alice (1a2b3c4d) . asked 1m ago . id 9e8d7c6b . expires in 6d
   2 paths
   grant: .mesh grant 9e8d7c6b5a4f3e2d9e8d7c6b5a4f3e2d | refuse: .mesh refuse 9e8d7c6b5a4f3e2d9e8d7c6b5a4f3e2d
 ```
@@ -508,14 +511,22 @@ access request . alice (1a2b3c4d) . asked 1m ago . id 9e8d7c6b
 The header line is painted in the tool-call colour (plain under `NO_COLOR`) and reads, dot-separated: the state, the
 peer as `<name> (<dest8>)` (the short destination standing in for the name when this node has never heard one, so an
 unheard asker reads `<dest8> (<dest8>)`), when the question arrived as a relative age (`asked <age>` for a peer's
-question or access request, `sent <age>` for one this node asked), and
-`id <id8>`. An asked question's state is `open`, `escalated: the peer's human has been asked` or
+question or access request, `sent <age>` for one this node asked),
+`id <id8>`, and for a peer's question or access request the time it has left as `expires in <span>` (`6d`, `23h`,
+`12m`, `45s`). An asked question's state is `open`, `escalated: the peer's human has been asked` or
 `answered, awaiting collect`; a peer's question reads `awaiting your answer`; an access request reads `access request`.
 The body is indented two spaces and word-wrapped to the terminal width: the question, then for a peer's question
 `envoy asks: <what the envoy wanted decided>` on its own line, then the footer naming the next command with the full
 id: `answer: .mesh answer <id> "..."`, or `grant: .mesh grant <id> | refuse: .mesh refuse <id>` for an access request,
 whose body is only its path count (the paths and the reason are never printed here). Empty lists print `  none`; the
 access section appears only when a request is waiting.
+
+Questions peers escalated and their access requests expire 7 days after they arrive. The node sweeps the expired ones
+once an hour and again at the top of `.mesh pending`, so a row you see is one you can still act on, and prints one idle
+line for each (a store already holding its 256-row cap lets the oldest rows go unannounced):
+`[mesh:message] question <id8> from <name> expired unanswered` or
+`[mesh:message] access request <id8> from <name> expired`. The peer is told nothing when a question expires;
+`.mesh dismiss <id>` closes one earlier and tells the asker you declined.
 
 TAB offers: nothing.
 
@@ -545,6 +556,47 @@ before the block and before any prompt.
 TAB offers: the open question ids (the ones peers escalated, then this node's own asked ids; never access requests),
 each described as `<id8> . <name> (<dest8>) . <age> . "<question>"` with the question cut on a word and marked `...`
 past 60 characters; then `--attach `, share-root paths after it, then `--force`.
+
+### `.mesh dismiss`
+
+`.mesh dismiss <id>` closes a question a peer escalated to you without answering it. It first prints the question's
+block as `.mesh pending` shows it, then `Telling <dest8> that you declined over the mesh...`, then an empty line, then
+`Dismissed <id8>; <name> hears that the human declined to answer. .mesh pending shows what is still open.`: the asker
+receives a `reply` with `disposition: refused` and the text `the human declined to answer`, in the question's thread,
+and its own pending entry closes. With `--silent` the record is removed and nothing is sent:
+`Dismissed <id8> without telling <name>. .mesh pending shows what is still open.`
+
+An unknown id is refused before any block is printed:
+`` `No open question has id <id>. `.mesh pending` lists the ones this node knows about.` ``
+An access-request id is sent to the verbs that decide one:
+`` `<id>` is an access request, not a question; decide it with `.mesh grant <id>` or `.mesh refuse <id>` ``
+An id of a question this node asked is refused too, since only the peer's reply closes it:
+`` `<id> is a question this node asked, not one escalated to you; it closes when the peer replies or its timeout passes. `.mesh pending` shows it until then.` ``
+While the envoy still holds the question in a live run, the dismissal is refused and the line says when to retry:
+`` `<id>` is being answered by the envoy right now; wait for its hold to lapse, then .mesh dismiss <id>. ``
+When the reply cannot be delivered the question stays filed and the line says so:
+`Could not tell <name> that you declined (<error>); <id8> stays pending. Retry, or remove it without a message with .mesh dismiss <id> --silent.`
+A question another Coyote process on the same config dir closed under the verb, whether it went before the verb's own lookup or under it, is
+reported with nothing sent and nothing to retry, in `--all` too (where it is not counted as having stayed):
+`` `<id>` was already closed by another process, so nothing more was done. .mesh pending shows what is still open. ``
+
+`.mesh dismiss --all` dismisses every open escalated question at once and leaves access requests alone. It lists
+them first, one row each as `  <id8> . <name> (<dest8>) . asked <age>`, then asks
+`Dismiss <N> open questions? Each asker hears that the human declined to answer.` (`1 open question` when one is
+open; with `--silent`: `Dismiss <N> open questions without telling the askers?`); `--yes` skips the prompt,
+`--dry-run` prints the list and
+`This was a dry run; nothing changed.` and stops, and the two together are refused. With nothing open it prints
+`` No open questions to dismiss; `.mesh pending` lists what this node knows about. `` Once confirmed, it prints
+`Telling <N> askers that you declined over the mesh...`, then an empty line, then the sends run (`1 asker` when one
+is open); `--silent` sends nothing and prints no progress line. A send that fails, or a hold the envoy has on a question,
+leaves that question filed and the loop goes on; the summary reads
+`Dismissed <N>; .mesh pending shows what is still open.`,
+`Dismissed <N>; .mesh pending shows what is still open; <N> could not be told and stay pending: <id>, <id>. Retry, or .mesh dismiss --all --silent.`
+(with `--silent`: `Dismissed <N>; .mesh pending shows what is still open; <N> stay pending: <id>, <id>. Retry with .mesh dismiss --all --silent.`) or
+`Dismissed <N>; .mesh pending shows what is still open; <N> still being answered by the envoy: <id>, <id>. Dismiss each with .mesh dismiss <id> once its hold lapses.`;
+when questions were both held and stayed, the two clauses chain in that order, held first.
+
+TAB offers: the open escalated questions, one row each: `<id8> . <name> (<dest8>) . <age> . "<question>"`.
 
 ### `.mesh message`
 
