@@ -87,8 +87,8 @@ list there and nothing else; nothing is auto-detected:
 See [Mesh Deployment](Mesh-Deployment) for all three.
 
 `.mesh on` shows you what will leave this machine before anything does: the announce (destination hash and protocol
-version), the display name if one is set, and the status card and brief, which are served to trusted peers on request
-only.
+version), the display name if one is set, and the status card, served to trusted peers on request only, and the brief
+your envoy answers them from.
 
 ## Quick start
 
@@ -208,7 +208,7 @@ when the text has no space before it), marked `...` and followed by `(full text:
 (`(full text: .mesh knocks)` for a knock intro, or `(the intro could not be kept for .mesh knocks)` when the knock
 could not be cached, since `.mesh knocks` then has nothing to show; `(full text: .mesh pending)` for a
 question the envoy escalated to you, since it is filed under `.mesh pending` before the inbox copy lands); the command
-tail of the line, such as `answer with .mesh answer <id> <text>`, is always kept. An access request prints as
+tail of the line, such as `answer with .mesh answer <id> "<text>"`, is always kept. An access request prints as
 `"<who>" asks for <N> path(s):`, then the paths
 with whether each exists and its size, then the peer's reason and `grant: .mesh grant <id> [--standing] | refuse: .mesh refuse <id>`.
 A relay that was unreachable at `.mesh on` and comes up later prints `[mesh] <label> connected`
@@ -235,7 +235,7 @@ An inbound message is routed like this:
 The envoy queues 8 jobs; past that, messages go to the inbox instead. One run is capped at 120 s.
 
 Anything that asks the session to do, change, decide or commit something is escalated to you: the envoy files the
-question under `.mesh pending`, you see `` <who> asks: <text>; answer with `.mesh answer <id> <text>` `` (with
+question under `.mesh pending`, you see `` <who> asks: <text>; answer with `.mesh answer <id> "<text>"` `` (with
 `(full text: .mesh pending)` before the command when the text was cut), and the peer is told
 `escalated to the human; no answer yet (ref <id>)`. With `envoy_escalation_timeout: 0` (the default) the hand-off is
 immediate; otherwise the run is held up to that many seconds (never past the 120 s ceiling) for your `.mesh answer`.

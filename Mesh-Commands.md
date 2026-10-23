@@ -136,7 +136,8 @@ What leaves this machine:
   announce: this node's destination hash and protocol version, repeated while the mesh is on
   propagation sync: this node identifies itself to the nearest propagation node heard, at join and every 300 s; .mesh sync runs one now
   display name: none
-  status card and brief: this session's objective, state, repo and todo, served to trusted peers on request
+  status card: this session's objective, state, repo and todo, served to trusted peers on request
+  brief: what your envoy answers trusted peers from (the card, the session digest in auto mode, your note and the todo list); it is never sent as such
 To whom:
   private 127.0.0.1:4242: the nodes joined to that relay
 Turn it off again with `.mesh off`.
@@ -394,7 +395,7 @@ The card is followed by one line, `envoy memory: off` or `envoy memory: N conver
 text as the `.mesh info` row, counting this instance's store alone.
 
 `.mesh status "objective"` sets the objective override for this session, node on or off:
-`` `Objective set to "<objective>" for this session; peers see it in this node's status card and brief. `.mesh status clear` removes it.` ``
+`` `Objective set to "<objective>" for this session; peers see it in this node's status card, and your envoy answers from it. `.mesh status clear` removes it.` ``
 `.mesh status clear` prints `Objective override cleared; the card shows the session's own objective.`
 
 `.mesh status <destination>` asks a trusted peer for its card: it prints `Asking <dest8> for its status card; Ctrl-C cancels...`,
@@ -422,6 +423,7 @@ TAB offers: the heard peers this node trusts (the ones the verb would send to) a
 
 Bare `.mesh brief` prints `brief mode: <auto|manual|off>`, a `sections:` line and the brief as your envoy answers
 peers with it, or `No brief is being served yet: it is assembled at the first turn boundary after the mesh is on.`
+Under `off` it prints `No brief is served in off mode: peers get the status card facts only. .mesh brief auto or .mesh brief manual turns it back on.`
 The `sections:` line names the four parts in order, present or not, separated by a dot: `card` or `card (empty)`;
 `digest (as of <time>)`, `digest (none yet)` under auto, or `digest (not used in <mode> mode)`; `your note` or
 `your note (none; .mesh brief note "text" sets it)`; `todo` or `todo (empty)`. The subcommands work with the node
@@ -432,7 +434,9 @@ on or off:
 - `.mesh brief note clear`:
   `` `Note cleared; your envoy answers peers without it from now on. `.mesh brief note "text"` sets a new one.` ``
 - `.mesh brief auto|manual|off`:
-  `Brief mode is <mode> for this session; config.yaml is not changed. It takes effect at the next turn boundary.`
+  - auto: `Brief mode is auto for this session: your envoy answers peers from the status card, the session digest, your note and the todo list (the digest is model-written, so it spends tokens). config.yaml is not changed; the change applies at the next turn boundary. Run .mesh brief to see the sections.`
+  - manual: `Brief mode is manual for this session: your envoy answers peers from the status card, your note and the todo list; no model spend. config.yaml is not changed; the change applies at the next turn boundary. Run .mesh brief to see the sections.`
+  - off: `Brief mode is off for this session: your envoy answers peers from the status card facts only, with no digest and no note. config.yaml is not changed; the change applies at the next turn boundary. .mesh brief auto or .mesh brief manual turns the brief back on.`
 
 TAB offers: `note `, `auto`, `manual`, `off`; after `note`: `clear`.
 
@@ -490,18 +494,20 @@ TAB offers: `--purge-files`, then `--yes` and `--dry-run` (each dropped once the
 ### `.mesh pending`
 
 Two lists of questions and the access requests waiting on you, one block per entry in the `.mesh inbox` shape, a
-blank line between the blocks of a section:
+blank line between the blocks of a section and between the sections:
 
 ```text
 Questions this node asked (awaiting a reply):
 open . bob (5e6f7a8b) . sent 3m ago . id 3f4a5b6c
   Please rename the branch before you merge it.
-  answer: .mesh answer 3f4a5b6c9d0e1f2a3f4a5b6c9d0e1f2a "..."
+  answer: .mesh answer 3f4a5b6c9d0e1f2a3f4a5b6c9d0e1f2a "<text>"
+
 Questions peers asked (escalated to you):
 awaiting your answer . alice (1a2b3c4d) . asked 2m ago . id 7c9d2e1f . expires in 6d
   Please delete docs/notes.md.
   envoy asks: alice wants docs/notes.md deleted in this checkout; do you want that done?
-  answer: .mesh answer 7c9d2e1f8a7b6c5d7c9d2e1f8a7b6c5d "..."
+  answer: .mesh answer 7c9d2e1f8a7b6c5d7c9d2e1f8a7b6c5d "<text>"
+
 Access requests (decide with grant or refuse):
 access request . alice (1a2b3c4d) . asked 1m ago . id 9e8d7c6b . expires in 6d
   2 paths
@@ -517,7 +523,7 @@ question or access request, `sent <age>` for one this node asked),
 `answered, awaiting collect`; a peer's question reads `awaiting your answer`; an access request reads `access request`.
 The body is indented two spaces and word-wrapped to the terminal width: the question, then for a peer's question
 `envoy asks: <what the envoy wanted decided>` on its own line, then the footer naming the next command with the full
-id: `answer: .mesh answer <id> "..."`, or `grant: .mesh grant <id> | refuse: .mesh refuse <id>` for an access request,
+id: `answer: .mesh answer <id> "<text>"`, or `grant: .mesh grant <id> | refuse: .mesh refuse <id>` for an access request,
 whose body is only its path count (the paths and the reason are never printed here). Empty lists print `  none`; the
 access section appears only when a request is waiting.
 
@@ -579,7 +585,7 @@ While the envoy still holds the question in a live run, the dismissal is refused
 `` `<id>` is being answered by the envoy right now; wait for its hold to lapse, then .mesh dismiss <id>. ``
 When the reply cannot be delivered the question stays filed and the line says so:
 `Could not tell <name> that you declined (<error>); <id8> stays pending. Retry, or remove it without a message with .mesh dismiss <id> --silent.`
-A question another Coyote process on the same config dir closed under the verb, whether it went before the verb's own lookup or under it, is
+A question another Coyote process on the same config dir closed under the verb, whether it closed before `.mesh dismiss` looked it up or while the verb was running, is
 reported with nothing sent and nothing to retry, in `--all` too (where it is not counted as having stayed):
 `` `<id>` was already closed by another process, so nothing more was done. .mesh pending shows what is still open. ``
 
@@ -1016,7 +1022,7 @@ tree. It prints `` Fetching `<path>` from <dest8> over the mesh (up to 120 s)...
 Before that generic sentence, what this node remembers about the peer is checked, nothing on the wire changing: an
 attachment reference it already fetched answers
 `` `<path>` was a one-time attachment from <dest8> and this node already fetched it (staged at <inbox path>). Ask for it again with .mesh message <dest8> if you need a fresh copy. ``
-(` It is no longer at that path.` follows when the staged copy is gone), then a grant it was given that has run out answers
+(` That copy is no longer at that path.` follows when the staged copy is gone), then a grant it was given that has run out answers
 `` The grant for `<path>` from <dest8> expired at <time>; ask again with mesh__request_access, or ask the person at that node to run .mesh allow <path>. ``.
 Too large: `` <dest8> serves files of at most <limit> bytes and `<path>` is larger. `` A peer without file
 service: `<dest8> does not share files; it may run an older Coyote or have sharing off. .mesh info <dest8> shows what its last status card advertises; ask the person at that node to upgrade or turn sharing on, then try again.`
