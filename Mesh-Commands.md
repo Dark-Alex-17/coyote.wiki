@@ -314,9 +314,9 @@ The bare form works with the node off, when the line `node: off - .mesh on joins
 `key` / `value` table: every `mesh:` key with the value in effect (`digest_prompt` shows `default` or `custom`, a
 zero cost ceiling shows `0 (off)`; the `about`, `fetch.inline_max_bytes`, `fetch.max_bytes`, `fetch.inbox_dir` and
 the six `envoy_memory.*` rows are among them), then a `reach` row, then, with the node on, the node facts. The
-`reach` row sums up who the interfaces can reach, the connected interfaces while the node is on (one still
-connecting or unreachable does not count; with none connected the row reads
-`nothing reachable yet (every interface is still connecting or unreachable; the interface rows below say which)`)
+`reach` row sums up who the interfaces can reach, the connected interfaces while the node is on (an unreachable
+one, retrying or not, does not count; with none connected the row reads
+`nothing reachable yet (every interface is unreachable or still retrying; the interface rows below say which)`)
 and the configured ones while it is off: `this link-local segment only` (`lan` alone),
 `via rnsd at 127.0.0.1:4242 - rnstatus shows what it reaches` (every private relay is on this host's loopback, so it
 is the local daemon and only its own `rnstatus` knows what lies beyond it),
@@ -401,7 +401,7 @@ The card is followed by one line, `envoy memory: off` or `envoy memory: N conver
 text as the `.mesh info` row, counting this instance's store alone.
 
 `.mesh status "objective"` sets the objective override for this session, node on or off:
-`` `Objective set to "<objective>" for this session; peers see it in this node's status card, and your envoy answers from it. `.mesh status clear` removes it.` ``
+`` `Objective set to "<objective>" for this session; peers that ask see it in this node's status card and, unless brief mode is off, in the brief your envoy answers from. `.mesh status clear` removes it.` ``
 `.mesh status clear` prints `Objective override cleared; the card shows the session's own objective.`
 
 `.mesh status <destination>` asks a trusted peer for its card: it prints `Asking <dest8> for its status card; Ctrl-C cancels...`,
@@ -428,21 +428,23 @@ TAB offers: the heard peers this node trusts (the ones the verb would send to) a
 ### `.mesh brief`
 
 Bare `.mesh brief` prints `brief mode: <auto|manual|off>`, a `sections:` line and the brief as your envoy answers
-peers with it, or `No brief is being served yet: it is assembled at the first turn boundary after the mesh is on.`
-Under `off` it prints `No brief is served in off mode: peers get the status card facts only. .mesh brief auto or .mesh brief manual turns it back on.`
+peers from it, or `No brief is assembled yet: it is built at the first turn boundary after the mesh is on.`
+Under `off` it prints `No brief is assembled in off mode: your envoy answers peers with nothing about this session behind it; peers that ask still get the status card. .mesh brief auto or .mesh brief manual turns it back on.`
 The `sections:` line names the four parts in order, present or not, separated by a dot: `card` or `card (empty)`;
 `digest (as of <time>)`, `digest (none yet)` under auto, or `digest (not used in <mode> mode)`; `your note` or
 `your note (none; .mesh brief note "text" sets it)`; `todo` or `todo (empty)`. The subcommands work with the node
 on or off:
 
 - `.mesh brief note "text"`:
-  `` `Note set; your envoy includes it the next time it answers a peer (with the card and, in auto mode, the digest). Run `.mesh brief` to see what a peer is served.` ``
+  `` `Note set; your envoy includes it the next time it answers a peer (with the card and, in auto mode, the digest). Run `.mesh brief` to see what your envoy answers from.` ``
+  Under `off` the note is kept but no brief carries it, and the confirmation goes on:
+  `` `Brief mode is off, so it is held until `.mesh brief auto` or `.mesh brief manual`.` ``
 - `.mesh brief note clear`:
   `` `Note cleared; your envoy answers peers without it from now on. `.mesh brief note "text"` sets a new one.` ``
 - `.mesh brief auto|manual|off`:
   - auto: `Brief mode is auto for this session: your envoy answers peers from the status card, the session digest, your note and the todo list (the digest is model-written, so it spends tokens). config.yaml is not changed; the change applies at the next turn boundary. Run .mesh brief to see the sections.`
   - manual: `Brief mode is manual for this session: your envoy answers peers from the status card, your note and the todo list; no model spend. config.yaml is not changed; the change applies at the next turn boundary. Run .mesh brief to see the sections.`
-  - off: `Brief mode is off for this session: your envoy answers peers from the status card facts only, with no digest and no note. config.yaml is not changed; the change applies at the next turn boundary. .mesh brief auto or .mesh brief manual turns the brief back on.`
+  - off: `Brief mode is off for this session: no brief is assembled, so your envoy answers peers with nothing about this session behind it; peers that ask still get the status card. config.yaml is not changed; the change applies at the next turn boundary. .mesh brief auto or .mesh brief manual turns the brief back on.`
 
 TAB offers: `note `, `auto`, `manual`, `off`; after `note`: `clear`.
 
@@ -557,8 +559,8 @@ An unknown id is refused before any block is printed:
 `` `No open question has id <id>. `.mesh pending` lists the ones this node knows about.` ``
 An access-request id is sent to the verbs that decide one:
 `` `<id>` is an access request, not a question; decide it with `.mesh grant <id>` or `.mesh refuse <id>` ``
-A question another Coyote process on the same config dir closed under the verb, whether it went before the verb's own
-lookup or under it, is reported with nothing sent and nothing to retry:
+A question another Coyote process on the same config dir closed, whether it closed before `.mesh answer` looked it up
+or while the verb was running, is reported with nothing sent and nothing to retry:
 `` `<id>` was already closed by another process, so nothing more was done. .mesh pending shows what is still open. ``
 
 `--attach <path> [--force]` sends a file under the share root with the answer: inline up to

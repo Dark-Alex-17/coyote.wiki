@@ -424,8 +424,10 @@ are peer-chosen data to pass back to `mesh__fetch` and nowhere else.
 
 > **Note:** the per-file ceiling is a workaround, not a protocol limit. The current transport layer can only
 > send a file that fits one segment, so Coyote serves at most 1048447 bytes today however high `max_bytes` is set. A
-> refusal at that limit says so:
+> refusal at that limit says so; from `.mesh fetch`, where the peer's setting is the one the ceiling overrides:
 > `This build carries at most 1048447 bytes (about 1 MiB) per file over the mesh, whatever the peer's max_bytes allows; a larger file has to travel another way.`
+> From `.mesh grant`, refusing a file this node itself would not serve, the same note names this node's setting:
+> `This build carries at most 1048447 bytes (about 1 MiB) per file over the mesh, whatever this node's mesh.fetch.max_bytes allows; a larger file has to travel another way.`
 > Once the transport layer can send larger files, `max_bytes` applies alone.
 
 ## Notifications and hooks

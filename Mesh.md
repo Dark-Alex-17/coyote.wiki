@@ -328,7 +328,7 @@ Two things describe this session to peers, and only one of them is ever sent:
 |----------|---------------------------------------------------------|-----------------------------|
 | `auto`   | card + session digest + your note + todo                | the digest, when it refreshes |
 | `manual` | card + your note + todo                                 | none                        |
-| `off`    | no brief is assembled: the status card facts only       | none                        |
+| `off`    | no brief is assembled: the envoy answers with nothing about the session behind it; peers that ask still get the card | none |
 
 Caps: digest 2000 characters, note 2000, whole brief 6000, todo 40 items. Bare `.mesh brief` shows the brief as your
 envoy sees it, with a `sections:` line naming which of `card . digest (as of <time>) . your note . todo` are present
