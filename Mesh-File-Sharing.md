@@ -287,7 +287,7 @@ then one of:
 | not shared     | `` <dest8> did not serve `docs/guide.md`: either it is not shared with this node or it does not exist there - a peer never says which. To get it, ask the person at that node to run .mesh allow docs/guide.md, or let the model request access with mesh__request_access. `` |
 | not shared, attachment already fetched | `` `docs/guide.md` was a one-time attachment from <dest8> and this node already fetched it (staged at <inbox path>). Ask for it again with .mesh message <dest8> if you need a fresh copy. ``; ` That copy is no longer at that path.` follows when the staged copy is gone |
 | not shared, grant expired | `` The grant for `docs/guide.md` from <dest8> expired at <time>; ask again with mesh__request_access, or ask the person at that node to run .mesh allow docs/guide.md. `` |
-| too large      | `` <dest8> serves files of at most <limit> bytes and `docs/guide.md` is larger. `` plus the per-file ceiling note below when the limit is that ceiling |
+| too large      | `` <dest8> serves files of at most <limit> bytes and `docs/guide.md` is larger. Ask <dest8>'s human for a smaller copy, or for the file another way. `` (the per-file ceiling note below takes the place of the last sentence when the limit is that ceiling) |
 | no file service | `<dest8> does not share files; it may run an older Coyote or have sharing off. .mesh info <dest8> shows what its last status card advertises; ask the person at that node to upgrade or turn sharing on, then try again.` |
 
 The two `not shared, ...` rows are checked first, from what this node remembers about the peer: an attachment
