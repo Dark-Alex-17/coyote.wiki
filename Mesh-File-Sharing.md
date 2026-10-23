@@ -287,7 +287,7 @@ then one of:
 | not shared     | `` <dest8> did not serve `docs/guide.md`: either it is not shared with this node or it does not exist there - a peer never says which. To get it, ask the person at that node to run .mesh allow docs/guide.md, or let the model request access with mesh__request_access. `` |
 | not shared, attachment already fetched | `` `docs/guide.md` was a one-time attachment from <dest8> and this node already fetched it (staged at <inbox path>). Ask for it again with .mesh message <dest8> if you need a fresh copy. ``; ` That copy is no longer at that path.` follows when the staged copy is gone |
 | not shared, grant expired | `` The grant for `docs/guide.md` from <dest8> expired at <time>; ask again with mesh__request_access, or ask the person at that node to run .mesh allow docs/guide.md. `` |
-| too large      | `` <dest8> serves files of at most <limit> bytes and `docs/guide.md` is larger. `` plus the ceiling note below when the limit is the single-segment ceiling |
+| too large      | `` <dest8> serves files of at most <limit> bytes and `docs/guide.md` is larger. `` plus the per-file ceiling note below when the limit is that ceiling |
 | no file service | `<dest8> does not share files; it may run an older Coyote or have sharing off. .mesh info <dest8> shows what its last status card advertises; ask the person at that node to upgrade or turn sharing on, then try again.` |
 
 The two `not shared, ...` rows are checked first, from what this node remembers about the peer: an attachment
@@ -295,8 +295,8 @@ reference it already fetched, then a grant it was given that has run out. The pe
 either way; nothing on the wire changes. The `no file service` row is a different answer: the peer serves no
 `/fetch` at all.
 
-A path outside the wire grammar is refused before the request:
-`` `<path>` breaks the `<rule>` rule of the wire path grammar; pass a path exactly as `.mesh shares --peer` or mesh__list shows it.``
+A path the mesh does not carry is refused before the request:
+`` `<path>` is not a path the mesh carries (rule `<rule>`); pass the path exactly as `.mesh shares --peer <dest8>` or mesh__list shows it.``
 `--if-sha256` takes the 64-hex sha256 a previous fetch printed. Ctrl-C prints `` Fetch of `<path>` interrupted; nothing was staged. ``
 The bytes are never printed.
 
@@ -413,7 +413,7 @@ are peer-chosen data to pass back to `mesh__fetch` and nowhere else.
 | Setting / constant             | Value                           | Meaning                                                                 |
 |--------------------------------|---------------------------------|-------------------------------------------------------------------------|
 | `mesh.fetch.max_bytes`         | default 4194304 (1 to 4194304)  | the largest file this node serves to a peer                             |
-| single-segment ceiling         | 1048447 bytes (about 1 MiB)     | the served limit is `min(max_bytes, 1048447)` today (below)             |
+| per-file ceiling               | 1048447 bytes (about 1 MiB)     | the served limit is `min(max_bytes, 1048447)` today (below)             |
 | `mesh.fetch.inline_max_bytes`  | default 65536 (1 to 98304)      | the largest file a peer may attach inline to a message; larger ones are dropped by the receiver |
 | inline fetch text              | 32768 bytes                     | the largest fetched file whose UTF-8 text `mesh__fetch` also returns inline |
 | fetch timeout                  | 120 s                           | per `.mesh fetch` / `mesh__fetch` request                               |
@@ -422,10 +422,10 @@ are peer-chosen data to pass back to `mesh__fetch` and nowhere else.
 | lend                           | 15 minutes, 1 fetch per path    | a reference attached to a message                                       |
 | `--for`                        | at most 30d                     | a one-off grant's life; longer is `--standing`                           |
 
-> **Note:** the single-segment ceiling is a workaround, not a protocol limit. The current transport layer can only
+> **Note:** the per-file ceiling is a workaround, not a protocol limit. The current transport layer can only
 > send a file that fits one segment, so Coyote serves at most 1048447 bytes today however high `max_bytes` is set. A
 > refusal at that limit says so:
-> `That is the single-segment ceiling this build applies on the pinned transport while its multi-segment defect stands; it is not a limit of the protocol.`
+> `This build carries at most 1048447 bytes (about 1 MiB) per file over the mesh, whatever the peer's max_bytes allows; a larger file has to travel another way.`
 > Once the transport layer can send larger files, `max_bytes` applies alone.
 
 ## Notifications and hooks

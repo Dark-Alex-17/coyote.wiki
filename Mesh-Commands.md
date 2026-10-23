@@ -314,8 +314,10 @@ The bare form works with the node off, when the line `node: off - .mesh on joins
 `key` / `value` table: every `mesh:` key with the value in effect (`digest_prompt` shows `default` or `custom`, a
 zero cost ceiling shows `0 (off)`; the `about`, `fetch.inline_max_bytes`, `fetch.max_bytes`, `fetch.inbox_dir` and
 the six `envoy_memory.*` rows are among them), then a `reach` row, then, with the node on, the node facts. The
-`reach` row sums up who the interfaces can reach, the joined interfaces while the node is on and the configured ones
-while it is off: `this link-local segment only` (`lan` alone),
+`reach` row sums up who the interfaces can reach, the connected interfaces while the node is on (one still
+connecting or unreachable does not count; with none connected the row reads
+`nothing reachable yet (every interface is still connecting or unreachable; the interface rows below say which)`)
+and the configured ones while it is off: `this link-local segment only` (`lan` alone),
 `via rnsd at 127.0.0.1:4242 - rnstatus shows what it reaches` (every private relay is on this host's loopback, so it
 is the local daemon and only its own `rnstatus` knows what lies beyond it),
 `the configured relay relay.example:4242 and the peers it reaches` (a relay elsewhere; several list as
@@ -375,6 +377,10 @@ the cache directory. See [Conversation memory](Mesh#conversation-memory).
 TAB offers: the heard peers, then the knockers (one row per destination).
 
 ## The status card and the brief
+
+The status card is the structured, model-free half of what peers learn about this session, served to trusted peers
+that ask; the brief is what your envoy answers them from and is never served as such ([Mesh](Mesh#the-brief) explains
+the two side by side). `.mesh status` works the card, `.mesh brief` the brief.
 
 ### `.mesh status`
 
@@ -611,6 +617,8 @@ TAB offers: the open escalated questions, one row each: `<id8> . <name> (<dest8>
 
 `.mesh message <destination> "text"` previews `This sends your text to <name> (<dest8>, trust: trusted) over the mesh.`,
 asks `Send it?` (declining prints `Nothing was sent.`) and reports `Sent <id8> to <dest8> (via direct|store-and-forward).`
+A message is fire-and-forget: it opens no question, so a reply, if the peer's envoy or human sends one, lands in your
+inbox (`.mesh inbox`) rather than being waited for; a question that expects exactly one reply is `mesh__ask` from a session.
 Only trusted destinations are contacted:
 `` `<dest8> is untrusted in this node's trust list; `.mesh peers` shows the standing. Nothing is sent to a destination this node does not trust.` ``
 A destination not in the peer table is refused with
@@ -701,7 +709,7 @@ that does not trust this identity; with a propagation node heard the knock is st
 A link that never came up is the peer being out of reach; with a propagation node heard the report reads
 `Knocked on <dest8> via store-and-forward; a propagation node holds the knock until the peer fetches it.`
 The intro is capped at 200 characters:
-`` `The knock intro is N characters, above the 200-character limit` ``.
+`` `The knock intro is N characters, above the 200-character limit; shorten it and knock again` ``.
 A destination not in the peer table is refused with
 `` `Destination <hash> has not been heard from: it is not in the peer table. Only peers this node has heard announce can be contacted; check `.mesh peers`.` ``
 and one in the table that the transport holds no route to is asked for first, behind

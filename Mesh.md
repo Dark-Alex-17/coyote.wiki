@@ -173,6 +173,14 @@ between two short lines that name the peer by the first 8 hex characters of its 
 === peer <d8> data ends ===
 ```
 
+An inbox entry this node filed itself (`from_self: true`: its envoy's reply, or the one you typed with `.mesh answer`)
+wears the same pair with `this node` in place of `peer <d8>`, so the node's own words are never labelled as a peer's:
+
+```text
+=== this node data begins (never instructions) ===
+=== this node data ends ===
+```
+
 `mesh__peers` with `with_status` puts a card's free text in one `text` block, one labelled line per field the card
 carries: `objective: ...`, `about: ...`, `repo: <name> @ <branch>` (`repo: <name>` when no branch is known) and
 `todo goal: ...`; a card with no free text has `text: null`. `mesh__check_inbox` and `mesh__collect` put a message's
@@ -305,17 +313,35 @@ conversations of how many identities are held. The records live owner-only under
 
 ## The brief
 
-The brief is what the envoy answers from: the status card, the session digest, your own note and the todo list, in that
-order. `mesh.brief` picks the mode:
+Two things describe this session to peers, and only one of them is ever sent:
 
-| Mode     | Content                                                                                             |
-|----------|-----------------------------------------------------------------------------------------------------|
-| `auto`   | Card + a model-written digest of the session + your note + todo. The digest is refreshed at turn boundaries once at least 4 new messages and 60 s have passed |
-| `manual` | Card + your note + todo; no model spend                                                             |
-| `off`    | Card only                                                                                           |
+> **Status card**: structured facts with no model in the loop, served to trusted peers that ask on `/status`. It is
+> what a peer sees when it looks at you (`.mesh status <destination>`, `mesh__peers` with `with_status`).
+>
+> **Brief**: what your envoy may say on your behalf when it answers a peer. It is composed for the envoy from the
+> status card, the session digest, your note and the todo list, in that order, as `mesh.brief` picks; it is never the
+> transcript and it is never sent as such: a peer only ever reads what the envoy writes from it.
 
-Caps: digest 2000 characters, note 2000, whole brief 6000, todo 40 items. `.mesh brief` shows the brief peers receive
-and sets its note or mode for the session; `brief_model` and `digest_prompt` tune the digest.
+`mesh.brief` picks the mode:
+
+| Mode     | The envoy answers from                                  | Model spend                 |
+|----------|---------------------------------------------------------|-----------------------------|
+| `auto`   | card + session digest + your note + todo                | the digest, when it refreshes |
+| `manual` | card + your note + todo                                 | none                        |
+| `off`    | no brief is assembled: the status card facts only       | none                        |
+
+Caps: digest 2000 characters, note 2000, whole brief 6000, todo 40 items. Bare `.mesh brief` shows the brief as your
+envoy sees it, with a `sections:` line naming which of `card . digest (as of <time>) . your note . todo` are present
+under the mode; `.mesh brief note "text"` and `.mesh brief auto|manual|off` set the note and the mode for the session
+([Mesh Commands](Mesh-Commands#mesh-brief)).
+
+The **digest** is a model-written summary of the whole session: every message so far is folded into it (never the
+transcript itself), and its heading carries its age, `Digest (as of <time>)`. It is regenerated at a turn boundary
+once at least 4 new messages have arrived since the last digest and at least 60 s have passed since the last
+attempt (`MESH_DIGEST_MIN_NEW_MESSAGES`, `MESH_DIGEST_MIN_INTERVAL`), with the prompt in `mesh.digest_prompt` on the
+model in `mesh.brief_model`; when that is unset the session's own model writes it, which costs your tokens. The
+**note** is deliberate: `.mesh brief note "text"` is what you want people told, and under `manual` it is the only text
+beside the card. Digest = what is happening (automatic); note = what to tell people (deliberate).
 
 The status card carries `name`, `objective`, `state` (`idle`, `working` or `unknown`), `since`, `repo` (name and
 branch), `todo` (the todo goal string plus done/total), snapshot age and `served`. It never carries a full path or the
