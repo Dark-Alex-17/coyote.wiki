@@ -239,6 +239,8 @@ question under `.mesh pending`, you see `` <who> asks: <text>; answer with `.mes
 `(full text: .mesh pending)` before the command when the text was cut), and the peer is told
 `escalated to the human; no answer yet (ref <id>)`. With `envoy_escalation_timeout: 0` (the default) the hand-off is
 immediate; otherwise the run is held up to that many seconds (never past the 120 s ceiling) for your `.mesh answer`.
+Escalations reach you only through the REPL, as that idle line, `.mesh pending` and `.mesh answer`; a headless or ACP
+session has no way to see or answer them.
 
 Every reply carries a `disposition` on the wire. What the peer hears, by what it sent:
 

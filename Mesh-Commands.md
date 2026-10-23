@@ -47,7 +47,7 @@ Wherever a verb takes a destination or identity, the first 8 characters are enou
 | `brief`     | `.mesh brief [note "text"\|note clear\|auto\|manual\|off]`                                                                                                                              | Show the brief your envoy answers peers with, or set its note or mode                            | either      |
 | `inbox`     | `.mesh inbox [--purge-files [--yes\|--dry-run]]`                                                                                                                                        | Drain the peer messages waiting for this node                                                    | drain works either; `--purge-files` on |
 | `pending`   | `.mesh pending`                                                                                                                                                                         | List the questions this node asked and the ones peers escalated to you                           | on          |
-| `answer`    | `.mesh answer <id> "text" [--attach <path> [--force]]`                                                                                                                                  | Answer an escalated question, or follow up on one this node asked                                | on          |
+| `answer`    | `.mesh answer <id> ["text"] [--attach <path> [--force]]`                                                                                                                                | Answer an escalated question, or follow up on one this node asked                                | on          |
 | `message`   | `.mesh message <destination> [--yes] "text" [--attach <path> [--force]]`                                                                                                                | Send your own text to one peer, bypassing the model                                              | on, trusted destination only |
 | `broadcast` | `.mesh broadcast [--yes] "text"`                                                                                                                                                        | Send a bulletin to every trusted peer with a known path                                          | on          |
 | `trust`     | `.mesh trust <destination> [--yes] [--label "text"] \| --identity <identity> [--yes] [--label "text"] \| --prune [--older-than 30d] [--dry-run\|--confirm prune-<N>]`                   | Trust one instance, or every instance of an identity, or prune stale trusted instances           | on          |
@@ -486,29 +486,49 @@ TAB offers: `--purge-files`, then `--yes` and `--dry-run` (each dropped once the
 
 ### `.mesh pending`
 
-Two lists of questions, how to act on them, and the access requests waiting on you:
+Two lists of questions and the access requests waiting on you, one block per entry in the `.mesh inbox` shape, a
+blank line between the blocks of a section:
 
 ```text
 Questions this node asked (awaiting a reply):
-  <id>  <dest8>  open  sent <time>  timeout <time>  <question>
+open . bob (5e6f7a8b) . sent 3m ago . id 3f4a5b6c
+  Please rename the branch before you merge it.
+  answer: .mesh answer 3f4a5b6c9d0e1f2a3f4a5b6c9d0e1f2a "..."
 Questions peers asked (escalated to you):
-  <id>  <dest8>  received <time>  <question>
-    envoy asks: <what the envoy wanted decided>
-answer one with `.mesh answer <id> <text>`
+awaiting your answer . alice (1a2b3c4d) . asked 2m ago . id 7c9d2e1f
+  Please delete docs/notes.md.
+  envoy asks: alice wants docs/notes.md deleted in this checkout; do you want that done?
+  answer: .mesh answer 7c9d2e1f8a7b6c5d7c9d2e1f8a7b6c5d "..."
 Access requests (decide with grant or refuse):
-  <id>  <dest8>  received <time>  2 paths; grant: .mesh grant <id> | refuse: .mesh refuse <id>
+access request . alice (1a2b3c4d) . asked 1m ago . id 9e8d7c6b
+  2 paths
+  grant: .mesh grant 9e8d7c6b5a4f3e2d9e8d7c6b5a4f3e2d | refuse: .mesh refuse 9e8d7c6b5a4f3e2d9e8d7c6b5a4f3e2d
 ```
 
-An asked question reads `open`, `escalated: the peer's human has been asked` or `answered, awaiting collect`. Empty
-lists print `  none`; the access section appears only when a request is waiting.
+The header line is painted in the tool-call colour (plain under `NO_COLOR`) and reads, dot-separated: the state, the
+peer as `<name> (<dest8>)` (`unknown` when this node has never heard the peer's name), when the question arrived as a
+relative age (`asked <age>` for a peer's question or access request, `sent <age>` for one this node asked), and
+`id <id8>`. An asked question's state is `open`, `escalated: the peer's human has been asked` or
+`answered, awaiting collect`; a peer's question reads `awaiting your answer`; an access request reads `access request`.
+The body is indented two spaces and word-wrapped to the terminal width: the question, then for a peer's question
+`envoy asks: <what the envoy wanted decided>` on its own line, then the footer naming the next command with the full
+id: `answer: .mesh answer <id> "..."`, or `grant: .mesh grant <id> | refuse: .mesh refuse <id>` for an access request,
+whose body is only its path count (the paths and the reason are never printed here). Empty lists print `  none`; the
+access section appears only when a request is waiting.
 
 TAB offers: nothing.
 
 ### `.mesh answer`
 
-`.mesh answer <id> "text"` prints `Sending your answer to <dest8> over the mesh...`, then an empty line, then either
+`.mesh answer <id>` first prints the question's block as `.mesh pending` shows it (who asked, when, the text and the
+envoy's framing), so you read what you are answering. With `"text"` on the line it then prints
+`Sending your answer to <dest8> over the mesh...`, then an empty line, then either
 `Answered <id8>.` for a question a peer escalated to you, or `Sent <id8> to <dest8> as a reply to <id8> (via direct|store-and-forward).`
-as a follow-up on a question this node asked. An unknown id is refused:
+as a follow-up on a question this node asked. Without text, a terminal gets the prompt `Your answer:`; the typed text
+is sent the same way, and an empty answer or a cancelled prompt (Esc, Ctrl-C) prints `Nothing sent.` and leaves the
+question open. When standard input is not a terminal there is no prompt, and the bare form is refused:
+`` `.mesh answer <id>` needs the text to send, and standard input is not a terminal, so there is no prompt to type it into; pass it on the line: `.mesh answer <id> "<text>"`. ``
+An unknown id is refused before any block is printed:
 `` `No open question has id <id>. `.mesh pending` lists the ones this node knows about.` ``
 An access-request id is sent to the verbs that decide one:
 `` `<id>` is an access request, not a question; decide it with `.mesh grant <id>` or `.mesh refuse <id>` ``
@@ -517,10 +537,12 @@ An access-request id is sent to the verbs that decide one:
 `mesh.fetch.inline_max_bytes` (`` Attaching `<name>` (<size>) inline. ``), as a reference the peer may fetch once
 within 15 minutes above it (`` Attaching `<name>` (<size>) as a reference; <dest8> may fetch it once within 15m. ``).
 `--force` lifts only the built-in deny on the named file. The rules are on
-[Mesh File Sharing](Mesh-File-Sharing#--attach-on-mesh-message-and-mesh-answer).
+[Mesh File Sharing](Mesh-File-Sharing#--attach-on-mesh-message-and-mesh-answer). A refused attachment is reported
+before the block and before any prompt.
 
-TAB offers: the open question ids (the ones peers escalated, described by their text, and this node's own asked
-ids; never access requests), then `--attach `, share-root paths after it, then `--force`.
+TAB offers: the open question ids (the ones peers escalated, then this node's own asked ids; never access requests),
+each described as `<id8> . <name> (<dest8>) . <age> . "<question>"` with the question cut on a word and marked `...`
+past 60 characters; then `--attach `, share-root paths after it, then `--force`.
 
 ### `.mesh message`
 

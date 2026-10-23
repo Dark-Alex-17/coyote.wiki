@@ -310,7 +310,7 @@ or `granted, standing`), then the last `mesh__list` listing (`<size> B . listed 
 
 ```text
 Usage: .mesh message <destination> [--yes] "text" [--attach <path> [--force]]
-Usage: .mesh answer <id> "text" [--attach <path> [--force]]
+Usage: .mesh answer <id> ["text"] [--attach <path> [--force]]
 ```
 
 `--attach <path>` sends one file under the share root with the message. Up to `mesh.fetch.inline_max_bytes`
