@@ -545,6 +545,9 @@ An unknown id is refused before any block is printed:
 `` `No open question has id <id>. `.mesh pending` lists the ones this node knows about.` ``
 An access-request id is sent to the verbs that decide one:
 `` `<id>` is an access request, not a question; decide it with `.mesh grant <id>` or `.mesh refuse <id>` ``
+A question another Coyote process on the same config dir closed under the verb, whether it went before the verb's own
+lookup or under it, is reported with nothing sent and nothing to retry:
+`` `<id>` was already closed by another process, so nothing more was done. .mesh pending shows what is still open. ``
 
 `--attach <path> [--force]` sends a file under the share root with the answer: inline up to
 `mesh.fetch.inline_max_bytes` (`` Attaching `<name>` (<size>) inline. ``), as a reference the peer may fetch once
@@ -581,7 +584,7 @@ reported with nothing sent and nothing to retry, in `--all` too (where it is not
 `` `<id>` was already closed by another process, so nothing more was done. .mesh pending shows what is still open. ``
 
 `.mesh dismiss --all` dismisses every open escalated question at once and leaves access requests alone. It lists
-them first, one row each as `  <id8> . <name> (<dest8>) . asked <age>`, then asks
+them first, one row each as `  <id> . <name> (<dest8>) . asked <age>`, then asks
 `Dismiss <N> open questions? Each asker hears that the human declined to answer.` (`1 open question` when one is
 open; with `--silent`: `Dismiss <N> open questions without telling the askers?`); `--yes` skips the prompt,
 `--dry-run` prints the list and
@@ -996,6 +999,9 @@ granted stops the verb:
 `.mesh refuse <id>` prints `Refused <id8>: N paths for <dest8> (via ...).` A question's id is redirected:
 `` `<id>` is a question, not an access request; answer it with `.mesh answer <id>` ``; an unknown one:
 `` No open access request has id <id>. `.mesh pending` lists the ones this node knows about. ``
+A request another Coyote process on the same config dir decided under either verb is reported with nothing sent
+and no grant written:
+`` `<id>` was already closed by another process, so nothing more was done. .mesh pending shows what is still open. ``
 
 TAB offers: the pending access-request ids, labelled `<peer short> . <N paths> . <age>`; `grant` then offers
 `--standing` and `--for `, and after `--standing` `--global` and `--workspace`.
