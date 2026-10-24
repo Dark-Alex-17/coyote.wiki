@@ -147,9 +147,10 @@ arriving before the next drain are folded into one carrying `count`; `peer_reply
 | `peer_message` after your `.mesh answer`     | `` `the human answered via `.mesh answer`; nothing to do` ``           |
 
 Only a top-level session with `function_calling_support` on, `mesh.enabled` true and a running node sees the tools.
-`.mesh on` adds them to the tool catalog live and `.mesh off` removes them. Sub-agents never see them (a spawned child
-has no node of its own), and built-in agents, the envoy included, never do. Trust is checked on every call; every miss
-is the same `not_trusted` error.
+`.mesh on` adds them to the tool catalog live and `.mesh off` removes them. A graph agent's `session:` chat turn gets
+them the same way, from the global mesh state, and its `session.chat.tools` never names them. Sub-agents never see
+them (a spawned child has no node of its own), and built-in agents, the envoy included, never do. Trust is checked on
+every call; every miss is the same `not_trusted` error.
 
 A failed send comes back as `status: error` with one of these kinds: `not_trusted`, `unknown_destination`,
 `not_running`, `content_too_long`, `title_too_long`, `invalid_fields`, `invalid_parts`, `refused`, `direct`,

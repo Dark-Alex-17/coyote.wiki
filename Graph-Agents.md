@@ -2137,8 +2137,11 @@ startup.
   declared anywhere (add it to initial_state, or have a node write it via
   state_updates / output_schema)`); a denied tool in `session.chat.tools`
   fails with `session.chat.tools entry 't' is not allowed in the chat turn
-  (the agent__, job__, todo__, user__ and memory__ built-in families are
-  refused)`. A key that is not one of
+  (the agent__, job__, todo__, user__, memory__ and mesh__ built-in families
+  are refused)`, and a `mesh__*` entry with `session.chat.tools entry
+  'mesh__send' is not allowed in the chat turn (the mesh tools follow .mesh
+  on and .mesh off, not session.chat.tools); drop it from the list and run
+  .mesh on`. A key that is not one of
   `expose`, `route`, `chat` (or, inside them, `model`, `instructions`,
   `memory`, `tools`, and under `chat` also `agent`, `variables`) is an
   unknown-field error
@@ -2280,12 +2283,20 @@ Every `chat.tools` entry must name a GLOBAL tool declared for the agent
 loads:
 
 Denied in `chat.tools`: every tool under `agent__*`, `job__*`, `todo__*`,
-`user__*`, `memory__*`.
+`user__*`, `memory__*`, `mesh__*`.
 
 The memory tools arrive through `chat.memory` instead of the list;
 `skill__*` tools may be listed by name (the agent is warned when it declares
 no skill functions, as with `skills_enabled: false` or function calling
 off).
+
+The mesh tools are not configured here at all: they follow the global mesh
+(`.mesh on` / `.mesh off`). A graph agent's chat turn gets the `mesh__*`
+tools exactly as any other session does, from the global mesh state (on =
+declared, off = absent), and `session.chat.tools: [mesh__send]` is refused
+as the file loads with `session.chat.tools entry 'mesh__send' is not allowed
+in the chat turn (the mesh tools follow .mesh on and .mesh off, not
+session.chat.tools); drop it from the list and run .mesh on`.
 
 When the chat turn's model has no function calling, a non-empty
 `chat.tools` is an error when the agent is engaged. With `chat.model` unset
