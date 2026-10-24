@@ -105,7 +105,7 @@ the environment of every hook process (which ones are present depends on the eve
 | `COYOTE_HOOK_NAME`                  | The `name:` of the hook being run (set on every event)                                                                                                          |
 | `COYOTE_CONFIG_DIR`                 | The Coyote configuration directory (set on every event)                                                                                                         |
 | `COYOTE_EVENT_TIMESTAMP`            | When the event fired, RFC 3339 UTC (set on every event)                                                                                                         |
-| `COYOTE_SESSION_ID`                 | The active session's name, when a session is present                                                                                                            |
+| `COYOTE_SESSION_ID`                 | The active session's name, when a session is present; on events fired from a spawned child that has a [child session](Sessions#child-sessions), the child's session id |
 | `COYOTE_AGENT_NAME`                 | The active agent's name, when an agent is present                                                                                                               |
 | `COYOTE_ERROR`                      | The turn's error text, on `turn.failed`                                                                                                                         |
 | `COYOTE_GRAPH_BRANCH`               | `run` or `chat`, on `turn.completed` / `turn.interrupted` / `turn.failed` when the turn went through a graph agent's `session:` block                           |
@@ -122,6 +122,7 @@ the environment of every hook process (which ones are present depends on the eve
 | `COYOTE_LLM_STATUS`                 | The HTTP status code, on `llm.request.failed` with kind `api_error`                                                                                             |
 | `COYOTE_LLM_ERROR`                  | The request's error text (the immediate error only, like `COYOTE_TOOL_ERROR`), on `llm.request.failed`                                                          |
 | `COYOTE_AGENT_ID`                   | The agent run's id (spawn id, or `top-<name>-<nonce>` for top-level runs), on `agent.*` events                                                                  |
+| `COYOTE_AGENT_SESSION_ID`           | The spawned child's session id (`sess_<agent>_<12 hex>`), on `agent.*` events of a child that has a [child session](Sessions#child-sessions); absent on top-level runs and when child sessions are off |
 | `COYOTE_AGENT_ERROR`                | The agent run's error text, on `agent.failed`                                                                                                                   |
 | `COYOTE_ESCALATION_ID`              | The escalation's id (stable across both events for one escalation), on `escalation.*` events                                                                    |
 | `COYOTE_ESCALATION_FROM_AGENT_ID`   | The **asking** agent's id, on `escalation.*` events                                                                                                             |

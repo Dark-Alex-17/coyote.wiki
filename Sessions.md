@@ -199,6 +199,7 @@ The following settings are available to customize the default behavior of sessio
 | `compression_keep_last`  | Upper bound on the number of most recent messages kept word-for-word after compression. The kept tail always starts at a user message and is also limited by a token budget (the smaller of half the threshold and a quarter of the safety-valve limit), so fewer messages may survive. Earlier messages are folded into the summary. `0` (the default) keeps nothing. |
 | `compression_model`      | Model to use for the compression (summarization) LLM call (e.g. `openai:gpt-4o-mini`), letting you use a cheaper/faster model than the session's current model. If the specified model fails (unknown model, API error, or timeout), Coyote prints a warning and falls back to the session's current model. `null` (the default) uses the session's current model. Agents can override this per-agent via `compression_model` in their `config.yaml`.       |
 | `max_tool_result_chars`  | Caps the number of characters from any single tool result forwarded to the model. Results that exceed this limit are truncated and a notice is prepended. Useful for preventing large tool outputs from consuming context. `null` (the default) disables the cap.                                                                                                       |
+| `child_sessions`         | Whether agents spawned from this process get a persisted [child session](#child-sessions) of their own. `null` (the default) turns it on. `false` turns it off everywhere: the parent session gets no `uid`, no child file is written, and every spawn result carries `session_id: null`. An agent's own `config.yaml` can carry `child_sessions: false` to opt itself out when it is spawned (its own children still consult their own config), but an agent can never re-enable what this setting turned off. `dry_run: true` forces it off. A spawn-time setting: it cannot be changed with `.set`. |
 
 See [Session Compression](Session-Compression) for how compression works and how to tune it.
 
@@ -226,6 +227,96 @@ at runtime using the `.set` command or configured in the session's YAML file:
 | `skill_instructions`       | Global `skill_instructions` value       | Custom text for the skill-discovery hint. `null` to reset to the built-in default.                                              |
 
 For more information on the Todo System, see the [Todo System documentation](TODO-System).
+
+# Child Sessions
+
+Every agent spawned with `agent__spawn`, and every task the queue dispatches on its own (`agent__task_create` through
+`agent__task_complete`), runs under a persisted **child session**. The spawn result carries the child's `session_id`,
+and a later `agent__spawn` with that id wakes the child with its full transcript and the new prompt appended. The tool
+surface and the refusals are described under [Resuming a child](Agents#resuming-a-child) on the Agents page; the
+`child_sessions` setting above turns the feature off.
+
+## Layout
+
+Every spawning process owns a root directory under `<cache dir>/sessions/`. A spawner whose session has a `uid` (a
+32-hex uuid the session file records the first time the session spawns a child or runs a graph) keeps its children
+under `sessions/<uid>/`; a spawner with no session uses `sessions/_proc/<pid>-<start>/`. Inside a root:
+
+- **`root.yaml`:** the root's identity: `version`, `created_at`, `parent_paths` (the canonical path of every saved
+  parent session file), `last_pid`, `last_pid_start` and `last_saved_at`.
+- **`children/<sid>.yaml`:** the child's transcript, an ordinary session file.
+- **`children/<sid>.meta.yaml`:** the child's sidecar: `session_id`, `agent`, `status`, `agent_id`, `pid`,
+  `pid_start`, `created_at`, `updated_at`, `spawner_session_id`, `spawner_agent_id`, `prompt_head` (the first 200
+  characters of the spawn prompt), `task_id` (the queue's id when the task queue dispatched the child) and `error`.
+
+Directories are `0700` and files `0600`; every file is written to a temporary name and renamed into place. A session
+id has the shape `sess_<agent>_<12 hex>`.
+
+## Statuses
+
+The child's own process records `running`, `completed`, `failed` or `cancelled` in the sidecar. `crashed` is never
+written: it is derived when the sidecar is read, for a `running` child whose recording process (`pid`, `pid_start`)
+is gone. A crashed child is still resumable.
+
+## Resuming
+
+Passing a child's `session_id` to `agent__spawn` resumes it. The child keeps the stored transcript, instructions and
+`variables`, wakes under a fresh agent id and runs on the spawned agent's resolved model (its pinned `model:` or the
+spawner's current model, the same a fresh spawn gets). The sidecar's `spawner_*`, `task_id` and `prompt_head` stay as
+the first spawn wrote them, `status` returns to `running`, `error` is cleared, and the result returns the same
+`session_id`.
+
+A graph agent spawned as a child always runs its graph (never the chat classifier), seeded with `previous_turns` from
+the child session, and the run is recorded into the same child session file (prompt, output and the run record) exactly
+as a REPL `.run` under a session records; a resumed graph child runs the graph again straight away with the new
+prompt. See [`{{previous_turns}}`](Graph-Agents#previous_turns-automatically-seeded-under-a-session).
+
+## When the file is written
+
+The child session file is written when the child is seated (an empty transcript) and then at the end of every
+tool-loop turn, not after every tool round; a long tool loop checkpoints earlier only once its in-flight tool output
+has grown large. A child killed mid-loop therefore resumes from its last completed turn.
+
+## What survives the parent's exit
+
+Saving the parent session appends its canonical path to `parent_paths` in `root.yaml` and bumps `last_saved_at`. When
+the process exits, the root is settled from what is on disk:
+
+- A `_proc/` root is removed with its process.
+- A `uid` root whose session is exited unsaved (`save_session: false` in effect) is removed whole.
+- Otherwise, if a parent session file still exists, children created after the last save are deleted (all of them
+  when the parent was never saved) and the rest stay. If no parent file exists, the root goes.
+- A save at exit keeps everything.
+
+Headless runs (`-e`, a directive, `--macro`) never wait for or cancel running children: a child still running when the
+process ends keeps `running` in its sidecar and reads `crashed` afterwards, and can still be resumed.
+
+## Session commands
+
+- **`.exit session`** and leaving the REPL cancel running children the way Ctrl-C does and wait up to 5 s for them to
+  record `cancelled`; a child that outlives the wait stays `running` and later reads `crashed`. `.exit session` with
+  nothing attached is a no-op.
+- **`.empty`** clears the transcript and removes the child directory. The `uid` stays and the directory is re-created
+  at the next spawn.
+- **`.fork`** copies every child file byte-for-byte to a new root for the fork, so the two parents own disjoint
+  directories and the copied children keep their ids and are resumable from the fork. A child still running at fork
+  time copies as `running` and later reads `crashed` on the fork, because its live handle finishes on the original
+  root.
+- **`.delete session`** refuses the attached session. Deleting a saved parent file forgets it in its root and removes
+  the root when no parent file refers to it any more; deleting an agent's data does the same per session file.
+
+## Sweep at startup
+
+The REPL sweeps `<cache dir>/sessions/` once at start, and the sweep never fails the start:
+
+- a root without a usable `root.yaml` goes an hour after its last change;
+- a root whose recorded parent files are all gone goes (a parent directory that itself does not exist counts as
+  unreachable, and such a root is skipped);
+- a root with no parent recorded goes once the process that wrote it is dead, unless `recovery.yaml` sits in it;
+- `_proc/<pid>-<start>/` directories go when their process is dead.
+
+Right before a removal, `root.yaml` is re-read and a root a live process adopted in the meantime is kept. Every
+removal is logged.
 
 # Mid-Stream Interruption
 

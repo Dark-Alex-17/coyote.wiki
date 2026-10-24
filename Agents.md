@@ -634,7 +634,7 @@ When `can_spawn_agents` is enabled, the agent receives tools for spawning and ma
 
 | Tool                    | Description                                                                                                            |
 |-------------------------|------------------------------------------------------------------------------------------------------------------------|
-| `agent__spawn`          | Spawn a child agent in the background, optionally passing its declared `variables`. Returns an agent ID immediately.  |
+| `agent__spawn`          | Spawn a child agent in the background, optionally passing its declared `variables`. Returns an agent ID immediately, plus the child's `session_id`. Pass `session_id` to resume a child instead of spawning fresh (see [Resuming a child](#resuming-a-child)). `null` on a spawn result means that child cannot be resumed (child sessions are off). |
 | `agent__check`          | Non-blocking check: is the agent done? Returns `PENDING` or the result.                                                |
 | `agent__collect`        | Blocking wait: wait for an agent to finish, return its output. A user Ctrl-C during the wait returns `{"status":"interrupted"}` and leaves the child running; collect it again or cancel it later. |
 | `agent__list_available` | List all agent types installed and available to spawn (name + description + declared variables). Discovery counterpart to `agent__spawn`. |
@@ -666,6 +666,33 @@ Any agent defined in your `<coyote-config-dir>/agents/` directory can be spawned
 - Run in a fully isolated environment (separate session, config, and tools)
 - Have their output suppressed from the terminal (no spinner, no tool call logging)
 - Return their accumulated output to the parent when collected
+
+### Resuming a child
+
+Every spawn result carries a `session_id` (`sess_<agent>_<12 hex>`), and so do the results of `agent__check`,
+`agent__collect` and `agent__cancel`, every row of `agent__list_running` and every `auto_dispatched` entry returned by
+`agent__task_complete`. The key is always present; it is `null` when child sessions are off (see
+[Child Sessions](Sessions#child-sessions)). Passing that id as `session_id` to `agent__spawn` resumes the child: it
+wakes with its full transcript and the new `prompt` appended, under a fresh agent id, and the result returns the same
+`session_id`. `variables` on a resume must equal the ones stored at the first spawn (omitted means the stored ones); a
+non-string `session_id` is treated as omitted. A fix or follow-up to a child's work resumes that child's `session_id`;
+a fresh spawn is for new work.
+
+```
+agent__spawn --agent coder --session_id sess_coder_0f3a9c2b7d14 --prompt "Fix: the new test fails on an empty input"
+```
+
+A resume is refused, in this order, when:
+
+- child sessions are off (the error names the source: `child_sessions: false in <config dir>/config.yaml`,
+  `child_sessions: false in <agent data dir>/config.yaml`, or `dry_run: true`);
+- the id is malformed (`expected sess_<agent>_<12 hex>`);
+- the id is unknown (the error lists up to 10 recent ids, newest first, `crashed` ones labelled `(crashed)`, then
+  `(+N more)`);
+- the id belongs to another agent;
+- the child is still running (collect or cancel it first);
+- `variables` differ from the stored ones (the error lists the keys);
+- the stored transcript is over the agent's model window (`child compression is not available yet - spawn fresh`).
 
 ### Passing Agent Variables at Spawn
 

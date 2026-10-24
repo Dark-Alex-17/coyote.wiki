@@ -222,6 +222,20 @@ nodes:
   Keys inside `session`, `route` and `chat` are checked; a mistyped block name
   is ignored like any other unrecognised top-level key. See
   [Sessions](#sessions).
+- **`carry`:** Optional. A list of state keys remembered into the session's
+  last-run record after each run and seeded back into `initial_state` on the
+  next run; only keys the graph still lists in `carry:` are re-seeded. Each
+  key must be declared, non-blank, unique, not reserved (`initial_prompt`,
+  `previous_turns`) and not a variable name (`carry key '<k>' is also a
+  variable; carried values would out-rank --variables`). Values over 16 KiB:
+  strings are cut from the front, anything else is dropped with a warning.
+  Carried values are never shown by `.info session` or the run record.
+  Precedence, lowest first: variables (they fill absent keys),
+  `initial_state`, carried values, a parent's `inputs`, `initial_prompt` and
+  `previous_turns`, node writes. The bundled `coder` carries `plan_summary`,
+  `files_to_modify` and `files_to_create` and renders `{{previous_turns}}` in
+  its prompts, so a resumed coder plans the delta on top of its earlier
+  plan.
 - **`max_concurrency`:** Caps the number of branches that can execute
   concurrently in any single parallel super-step. Default 8. Per-`map` nodes
   can override this with their own `max_concurrency` field. The graph-wide
@@ -298,6 +312,29 @@ parse_input:
 You do not need to (and should not) put `initial_prompt` in `initial_state` as it is overwritten by the dispatcher,
 and `inputs.initial_prompt` on a parent's agent node is rejected (see
 [Passing state into a child graph agent](#passing-state-into-a-child-graph-agent-inputs)).
+
+### `{{previous_turns}}`: Automatically Seeded Under a Session
+
+When a graph runs under a session (a REPL `.run`, or a graph agent spawned as
+a child with a [child session](Sessions#child-sessions)), the dispatcher seeds
+the session's earlier exchanges into state under the reserved key
+**`previous_turns`** before any node runs: the user and assistant lines,
+rendered as `user: ...` / `assistant: ...`, capped at 24 KiB by dropping the
+oldest exchanges whole behind a `[N earlier turn(s) omitted]` line (the newest
+exchange is front-truncated with `...` only when it alone exceeds the budget).
+Without a session the key is `""`. System rows are skipped, so the role prompt
+never reaches `previous_turns`, and neither does the summary
+`.compress session` writes into that same System row: a compressed session
+renders only its kept tail. Tool rows and tool-call payloads are skipped too.
+
+`previous_turns` is reserved like `initial_prompt`. Declaring it in
+`initial_state` fails to load with `initial_state key 'previous_turns' is
+reserved (the dispatcher seeds it)`, a `variables[]` entry named
+`previous_turns` fails with `variables[] name 'previous_turns' is reserved`,
+and an agent node's `inputs.<key>` naming either reserved key is rejected as
+reserved. A graph that wants its earlier turns in a prompt renders
+`{{previous_turns}}` where it needs them; the bundled `coder` does, alongside
+its [`carry`](#graphyaml-top-level-fields) list.
 
 ---
 
@@ -539,6 +576,10 @@ The script receives the current graph state in one of two forms (use whichever f
 
 Exactly one of the two is set per script invocation; **always check both**.
 The temp file (when used) is cleaned up automatically after the graph finishes.
+
+Under a session, [`previous_turns`](#previous_turns-automatically-seeded-under-a-session) alone can add up to 24 KiB
+to the state, so the state crosses the 32 KiB inline limit sooner and arrives in `GRAPH_STATE_FILE` instead of
+`GRAPH_STATE`. Scripts must keep handling both.
 
 Script nodes also receive the same environment that custom agent tools get when called
 from normal agents:
