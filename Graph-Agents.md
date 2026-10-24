@@ -2346,7 +2346,12 @@ the chat turn uses the session's model, so a model switched to mid-session
 prints `Warning: session.chat.tools: tools unavailable on
 '<model>' (no function calling)` once per session. With `chat.memory: true`
 on such a model the `MEMORY.md` section is still inlined, with the
-without-tools cap, and the warning says so.
+without-tools cap, and the warning says so. The warning names what the
+block asked for: the listed tools when any would have been declared, else
+the memory tools. A block that lists nothing and asks for no memory can
+still lose the mesh tools while the mesh is on; that warning reads
+`Warning: session.chat: mesh tools unavailable on '<model>' (no function
+calling); they follow .mesh on and .mesh off`.
 
 ### Handing chat turns to a config agent
 
