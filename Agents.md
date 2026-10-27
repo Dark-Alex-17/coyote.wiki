@@ -639,6 +639,7 @@ When `can_spawn_agents` is enabled, the agent receives tools for spawning and ma
 | `agent__collect`        | Blocking wait: wait for an agent to finish, return its output. A user Ctrl-C during the wait returns `{"status":"interrupted"}` and leaves the child running; collect it again or cancel it later. |
 | `agent__list_available` | List all agent types installed and available to spawn (name + description + declared variables). Discovery counterpart to `agent__spawn`. |
 | `agent__list_running`   | List all subagents you have spawned, with their status.                                                                |
+| `agent__list_sessions`  | List this context's child sessions newest first: each row carries the resumable `session_id`, the agent, its effective status (incl. `crashed`), `created_at`/`updated_at`, `prompt_head` and the run count `runs`; page with `page_size` (default 20, max 100) and `cursor` (the `session_id` to continue after). |
 | `agent__cancel`         | Cancel a running agent by ID.                                                                                          |
 
 Ctrl-C in the REPL is two-stage around spawned children: the first press interrupts only the parent's turn, and a
