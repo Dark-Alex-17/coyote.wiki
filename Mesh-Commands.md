@@ -1040,8 +1040,7 @@ attachment reference it already fetched answers
 (` That copy is no longer at that path.` follows when the staged copy is gone), then a grant it was given that has run out answers
 `` The grant for `<path>` from <dest8> expired at <time>; ask again with mesh__request_access, or ask the person at that node to run .mesh allow <path>. ``.
 Too large: `` <dest8> serves files of at most <limit> bytes and `<path>` is larger. Ask <dest8>'s human for a smaller copy, or for the file another way. ``
-(the per-file ceiling note takes the place of the last sentence when the limit is that ceiling). A peer without file
-service: `<dest8> does not share files; it may run an older Coyote or have sharing off. .mesh info <dest8> shows what its last status card advertises; ask the person at that node to upgrade or turn sharing on, then try again.`
+A peer without file service: `<dest8> does not share files; it may run an older Coyote or have sharing off. .mesh info <dest8> shows what its last status card advertises; ask the person at that node to upgrade or turn sharing on, then try again.`
 `--if-sha256 <hex>` with
 the hash of the copy you hold answers `` The peer's copy of `<path>` still has the sha256 you hold; nothing was fetched. ``
 when nothing changed. An untrusted destination is refused with the trust refusal and the tail

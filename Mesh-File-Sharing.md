@@ -287,7 +287,7 @@ then one of:
 | not shared     | `` <dest8> did not serve `docs/guide.md`: either it is not shared with this node or it does not exist there - a peer never says which. To get it, ask the person at that node to run .mesh allow docs/guide.md, or let the model request access with mesh__request_access. `` |
 | not shared, attachment already fetched | `` `docs/guide.md` was a one-time attachment from <dest8> and this node already fetched it (staged at <inbox path>). Ask for it again with .mesh message <dest8> if you need a fresh copy. ``; ` That copy is no longer at that path.` follows when the staged copy is gone |
 | not shared, grant expired | `` The grant for `docs/guide.md` from <dest8> expired at <time>; ask again with mesh__request_access, or ask the person at that node to run .mesh allow docs/guide.md. `` |
-| too large      | `` <dest8> serves files of at most <limit> bytes and `docs/guide.md` is larger. Ask <dest8>'s human for a smaller copy, or for the file another way. `` (the per-file ceiling note below takes the place of the last sentence when the limit is that ceiling) |
+| too large      | `` <dest8> serves files of at most <limit> bytes and `docs/guide.md` is larger. Ask <dest8>'s human for a smaller copy, or for the file another way. `` |
 | no file service | `<dest8> does not share files; it may run an older Coyote or have sharing off. .mesh info <dest8> shows what its last status card advertises; ask the person at that node to upgrade or turn sharing on, then try again.` |
 
 The two `not shared, ...` rows are checked first, from what this node remembers about the peer: an attachment
@@ -413,7 +413,6 @@ are peer-chosen data to pass back to `mesh__fetch` and nowhere else.
 | Setting / constant             | Value                           | Meaning                                                                 |
 |--------------------------------|---------------------------------|-------------------------------------------------------------------------|
 | `mesh.fetch.max_bytes`         | default 4194304 (1 to 4194304)  | the largest file this node serves to a peer                             |
-| per-file ceiling               | 1048447 bytes (about 1 MiB)     | the served limit is `min(max_bytes, 1048447)` today (below)             |
 | `mesh.fetch.inline_max_bytes`  | default 65536 (1 to 98304)      | the largest file a peer may attach inline to a message; larger ones are dropped by the receiver |
 | inline fetch text              | 32768 bytes                     | the largest fetched file whose UTF-8 text `mesh__fetch` also returns inline |
 | fetch timeout                  | 120 s                           | per `.mesh fetch` / `mesh__fetch` request                               |
@@ -422,13 +421,11 @@ are peer-chosen data to pass back to `mesh__fetch` and nowhere else.
 | lend                           | 15 minutes, 1 fetch per path    | a reference attached to a message                                       |
 | `--for`                        | at most 30d                     | a one-off grant's life; longer is `--standing`                           |
 
-> **Note:** the per-file ceiling is a workaround, not a protocol limit. The current transport layer can only
-> send a file that fits one segment, so Coyote serves at most 1048447 bytes today however high `max_bytes` is set. A
-> refusal at that limit says so; from `.mesh fetch`, where the peer's setting is the one the ceiling overrides:
-> `This build carries at most 1048447 bytes (about 1 MiB) per file over the mesh, whatever the peer's max_bytes allows; a larger file has to travel another way.`
-> From `.mesh grant`, refusing a file this node itself would not serve, the same note names this node's setting:
-> `This build carries at most 1048447 bytes (about 1 MiB) per file over the mesh, whatever this node's mesh.fetch.max_bytes allows; a larger file has to travel another way.`
-> Once the transport layer can send larger files, `max_bytes` applies alone.
+> A size refusal names the limit of the node that holds it. From `.mesh fetch` it is the peer's `max_bytes`:
+> `` <dest8> serves files of at most <limit> bytes and `docs/guide.md` is larger. Ask <dest8>'s human for a smaller copy, or for the file another way. ``
+> From `.mesh grant`, judging a requested file against this node's own `mesh.fetch.max_bytes` before anything is
+> granted:
+> `` `docs/big.bin` would not be served even once granted (it is <size> and this node serves at most <limit> bytes); refuse the request with `.mesh refuse <id>`, or lift the rule first. ``
 
 ## Notifications and hooks
 

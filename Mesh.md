@@ -425,10 +425,6 @@ sudo scripts/mesh-netns/teardown.sh
   needs to verify the message, is not kept across restarts either.
 - Choosing a fixed propagation node yourself is not supported (see
   [Propagation nodes](Mesh-Deployment#propagation-nodes)).
-- A fetch serves at most `min(mesh.fetch.max_bytes, 1048447)` bytes, about 1 MiB, whatever `max_bytes` says: the
-  current transport layer can only send a file that fits one segment. A larger file is answered `too_large` with that
-  limit. This is a limit of today's Coyote, not of the protocol; once the transport layer sends larger files,
-  `max_bytes` applies alone.
 - No automated test has run a node on Windows; the manual procedure on
   [Mesh Platform Support](Mesh-Platform-Support) covers that.
 

@@ -62,7 +62,8 @@ mesh:
   fetch:                         # File sharing between trusted peers
     inline_max_bytes: 65536      # Largest file a peer may attach inline to a message; larger files are dropped by the receiver (default: 65536; must be 1 to
                                  # 98304, the per-message total)
-    max_bytes: 4194304           # Largest file this node serves to a peer that fetches it; a larger one is refused (default: 4194304; must be 1 to 4194304, 4 MiB; served limit is currently capped near 1 MiB by a transport workaround, see below)
+    max_bytes: 4194304           # Largest file this node serves to a peer that fetches it; a larger one is refused (default: 4194304; must be 1 to 4194304,
+                                 # 4 MiB)
     inbox_dir: null              # Absolute directory where files peers send inline, and files this node fetches, are staged, under <inbox_dir>/<instance id>;
                                  # keep it outside any workspace you share, or peers could fetch each other's staged files
                                  # (default: null = <cache dir>/mesh/inbox/<instance id>)
@@ -103,7 +104,7 @@ mesh:
 | `link_timeout_secs`          | seconds or null          | `null`           | How long to wait for the link to open and identify before a request on the same five paths; raises the built-in 10 s and never lowers it; `null` = 10. See [Timers](#timers) | 10 to 31536000 when enabled |
 | `propagation_sync_interval_secs` | seconds              | `300`            | Seconds between automatic fetches from a propagation node; the first runs once a node is heard after the join; `0` = only on `.mesh sync`; off while `announce` is false | <= 31536000 when enabled |
 | `fetch.inline_max_bytes`     | bytes                    | `65536`          | Largest file a peer may attach inline to a message; larger files are dropped by the receiver                   | 1 to 98304 when enabled     |
-| `fetch.max_bytes`            | bytes                    | `4194304`        | Largest file this node serves to a peer that fetches it; a larger one is refused. See [fetch](#fetch) for the ceiling currently applied under it | 1 to 4194304 when enabled |
+| `fetch.max_bytes`            | bytes                    | `4194304`        | Largest file this node serves to a peer that fetches it; a larger one is refused                                | 1 to 4194304 when enabled |
 | `fetch.inbox_dir`            | absolute path or null    | `null`           | Where files peers send inline and files this node fetches are staged, under `<inbox_dir>/<instance id>`; `null` = `<cache dir>/mesh/inbox/<instance id>` | absolute when set and enabled |
 | `envoy_memory.enabled`       | bool                     | `false`          | Remember a trusted peer's thread between messages: the peer's turns and what the node sent back, per (proved sender identity, thread), owner-only under `<cache dir>/mesh/envoy-sessions/<instance id>`; off by default, so nothing a peer says is carried into its next run. See [envoy_memory](#envoy_memory) | - |
 | `envoy_memory.max_sessions`  | count                    | `256`            | Most threads remembered across all peers; the least recently used go first                                     | >= 1 when enabled           |
@@ -216,11 +217,9 @@ unchanged. The setting is read at `.mesh on` and shown by `.mesh info`.
 The three `fetch.*` keys bound file sharing; the share set, grants and the verbs are on
 [Mesh File Sharing](Mesh-File-Sharing).
 
-`max_bytes` is what this node is willing to serve, but the limit a request is held to today is
-`min(max_bytes, 1048447)`, about 1 MiB: the current transport layer can only send a file that fits one segment. A
-larger file is refused as `too_large` with the limit actually applied, and a pre-flight on `.mesh grant` says
-`it is <size> and this node serves at most <limit> bytes`. The ceiling goes away once the transport layer can send
-larger files; `max_bytes` then applies alone. Raising `max_bytes` above the ceiling changes nothing today.
+`max_bytes` is the limit a request is held to. A larger file is refused as `too_large` with that limit, and a
+pre-flight on `.mesh grant` says `it is <size> and this node serves at most <limit> bytes`. A file above one Resource
+segment, about 1 MiB, travels as a split Resource; nothing under `max_bytes` caps it.
 
 `inline_max_bytes` is the other direction: the largest file a peer may attach inline to a message this node receives.
 The per-message inline total is 98304 bytes, which is why the key cannot exceed it.
