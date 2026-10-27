@@ -137,6 +137,26 @@ clients:
     prompt_cache: false      # Optional - Anthropic prompt caching (default: true)
 ```
 
+## Cache TTL
+
+Anthropic caches a breakpoint for 5 minutes by default, or for 1 hour at a higher write price. A root session paced
+by a human is often idle for more than 5 minutes between turns, and every idle gap longer than the TTL rewrites the
+whole cached prefix on the next call, so Coyote requests the 1-hour TTL for the system prompt and tool declarations
+on long-lived root session turns. The two message breakpoints keep the 5-minute TTL (Anthropic requires TTLs to be
+non-increasing from tools through system to messages), and spawned children, graph nodes, and detached one-shots
+always use 5 minutes because they run back to back.
+
+The app-level `prompt_cache_ttl` knob in `config.yaml` controls this:
+
+```yaml
+prompt_cache_ttl: null       # Optional - "1h" (default; null = 1h) or "5m" (any other value counts as 5m)
+```
+
+It applies to Anthropic models on every client that caches (`claude`, `bedrock`, `vertexai`). Anthropic bills a
+1-hour cache write at 2x the input price (a 5-minute write is 1.25x), but the model catalog carries a single
+`cache_write_price` (the 5-minute rate), so the `$` figures in the prompt and `.info session` under-count 1-hour
+writes by that ratio until the catalog grows a 1-hour write price.
+
 > [!NOTE]
 > * On Bedrock, cache points are only added for Anthropic models (`anthropic.*` / `*claude*` model IDs); requests for
 >   all other Bedrock models are unaffected.

@@ -180,8 +180,12 @@ Two cap constants control how much memory content is injected:
 In without-tools mode, drill files are appended alphabetically until the cap is exhausted; any omitted files are 
 reported via a truncation marker in the injection block.
 
-If the `MEMORY.md` indexes alone exceed the cap, coyote injects them fully and logs a warning. A partial index would 
-confuse the LLM more than going over budget by a few hundred chars.
+If the `MEMORY.md` indexes alone exceed the cap, coyote truncates them to the cap and logs a warning. Each index gets
+an even share of the cap (an index that fits in its share hands the rest to the other), the cut falls on a line
+boundary so no entry is split, and a comment after the truncated block tells the LLM how many chars were dropped and
+that `memory__list` and `memory__read` reach the rest. In without-tools mode the indexes are truncated the same way
+and drill bodies fill whatever budget is left. Raise `memory_cap_*` or prune the index to inject more; an unbounded
+index would otherwise ride into every prompt of every session and agent that injects memory.
 
 ## When NOT to Use Memory
 
