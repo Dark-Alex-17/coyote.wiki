@@ -266,6 +266,11 @@ spawner's current model, the same a fresh spawn gets). The sidecar's `spawner_*`
 the first spawn wrote them, `status` returns to `running`, `error` is cleared, and the result returns the same
 `session_id`.
 
+A child whose stored transcript is over its model window is compressed once at resume, with the same compression the
+REPL runs: the archived turns become a summary and the kept tail stays verbatim. The child is admitted when the result
+fits the window, and the compressed copy is written back to the child session file at once; a result still over it, or
+a compression that fails, refuses the resume and leaves the sidecar and the stored transcript as they were.
+
 A graph agent spawned as a child always runs its graph (never the chat classifier), seeded with `previous_turns` from
 the child session, and the run is recorded into the same child session file (prompt, output and the run record) exactly
 as a REPL `.run` under a session records; a resumed graph child runs the graph again straight away with the new
@@ -275,7 +280,12 @@ prompt. See [`{{previous_turns}}`](Graph-Agents#previous_turns-automatically-see
 
 The child session file is written when the child is seated (an empty transcript) and then at the end of every
 tool-loop turn, not after every tool round; a long tool loop checkpoints earlier only once its in-flight tool output
-has grown large. A child killed mid-loop therefore resumes from its last completed turn.
+has grown large. A child killed mid-loop therefore resumes from its last completed turn. A chat child also compresses
+its session, with the same compression the REPL runs, when `compression_threshold` or the safety valve fires at a turn
+boundary or right after a tool-loop checkpoint committed its in-flight rounds, and once per run before retrying a
+request the model rejected as too long; the compressed copy is written back. A graph child compresses only when a
+later resume finds it over the window. No `session.compressed` hook fires for a child; that hook is fired by the REPL
+only.
 
 ## What survives the parent's exit
 

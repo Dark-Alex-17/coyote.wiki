@@ -693,7 +693,9 @@ A resume is refused, in this order, when:
 - the id belongs to another agent;
 - the child is still running (collect or cancel it first);
 - `variables` differ from the stored ones (the error lists the keys);
-- the stored transcript is over the agent's model window (`child compression is not available yet - spawn fresh`).
+- the stored transcript is over the agent's model window and still over it after one compression (`'<id>' holds ~N
+  tokens, over the <model> window (<max>) even after compression - spawn fresh`); a transcript whose compression fails
+  is refused with `... and could not be compressed (<cause>) - spawn fresh`.
 
 ### Passing Agent Variables at Spawn
 
