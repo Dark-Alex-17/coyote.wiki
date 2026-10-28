@@ -24,11 +24,11 @@ mesh:
   about: null                    # One human-written line (up to 200 characters) on what this node's envoy can help with; carried on the status card to trusted
                                  # peers only, never in the announce (default: null = nothing)
   interfaces:                    # Interfaces the node joins. Exactly what is listed here and nothing else; there is no auto-detection and no fallback between
-                                 # types (default: a single private entry pointing at the local rnsd on 127.0.0.1:4242)
-    - type: private              # private = TCP client to a relay. The default dials the local Reticulum daemon (rnsd) on loopback; run scripts/mesh-relay.sh
-                                 # once per host
-      host: 127.0.0.1
-      port: 4242
+                                 # types (default: a single local entry, the shared instance of the local rnsd)
+    - type: local                # local = shared-instance client of the host rnsd (Linux/Android: abstract socket @rns/<instance>, default instance `default`;
+                                 # elsewhere TCP 127.0.0.1:<port>, default 37428). Run scripts/mesh-relay.sh once per host to install and start rnsd
+    #   port: 37428              # The shared-instance TCP port, where the abstract socket is not used
+    #   instance: default        # The rnsd instance name, where the abstract socket is used
     # - type: lan                # lan = link-local only (Reticulum AutoInterface), the no-daemon fallback. Does not cross sbx, WireGuard, Tailscale or
                                  # OpenVPN; only one process per host can bind it
     # - type: private            # private = TCP client to a relay your team runs; requires host + port
@@ -88,7 +88,7 @@ mesh:
 | `display_name`               | string or null           | `null`           | Plaintext label in the announce and the status card. At most 64 bytes, no control or invisible characters      | at `.mesh on`               |
 | `display_name_on_public`     | bool                     | `false`          | Carry `display_name` in announces even when a `public` interface is configured                                 | -                           |
 | `about`                      | string or null           | `null`           | One human-written line on what this node's envoy can help with; carried on the status card to trusted peers only, never in the announce | <= 200 characters when enabled |
-| `interfaces`                 | list                     | `[{type: private, host: 127.0.0.1, port: 4242}]` | `{type: private\|public, host, port}` with port 1-65535 (the default is the local rnsd on loopback), or `{type: lan}` (no host or port; the no-daemon fallback) | at parse; count when enabled |
+| `interfaces`                 | list                     | `[{type: local}]` | `{type: local, port?, instance?}` (the default: the host rnsd's shared instance, `@rns/<instance>` on Linux and Android, `127.0.0.1:<port>` elsewhere; no host), `{type: private\|public, host, port}` with port 1-65535, or `{type: lan}` (no host or port; the no-daemon fallback) | at parse; count when enabled |
 | `brief`                      | `auto`, `manual`, `off`  | `auto`           | What the envoy serves; see [The brief](Mesh#the-brief)                                                         | at parse                    |
 | `digest_prompt`              | string or null           | `null`           | Prompt for the session digest; null or blank uses the built-in prompt                                          | -                           |
 | `brief_model`                | string or null           | `null`           | Model for the digest; null = the session's current model                                                       | -                           |
@@ -129,19 +129,20 @@ Interface entries are checked whenever the config is parsed, `enabled` or not:
 | Input                                     | Error                                                                                                                                            |
 |-------------------------------------------|--------------------------------------------------------------------------------------------------------------------------------------------------|
 | `type: lan` with `host` or `port`         | `type 'lan' takes no host or port; use 'private' or 'public' to attach to a relay`                                                               |
+| `type: local` with `host`                 | `type 'local' takes no host; use port and instance to pick the local rnsd`                                                                       |
 | `type: private` or `public` missing one   | `type 'private' requires both host and port`                                                                                                     |
 | blank `host`                              | `type 'private' requires a non-empty host`                                                                                                       |
 | `port: 0`                                 | `port 0 is out of range; use 1-65535`                                                                                                            |
 | `type: auto`                              | `type 'auto' was removed and is no longer valid; use 'lan' for link-local discovery (the likely intent), or 'private'/'public' with host and port for a relay` |
-| any other `type`                          | `unknown type '<other>'; valid values are lan, private, public`                                                                                  |
-| a bare string instead of a mapping        | `a mapping like {type: lan} or {type: private, host: relay.example.com, port: 4242}`                                                             |
+| any other `type`                          | `unknown type '<other>'; valid values are lan, local, private, public`                                                                           |
+| a bare string instead of a mapping        | `a mapping like {type: local}, {type: lan} or {type: private, host: relay.example.com, port: 4242}`                                              |
 
 The rest is checked only when `enabled` is true: at load, at `.mesh on`, and at node start:
 
 | Condition                                | Error                                                                                                                       |
 |------------------------------------------|-----------------------------------------------------------------------------------------------------------------------------|
 | `function_calling_support: false`        | see [Function calling](#function-calling)                                                                                   |
-| `interfaces: []`                         | `mesh.interfaces is empty; list at least one interface (the default is a single {type: private, host: 127.0.0.1, port: 4242} entry, the local rnsd)` |
+| `interfaces: []`                         | `mesh.interfaces is empty; list at least one interface (the default is a single {type: local} entry, the local rnsd)`                       |
 | two `lan` entries                        | `mesh.interfaces lists lan more than once; only one lan interface can be bound per process`                                 |
 | `knock_retention_hours: 0`               | `mesh.knock_retention_hours is 0, which is out of range; use 1 or more`                                                     |
 | a negative or non-finite cost ceiling    | `mesh.peer_max_cost_usd_per_hour is <value>, which is out of range; use 0 (no ceiling) or a positive amount`                |

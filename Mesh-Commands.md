@@ -139,7 +139,7 @@ What leaves this machine:
   status card: this session's objective, state, repo and todo, served to trusted peers on request
   brief: what your envoy answers trusted peers from (the card, the session digest in auto mode, your note and the todo list); it is never sent as such
 To whom:
-  private 127.0.0.1:4242: the nodes joined to that relay
+  local rnsd at 127.0.0.1:37428: the nodes joined to that relay
 Turn it off again with `.mesh off`.
 ```
 
@@ -172,17 +172,20 @@ Mesh is on for this session.
   identity: <identity hash>
   destination: <destination hash>
   instance: <instance id>
-  interfaces: private 127.0.0.1:4242
+  interfaces: local rnsd at 127.0.0.1:37428
 Turn it off with `.mesh off`.
 ```
 
 The `interfaces:` row lists the interfaces that came up. Each configured interface that did not is reported after the
-summary with one line on stderr, in one of three shapes (a loopback relay, `lan`, any other relay):
+summary with one line on stderr, in one of five shapes (a loopback relay, `lan`, any other relay, a `local` rnsd not
+reached yet, a `local` rnsd that dropped the socket):
 
 ```text
 WARNING: <label> is unreachable (<reason>); sessions on this machine cannot reach each other until a local Reticulum daemon (rnsd) is listening there.
 WARNING: lan is unreachable (<reason>); peers on this link-local segment are out of reach.
 WARNING: <label> is unreachable (<reason>); peers behind that relay are out of reach.
+WARNING: <label> is not reachable yet: <reason>; start the local rnsd
+WARNING: <label> dropped the connection: <reason>; it is being redialed
 ```
 
 When none came up, `.mesh on` fails with the first interface's failure text:
@@ -321,39 +324,42 @@ the six `envoy_memory.*` rows are among them), then a `reach` row, then, with th
 one, retrying or not, does not count; with none connected the row reads
 `nothing reachable yet (every interface is unreachable or still retrying; the interface rows below say which)`)
 and the configured ones while it is off: `this link-local segment only` (`lan` alone),
-`via rnsd at 127.0.0.1:4242 - rnstatus shows what it reaches` (every private relay is on this host's loopback, so it
-is the local daemon and only its own `rnstatus` knows what lies beyond it),
+`via rnsd at 127.0.0.1:37428 - rnstatus shows what it reaches` (the `local` rnsd, or every private relay is on this
+host's loopback, so it is the local daemon and only its own `rnstatus` knows what lies beyond it),
 `the configured relay relay.example:4242 and the peers it reaches` (a relay elsewhere; several list as
 `the configured relays a, b and the peers they reach`), `world-visible via a community node (public interface)`, or
 that text plus `, plus the configured relay and the peers it reaches`. The node facts, shown here without the
 settings rows above them in the same table:
 
 ```text
-┌───────────────────┬───────────────────────────────────┐
-│ key               ┆ value                             │
-╞═══════════════════╪═══════════════════════════════════╡
-│ identity          ┆ <identity hash>                   │
-├╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌┼╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌┤
-│ destination       ┆ <destination hash>                │
-├╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌┼╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌┤
-│ instance          ┆ <instance id>                     │
-├╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌┼╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌┤
-│ interfaces[0]     ┆ private 127.0.0.1:4242  connected │
-├╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌┼╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌┤
-│ joined            ┆ <age>                             │
-├╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌┼╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌┤
-│ last announce     ┆ <age> (next in <span>)            │
-├╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌┼╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌┤
-│ envoy memory      ┆ off                               │
-├╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌┼╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌┤
-│ propagation_nodes ┆ none heard yet                    │
-└───────────────────┴───────────────────────────────────┘
+┌───────────────────┬───────────────────────────────────────────┐
+│ key               ┆ value                                     │
+╞═══════════════════╪═══════════════════════════════════════════╡
+│ identity          ┆ <identity hash>                           │
+├╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌┼╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌┤
+│ destination       ┆ <destination hash>                        │
+├╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌┼╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌┤
+│ instance          ┆ <instance id>                             │
+├╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌┼╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌┤
+│ interfaces[0]     ┆ local rnsd at 127.0.0.1:37428  connected  │
+├╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌┼╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌┤
+│ joined            ┆ <age>                                     │
+├╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌┼╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌┤
+│ last announce     ┆ <age> (next in <span>)                    │
+├╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌┼╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌┤
+│ envoy memory      ┆ off                                       │
+├╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌┼╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌┤
+│ propagation_nodes ┆ none heard yet                            │
+└───────────────────┴───────────────────────────────────────────┘
 ```
 
 While the node is on, the `interfaces[i]  <label>  <state>` rows replace the config block's `interfaces[i]` rows, one
 per configured interface; the state is `connected`, `unreachable, retrying: <reason>` (a TCP relay, retried every
-5 s) or `unreachable: <reason>` (a `lan` bind failure, not retried). With the node off the config rows are shown
-instead: `interfaces[i]  private 127.0.0.1:4242`, `lan` or `public host:port (world-visible)`.
+5 s), `unreachable: <reason>` (a `lan` bind failure, not retried), `connecting` (the `local` rnsd not reached yet),
+`connecting, retrying: <reason>` (the `local` rnsd did not answer the last probe; probed again every second) or
+`lost, retrying: <reason>` (the `local` rnsd dropped the socket after the node attached; the transport redials it).
+With the node off the config rows are shown instead: `interfaces[i]  local rnsd at 127.0.0.1:37428` (on Linux the
+abstract socket, `local rnsd at @rns/default`), `private host:port`, `lan` or `public host:port (world-visible)`.
 
 `joined` is how long ago the node joined (`12m ago`). `last announce` is how long ago this node last sent an
 announce of any kind (the start announce, a connect or reconnect, or the hourly heartbeat) and how long until the

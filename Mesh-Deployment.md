@@ -4,8 +4,9 @@ to own the network interfaces: `rnsd`, a small background program that lets seve
 them. Coyote itself only dials that daemon.
 
 A node joins exactly the interfaces listed under `mesh.interfaces`; nothing is auto-detected and there is no fallback
-between types. The shipped default is a single `private 127.0.0.1:4242` entry: loopback, the machine itself, which is
-where the local `rnsd` listens. Every Coyote session on the machine dials it. One command sets the daemon up:
+between types. The shipped default is a single `local rnsd at 127.0.0.1:37428` entry (on Linux the abstract socket
+`@rns/default`): the machine itself, where the local `rnsd` offers its shared instance. Every Coyote session on the
+machine attaches to it. One command sets the daemon up:
 
 ```sh
 curl -fsSL https://raw.githubusercontent.com/Dark-Alex-17/coyote/refs/heads/main/scripts/mesh-relay.sh | bash
@@ -47,11 +48,11 @@ Each rung reaches further than the one before it.
 
 ### 1. The host: `rnsd` on loopback
 
-The default. `private` makes Coyote a TCP client to a Reticulum transport node
-([TCP Server Interface](https://markqvist.github.io/Reticulum/manual/interfaces.html#tcp-server-interface)); with the
-shipped `private 127.0.0.1:4242` that node is the host's own `rnsd`. Every session on the host dials it, the daemon's
+The default. `local` makes Coyote a shared-instance client of the host's own `rnsd`, attached the way `rnstatus` and
+the other Reticulum utilities are; the shipped `local rnsd at 127.0.0.1:37428` is that daemon. Every session on the
+host dials it, the daemon's
 AutoInterface (Reticulum's automatic discovery of other machines on the same local network) reaches the other hosts
-on the LAN, and the `reach` row of `.mesh info` reads `via rnsd at 127.0.0.1:4242 - rnstatus shows what it reaches`.
+on the LAN, and the `reach` row of `.mesh info` reads `via rnsd at 127.0.0.1:37428 - rnstatus shows what it reaches`.
 Setup is in [Setting up rnsd](#setting-up-rnsd).
 
 ### 2. The team: a relay or propagation node in rnsd's config
@@ -264,9 +265,7 @@ Call the laptops A and B; every step runs on both unless it names one.
    mesh:
      enabled: true
      interfaces:
-       - type: private
-         host: 127.0.0.1
-         port: 4242
+       - type: local
    ```
 
    The `interfaces:` entry is the shipped default, spelled out so it is visible; every other `mesh` key keeps its
@@ -278,7 +277,7 @@ Call the laptops A and B; every step runs on both unless it names one.
      identity: <32 hex>
      destination: <32 hex>
      instance: <32 hex>
-     interfaces: private 127.0.0.1:4242
+     interfaces: local rnsd at 127.0.0.1:37428
    Turn it off with `.mesh off`.
    ```
 
@@ -327,18 +326,21 @@ Call the laptops A and B; every step runs on both unless it names one.
 
 `.mesh on` joins every configured interface on its own. With at least one up, the node is on: the summary is printed
 with the connected interfaces on its `interfaces:` row, then one `WARNING:` line per interface that did not come up,
-on stderr, in one of three shapes:
+on stderr, in one of five shapes:
 
 ```text
 WARNING: <label> is unreachable (<reason>); sessions on this machine cannot reach each other until a local Reticulum daemon (rnsd) is listening there.
 WARNING: lan is unreachable (<reason>); peers on this link-local segment are out of reach.
 WARNING: <label> is unreachable (<reason>); peers behind that relay are out of reach.
+WARNING: <label> is not reachable yet: <reason>; start the local rnsd
+WARNING: <label> dropped the connection: <reason>; it is being redialed
 ```
 
-The first is a loopback relay, the second `lan`, the third any other relay; `<label>` is `private 127.0.0.1:4242`,
-`lan` or `<type> <host>:<port>`; `<reason>` is the TCP client's last error as the transport words it (it names the
-endpoint), or `connection timed out` when the connect never finished. Autostart with `mesh.enabled: true` prints the
-same lines.
+The first is a loopback relay, the second `lan`, the third any other relay, the fourth a `local` rnsd the node has
+not reached yet, the fifth a `local` rnsd that dropped the socket after the node attached; `<label>` is
+`local rnsd at 127.0.0.1:37428`, `lan` or `<type> <host>:<port>`; `<reason>` is the TCP client's last error as the
+transport words it (it names the endpoint), the connect error for a `local` rnsd, or `connection timed out` when the
+connect never finished. Autostart with `mesh.enabled: true` prints the same lines.
 
 With none up, `.mesh on` fails with the first interface's failure text:
 
@@ -364,8 +366,10 @@ interfaces that were connected at the time, so nothing refires for it (`COYOTE_M
 those). The `lan` bind failure is not retried.
 
 `.mesh info` while the node is on lists one row per configured interface in the node block, in place of the config
-block's `interfaces[i]` rows: `interfaces[i]  <label>  connected`, `unreachable, retrying: <reason>` (a TCP relay)
-or `unreachable: <reason>` (a `lan` bind failure).
+block's `interfaces[i]` rows: `interfaces[i]  <label>  connected`, `unreachable, retrying: <reason>` (a TCP relay),
+`unreachable: <reason>` (a `lan` bind failure), `connecting` (the `local` rnsd not reached yet),
+`connecting, retrying: <reason>` (the `local` rnsd did not answer the last probe, probed again every second) or
+`lost, retrying: <reason>` (the `local` rnsd dropped the socket after the node attached; the transport redials it).
 
 ## Running without rnsd
 
