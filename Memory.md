@@ -124,9 +124,11 @@ visible, write them directly in `MEMORY.md` instead.
 | `feedback`  | Past corrections that should bind future behavior | "Never use `as any`; got burned in incident X" |
 | `project`   | Workspace-specific facts                          | "API freeze begins 2026-03-05"                 |
 | `reference` | Pointers to external systems                      | "Bugs tracked in Linear project INGEST"        |
+| `run-state` | State of one run that should not outlive it       | "Round 3 of the review: session ids, next step" |
 
-The `type:` field is informational, meaning coyote does not change behavior based on it. It exists so the LLM can 
-categorize its own writes and so you can grep by category.
+The first four types are informational: coyote does not change behavior based on them. `run-state` is the exception. A 
+`run-state` file written without `expires` gets `expires` set to today plus `memory_run_state_ttl_days` (default 14), 
+and an expired file drops out of injection and `memory__list`. An unknown `type:` value loads and is kept as written.
 
 ## Tools
 
@@ -135,7 +137,11 @@ When function calling is enabled, coyote exposes:
 - `memory__read(name)`: read a specific drill file by its slug
 - `memory__write(name, description, content, scope, type, superseded_by?, expires?)`: create or replace a drill file 
   (`scope`: `global` | `workspace`). Timestamps are stamped automatically; the response reports whether an existing 
-  file was replaced (and its previous description) so accidental overwrites are visible.
+  file was replaced (and its previous description) so accidental overwrites are visible. The write is refused when 
+  `name` is not a slug (lowercase letters, digits, hyphens and underscores, starting with a letter or digit, at most 
+  64 chars), when `description` is longer than 160 chars or spans more than one line, when `content` exceeds 4,000 
+  chars, or when `expires` is not a `YYYY-MM-DD` date. Writing `<base>-r<N>` marks every older `<base>-r<M>` in the 
+  same scope `superseded_by` the new round unless `memory_round_chains: keep` is set.
 - `memory__rename(name, new_name, scope)`: rename a drill file. Its `MEMORY.md` entry and every `[[wikilink]]` to it 
   in other memory files are rewritten automatically.
 - `memory__delete(name, scope)`: delete a drill file and remove its `MEMORY.md` entry. Reports any `[[wikilinks]]` in 
@@ -170,22 +176,31 @@ memory stays off (no empty injection).
 
 ## Caps
 
-Two cap constants control how much memory content is injected:
+Two config keys control how much memory content is injected:
 
-| Field (in AppConfig)       | Default      | When                                                                       |
-|----------------------------|--------------|----------------------------------------------------------------------------|
-| `memory_cap_with_tools`    | 6,000 chars  | Function calling on. Only indexes injected, drill bodies fetched on demand |
-| `memory_cap_without_tools` | 12,000 chars | Function calling off. Indexes plus drill bodies up to the cap              |
+| Key                | Default      | What it bounds                                                                      |
+|--------------------|--------------|-------------------------------------------------------------------------------------|
+| `memory_facts_cap` | 4,000 chars  | The injected `MEMORY.md` section: facts first, then the drill-file catalogue         |
+| `memory_drill_cap` | 12,000 chars | Drill-file bodies appended when function calling is off; the section counts against it |
 
-In without-tools mode, drill files are appended alphabetically until the cap is exhausted; any omitted files are 
-reported via a truncation marker in the injection block.
+The old names `memory_cap_with_tools` and `memory_cap_without_tools` still load as aliases.
 
-If the `MEMORY.md` indexes alone exceed the cap, coyote truncates them to the cap and logs a warning. Each index gets
-an even share of the cap (an index that fits in its share hands the rest to the other), the cut falls on a line
-boundary so no entry is split, and a comment after the truncated block tells the LLM how many chars were dropped and
-that `memory__list` and `memory__read` reach the rest. In without-tools mode the indexes are truncated the same way
-and drill bodies fill whatever budget is left. Raise `memory_cap_*` or prune the index to inject more; an unbounded
-index would otherwise ride into every prompt of every session and agent that injects memory.
+The injected block has two parts. `<facts>` holds every `MEMORY.md` line that is not a catalogue entry (headings, 
+always-on rules, prose), workspace first, then global. `<catalogue>` holds the `- [[slug]]: description` lines, in the 
+same scope order. When the two together exceed `memory_facts_cap`, coyote keeps whole lines from the front until the 
+next line would not fit, so the facts survive and the catalogue is what gets cut; a comment after the block says how 
+many lines and chars were omitted and points at `memory__lint`. If even the first line is longer than the cap, the 
+first cap characters of it are kept.
+
+When function calling is off, drill files are appended alphabetically after the section until `memory_drill_cap` 
+minus the section's size is exhausted; a truncation marker names how many files were left out.
+
+The first injection in a process prints one line on stderr (and to the log) saying how many fact and catalogue chars 
+went in under which cap, or how much was cut. Raise `memory_facts_cap` or prune the index to inject more; an 
+unbounded index would otherwise ride into every prompt of every session and agent that injects memory.
+
+Per-file limits are separate from the injection caps: a drill file body is at most 4,000 chars and its index 
+description at most 160 chars, both enforced by `memory__write`.
 
 ## When NOT to Use Memory
 
