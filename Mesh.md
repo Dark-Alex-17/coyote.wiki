@@ -44,7 +44,7 @@ relay that does, and the only question is where that daemon runs:
    with your teammates' identities in its `allowed` file. A message to someone who is offline waits there until they
    fetch it. The node is a relay as well, so it is the natural `--relay` target for every machine's rnsd, but sessions
    on one machine never need it to reach each other.
-3. **Running without rnsd.** Point the loopback entry at a team relay (`private host:port`) instead, or use `lan`,
+3. **Running without rnsd.** Replace the `local` entry with a team relay (`private host:port`), or use `lan`,
    which joins the local network directly from Coyote: one session per machine, LAN only, no LoRa or I2P.
 
 Sessions exchange nothing until they are mutually trusted, that is until each side has trusted the other
@@ -81,11 +81,12 @@ default (see [Mesh Trust Model](Mesh-Trust-Model)). The last three are file shar
 An interface entry under `mesh.interfaces` tells the node how to reach the network. The node joins exactly what you
 list there and nothing else; nothing is auto-detected:
 
-- `private`: TCP client to a relay; the default dials the local rnsd on `127.0.0.1:4242`.
+- `local`: shared-instance client of the host's rnsd; the default, `local rnsd at 127.0.0.1:37428` (the abstract socket `@rns/default` on Linux and Android).
+- `private`: TCP client to a relay your team runs; requires `host` and `port`.
 - `lan`: Reticulum AutoInterface, link-local only; the no-daemon fallback.
 - `public`: same wire shape as `private`, but the relay is a community node, so your announce is visible to the world.
 
-See [Mesh Deployment](Mesh-Deployment) for all three.
+See [Mesh Deployment](Mesh-Deployment) for all four.
 
 `.mesh on` shows you what will leave this machine before anything does: the announce (destination hash and protocol
 version), the display name if one is set, and the status card, served to trusted peers on request only, and the brief
@@ -222,10 +223,10 @@ tail of the line, such as `answer with .mesh answer <id> "<text>"`, is always ke
 `"<who>" asks for <N> path(s):`, then the paths
 with whether each exists and its size, then the peer's reason and `grant: .mesh grant <id> [--standing] | refuse: .mesh refuse <id>`.
 A relay that was unreachable at `.mesh on` and comes up later prints `[mesh] <label> connected`
-(for example `[mesh] private 127.0.0.1:4242 connected`); no hook fires for it. A relay that restarts forgets every
-path it held, so when the client reconnects the node announces again and prints `[mesh] <label> reconnected; announced`,
-or `[mesh] <label> reconnected; the heartbeat will announce it (last announce <age> ago)` when the node announced
-less than five minutes earlier; no hook fires for either.
+(for example `[mesh] private relay.example.com:4242 connected`); no hook fires for it. A relay that restarts forgets
+every path it held, so when the client reconnects the node announces again and prints
+`[mesh] <label> reconnected; announced`, or `[mesh] <label> reconnected; the heartbeat will announce it (last announce
+<age> ago)` when the node announced less than five minutes earlier; no hook fires for either.
 
 The inbox holds 64 envelopes; when it is full the oldest is dropped and counted. `.mesh inbox` and `mesh__check_inbox`
 drain the same inbox.

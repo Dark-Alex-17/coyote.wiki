@@ -21,21 +21,21 @@ repository.
 That is on purpose:
 
 - The mesh is off by default, and the image is a Docker Sandboxes template whose users already mount the config dir.
-- The only listener is `rnsd` on `127.0.0.1:4242` inside the container, which Coyote dials over the container's own
-  loopback. On the default bridge network nothing outside the container can reach it, so there is no port to publish;
-  never publish `4242`. Other hosts are reached through a relay (`COYOTE_MESH_RELAY`, below), not by exposing this
-  one. Under `--network host` that loopback is the host's: any local process can attach, as with a daemon written by
-  `scripts/mesh-relay.sh`.
+- The only TCP listener is `rnsd` on `127.0.0.1:4242` inside the container; Coyote attaches to that daemon's shared
+  instance (the abstract socket `@rns/default`) inside the container's own namespace. On the default bridge network
+  nothing outside the container can reach it, so there is no port to publish; never publish `4242`. Other hosts are
+  reached through a relay (`COYOTE_MESH_RELAY`, below), not by exposing this one. Under `--network host` that loopback
+  is the host's: any local process can attach, as with a daemon written by `scripts/mesh-relay.sh`.
 - No `VOLUME` is added because the two directories below are chosen by environment variable, not fixed paths.
 
-Before v0.10.4 the image shipped only the Coyote binary and no daemon, so the shipped `private 127.0.0.1:4242`
-default could not connect inside it.
+Before v0.10.4 the image shipped only the Coyote binary and no daemon, so a Coyote inside it had no rnsd to attach to.
 
-## Running with `type: private`
+## Running with `type: local`
 
 The image runs `rnsd` for you. On every start the entrypoint starts it beside the main command (coyote, or the
 `sh`/`bash`/path you pass, the Docker Sandboxes keep-alive included), and the shipped default
-`private 127.0.0.1:4242` dials it with no mesh configuration at all. Three environment variables shape the daemon:
+`type: local` entry attaches to its shared instance (`@rns/default`) with no mesh configuration at all. Three
+environment variables shape the daemon:
 
 | Variable | Effect |
 |---|---|
@@ -101,7 +101,7 @@ status cards and messages.
 The AutoInterface is IPv6 link-local multicast on `:42671` (discovery `29716`), which does not cross the Docker
 bridge. It works only with `--network host`, and then only one process on the host can hold it, the container
 included. In the image that process is the daemon: `COYOTE_MESH_LAN=1` with `--network host` gives it the
-AutoInterface, and sessions keep the loopback default; a `type: lan` entry in the same container would compete with
+AutoInterface, and sessions keep the `local` default; a `type: lan` entry in the same container would compete with
 it for the port. Prefer a relay.
 
 ## The `[::1]` gap

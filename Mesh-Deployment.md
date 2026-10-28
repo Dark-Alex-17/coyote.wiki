@@ -36,7 +36,7 @@ relay that does, and the only question is where that daemon runs:
    with your teammates' identities in its `allowed` file. A message to someone who is offline waits there until they
    fetch it. The node is a relay as well, so it is the natural `--relay` target for every machine's rnsd, but sessions
    on one machine never need it to reach each other.
-3. **Running without rnsd.** Point the loopback entry at a team relay (`private host:port`) instead, or use `lan`,
+3. **Running without rnsd.** Replace the `local` entry with a team relay (`private host:port`), or use `lan`,
    which joins the local network directly from Coyote: one session per machine, LAN only, no LoRa or I2P.
 
 Sessions exchange nothing until they are mutually trusted, that is until each side has trusted the other
@@ -47,14 +47,15 @@ Sessions exchange nothing until they are mutually trusted, that is until each si
 
 Each rung reaches further than the one before it.
 
-### 1. The host: `rnsd` on loopback
+### 1. The host: Coyote is a client of your `rnsd`
 
 The default. `local` makes Coyote a shared-instance client of the host's own `rnsd`, attached the way `rnstatus` and
 the other Reticulum utilities are; the shipped `local rnsd at 127.0.0.1:37428` is that daemon. Every session on the
 host dials it, the daemon's
 AutoInterface (Reticulum's automatic discovery of other machines on the same local network) reaches the other hosts
 on the LAN, and the `reach` row of `.mesh info` reads `via rnsd at 127.0.0.1:37428 - rnstatus shows what it reaches`.
-Setup is in [Setting up rnsd](#setting-up-rnsd).
+Setup is in [Setting up rnsd](#setting-up-rnsd). The daemon's own 4242 listener stays for other hosts that dial this
+one as their relay; sessions on this host do not use it.
 
 ### 2. The team: a relay or propagation node in rnsd's config
 
@@ -120,8 +121,8 @@ than older posts.
 
    ```text
    # Reticulum configuration written by scripts/mesh-relay.sh for Coyote mesh.
-   # This daemon owns the interfaces; every Coyote session on this host dials it
-   # with mesh.interfaces: [{type: private, host: 127.0.0.1, port: 4242}].
+   # This daemon owns the interfaces; every Coyote session on this host attaches to its
+   # shared instance (mesh.interfaces: [{type: local}], the shipped default).
    # Interface options: https://markqvist.github.io/Reticulum/manual/interfaces.html
 
    [reticulum]
@@ -138,10 +139,18 @@ than older posts.
    # lower announce_rate_target here, nor default_ar_target in the [reticulum] section: team
    # relays and community nodes keep the default.
 
-   # Shared instance left at the default so rnstatus, rnpath, Sideband and NomadNet on
-   # this host attach to this daemon instead of binding 4242 / AutoInterface again.
-   # Any other local account on this host can attach to this daemon too, over
-   # 127.0.0.1:4242 and the shared instance; that is inherent to Reticulum's shared-instance model.
+   # Every Coyote session on this host attaches to this daemon as a shared-instance client
+   # (the shipped mesh.interfaces default, type: local), as do rnstatus, rnpath, Sideband and
+   # NomadNet. The three keys below are Reticulum's own defaults, written out so the contract
+   # is visible. On Linux and Android the shared instance is the abstract AF_UNIX socket
+   # rns/<instance_name>: instance_name is the key that matters there, and shared_instance_port
+   # is inert unless shared_instance_type = tcp. On macOS and Windows the shared instance is
+   # TCP 127.0.0.1:<shared_instance_port>. Any other local account on this host can attach to
+   # this daemon too, over the shared instance and 127.0.0.1:4242; that is inherent to
+   # Reticulum's shared-instance model.
+   share_instance = Yes
+   shared_instance_port = 37428
+   instance_name = default
 
    [logging]
 
@@ -156,7 +165,9 @@ than older posts.
        type = AutoInterface
        enabled = Yes
 
-     # The loopback hop every Coyote session on this host dials.
+     # The TCP hop for other hosts that dial this one as their relay (--relay <this host>:4242)
+     # and for a session configured with type: private at 127.0.0.1:4242; sessions on this host
+     # attach over the shared instance instead.
      [[Coyote Sessions]]
        type = TCPServerInterface
        enabled = Yes
@@ -270,7 +281,9 @@ Call the laptops A and B; every step runs on both unless it names one.
    ```
 
    The `interfaces:` entry is the shipped default, spelled out so it is visible; every other `mesh` key keeps its
-   default. Start `coyote --session a` on A (`--session b` on B). With `enabled: true` the REPL joins by itself,
+   default. This walkthrough is stage 1 of the mesh test plan and now runs through `type: local`: both sessions attach
+   to their host's rnsd over its shared instance, and no `private` entry pointing at the daemon's 4242 listener is
+   needed. Start `coyote --session a` on A (`--session b` on B). With `enabled: true` the REPL joins by itself,
    printing `mesh.enabled is true in config.yaml: joining the mesh for this session.` and then:
 
    ```text
@@ -381,7 +394,7 @@ block's `interfaces[i]` rows: `interfaces[i]  <label>  connected`, `unreachable,
 
 ## Running without rnsd
 
-Without a daemon, point the loopback entry at a team relay instead (`private host:port`; everything under
+Without a daemon, replace the `local` entry with a team relay (`private host:port`; everything under
 [The ladder](#the-ladder) about reachability applies), or join the LAN directly with `lan`.
 
 `lan` is the Reticulum AutoInterface: IPv6 link-local multicast. It reaches the link-local segment your machine is on
@@ -395,13 +408,13 @@ session on the same host dials the local rnsd instead.
 
 ## Two sessions on one host
 
-Two REPLs on one host both dial the local rnsd. With the same config dir, `.session a` in one and `.session b` in
-the other share the identity and the cache (`peers.json` is last-writer-wins between them, which is harmless) and get
-their own instance ids and destinations; nothing needs splitting to run. `mesh/trust.yaml` is shared live: a trust,
-untrust or block made in one REPL is seen by the other before its next decision, and two REPLs never overwrite each
-other's records; the write is serialised through `mesh/trust.yaml.lock`. To exercise trust from both sides, two
-identities are needed, and then both directories are split, so that each identity keeps its own trust, knock cache
-and propagation store:
+Two REPLs on one host both attach to the local rnsd's shared instance. With the same config dir, `.session a` in one
+and `.session b` in the other share the identity and the cache (`peers.json` is last-writer-wins between them, which is
+harmless) and get their own instance ids and destinations; nothing needs splitting to run. `mesh/trust.yaml` is shared
+live: a trust, untrust or block made in one REPL is seen by the other before its next decision, and two REPLs never
+overwrite each other's records; the write is serialised through `mesh/trust.yaml.lock`. To exercise trust from both
+sides, two identities are needed, and then both directories are split, so that each identity keeps its own trust,
+knock cache and propagation store:
 
 ```sh
 mkdir -p ~/mesh-a ~/mesh-a-cache ~/mesh-b ~/mesh-b-cache
@@ -449,7 +462,7 @@ In each: `.session <name>`, then `.mesh on`. Then:
 - When the relay restarts (an rnsd upgrade, a host reboot) it forgets every path it held through the closed
   sockets. Each Coyote session's client reconnects on its own, and the node announces again as soon as the client
   is back, printing `[mesh] <label> reconnected; announced` (for example
-  `[mesh] private 127.0.0.1:4242 reconnected; announced`), so peers reach each other again within seconds and no
+  `[mesh] private relay.example.com:4242 reconnected; announced`), so peers reach each other again within seconds and no
   `.mesh off`/`.mesh on` is needed. When the node announced less than five minutes earlier it prints
   `[mesh] <label> reconnected; the heartbeat will announce it (last announce <age> ago)` instead, and the next
   heartbeat carries the announce. No idle line is printed for a `local` rnsd: the transport redials its shared

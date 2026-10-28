@@ -602,7 +602,7 @@ network that needs no central server. It works inside a sandbox with three thing
 - `type: lan` reaches nothing outside the sandbox VM. It uses Reticulum's AutoInterface, which finds other machines by
   link-local multicast, and that does not cross `sbx`. The image's entrypoint starts `rnsd`, the Reticulum daemon,
   inside the sandbox too from v0.10.4 (the keep-alive command goes through the same entrypoint), so the shipped
-  `private 127.0.0.1:4242` default dials a daemon that hears only the sessions in that sandbox. Set
+  `type: local` default attaches to a daemon that hears only the sessions in that sandbox. Set
   `COYOTE_MESH_RELAY=host:port` on the sandbox to have that daemon dial a relay (a node that forwards traffic between
   others), or
   `COYOTE_MESH_RNSD=0` to start none and point `type: private` or `type: public` at a relay yourself (see
