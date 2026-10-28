@@ -22,8 +22,9 @@ characters of one. One identity can run several sessions; each is an **instance*
 trust verbs can trust one instance or every instance of an identity. An **announce** is the periodic "I am here"
 broadcast by which nodes learn of each other; a node whose announce has arrived is "heard" and sits in the peer
 table. A **relay** is a node that forwards traffic between others. **rnsd** is the Reticulum daemon, a background
-program that owns the network interfaces; the default configuration expects one on this machine, at
-`127.0.0.1:4242`, as the relay. A **propagation node** holds a message for a recipient who is offline until they
+program that owns the network interfaces; the default configuration attaches to the one on this machine as a
+shared-instance client (`local rnsd at 127.0.0.1:37428`, or the abstract socket `@rns/default` on Linux and
+Android). A **propagation node** holds a message for a recipient who is offline until they
 fetch it; that is what "store-and-forward" means below. A **knock** is a request to be trusted; your side records one
 when a node whose identity you already trust in some form asks from an instance you have not trusted, and `.mesh knock`
 sends one on purpose. A **trusted** peer is one you have let message this node; the trust verbs manage that list. The **envoy** is the
@@ -177,8 +178,9 @@ Turn it off with `.mesh off`.
 ```
 
 The `interfaces:` row lists the interfaces that came up. Each configured interface that did not is reported after the
-summary with one line on stderr, in one of five shapes (a loopback relay, `lan`, any other relay, a `local` rnsd not
-reached yet, a `local` rnsd that dropped the socket):
+summary with one line on stderr, in one of the first four shapes (a loopback relay, `lan`, any other relay, a `local`
+rnsd not reached yet); the fifth is the state a lost rnsd leaves on the `.mesh info` row (`lost, retrying: <reason>`)
+and is never printed by `.mesh on`:
 
 ```text
 WARNING: <label> is unreachable (<reason>); sessions on this machine cannot reach each other until a local Reticulum daemon (rnsd) is listening there.
@@ -192,6 +194,12 @@ When none came up, `.mesh on` fails with the first interface's failure text:
 
 ```text
 Mesh relay <endpoint> (type: <kind>) is unreachable: <reason>. The node cannot join the mesh until that relay is reachable; fix mesh.interfaces or the relay.
+```
+
+or, for a `local` rnsd:
+
+```text
+Local rnsd at <endpoint> (type: local) is not reachable: <reason>. The node cannot join the mesh until rnsd's shared instance answers there; start rnsd or fix mesh.interfaces.
 ```
 
 and, when every configured interface is a loopback relay, the hint is appended:
@@ -358,8 +366,8 @@ per configured interface; the state is `connected`, `unreachable, retrying: <rea
 5 s), `unreachable: <reason>` (a `lan` bind failure, not retried), `connecting` (the `local` rnsd not reached yet),
 `connecting, retrying: <reason>` (the `local` rnsd did not answer the last probe; probed again every second) or
 `lost, retrying: <reason>` (the `local` rnsd dropped the socket after the node attached; the transport redials it).
-With the node off the config rows are shown instead: `interfaces[i]  local rnsd at 127.0.0.1:37428` (on Linux the
-abstract socket, `local rnsd at @rns/default`), `private host:port`, `lan` or `public host:port (world-visible)`.
+With the node off the config rows are shown instead: `interfaces[i]  local rnsd at 127.0.0.1:37428` (on Linux and
+Android the abstract socket, `local rnsd at @rns/default`), `private host:port`, `lan` or `public host:port (world-visible)`.
 
 `joined` is how long ago the node joined (`12m ago`). `last announce` is how long ago this node last sent an
 announce of any kind (the start announce, a connect or reconnect, or the hourly heartbeat) and how long until the

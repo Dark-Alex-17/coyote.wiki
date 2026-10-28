@@ -35,7 +35,8 @@ relay that does, and the only question is where that daemon runs:
 
 1. **Default: rnsd on this machine.** Run `scripts/mesh-relay.sh` (Linux and macOS), `scripts/mesh-relay.ps1`
    (Windows) or the installer with `--with-mesh` / `-WithMesh` once per machine. It installs and starts `rnsd`, the
-   Reticulum daemon, and every Coyote session keeps the shipped default `private 127.0.0.1:4242` and dials it. This
+   Reticulum daemon, and every Coyote session keeps the shipped default `local rnsd at 127.0.0.1:37428` (the
+   abstract socket `@rns/default` on Linux and Android) and attaches to its shared instance. This
    covers several sessions on one machine, the office LAN (rnsd finds the other machines' daemons by itself, through
    its AutoInterface) and VPN or internet links: a relay your team runs goes into rnsd's config, and
    `--relay host:port` writes that `[[Team Relay]]` stanza for you.

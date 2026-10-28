@@ -4,8 +4,8 @@ to own the network interfaces: `rnsd`, a small background program that lets seve
 them. Coyote itself only dials that daemon.
 
 A node joins exactly the interfaces listed under `mesh.interfaces`; nothing is auto-detected and there is no fallback
-between types. The shipped default is a single `local rnsd at 127.0.0.1:37428` entry (on Linux the abstract socket
-`@rns/default`): the machine itself, where the local `rnsd` offers its shared instance. Every Coyote session on the
+between types. The shipped default is a single `local rnsd at 127.0.0.1:37428` entry (on Linux and Android the
+abstract socket `@rns/default`): the machine itself, where the local `rnsd` offers its shared instance. Every Coyote session on the
 machine attaches to it. One command sets the daemon up:
 
 ```sh
@@ -27,7 +27,8 @@ relay that does, and the only question is where that daemon runs:
 
 1. **Default: rnsd on this machine.** Run `scripts/mesh-relay.sh` (Linux and macOS), `scripts/mesh-relay.ps1`
    (Windows) or the installer with `--with-mesh` / `-WithMesh` once per machine. It installs and starts `rnsd`, the
-   Reticulum daemon, and every Coyote session keeps the shipped default `private 127.0.0.1:4242` and dials it. This
+   Reticulum daemon, and every Coyote session keeps the shipped default `local rnsd at 127.0.0.1:37428` (the
+   abstract socket `@rns/default` on Linux and Android) and attaches to its shared instance. This
    covers several sessions on one machine, the office LAN (rnsd finds the other machines' daemons by itself, through
    its AutoInterface) and VPN or internet links: a relay your team runs goes into rnsd's config, and
    `--relay host:port` writes that `[[Team Relay]]` stanza for you.
@@ -317,8 +318,8 @@ Call the laptops A and B; every step runs on both unless it names one.
    - No peers after an hour: `rnstatus` on both; the `AutoInterface[Coyote Local]` block quoted in
      [Setting up rnsd](#setting-up-rnsd) must read `1 reachable`, else the daemons do not hear each other: the network
      or the firewall ports above.
-   - `.mesh on` fails with `Nothing is listening on 127.0.0.1:4242`: rnsd is not running; the service commands in
-     [Setting up rnsd](#setting-up-rnsd) start it.
+   - `.mesh on` fails with `Local rnsd at 127.0.0.1:37428 (type: local) is not reachable` (`@rns/default` on Linux
+     and Android): rnsd is not running; the service commands in [Setting up rnsd](#setting-up-rnsd) start it.
    - Peers listed but `.mesh trust` refused: the identity is denied or blocked; see
      [Mesh Trust Model](Mesh-Trust-Model#deny-block-untrust-prune).
 
@@ -337,7 +338,8 @@ WARNING: <label> dropped the connection: <reason>; it is being redialed
 ```
 
 The first is a loopback relay, the second `lan`, the third any other relay, the fourth a `local` rnsd the node has
-not reached yet, the fifth a `local` rnsd that dropped the socket after the node attached; `<label>` is
+not reached yet; `.mesh on` prints only those four. The fifth is a `local` rnsd that dropped the socket after the
+node attached, the state a lost rnsd leaves on the `.mesh info` row (`lost, retrying: <reason>`); `<label>` is
 `local rnsd at 127.0.0.1:37428`, `lan` or `<type> <host>:<port>`; `<reason>` is the TCP client's last error as the
 transport words it (it names the endpoint), the connect error for a `local` rnsd, or `connection timed out` when the
 connect never finished. Autostart with `mesh.enabled: true` prints the same lines.
@@ -346,6 +348,12 @@ With none up, `.mesh on` fails with the first interface's failure text:
 
 ```text
 Mesh relay <endpoint> (type: <kind>) is unreachable: <reason>. The node cannot join the mesh until that relay is reachable; fix mesh.interfaces or the relay.
+```
+
+or, for a `local` rnsd:
+
+```text
+Local rnsd at <endpoint> (type: local) is not reachable: <reason>. The node cannot join the mesh until rnsd's shared instance answers there; start rnsd or fix mesh.interfaces.
 ```
 
 and, when every configured interface is a loopback relay, this hint is appended to it:
@@ -444,7 +452,9 @@ In each: `.session <name>`, then `.mesh on`. Then:
   `[mesh] private 127.0.0.1:4242 reconnected; announced`), so peers reach each other again within seconds and no
   `.mesh off`/`.mesh on` is needed. When the node announced less than five minutes earlier it prints
   `[mesh] <label> reconnected; the heartbeat will announce it (last announce <age> ago)` instead, and the next
-  heartbeat carries the announce.
+  heartbeat carries the announce. No idle line is printed for a `local` rnsd: the transport redials its shared
+  instance and announces again on its own, and the `.mesh info` row goes from `lost, retrying: <reason>` back to
+  `connected`.
 - A peer already in the table is another matter. The transport is built afresh on every `.mesh on`, so `.mesh off`
   followed by `.mesh on` forgets every route, but not the peer table: a request to a trusted peer the transport has
   no route to asks the network for a path and waits up to 5 s for the answer, which the relay gives from its own
