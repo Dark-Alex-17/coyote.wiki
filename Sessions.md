@@ -283,9 +283,10 @@ tool-loop turn, not after every tool round; a long tool loop checkpoints earlier
 has grown large. A child killed mid-loop therefore resumes from its last completed turn. A chat child also compresses
 its session, with the same compression the REPL runs, when `compression_threshold` or the safety valve fires at a turn
 boundary or right after a tool-loop checkpoint committed its in-flight rounds, and once per run before retrying a
-request the model rejected as too long; the compressed copy is written back. A graph child compresses only when a
-later resume finds it over the window. No `session.compressed` hook fires for a child; that hook is fired by the REPL
-only.
+request the model rejected as too long. A compression at a turn boundary or after a checkpoint writes the compressed
+copy back at once; a retry's compression stays in memory and reaches disk with the next committed turn. A graph child
+compresses only when a later resume finds it over the window. No `session.compressed` hook fires for a child; that
+hook is fired by the REPL only.
 
 ## What survives the parent's exit
 
