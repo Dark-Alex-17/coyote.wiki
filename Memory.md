@@ -195,7 +195,7 @@ first cap characters of it are kept.
 When function calling is off, drill files are appended alphabetically after the section until `memory_drill_cap` 
 minus the section's size is exhausted; a truncation marker names how many files were left out.
 
-The first injection in a process prints one line on stderr (and to the log) saying how many fact and catalogue chars 
+The first injection in a process writes one line to the log (never to the terminal) saying how many fact and catalogue chars 
 went in under which cap, or how much was cut. Raise `memory_facts_cap` or prune the index to inject more; an 
 unbounded index would otherwise ride into every prompt of every session and agent that injects memory.
 
