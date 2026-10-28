@@ -269,7 +269,9 @@ the first spawn wrote them, `status` returns to `running`, `error` is cleared, a
 A child whose stored transcript is over its model window is compressed once at resume, with the same compression the
 REPL runs: the archived turns become a summary and the kept tail stays verbatim. The child is admitted when the result
 fits the window, and the compressed copy is written back to the child session file at once; a result still over it, or
-a compression that fails, refuses the resume and leaves the sidecar and the stored transcript as they were.
+a compression that fails, refuses the resume and leaves the sidecar and the stored transcript as they were. A write-back
+that fails after a successful compression does not refuse the resume: the child runs on the compressed transcript, a
+warning names it, and the stored copy stays as it was until the next committed turn is written.
 
 A graph agent spawned as a child always runs its graph (never the chat classifier), seeded with `previous_turns` from
 the child session, and the run is recorded into the same child session file (prompt, output and the run record) exactly
