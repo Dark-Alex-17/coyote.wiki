@@ -232,10 +232,10 @@ nodes:
   Carried values are never shown by `.info session` or the run record.
   Precedence, lowest first: variables (they fill absent keys),
   `initial_state`, carried values, a parent's `inputs`, `initial_prompt` and
-  `previous_turns`, node writes. The bundled `coder` carries `plan_summary`,
-  `files_to_modify` and `files_to_create` and renders `{{previous_turns}}` in
-  its prompts, so a resumed coder plans the delta on top of its earlier
-  plan.
+  `previous_turns`, node writes. The bundled `coder` carries nothing: it has
+  no `session:` block and its orchestrator drives each run with a fresh
+  request, so it reads earlier-run context from `{{previous_turns}}` in its
+  prompts instead.
 - **`max_concurrency`:** Caps the number of branches that can execute
   concurrently in any single parallel super-step. Default 8. Per-`map` nodes
   can override this with their own `max_concurrency` field. The graph-wide
