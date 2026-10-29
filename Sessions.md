@@ -367,8 +367,9 @@ In a session, Ctrl+C works in two stages when the turn has spawned
 interrupts the turn; the second press, at the idle prompt, cancels whatever the turn left running.
 
 **Without a session, the first press cancels.** The next prompt carries no history of what a sessionless turn
-started, so the press that interrupts the turn also cancels every background agent (recursively, including its own children)
-and signals every job, then waits up to 5 s for the agents to finish; jobs are signalled, not waited on. Instead of
+started, so the press that interrupts the turn, during a tool round or while the model is still answering, also
+cancels every background agent (recursively, including its own children) and signals every job, then waits up to
+5 s for the agents to finish; jobs are signalled, not waited on. Instead of
 the two-stage notice Coyote prints `Turn interrupted; cancelled N background task(s).`, with N the number of tasks
 still running at the press, or `Turn interrupted; cancelled the background work.` when only a sub-agent's own
 children were alive. Finished agents and jobs stay registered, so a later collect still returns their result. With
