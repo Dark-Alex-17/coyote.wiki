@@ -375,7 +375,7 @@ still running at the press, or `Turn interrupted; cancelled the background work.
 children were alive. Finished agents and jobs stay registered, so a later collect still returns their result. With
 nothing running, no notice prints.
 
-**First press, mid-turn.** The turn ends after the current tool batch completes, so every tool call still gets its
+**First press, mid-turn.** In a session, the turn ends after the current tool batch completes, so every tool call still gets its
 result. If the model was blocked in `agent__collect` or `job__collect`, that call returns
 `{"status":"interrupted", ...}` and the child or job keeps running. The in-flight tool rounds are saved to the
 session, followed by a marker as the model's last turn:
