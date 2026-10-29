@@ -642,8 +642,9 @@ When `can_spawn_agents` is enabled, the agent receives tools for spawning and ma
 | `agent__list_sessions`  | List this context's child sessions newest first: each row carries the resumable `session_id`, the agent, its effective status (incl. `crashed`), `created_at`/`updated_at`, `prompt_head` and the run count `runs`; page with `page_size` (default 20, max 100) and `cursor` (the `session_id` to continue after). |
 | `agent__cancel`         | Cancel a running agent by ID.                                                                                          |
 
-Ctrl-C in the REPL is two-stage around spawned children: the first press interrupts only the parent's turn, and a
-second press at the idle prompt cancels the children (see
+Ctrl-C in the REPL is two-stage around spawned children in a session: the first press interrupts only the parent's
+turn, and a second press at the idle prompt cancels the children. Without a session, the first press cancels them too
+(see
 [Interrupting a turn with background work](Sessions#interrupting-a-turn-with-background-work)).
 
 The core pattern is **Spawn -> Continue -> Collect**:
