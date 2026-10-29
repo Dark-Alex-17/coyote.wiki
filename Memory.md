@@ -30,7 +30,7 @@ Run coyote in that directory and the memory content is injected into every syste
 
 > Memory is **opt-in by file presence** for the read path. If no marker exists on disk, no workspace memory is injected and global memory is loaded only if the global marker exists. `--init-memory` is the explicit consent signal.
 
-> **Write-side exception (git repos only):** if the LLM calls `memory__write(scope=workspace)` and no marker exists, coyote auto-bootstraps a structured layout at the git root and adds `.coyote/memory/` to `.gitignore`. See [Git-Repo Auto-Bootstrap](#git-repo-auto-bootstrap) below. Outside a git repo this fails with a hint to run `coyote --init-memory workspace`.
+> **Write-side exception:** if the LLM calls `memory__write(scope=workspace)` and no marker exists, coyote auto-bootstraps a structured layout at the git root (and adds `.coyote/memory/` to `.gitignore`), or, outside a git repo, under a `.coyote` directory in the current directory. See [Workspace Auto-Bootstrap](#workspace-auto-bootstrap) below. With neither, the write fails with a hint to run `coyote --init-memory workspace`.
 
 > **Re-running is safe.** `--init-memory` refuses to overwrite an existing marker — it prints `Memory marker already exists at '...'` and exits without touching the file. Useful in setup scripts.
 
@@ -45,19 +45,26 @@ Memory is **opt-in by workspace**: coyote walks up from your current directory l
 `.coyote/memory/MEMORY.md` marker. If none is found, no workspace memory is loaded. Global memory is loaded if it
 exists. A root-level `COYOTE.md` is **not** a memory marker; it is [workspace instructions](Workspace-Instructions).
 
-### Git-Repo Auto-Bootstrap
+### Workspace Auto-Bootstrap
 
-If the LLM tries to write workspace memory and no marker exists in any ancestor, coyote checks for a git repository before erroring:
+If the LLM tries to write workspace memory and no marker exists in any ancestor, coyote looks for a place to create it,
+in this order:
 
-- **Git root found** (ancestor contains a `.git` directory or file, worktrees and submodules included): coyote creates 
+1. **Git root found** (ancestor contains a `.git` directory or file, worktrees and submodules included): coyote creates 
   `<git_root>/.coyote/memory/MEMORY.md` with an empty index, appends `.coyote/memory/` to `<git_root>/.gitignore` 
   (idempotent; no duplicate if you already have it, including the trailing-slash-less form), and emits a `WARN`-level 
   log line so you know it happened. The write then proceeds.
-- **No git root**: the write fails with an error pointing you at `coyote --init-memory workspace`.
+2. **A `.coyote` directory in the current directory**: coyote creates `.coyote/memory/MEMORY.md` there, with the same
+   `WARN` line and no `.gitignore` change. Only the current directory counts; a `.coyote` in a parent does not.
+3. **Neither**: the write fails with an error pointing you at `coyote --init-memory workspace`.
 
 The rationale: if you're in a git repo, the natural anchor for workspace-wide memory is the repo root, and the 
-gitignore entry keeps the LLM's drill files out of version control by default. If you're not in a git repo, the 
-bootstrap location is genuinely ambiguous, so coyote requires explicit consent via `--init-memory`.
+gitignore entry keeps the LLM's drill files out of version control by default. Outside a git repo, a `.coyote`
+directory you created yourself (the same one that holds workspace sessions and MCP config) marks the workspace. With
+neither, the location is ambiguous, so coyote requires explicit consent via `--init-memory`.
+
+`coyote --init-memory workspace` follows the same anchor: the git root if there is one, otherwise the current
+directory, creating `.coyote/` when it does not exist yet. It only touches `.gitignore` inside a git repo.
 
 This only affects the write path. The read path remains opt-in: until a marker exists, no workspace memory is injected.
 
@@ -153,8 +160,8 @@ When function calling is enabled, coyote exposes:
 The LLM is instructed to update `MEMORY.md` whenever it writes a new file. One silent promotion can happen on a 
 `memory__write(scope=workspace)`:
 
-- **None -> structured (git only)**: if no marker exists anywhere, coyote auto-bootstraps at the git root. See 
-  [Git-Repo Auto-Bootstrap](#git-repo-auto-bootstrap).
+- **None -> structured**: if no marker exists anywhere, coyote auto-bootstraps at the git root, or under a `.coyote`
+  directory in the current directory. See [Workspace Auto-Bootstrap](#workspace-auto-bootstrap).
 
 ## Toggles
 
@@ -167,8 +174,8 @@ Memory can be disabled at multiple levels (most specific wins):
 5. **Role config**: `memory: false` in role frontmatter
 6. **AppConfig**: `memory: false` in global config
 7. **Workspace presence** (read side): absence of `.coyote/memory/`. On the write side, 
-   `memory__write(scope=workspace)` inside a git repo can auto-create `.coyote/memory/` (see 
-   [Git-Repo Auto-Bootstrap](#git-repo-auto-bootstrap) for more information).
+   `memory__write(scope=workspace)` can auto-create `.coyote/memory/` inside a git repo or an existing `.coyote`
+   directory (see [Workspace Auto-Bootstrap](#workspace-auto-bootstrap) for more information).
 
 Resolution cascade for the boolean flag: **agent > session > role > app**, with the first explicit value winning. 
 No value means "no opinion, defer to next layer." If the flag resolves to true but no memory exists on disk anywhere, 
