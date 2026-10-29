@@ -318,6 +318,9 @@ process ends keeps `running` in its sidecar and reads `crashed` afterwards, and 
 - **`.delete session`** refuses the attached session. Deleting a saved parent file forgets it in its root and removes
   the root when no parent file refers to it any more; deleting an agent's data does the same per session file.
 
+`.empty` (when it removed the child directory), `.delete session` and `.delete agent-data` (once per session file)
+fire the [`session.deleted`](Hooks#session-events) hook with the removed path.
+
 ## Sweep at startup
 
 The REPL sweeps `<cache dir>/sessions/` once at start, and the sweep never fails the start:
@@ -329,7 +332,7 @@ The REPL sweeps `<cache dir>/sessions/` once at start, and the sweep never fails
 - `_proc/<pid>-<start>/` directories go when their process is dead.
 
 Right before a removal, `root.yaml` is re-read and a root a live process adopted in the meantime is kept. Every
-removal is logged.
+removal is logged. The sweep fires no hook.
 
 # Mid-Stream Interruption
 

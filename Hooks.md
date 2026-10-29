@@ -195,7 +195,7 @@ Every event carries this **base environment**:
 | `COYOTE_SESSION_ID`      | The session **name**, when a session is active. Re-read at each event; it can change after a save or rename. On events fired from a spawned child that has a [child session](Sessions#child-sessions), it is the child's session id (unset for a child without one). |
 | `COYOTE_AGENT_NAME`      | The active agent's name, when one is present                                                                 |
 
-The 46 events, and the extra variables each one adds:
+The 47 events, and the extra variables each one adds:
 
 | Event                    | Fires when                                                                                 | Extra env vars                                                                                                                                                                                                                                                 |
 |--------------------------|--------------------------------------------------------------------------------------------|----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
@@ -207,6 +207,7 @@ The 46 events, and the extra variables each one adds:
 | `session.resumed`        | An **existing** session is loaded instead of a new one being created                       | `COYOTE_ROLE`&nbsp;†                                                                                                                                                                                                                                           |
 | `session.ended`          | The active session is exited                                                               | `COYOTE_ROLE`&nbsp;†                                                                                                                                                                                                                                           |
 | `session.compressed`     | A session compression **succeeded** (failures fire nothing); REPL only, a child's compression fires nothing | `COYOTE_ROLE`&nbsp;†                                                                                                                                                                                                                                           |
+| `session.deleted`        | Right after an operator command removed a session file or a session's child-session directory | `COYOTE_SESSION_PATH`, `COYOTE_ROLE`&nbsp;†                                                                                                                                                                                                                    |
 | `tool.started`           | A tool call begins, after its name and arguments are resolved                              | `COYOTE_TOOL_NAME`, `COYOTE_HOOK_PAYLOAD_FILE`                                                                                                                                                                                                                 |
 | `tool.completed`         | The tool returned without error                                                            | `COYOTE_TOOL_NAME`, `COYOTE_TOOL_DURATION_MS`, `COYOTE_HOOK_PAYLOAD_FILE`                                                                                                                                                                                      |
 | `tool.failed`            | The tool errored, or the call failed before it could run                                   | `COYOTE_TOOL_NAME`, `COYOTE_TOOL_ERROR`, `COYOTE_HOOK_PAYLOAD_FILE`&nbsp;*                                                                                                                                                                                     |
@@ -278,6 +279,13 @@ fire `turn.*`. Their traffic shows up under `llm.request.*`, `tool.*`, and `agen
 exactly one of them fires: `session.started` when the session is newly created, `session.resumed` when an existing
 session is loaded instead. Both fire in the same set of places, so a hook wired to both sees every session
 activation.
+
+`session.deleted` fires once for every path an operator command removed: `.delete session` fires it with the session
+file, `.delete agent-data` fires it once per session file under the agent's data directory (including the files it
+removed before a later error stopped it), and `.empty` fires it with the session's child-session directory when that
+directory was removed. `COYOTE_SESSION_PATH` is the removed path. `COYOTE_SESSION_ID` names the **attached** session,
+not the deleted one, and is unset when no session is attached. Removals Coyote makes on its own fire nothing: the
+startup sweep, the deletion of a child-session root when its parent exits, and the cleanup after a failed `.fork`.
 
 ## Tool events
 

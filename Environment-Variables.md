@@ -107,6 +107,7 @@ the environment of every hook process (which ones are present depends on the eve
 | `COYOTE_EVENT_TIMESTAMP`            | When the event fired, RFC 3339 UTC (set on every event)                                                                                                         |
 | `COYOTE_SESSION_ID`                 | The active session's name, when a session is present; on events fired from a spawned child that has a [child session](Sessions#child-sessions), the child's session id |
 | `COYOTE_AGENT_NAME`                 | The active agent's name, when an agent is present                                                                                                               |
+| `COYOTE_SESSION_PATH`               | The session file or child-session directory an operator command removed, on `session.deleted`                                                                   |
 | `COYOTE_ERROR`                      | The turn's error text, on `turn.failed`                                                                                                                         |
 | `COYOTE_GRAPH_BRANCH`               | `run` or `chat`, on `turn.completed` / `turn.interrupted` / `turn.failed` when the turn went through a graph agent's `session:` block                           |
 | `COYOTE_GRAPH_ROUTE`                | `classified` (the router decided) or `forced` (`.run`), on the same events as `COYOTE_GRAPH_BRANCH`                                                             |
