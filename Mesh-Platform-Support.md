@@ -107,7 +107,7 @@ machines through joining, trusting, messaging, a knock and a key rotation, and s
    Expect: `rnsd is listening on 127.0.0.1:4242` from the script, and `rnstatus` shows `Coyote Local` and
    `Coyote Sessions`.
 2. W1: `coyote`, `.session w1`, `.mesh on`.
-   Expect: the preview names `local rnsd at 127.0.0.1:37428: the nodes joined to that relay`; after confirming,
+   Expect: the preview names `local rnsd at 127.0.0.1:37428: every node reachable through this host's rnsd`; after confirming,
    `Mesh is on for this session.` with `identity:`, `destination:`, `instance:` and `interfaces:` rows.
    `%APPDATA%\coyote\mesh\identity.key` exists and `icacls` on it shows a single entry for your user with `(F)` and
    nothing inherited. No FAT32/exFAT warning on NTFS. Hook log: `mesh.started` with

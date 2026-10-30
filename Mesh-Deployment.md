@@ -344,18 +344,20 @@ Call the laptops A and B; every step runs on both unless it names one.
 
 `.mesh on` joins every configured interface on its own. With at least one up, the node is on: the summary is printed
 with the connected interfaces on its `interfaces:` row, then one `WARNING:` line per interface that did not come up,
-on stderr, in one of five shapes:
+on stderr, in one of six shapes:
 
 ```text
 WARNING: <label> is unreachable (<reason>); sessions on this machine cannot reach each other until a local Reticulum daemon (rnsd) is listening there.
 WARNING: lan is unreachable (<reason>); peers on this link-local segment are out of reach.
 WARNING: <label> is unreachable (<reason>); peers behind that relay are out of reach.
 WARNING: <label> is not reachable yet: <reason>; start the local rnsd
+WARNING: <label> answered but has not finished connecting; mesh traffic through it waits until it does
 WARNING: <label> dropped the connection: <reason>; it is being redialed
 ```
 
 The first is a loopback relay, the second `lan`, the third any other relay, the fourth a `local` rnsd the node has
-not reached yet; `.mesh on` prints only those four. The fifth is a `local` rnsd that dropped the socket after the
+not reached yet, the fifth a `local` rnsd that answered while its client is still connecting; `.mesh on` prints only
+those five. The sixth is a `local` rnsd that dropped the socket after the
 node attached, the state a lost rnsd leaves on the `.mesh info` row (`lost, retrying: <reason>`); `<label>` is
 `local rnsd at 127.0.0.1:37428`, `lan` or `<type> <host>:<port>`; `<reason>` is the TCP client's last error as the
 transport words it (it names the endpoint), the connect error for a `local` rnsd, or `connection timed out` when the
@@ -373,7 +375,7 @@ or, for a `local` rnsd:
 Local rnsd at <endpoint> (type: local) is not reachable: <reason>. The node cannot join the mesh until rnsd's shared instance answers there; start rnsd or fix mesh.interfaces.
 ```
 
-and, when every configured interface is a loopback relay, this hint is appended to it:
+and, when every configured interface is a loopback relay, this hint is appended to it (never to the `local` refusal, which already names its one fix):
 
 ```text
  Nothing is listening on <endpoint>. The default configuration expects a local Reticulum daemon (rnsd) there. Run scripts/mesh-relay.sh, or use type: lan to join the LAN without one; see Mesh-Deployment.

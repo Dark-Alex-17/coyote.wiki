@@ -140,7 +140,7 @@ What leaves this machine:
   status card: this session's objective, state, repo and todo, served to trusted peers on request
   brief: what your envoy answers trusted peers from (the card, the session digest in auto mode, your note and the todo list); it is never sent as such
 To whom:
-  local rnsd at 127.0.0.1:37428: the nodes joined to that relay
+  local rnsd at 127.0.0.1:37428: every node reachable through this host's rnsd
 Turn it off again with `.mesh off`.
 ```
 
@@ -156,8 +156,8 @@ share rules resolve to any file, a line
 `` `files: N path(s) are shared with trusted peers (`.mesh shares`)` `` follows (`at least N` or `1000 or more` when the
 count stopped early). `--fresh` adds
 `fresh id: this session gets a new mesh id and destination; peers that trusted the old destination must trust the new one`.
-A `private` interface is announced to `the nodes joined to that relay`; a `public` one to
-`anyone on the internet who reaches that relay`.
+The `local` rnsd is announced to `every node reachable through this host's rnsd`, a `private` interface to `the nodes joined
+to that relay`, and a `public` one to `anyone on the internet who reaches that relay`.
 
 The question depends on the interfaces. Without a public one:
 `Join the mesh on 1 interface(s), visible to the nodes there?`. With one:
@@ -178,8 +178,8 @@ Turn it off with `.mesh off`.
 ```
 
 The `interfaces:` row lists the interfaces that came up. Each configured interface that did not is reported after the
-summary with one line on stderr, in one of the first four shapes (a loopback relay, `lan`, any other relay, a `local`
-rnsd not reached yet); the fifth is the state a lost rnsd leaves on the `.mesh info` row (`lost, retrying: <reason>`)
+summary with one line on stderr, in one of the first five shapes (a loopback relay, `lan`, any other relay, a `local`
+rnsd not reached yet, a `local` rnsd that answered but is still connecting); the sixth is the state a lost rnsd leaves on the `.mesh info` row (`lost, retrying: <reason>`)
 and is never printed by `.mesh on`:
 
 ```text
@@ -187,6 +187,7 @@ WARNING: <label> is unreachable (<reason>); sessions on this machine cannot reac
 WARNING: lan is unreachable (<reason>); peers on this link-local segment are out of reach.
 WARNING: <label> is unreachable (<reason>); peers behind that relay are out of reach.
 WARNING: <label> is not reachable yet: <reason>; start the local rnsd
+WARNING: <label> answered but has not finished connecting; mesh traffic through it waits until it does
 WARNING: <label> dropped the connection: <reason>; it is being redialed
 ```
 
@@ -202,7 +203,7 @@ or, for a `local` rnsd:
 Local rnsd at <endpoint> (type: local) is not reachable: <reason>. The node cannot join the mesh until rnsd's shared instance answers there; start rnsd or fix mesh.interfaces.
 ```
 
-and, when every configured interface is a loopback relay, the hint is appended:
+and, when every configured interface is a loopback relay, the hint is appended (never to the `local` refusal, which already names its one fix):
 
 ```text
  Nothing is listening on <endpoint>. The default configuration expects a local Reticulum daemon (rnsd) there. Run scripts/mesh-relay.sh, or use type: lan to join the LAN without one; see Mesh-Deployment.
