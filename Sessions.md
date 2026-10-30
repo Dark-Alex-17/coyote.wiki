@@ -308,8 +308,9 @@ process ends keeps `running` in its sidecar and reads `crashed` afterwards, and 
 directive leave such children alone; `--macro` signals them to cancel as it ends, without waiting for them to record
 it.
 
-A `--macro` run never exits its session, so the save at exit does not happen for it: whatever `save_session` says,
-nothing is saved and nothing is asked when the run ends. A macro whose turns must be kept saves them itself with a
+A `--macro` run does not exit its session when it ends, so the save at exit does not happen for it: whatever
+`save_session` says, nothing is saved and nothing is asked when the run ends (only a macro step that runs
+`.exit session` saves the way an exit does). A macro whose turns must be kept saves them itself with a
 `.save session` step. A named session that already has a file under `save_session: true` is still written after
 every turn, as described under [Auto-Saved Sessions](#auto-saved-sessions).
 
@@ -419,10 +420,10 @@ When only a sub-agent's own children are still alive, the notice reads `Turn int
 running. Press Ctrl-C again to cancel it, or type to continue.` instead. If the Ctrl+C landed during the model's text
 stream rather than a tool round, the partial text is saved exactly as described above and the same notice prints
 when tasks are running. That holds only for a streamed request: when streaming is off (or the model does not stream),
-or during the route call a graph agent makes before the turn, the Ctrl+C ends the request as an error: the turn is
-checkpointed with the `[Response interrupted due to error]` marker as described under [Error Recovery](#error-recovery),
-and no "still running" notice prints, although the background tasks keep running. The second press at the idle
-prompt still cancels them.
+the Ctrl+C ends the request as an error and the turn is checkpointed with the `[Response interrupted due to error]`
+marker as described under [Error Recovery](#error-recovery); during the route call a graph agent makes before the
+turn, the Ctrl+C ends the turn with the error and nothing is checkpointed. In both cases no "still running" notice
+prints, although the background tasks keep running. The second press at the idle prompt still cancels them.
 
 **Type to continue.** Your next message goes to the model with the saved tool results (including the `interrupted`
 collect result) and the marker in its history. It can collect the tasks again, keep working, or cancel them with

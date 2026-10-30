@@ -688,9 +688,9 @@ resumed.
 The full transcript is the child's session, and a child session is compressed like any other (see
 [Session Compression](Session-Compression#child-sessions)): a chat child folds its older turns into a summary when
 `compression_threshold` or the safety valve fires at a turn boundary or right after a tool-loop checkpoint, and once
-per run before retrying a request the model rejected as too long; any child is compressed once at resume when its
-stored transcript is over the model window. What wakes is the summary plus the turns kept verbatim, not every message
-the child ever exchanged.
+per run before retrying a failed request (the model rejected it as too long, or the safety valve had tripped); any
+child is compressed once at resume when its stored transcript is over the model window. What wakes is the summary
+plus the turns kept verbatim, not every message the child ever exchanged.
 
 ```
 agent__spawn --agent coder --session_id sess_coder_0f3a9c2b7d14 --prompt "Fix: the new test fails on an empty input"
