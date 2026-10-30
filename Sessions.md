@@ -247,7 +247,9 @@ under `sessions/<uid>/`; a spawner with no session uses `sessions/_proc/<pid>-<s
 - **`children/<sid>.yaml`:** the child's transcript, an ordinary session file.
 - **`children/<sid>.meta.yaml`:** the child's sidecar: `session_id`, `agent`, `status`, `agent_id`, `pid`,
   `pid_start`, `created_at`, `updated_at`, `spawner_session_id`, `spawner_agent_id`, `prompt_head` (the first 200
-  characters of the spawn prompt), `task_id` (the queue's id when the task queue dispatched the child) and `error`.
+  characters of the spawn prompt), `task_id` (the queue's id when the task queue dispatched the child), `error` and
+  `runs` (one entry per spawn or resume, with its agent id, process, start and finish time, status and error; only the
+  most recent 50 are kept).
 
 Directories are `0700` and files `0600`; every file is written to a temporary name and renamed into place. A session
 id has the shape `sess_<agent>_<12 hex>`.
@@ -301,14 +303,33 @@ the process exits, the root is settled from what is on disk:
   when the parent was never saved) and the rest stay. If no parent file exists, the root goes.
 - A save at exit keeps everything.
 
-Headless runs (`-e`, a directive, `--macro`) never wait for or cancel running children: a child still running when the
-process ends keeps `running` in its sidecar and reads `crashed` afterwards, and can still be resumed.
+Headless runs (`-e`, a directive, `--macro`) never wait for running children: a child still running when the
+process ends keeps `running` in its sidecar and reads `crashed` afterwards, and can still be resumed. `-e` and a
+directive leave such children alone; `--macro` signals them to cancel as it ends, without waiting for them to record
+it.
+
+A `--macro` run never exits its session, so the save at exit does not happen for it: whatever `save_session` says,
+nothing is saved and nothing is asked when the run ends. A macro whose turns must be kept saves them itself with a
+`.save session` step. A named session that already has a file under `save_session: true` is still written after
+every turn, as described under [Auto-Saved Sessions](#auto-saved-sessions).
 
 ## Session commands
 
-- **`.exit session`** and leaving the REPL cancel running children the way Ctrl-C does and wait up to 5 s for them to
-  record `cancelled`; a child that outlives the wait stays `running` and later reads `crashed`. `.exit session` with
-  nothing attached is a no-op.
+Five commands cancel running children the way Ctrl-C does and wait up to 5 s for them to record `cancelled` before
+they settle the child directory; a child that outlives the wait stays `running` and later reads `crashed`:
+
+- **`.exit session`** and **`.exit agent`**, when a session is attached or a child was spawned (or a graph ran)
+  without one. With neither, `.exit session` cancels nothing and is a no-op.
+- **Leaving the REPL**, always.
+- **`.empty`** (`.empty session`), when a session is attached.
+- **`.session`**, when no session is attached and a child was spawned (or a graph ran) without one: attaching settles
+  the directory those children write under, so they are drained first. With a session attached, `.session` is
+  refused anyway.
+
+What each command then does to the child files:
+
+- **`.exit session`** and leaving the REPL settle the root as described under
+  [What survives the parent's exit](#what-survives-the-parents-exit).
 - **`.empty`** clears the transcript and removes the child directory. The `uid` stays and the directory is re-created
   at the next spawn.
 - **`.fork`** copies every child file byte-for-byte to a new root for the fork, so the two parents own disjoint
@@ -397,7 +418,11 @@ no forced cancellation. Background agents and jobs stay registered and running, 
 When only a sub-agent's own children are still alive, the notice reads `Turn interrupted; background work is still
 running. Press Ctrl-C again to cancel it, or type to continue.` instead. If the Ctrl+C landed during the model's text
 stream rather than a tool round, the partial text is saved exactly as described above and the same notice prints
-when tasks are running.
+when tasks are running. That holds only for a streamed request: when streaming is off (or the model does not stream),
+or during the route call a graph agent makes before the turn, the Ctrl+C ends the request as an error: the turn is
+checkpointed with the `[Response interrupted due to error]` marker as described under [Error Recovery](#error-recovery),
+and no "still running" notice prints, although the background tasks keep running. The second press at the idle
+prompt still cancels them.
 
 **Type to continue.** Your next message goes to the model with the saved tool results (including the `interrupted`
 collect result) and the marker in its history. It can collect the tasks again, keep working, or cancel them with
@@ -456,8 +481,8 @@ error, restoring full tool call context so the model can continue the task rathe
 > are checkpointed. Any tool call that the model had begun streaming but not yet completed at the moment of failure
 > is not included, meaning the model will need to re-issue it.
 
-> **`.recover` after Ctrl+C.** Interrupting a turn with Ctrl+C does not write the `[Response interrupted due to
-> error]` checkpoint; the partial response or the interrupted tool rounds are saved as described under
+> **`.recover` after Ctrl+C.** Interrupting a streamed turn with Ctrl+C does not write the `[Response interrupted due
+> to error]` checkpoint; the partial response or the interrupted tool rounds are saved as described under
 > [Mid-Stream Interruption](#mid-stream-interruption). `.recover` is still available afterward, exactly as after any
 > completed turn: it sends `"Please continue from where you left off."` (or your message) on top of the saved history,
 > which is a convenient way to add context to a long-running task before letting the model carry on.

@@ -184,6 +184,29 @@ and retries the same request, provided the session has at least one user message
 If compression itself fails, Coyote prints a warning on stderr starting with `⚠️ Compression failed:` followed by
 the reason, and the original error is returned.
 
+# Child sessions
+
+An agent spawned with `agent__spawn` runs under its own [child session](Sessions#child-sessions), and that session is
+folded with the same compression: the same two triggers, the same kept tail and the same summarizer. A child has no
+pre-request check of its own; it folds at these points instead:
+
+- **At a turn boundary.** When one of its turns ends with a text reply, a chat child compresses if
+  `compression_threshold` or the safety valve fires.
+- **After a checkpoint.** When a tool-loop checkpoint has just committed its in-flight rounds, the same check runs, so
+  a long tool loop inside a child can be folded mid-turn.
+- **Before an overflow retry.** When a request fails and either the model rejected it as too long or the safety valve
+  has tripped, the child compresses and retries the request (not after a cancel). This happens once per child run,
+  not once per input: a second failure in the same run is returned as the error it is.
+- **At resume.** When `agent__spawn` resumes a child whose stored transcript is over its model window, the transcript
+  is compressed once. The resume goes ahead when the result fits the window and is refused when it does not, or when
+  the compression fails.
+
+A fold at a turn boundary or after a checkpoint is written back to the child session file at once; a fold before a
+retry stays in memory until the next committed turn is written. A failed fold during a run is logged and the child
+carries on with its transcript uncompressed. None of these folds prints the REPL's compression lines, and no
+`session.compressed` hook fires for them. A graph agent spawned as a child folds only at resume. See
+[Agents > Resuming a child](Agents#resuming-a-child) for the resume refusals.
+
 # Manual controls
 
 | Command or setting | Effect |

@@ -280,12 +280,14 @@ exactly one of them fires: `session.started` when the session is newly created, 
 session is loaded instead. Both fire in the same set of places, so a hook wired to both sees every session
 activation.
 
-`session.deleted` fires once for every path an operator command removed: `.delete session` fires it with the session
-file, `.delete agent-data` fires it once per session file under the agent's data directory (including the files it
-removed before a later error stopped it), and `.empty` fires it with the session's child-session directory when that
-directory was removed. `COYOTE_SESSION_PATH` is the removed path. `COYOTE_SESSION_ID` names the **attached** session,
-not the deleted one, and is unset when no session is attached. Removals Coyote makes on its own fire nothing: the
-startup sweep, the deletion of a child-session root when its parent exits, and the cleanup after a failed `.fork`.
+`session.deleted` fires once per session file an operator command removed (or the child-session directory for
+`.empty`): `.delete session` fires it with the session file, `.delete agent-data` fires it once per session file under
+the agent's data directory (including the files it removed before a later error stopped it), and `.empty` fires it
+with the session's child-session directory when that directory was removed. `COYOTE_SESSION_PATH` is the removed
+path. `COYOTE_SESSION_ID` names the **attached** session, not the deleted one, and is unset when no session is
+attached. Removals Coyote makes on its own fire nothing: the startup sweep, the deletion of a child-session root when
+its parent exits, the cleanup after a failed `.fork`, and the previous `temp` session file that `.session` (with no
+name, or `temp`) replaces with a fresh one.
 
 ## Tool events
 

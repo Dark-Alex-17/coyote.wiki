@@ -680,6 +680,18 @@ wakes with its full transcript and the new `prompt` appended, under a fresh agen
 non-string `session_id` is treated as omitted. A fix or follow-up to a child's work resumes that child's `session_id`;
 a fresh spawn is for new work.
 
+To find the id of an earlier child, call `agent__list_sessions`: it lists this context's child sessions newest first,
+each row with its `session_id`. A row's `runs` counts the runs the child's sidecar remembers (the first spawn and
+every resume), and the sidecar keeps only the most recent 50, so `runs` stops at 50 however often the child was
+resumed.
+
+The full transcript is the child's session, and a child session is compressed like any other (see
+[Session Compression](Session-Compression#child-sessions)): a chat child folds its older turns into a summary when
+`compression_threshold` or the safety valve fires at a turn boundary or right after a tool-loop checkpoint, and once
+per run before retrying a request the model rejected as too long; any child is compressed once at resume when its
+stored transcript is over the model window. What wakes is the summary plus the turns kept verbatim, not every message
+the child ever exchanged.
+
 ```
 agent__spawn --agent coder --session_id sess_coder_0f3a9c2b7d14 --prompt "Fix: the new test fails on an empty input"
 ```
@@ -693,6 +705,10 @@ A resume is refused, in this order, when:
   `(+N more)`);
 - the id belongs to another agent;
 - the child is still running (collect or cancel it first);
+- the child may still be running: its sidecar says `running` with an unknown process start time (`pid_start` 0) and
+  its `pid` still exists, so that process cannot be told apart from the child itself (`'<id>' may still be running
+  (its process start time is unknown); collect or cancel it first`). A sidecar whose `pid` no longer exists resumes
+  like any crashed child, and pid 0 never counts as a live process;
 - `variables` differ from the stored ones (the error lists the keys);
 - the stored transcript is over the agent's model window and still over it after one compression (`'<id>' holds ~N
   tokens, over the <model> window (<max>) even after compression - spawn fresh`); a transcript whose compression fails
