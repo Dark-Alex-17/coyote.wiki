@@ -286,8 +286,8 @@ the agent's data directory (including the files it removed before a later error 
 with the session's child-session directory when that directory was removed. `COYOTE_SESSION_PATH` is the removed
 path. `COYOTE_SESSION_ID` names the **attached** session, not the deleted one, and is unset when no session is
 attached. Removals Coyote makes on its own fire nothing: the startup sweep, the deletion of a child-session root when
-its parent exits, the cleanup after a failed `.fork`, and the previous `temp` session file that `.session` (with no
-name, or `temp`) replaces with a fresh one.
+its parent exits, the cleanup after a failed `.fork`, and the previous `temp` session file that `.session` or
+`--session` (with no name, or `temp`) replaces with a fresh one.
 
 ## Tool events
 

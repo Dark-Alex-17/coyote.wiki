@@ -308,11 +308,14 @@ process ends keeps `running` in its sidecar and reads `crashed` afterwards, and 
 directive leave such children alone; `--macro` signals them to cancel as it ends, without waiting for them to record
 it.
 
-A `--macro` run does not exit its session when it ends, so the save at exit does not happen for it: whatever
+A `--macro` run does not exit any session when it ends, so the save at exit does not happen for it: whatever
 `save_session` says, nothing is saved and nothing is asked when the run ends (only a macro step that runs
-`.exit session` saves the way an exit does). A macro whose turns must be kept saves them itself with a
-`.save session` step. A named session that already has a file under `save_session: true` is still written after
-every turn, as described under [Auto-Saved Sessions](#auto-saved-sessions).
+`.exit session` saves the way an exit does). Where the turns land depends on the macro: with
+[`isolated: false`](Macros#isolation) the steps run on the session given with `--session`, while an isolated macro
+(the default) runs them on a fresh context that has no session until a step attaches one with `.session <name>`.
+Either way, a macro whose turns must be kept saves them itself with a `.save session` step. A named session that
+already has a file under `save_session: true` is still written after every turn, as described under
+[Auto-Saved Sessions](#auto-saved-sessions).
 
 ## Session commands
 

@@ -138,6 +138,11 @@ that switches roles, loads a RAG, and asks a kickoff question. Be aware of the c
 * **Agent sessions engage normally.** In an isolated macro, an agent's `use_agent` session is suppressed (the forked
   context has nothing to return to). In a non-isolated macro, `.agent <name>` behaves exactly as if you typed it.
 * `.exit` in a macro step does not exit the REPL (it applies to the macro's own scope).
+* **`coyote --macro` saves nothing at exit.** A headless run does not exit the session its steps ran in, so the save at
+  exit never happens, whatever `save_session` says. With `isolated: false` the steps run on the session given with
+  `--session`; an isolated macro's context has no session until a step attaches one with `.session <name>`. Either
+  way, end the macro with a `.save session` step to keep its exchanges (see
+  [Sessions](Sessions#what-survives-the-parents-exit)).
 
 # Workspace Macros
 In addition to your global macros directory, Coyote loads macros from `.coyote/macros/` in the current working
