@@ -49,7 +49,7 @@ relay that does, and the only question is where that daemon runs:
 
 Sessions exchange nothing until they are mutually trusted, that is until each side has trusted the other
 ([Mesh Trust Model](Mesh-Trust-Model)); there is no interface-level switch and none is needed. Other transports
-(RNode/LoRa, I2P, UDP, serial) are configured in rnsd and reached through the loopback hop.
+(RNode/LoRa, I2P, UDP, serial) are configured in rnsd and reached through the local rnsd.
 
 All of it is on [Mesh Deployment](Mesh-Deployment).
 

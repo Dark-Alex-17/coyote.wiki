@@ -41,7 +41,7 @@ relay that does, and the only question is where that daemon runs:
 
 Sessions exchange nothing until they are mutually trusted, that is until each side has trusted the other
 ([Mesh Trust Model](Mesh-Trust-Model)); there is no interface-level switch and none is needed. Other transports
-(RNode/LoRa, I2P, UDP, serial) are configured in rnsd and reached through the loopback hop.
+(RNode/LoRa, I2P, UDP, serial) are configured in rnsd and reached through the local rnsd.
 
 ## The ladder
 
@@ -50,12 +50,14 @@ Each rung reaches further than the one before it.
 ### 1. The host: Coyote is a client of your `rnsd`
 
 The default. `local` makes Coyote a shared-instance client of the host's own `rnsd`, attached the way `rnstatus` and
-the other Reticulum utilities are; the shipped `local rnsd at 127.0.0.1:37428` is that daemon. Every session on the
-host dials it, the daemon's
-AutoInterface (Reticulum's automatic discovery of other machines on the same local network) reaches the other hosts
-on the LAN, and the `reach` row of `.mesh info` reads `via rnsd at 127.0.0.1:37428 - rnstatus shows what it reaches`.
-Setup is in [Setting up rnsd](#setting-up-rnsd). The daemon's own 4242 listener stays for other hosts that dial this
-one as their relay; sessions on this host do not use it.
+the other Reticulum utilities are; the shipped `local rnsd at 127.0.0.1:37428` (on Linux and Android the abstract
+socket, `local rnsd at @rns/default`) is that daemon. Every session on the host dials it, the daemon's AutoInterface
+(Reticulum's automatic discovery of other machines on the same local network) reaches the other hosts on the LAN, and
+the `reach` row of `.mesh info` reads `via rnsd at 127.0.0.1:37428 - rnstatus shows what it reaches` (`@rns/default`
+in place of the address on Linux and Android). Setup is in [Setting up rnsd](#setting-up-rnsd). The daemon keeps its
+4242 listener on loopback for a `type: private` session on this host; sessions on this host do not need it. For other
+hosts to use this one as their relay, set its `listen_ip` to an address they can reach and firewall the port (see
+[Mesh Platform Support](Mesh-Platform-Support)).
 
 ### 2. The team: a relay or propagation node in rnsd's config
 
@@ -127,7 +129,7 @@ than older posts.
 
    [reticulum]
 
-   # Relay announces and paths between the Coyote sessions that dial in. A transport
+   # Relay announces and paths between the Coyote sessions attached to it. A transport
    # node also forwards traffic for any other Reticulum peer it hears on its interfaces.
    enable_transport = True
 
@@ -144,9 +146,9 @@ than older posts.
    # NomadNet. The three keys below are Reticulum's own defaults, written out so the contract
    # is visible. On Linux and Android the shared instance is the abstract AF_UNIX socket
    # rns/<instance_name>: instance_name is the key that matters there, and shared_instance_port
-   # is inert unless shared_instance_type = tcp. On macOS and Windows the shared instance is
-   # TCP 127.0.0.1:<shared_instance_port>. Any other local account on this host can attach to
-   # this daemon too, over the shared instance and 127.0.0.1:4242; that is inherent to
+   # is inert unless shared_instance_type = tcp. On macOS, BSD and Windows the shared instance
+   # is TCP 127.0.0.1:<shared_instance_port>. Any other local account on this host can attach
+   # to this daemon too, over the shared instance and 127.0.0.1:4242; that is inherent to
    # Reticulum's shared-instance model.
    share_instance = Yes
    shared_instance_port = 37428
@@ -165,9 +167,10 @@ than older posts.
        type = AutoInterface
        enabled = Yes
 
-     # The TCP hop for other hosts that dial this one as their relay (--relay <this host>:4242)
-     # and for a session configured with type: private at 127.0.0.1:4242; sessions on this host
-     # attach over the shared instance instead.
+     # The TCP hop for a session configured with type: private at 127.0.0.1:4242. It listens on
+     # loopback only: for other hosts to dial this one as their relay, set listen_ip to an
+     # address they can reach and firewall the port. Sessions on this host attach over the
+     # shared instance instead.
      [[Coyote Sessions]]
        type = TCPServerInterface
        enabled = Yes
@@ -281,10 +284,10 @@ Call the laptops A and B; every step runs on both unless it names one.
    ```
 
    The `interfaces:` entry is the shipped default, spelled out so it is visible; every other `mesh` key keeps its
-   default. This walkthrough is stage 1 of the mesh test plan and now runs through `type: local`: both sessions attach
-   to their host's rnsd over its shared instance, and no `private` entry pointing at the daemon's 4242 listener is
-   needed. Start `coyote --session a` on A (`--session b` on B). With `enabled: true` the REPL joins by itself,
-   printing `mesh.enabled is true in config.yaml: joining the mesh for this session.` and then:
+   default. This walkthrough is stage 1 of the mesh test plan; re-run it after changing `mesh.interfaces`. Both
+   sessions attach to their host's rnsd over its shared instance, so no `private` entry pointing at the daemon's 4242
+   listener is needed. Start `coyote --session a` on A (`--session b` on B). With `enabled: true` the REPL joins by
+   itself, printing `mesh.enabled is true in config.yaml: joining the mesh for this session.` and then:
 
    ```text
    Mesh is on for this session.
@@ -295,10 +298,11 @@ Call the laptops A and B; every step runs on both unless it names one.
    Turn it off with `.mesh off`.
    ```
 
-   Started without `--session`, it prints `Mesh needs a session: ...` instead; `.session a` then joins by itself with
-   the same notice and block. `.mesh off` keeps the mesh off for the rest of the run (`.mesh on` joins again), and
-   `.exit session` leaves the mesh, which the next `.session` joins again. A `WARNING:` line after the block means an
-   interface did not come up; see
+   On Linux and Android the `interfaces:` row reads `local rnsd at @rns/default`, the abstract socket, in place of the
+   address. Started without `--session`, it prints `Mesh needs a session: ...` instead; `.session a` then joins by
+   itself with the same notice and block. `.mesh off` keeps the mesh off for the rest of the run (`.mesh on` joins
+   again), and `.exit session` leaves the mesh, which the next `.session` joins again. A `WARNING:` line after the
+   block means an interface did not come up; see
    [Joining with some interfaces down](#joining-with-some-interfaces-down).
 3. Seeing each other: `.mesh peers`. The laptop that joined second is listed on the first at once; the first is listed
    on the second only after its next announce, up to an hour later, and nothing hurries it (see
