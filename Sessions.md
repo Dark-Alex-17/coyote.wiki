@@ -398,7 +398,7 @@ interrupts the turn; the second press, at the idle prompt, cancels whatever the 
 started, so the press that interrupts the turn, during a tool round or while the model is still answering, also
 cancels every background agent (recursively, including its own children) and signals every job, then waits up to
 5 s for the agents to finish; jobs are signalled, not waited on. A press while the turn is still loading
-[RAG](RAG) embeddings cancels the same way. Instead of the two-stage notice Coyote prints, before the wait,
+[RAG](RAG) embeddings cancels the same way. Instead of the two-stage notice, Coyote prints, before the wait,
 `Turn interrupted; cancelling N background task(s).`, with N the number of tasks still running at the press, or
 `Turn interrupted; cancelling the background work.` when only a sub-agent's own children were alive. Nothing more
 prints when every agent stops in time; when the wait gives up first, a second line names the agents still running,
