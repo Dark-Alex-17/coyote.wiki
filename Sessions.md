@@ -397,11 +397,14 @@ interrupts the turn; the second press, at the idle prompt, cancels whatever the 
 **Without a session, the first press cancels.** The next prompt carries no history of what a sessionless turn
 started, so the press that interrupts the turn, during a tool round or while the model is still answering, also
 cancels every background agent (recursively, including its own children) and signals every job, then waits up to
-5 s for the agents to finish; jobs are signalled, not waited on. Instead of
-the two-stage notice Coyote prints `Turn interrupted; cancelled N background task(s).`, with N the number of tasks
-still running at the press, or `Turn interrupted; cancelled the background work.` when only a sub-agent's own
-children were alive. Finished agents and jobs stay registered, so a later collect still returns their result. With
-nothing running, no notice prints.
+5 s for the agents to finish; jobs are signalled, not waited on. A press while the turn is still loading
+[RAG](RAG) embeddings cancels the same way. Instead of the two-stage notice Coyote prints, before the wait,
+`Turn interrupted; cancelling N background task(s).`, with N the number of tasks still running at the press, or
+`Turn interrupted; cancelling the background work.` when only a sub-agent's own children were alive. Nothing more
+prints when every agent stops in time; when the wait gives up first, a second line names the agents still running,
+for example `1 background agent(s) still running after 5s: a2. Press Ctrl-C again at the idle prompt to cancel them.`
+Finished agents and jobs stay registered, so a later collect still returns their result. With nothing running, no
+notice prints.
 
 **First press, mid-turn.** In a session, the turn ends after the current tool batch completes, so every tool call still gets its
 result. If the model was blocked in `agent__collect` or `job__collect`, that call returns
@@ -422,11 +425,12 @@ no forced cancellation. Background agents and jobs stay registered and running, 
 When only a sub-agent's own children are still alive, the notice reads `Turn interrupted; background work is still
 running. Press Ctrl-C again to cancel it, or type to continue.` instead. If the Ctrl+C landed during the model's text
 stream rather than a tool round, the partial text is saved exactly as described above and the same notice prints
-when tasks are running. That holds only for a streamed request: when streaming is off (or the model does not stream),
-the Ctrl+C ends the request as an error and the turn is checkpointed with the `[Response interrupted due to error]`
-marker as described under [Error Recovery](#error-recovery); during the route call a graph agent makes before the
-turn, the Ctrl+C ends the turn with the error and nothing is checkpointed. In both cases no "still running" notice
-prints, although the background tasks keep running. The second press at the idle prompt still cancels them.
+when tasks are running. When streaming is off (or the model does not stream), the Ctrl+C ends the request as an
+error and the turn is checkpointed with the `[Response interrupted due to error]` marker as described under
+[Error Recovery](#error-recovery); during the route call a graph agent makes before the turn, the Ctrl+C ends the
+turn with the error and nothing is checkpointed. Both print the same "still running" notice when tasks are running,
+as does a press while the turn is still loading [RAG](RAG) embeddings, and the second press at the idle prompt
+cancels them.
 
 **Type to continue.** Your next message goes to the model with the saved tool results (including the `interrupted`
 collect result) and the marker in its history. It can collect the tasks again, keep working, or cancel them with
