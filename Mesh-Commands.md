@@ -179,7 +179,7 @@ Turn it off with `.mesh off`.
 
 The `interfaces:` row lists the interfaces that came up. Each configured interface that did not is reported after the
 summary with one line on stderr, in one of the first five shapes (a loopback relay, `lan`, any other relay, a `local`
-rnsd not reached yet, a `local` rnsd that answered but is still connecting); the sixth is the state a lost rnsd leaves on the `.mesh info` row (`lost, retrying: <reason>`)
+rnsd whose client's last dial failed, a `local` rnsd whose client has neither connected nor failed a dial yet); the sixth is the state a lost rnsd leaves on the `.mesh info` row (`lost, retrying: <reason>`)
 and is never printed by `.mesh on`:
 
 ```text
@@ -187,7 +187,7 @@ WARNING: <label> is unreachable (<reason>); sessions on this machine cannot reac
 WARNING: lan is unreachable (<reason>); peers on this link-local segment are out of reach.
 WARNING: <label> is unreachable (<reason>); peers behind that relay are out of reach.
 WARNING: <label> is not reachable yet: <reason>; start the local rnsd
-WARNING: <label> answered but has not finished connecting; mesh traffic through it waits until it does
+WARNING: <label> has not finished connecting; mesh traffic through it waits until it does
 WARNING: <label> dropped the connection: <reason>; it is being redialed
 ```
 
@@ -364,8 +364,10 @@ settings rows above them in the same table:
 
 While the node is on, the `interfaces[i]  <label>  <state>` rows replace the config block's `interfaces[i]` rows, one
 per configured interface; the state is `connected`, `unreachable, retrying: <reason>` (a TCP relay, retried every
-5 s), `unreachable: <reason>` (a `lan` bind failure, not retried), `connecting` (the `local` rnsd not reached yet),
-`connecting, retrying: <reason>` (the `local` rnsd did not answer the last probe; probed again every second) or
+5 s), `unreachable: <reason>` (a `lan` bind failure, not retried), `connecting` (the `local` rnsd's client has not
+connected and no dial has failed yet), `connecting, retrying: <reason>` (the `local` rnsd's client's last dial failed
+and it redials every 2 s; `<reason>` is `nothing is listening at <endpoint>`, `no rnsd socket at <endpoint>` or
+`rnsd did not answer`) or
 `lost, retrying: <reason>` (the `local` rnsd dropped the socket after the node attached; the transport redials it).
 With the node off the config rows are shown instead: `interfaces[i]  local rnsd at 127.0.0.1:37428` (on Linux and
 Android the abstract socket, `local rnsd at @rns/default`), `private host:port`, `lan` or `public host:port (world-visible)`.

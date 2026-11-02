@@ -351,17 +351,18 @@ WARNING: <label> is unreachable (<reason>); sessions on this machine cannot reac
 WARNING: lan is unreachable (<reason>); peers on this link-local segment are out of reach.
 WARNING: <label> is unreachable (<reason>); peers behind that relay are out of reach.
 WARNING: <label> is not reachable yet: <reason>; start the local rnsd
-WARNING: <label> answered but has not finished connecting; mesh traffic through it waits until it does
+WARNING: <label> has not finished connecting; mesh traffic through it waits until it does
 WARNING: <label> dropped the connection: <reason>; it is being redialed
 ```
 
-The first is a loopback relay, the second `lan`, the third any other relay, the fourth a `local` rnsd the node has
-not reached yet, the fifth a `local` rnsd that answered while its client is still connecting; `.mesh on` prints only
-those five. The sixth is a `local` rnsd that dropped the socket after the
+The first is a loopback relay, the second `lan`, the third any other relay, the fourth a `local` rnsd whose client's
+last dial failed, the fifth a `local` rnsd whose client has neither connected nor failed a dial yet; `.mesh on` prints
+only those five. The sixth is a `local` rnsd that dropped the socket after the
 node attached, the state a lost rnsd leaves on the `.mesh info` row (`lost, retrying: <reason>`); `<label>` is
 `local rnsd at 127.0.0.1:37428`, `lan` or `<type> <host>:<port>`; `<reason>` is the TCP client's last error as the
-transport words it (it names the endpoint), the connect error for a `local` rnsd, or `connection timed out` when the
-connect never finished. Autostart with `mesh.enabled: true` prints the same lines.
+transport words it (it names the endpoint), the client's last dial failure for a `local` rnsd
+(`nothing is listening at <endpoint>`, `no rnsd socket at <endpoint>` or `rnsd did not answer`), or
+`connection timed out` when the connect never finished. Autostart with `mesh.enabled: true` prints the same lines.
 
 With none up, `.mesh on` fails with the first interface's failure text:
 
@@ -394,8 +395,9 @@ those). The `lan` bind failure is not retried.
 
 `.mesh info` while the node is on lists one row per configured interface in the node block, in place of the config
 block's `interfaces[i]` rows: `interfaces[i]  <label>  connected`, `unreachable, retrying: <reason>` (a TCP relay),
-`unreachable: <reason>` (a `lan` bind failure), `connecting` (the `local` rnsd not reached yet),
-`connecting, retrying: <reason>` (the `local` rnsd did not answer the last probe, probed again every second) or
+`unreachable: <reason>` (a `lan` bind failure), `connecting` (the `local` rnsd's client has not connected and no dial
+has failed yet), `connecting, retrying: <reason>` (the `local` rnsd's client's last dial failed and it redials every
+2 s; `<reason>` is `nothing is listening at <endpoint>`, `no rnsd socket at <endpoint>` or `rnsd did not answer`) or
 `lost, retrying: <reason>` (the `local` rnsd dropped the socket after the node attached; the transport redials it).
 
 ## Running without rnsd
