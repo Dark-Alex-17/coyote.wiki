@@ -178,8 +178,9 @@ Turn it off with `.mesh off`.
 ```
 
 The `interfaces:` row lists the interfaces that came up. Each configured interface that did not is reported after the
-summary with one line on stderr, in one of the first five shapes (a loopback relay, `lan`, any other relay, a `local`
-rnsd whose client's last dial failed, a `local` rnsd whose client has neither connected nor failed a dial yet); the sixth is the state a lost rnsd leaves on the `.mesh info` row (`lost, retrying: <reason>`)
+summary with one line on stderr, in one of the first five shapes (a loopback relay, `lan`, any other relay or a `local`
+rnsd the node could not attach to, a `local` rnsd whose client's last dial failed, a `local` rnsd whose client has
+neither connected nor failed a dial yet); the sixth is the state a lost rnsd leaves on the `.mesh info` row (`lost, retrying: <reason>`)
 and is never printed by `.mesh on`:
 
 ```text
@@ -364,7 +365,8 @@ settings rows above them in the same table:
 
 While the node is on, the `interfaces[i]  <label>  <state>` rows replace the config block's `interfaces[i]` rows, one
 per configured interface; the state is `connected`, `unreachable, retrying: <reason>` (a TCP relay, retried every
-5 s), `unreachable: <reason>` (a `lan` bind failure, not retried), `connecting` (the `local` rnsd's client has not
+5 s), `unreachable: <reason>` (a `lan` bind failure or a `local` rnsd the node could not attach to; neither is
+retried), `connecting` (the `local` rnsd's client has not
 connected and no dial has failed yet), `connecting, retrying: <reason>` (the `local` rnsd's client's last dial failed
 and it redials every 2 s; `<reason>` is `nothing is listening at <endpoint>`, `no rnsd socket at <endpoint>` or
 `rnsd did not answer`) or
