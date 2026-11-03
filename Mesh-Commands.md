@@ -63,7 +63,7 @@ Wherever a verb takes a destination or identity, the first 8 characters are enou
 | `allow`     | `.mesh allow docs/** [--peer <identity\|destination>] [--force] [--global\|--workspace] [--yes\|--dry-run]`                                                                             | Share files matching a pattern with every trusted peer, or with one peer                         | on          |
 | `deny`      | `.mesh deny "src/vault/*" [--global\|--workspace] [--yes\|--dry-run]`                                                                                                                   | Never share files matching a pattern, whatever `allow` says; a share rule, not a peer refusal (that is `block`) | on |
 | `unshare`   | `.mesh unshare docs/** [--global\|--workspace] [--yes\|--dry-run]`                                                                                                                      | Remove the allow or deny share rule that holds a pattern                                         | on          |
-| `shares`    | `.mesh shares [--peer <identity\|destination>] [--effective]`                                                                                                                           | List the share rules and the file each came from, or the files a peer can fetch                  | either      |
+| `shares`    | `.mesh shares [--peer <identity\|destination>] [--effective [--all]]`                                                                                                                   | List the share rules and the file each came from, or the files a peer can fetch                  | either      |
 | `grant`     | `.mesh grant <id> [--standing [--global\|--workspace]] [--for 30m\|2h\|1d]`                                                                                                             | Grant a peer's access request: once for a while, or standing in the share list                   | on          |
 | `refuse`    | `.mesh refuse <id>`                                                                                                                                                                     | Refuse a peer's access request                                                                   | on          |
 | `fetch`     | `.mesh fetch <destination> <path> [--if-sha256 <hex>]`                                                                                                                                  | Fetch one file a trusted peer shares into this node's staging inbox                              | on, trusted destination only |
@@ -1022,9 +1022,13 @@ per rule, columns `kind`, `pattern`, `layer` and `note`, the note being `every t
 `--peer <hash>` keeps the rules that apply to that peer; `--effective` prints `Files <audience> can fetch from <root>:`
 and a `path` / `verdict` table, the verdict `shared` for a file a fetch would get and `built-in deny`, `denied`,
 `protected` or `not allowed` where it would be refused, or `Nothing resolves: no allow rule names an existing file under <root>.`
+`--effective --all` lists every file under the root, whether an allow names it or not, under
+`Every file under <root> and what it is to <audience>:` with a line explaining the five verdicts, and stops at 200
+rows; `.mesh shares --all` alone is refused with
+`` `--all` works with `--effective`: run `.mesh shares --effective --all`. ``
 Samples are on [Mesh File Sharing](Mesh-File-Sharing#mesh-shares).
 
-TAB offers: `--peer `, `--effective`.
+TAB offers: `--peer `, `--effective`, and `--all` once `--effective` is typed.
 
 ### `.mesh grant` and `.mesh refuse`
 

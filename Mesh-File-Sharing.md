@@ -180,7 +180,7 @@ TAB offers: the existing patterns of both files, each labelled `allow . global`,
 ### `.mesh shares`
 
 ```text
-Usage: .mesh shares [--peer <identity|destination>] [--effective]
+Usage: .mesh shares [--peer <identity|destination>] [--effective [--all]]
   List the share rules and the file each came from, or the files a peer can fetch
 ```
 
@@ -226,7 +226,28 @@ it would be refused. A list past 1000 entries ends with
 empty one says `Nothing resolves: no allow rule names an existing file under <root>.` A share file that failed to
 load is quoted and followed by `Nothing is shared until it is fixed.`
 
-TAB offers: `--peer `, `--effective`.
+TAB offers: `--peer `, `--effective`, and `--all` once `--effective` is typed.
+
+### `.mesh shares --effective --all`
+
+`--all` widens `--effective` to every file under the share root, whether an allow names it or not, so the owner can
+see what is held back and why. It is the owner's view only; nothing it lists reaches a peer. The output opens with
+`Every file under <root> and what it is to <audience>:`, has the same `path` / `verdict` table, and ends with one
+line explaining the five verdicts:
+`shared: a trusted peer can fetch it; denied: a deny rule holds it back; built-in deny: a secret name nothing serves unless an override names the file; protected: inside .git or a config directory, never served; not allowed: no allow rule names it.`
+With no allow rule at all, a root holding `.env`, `.git/config` and `src/main.rs` lists `.env` as `built-in deny`,
+`.git/config` as `protected` and `src/main.rs` as `not allowed`.
+
+A protected directory is listed one level deep: its own files get a row each, and every directory inside it is one
+`<dir>/` row marked `protected`, its contents never read. A name no peer could ask for is left out.
+
+The table stops at 200 rows. Past that a line counts the rest:
+`... and N more files not shown (--all stops at 200 rows); pass --peer <hash>, or drop --all to see only the files an allow rule names.`
+When the walk also hit its bound the count reads `... and at least N more`, and
+`The walk stopped at its bound, so files may be missing.` follows it.
+
+`--all` works only with `--effective`; `.mesh shares --all` is refused with
+`` `--all` works with `--effective`: run `.mesh shares --effective --all`. ``
 
 ### `.mesh grant` and `.mesh refuse`
 
