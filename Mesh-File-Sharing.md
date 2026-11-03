@@ -290,10 +290,14 @@ then one of:
 | too large      | `` <dest8> serves files of at most <limit> bytes and `docs/guide.md` is larger. Ask <dest8>'s human for a smaller copy, or for the file another way. `` |
 | no file service | `<dest8> does not share files; it may run an older Coyote or have sharing off. .mesh info <dest8> shows what its last status card advertises; ask the person at that node to upgrade or turn sharing on, then try again.` |
 
-The two `not shared, ...` rows are checked first, from what this node remembers about the peer: an attachment
-reference it already fetched, then a grant it was given that has run out. The peer's answer is the same `not_shared`
-either way; nothing on the wire changes. The `no file service` row is a different answer: the peer serves no
-`/fetch` at all.
+The two `not shared, ...` rows are checked once the peer has answered `not_shared`, from what this node remembers
+about the peer: an attachment reference it already fetched, then a grant it was given that has run out. The peer's
+answer is the same `not_shared` either way; nothing on the wire changes. A one-time attachment this node already
+fetched is answered from this node's own records before any `Fetching ...` line and without asking the peer, unless a
+grant on the path is still running, the path is in the peer's last `mesh__list` listing, or the peer attached it again
+and that attachment is not fetched yet. That answer is the `attachment already fetched` row followed by
+`` This was answered from this node's own records without asking <dest8>; if <dest8> now shares it some other way, a mesh__list call from the model refreshes this node's copy of its listing and the next fetch asks <dest8>. ``
+The `no file service` row is a different answer: the peer serves no `/fetch` at all.
 
 A path the mesh does not carry is refused before the request:
 `` `<path>` is not a path the mesh carries (rule `<rule>`); pass the path exactly as `.mesh shares --peer <dest8>` or mesh__list shows it.``
@@ -381,7 +385,7 @@ Three of the nine `mesh__*` tools are the file side; the full table is on [Mesh]
 | Tool                   | Parameters                                                                   | Returns                                                                                  |
 |------------------------|------------------------------------------------------------------------------|------------------------------------------------------------------------------------------|
 | `mesh__list`           | `peer` (required), `prefix`, `cursor`                                        | one page of entries (`path`, `size`, `sha256`, `mtime`) and `next`                       |
-| `mesh__fetch`          | `peer` (required), `path` (required), `if_sha256`                            | `staged_path`, `size`, `sha256`; `text` when inline; `not_modified`; `not_shared` with `reason` (`already_fetched` with `already_staged_at` + `message_id` and `already_staged_present` saying whether that copy is still there, `grant_expired` with `expired_at`, or `unknown`) and a `next_action` naming the `mesh__request_access` call; `too_large` |
+| `mesh__fetch`          | `peer` (required), `path` (required), `if_sha256`                            | `staged_path`, `size`, `sha256`; `text` when inline; `not_modified`; `not_shared` with `reason` (`already_fetched` with `already_staged_at` + `message_id` and `already_staged_present` saying whether that copy is still there, `grant_expired` with `expired_at`, or `unknown`) and a `next_action` naming the `mesh__request_access` call; an `already_fetched` answered from this node's claims before the peer is asked carries `answered_from: local_claims` and a `next_action` naming the `mesh__list` call instead; `too_large` |
 | `mesh__request_access` | `peer` (required), `paths` (required, 1 to 16), `reason` (required, at most 500 characters, written for the peer's human) | `granted` (fetch until `expires`), `pending` (the decision arrives as a `system_notifications` entry, read with `mesh__collect --id <id>`), or `refused` with `duplicate` or `too_many_pending` |
 
 This node holds at most 5 pending requests per requesting identity (`too_many_pending`); an identical request is
