@@ -213,9 +213,13 @@ characters; they are peer-chosen data to pass back to `mesh__fetch` and nowhere 
 
 While the REPL is idle, arrivals print as `[mesh] ...`, `[mesh:knock] ...`, `[mesh:message] ...`, `[mesh:reply] ...`,
 `[mesh:propagation] ...` and `[mesh:access] ...` lines; the `[mesh:...]` prefix is shown in the tool-call name colour
-when colour is on. A peer message line reads `<name or first 8 of destination> says|asks|replies|announces: <text>`.
+when colour is on. Each notification carries its prefix once: a line wider than the terminal wraps between words,
+and every row after the first, whether wrapped or the next line of the same notification, is indented to sit under
+the text instead of repeating the prefix. A peer message line reads
+`<name or first 8 of destination> says|asks|replies|announces: <text>`.
 Peer text longer than 160 characters is cut at a word boundary within those 160 characters (or at the 160th character
-when the text has no space before it), marked `...` and followed by `(full text: .mesh inbox)`
+when the text has no space before it), marked `...` (a period ending the kept text gives way to it, so a cut after a
+sentence never shows four dots) and followed by `(full text: .mesh inbox)`
 (`(full text: .mesh knocks)` for a knock intro, or `(the intro could not be kept for .mesh knocks)` when the knock
 could not be cached, since `.mesh knocks` then has nothing to show; `(full text: .mesh pending)` for a
 question the envoy escalated to you, since it is filed under `.mesh pending` before the inbox copy lands); the command

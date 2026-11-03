@@ -233,10 +233,10 @@ TAB offers: `--yes`, `--fresh`.
 ### `.mesh off`
 
 Asks `Turn mesh off? Peers lose this node and the mesh__* tools leave the tool catalog.`; declining prints
-`Mesh stays on.`. On success: `` `Mesh is off for this session. Run `.mesh on` to join again.` ``. When the node is
-already off it prints `Mesh is already off for this session.` With `mesh.enabled: true` in `config.yaml` both lines
-carry `(it stays off for the rest of this run; `.mesh on` joins again)`: the sessions entered after a typed `.mesh off`
-stay off until `.mesh on`. `.exit session` while the node runs leaves the mesh too, printing `Leaving the mesh: the
+`Mesh stays on.`. On success: `` `Mesh is off for this session; `.mesh on` joins again.` ``. When the node is
+already off it prints `` `Mesh is already off for this session; `.mesh on` joins again.` `` With `mesh.enabled: true`
+in `config.yaml` both lines carry `(it stays off for the rest of this run)` before the semicolon: the sessions
+entered after a typed `.mesh off` stay off until `.mesh on`. `.exit session` while the node runs leaves the mesh too, printing `Leaving the mesh: the
 session that owns this node's instance id is being exited.`, but takes no such decision: the next `.session` joins again.
 
 TAB offers: `--yes`.

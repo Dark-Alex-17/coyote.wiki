@@ -433,7 +433,7 @@ An access request reaches you as a `[mesh:access]` notification, never folded in
 
 ```text
 [mesh:access] "bob" asks for 2 paths:
-  `src/x.rs` (exists, 2 KB), `src/gone.rs` (missing)
+                `src/x.rs` (exists, 2 KB), `src/gone.rs` (missing)
 ```
 
 followed by the reason in quotes, when the peer gave one, and the decision line
