@@ -119,8 +119,8 @@ Nine `mesh__*` tools give the model the same reach you have from the REPL:
 | Tool                   | Arguments                                                                 | Returns                                                                 |
 |------------------------|---------------------------------------------------------------------------|-------------------------------------------------------------------------|
 | `mesh__peers`          | `with_status` (bool)                                                      | The peers heard, with `trust` (`trusted`, `known`, `untrusted`, `blocked (instance)` or `blocked (identity)`) and `compatibility` (`compatible`, or `incompatible` with a `compatibility_note`); `/status` cards for trusted, reachable ones when `with_status` is true |
-| `mesh__send`           | `to`, `message` (<= 4000 chars), `title` (<= 120), `in_reply_to`, `kind` (`reply` or `note`, with `in_reply_to`), `thread` | The message id and `via` (`direct` or `store_and_forward`); for a note, `kind: message` and `in_reply_to` |
-| `mesh__ask`            | `to`, `message`, `title`, `thread`, `timeout_secs` (<= 600), `wait`       | The question id at once, or the reply when `wait` is true               |
+| `mesh__send`           | `to`, `message` (<= 4000 chars), `title` (<= 120), `in_reply_to`, `kind` (`reply` or `note`, with `in_reply_to`), `thread` (omit for a new conversation; only a thread this node has sent or received, any other value is refused and nothing is sent) | The message id and `via` (`direct` or `store_and_forward`); for a note, `kind: message` and `in_reply_to` |
+| `mesh__ask`            | `to`, `message`, `title`, `thread` (as for `mesh__send`), `timeout_secs` (<= 600), `wait` | The question id at once, or the reply when `wait` is true               |
 | `mesh__collect`        | `id`, `timeout_secs`                                                      | The reply, or `status: pending` without cancelling the question         |
 | `mesh__check_inbox`    | none                                                                      | The waiting messages and bulletins, oldest first, grouped under `threads` by sender and thread, plus answered questions still to collect |
 | `mesh__broadcast`      | `message`, `title`                                                        | One outcome per trusted peer with a known path: delivered, store_and_forward, unreachable, refused or not_trusted_by_peer (the last carries `message` and `next_action`) |
@@ -128,8 +128,11 @@ Nine `mesh__*` tools give the model the same reach you have from the REPL:
 | `mesh__fetch`          | `peer`, `path`, `if_sha256`                                               | The file staged under this instance's mesh inbox: `staged_path`, `size` and `sha256`, never the bytes; `text` inline for a file of at most 32768 bytes of valid UTF-8; `not_modified` when `if_sha256` matches; `not_shared` with `reason` (`already_fetched` with `already_staged_at` + `message_id` and `already_staged_present` saying whether that copy is still there, `grant_expired` with `expired_at`, or `unknown`) and a `next_action` naming the `mesh__request_access` call; an `already_fetched` answered from this node's claims before the peer is asked carries `answered_from: local_claims` and a `next_action` naming the `mesh__list` call instead |
 | `mesh__request_access` | `peer`, `paths` (1 to 16), `reason` (<= 500 chars, written for the peer's human) | `granted` (fetch until `expires`), `pending` (the decision arrives later as a `system_notifications` entry, read with `mesh__collect --id <id>`) or `refused` with reason `duplicate` or `too_many_pending` |
 
-`thread` continues a conversation. When it is absent on a root message it means the message's own id; when it is absent
-on a reply, the receiver inherits the answered message's thread.
+`thread` continues a conversation; it is never made up. Omit it to start a new conversation: a root message is then its
+own thread, and a reply without it inherits the answered message's thread. To continue, pass a thread this node has sent
+or received: the `thread` an earlier `mesh__send` or `mesh__ask` returned (a new conversation's thread is its first
+message's id), or the thread shown on a received message. Any other value is refused with `kind: unknown_thread` and a
+`next_action`, and nothing is sent.
 
 In one line each: send = fire-and-forget, the reply (if any) lands in the inbox; ask = expect exactly one reply, collect
 it with `mesh__collect`; a send with `in_reply_to` and `kind: "note"` = an interim note on an open question, not an
@@ -290,19 +293,21 @@ By default the envoy remembers nothing between runs (`mesh.envoy_memory.enabled:
 thread is answered as if it were the peer's first message, and nothing is created on disk. The inbox files every
 message and reply either way.
 
-With `mesh.envoy_memory.enabled: true` the envoy keeps, per thread, the peer's fenced turns and what the node sent
+With `mesh.envoy_memory.enabled: true` the envoy keeps, per conversation, the peer's fenced turns and what the node sent
 back: the answer, the decline, the hand-off line, the refusal line, and your late `.mesh answer` when it comes. A
-follow-up `message` or `ask` whose `thread` names an earlier exchange from the same identity is run with those turns
-in the model's context. Never stored: the brief, the per-run peer section (the instance, kind and route of the
+follow-up `message` or `ask` whose `thread` names a conversation already held for the same identity is run with those
+turns in the model's context. Never stored: the brief, the per-run peer section (the instance, kind and route of the
 message), any system prompt, and your own transcript; a record is not one of your sessions and never shows up as
 one. A run that ended with nothing said to the peer (timed out, interrupted, the envoy unavailable or failed) leaves
 no turn, unless your answer was taken during its hold, which is remembered as what the peer was sent.
 
-A record is keyed by the proved sending identity and the thread, never by the destination (which rotates) or the
-thread alone (which the sender chooses and which can collide across senders), and is never loaded for a run on behalf
-of another identity: a record under the asked key that names someone else is refused and the thread starts over. A
-root message, or one naming a thread this node no longer holds, starts clean; a new root message is how a sender
-starts over, and a sender cannot rely on any of this being kept.
+A new conversation is keyed by the proved sending identity and the message's own id, never by the destination (which
+rotates) or by a thread the sender names (which can collide, even across one sender's own instances). A message
+resumes only when its thread names a conversation this node already holds for that identity; any other thread, a
+root message, or a thread this node no longer holds starts fresh under the message's own id, and the reply still
+carries the thread the message was sent with. A record is never loaded for a run on behalf of another identity: a
+record under the asked key that names someone else is refused and the conversation starts over. A new root message
+is how a sender starts over, and a sender cannot rely on any of this being kept.
 
 The bounds, each configurable under `mesh.envoy_memory.*` and `1` or more: 256 threads across all peers and 16 per
 identity (the least recently used go first), 40 turns and 65536 bytes of turn text per thread (the oldest exchange
@@ -317,7 +322,7 @@ whose index cannot be read is counted and named so you can empty it with `.mesh 
 `.mesh block <destination>` leave them. To wipe at will, `.mesh memory forget <identity|all> [thread]` ([Mesh Commands](Mesh-Commands#memory)); it works
 with the node off and the memory off. `.mesh status` and `.mesh info` show an `envoy memory` line: `off`, or how many
 conversations of how many identities are held. The records live owner-only under
-`<COYOTE_CACHE_DIR>/mesh/envoy-sessions/<instance id>/`, one `<key>.yaml` per thread beside an `index.json`; see
+`<COYOTE_CACHE_DIR>/mesh/envoy-sessions/<instance id>/`, one `<key>.yaml` per conversation beside an `index.json`; see
 [Mesh Configuration](Mesh-Configuration#envoy_memory) for the keys.
 
 ## The brief
@@ -385,8 +390,9 @@ Under `<COYOTE_CACHE_DIR>/mesh/`, state that is safe to lose:
 | `pending-<instance_id>.jsonl` | Questions this node asked                                  |
 | `inbound-<instance_id>.jsonl` | Questions peers escalated to you and their access requests |
 | `grants-<instance_id>.jsonl`  | One-off grants lent to peers                               |
+| `sent-threads-<instance_id>.json` | The threads this node sent or received, which `mesh__send` and `mesh__ask` accept as `thread`; owner-only. At most 1024 in all, and the oldest received thread goes first, so a peer cannot push out a thread this node started |
 | `inbox/<instance_id>/`        | Files peers sent inline and files this node fetched, staged per peer; never swept on their own (`mesh.fetch.inbox_dir` moves it) |
-| `envoy-sessions/<instance_id>/` | What the envoy remembers of each trusted peer's thread, one `<key>.yaml` per (identity, thread) and an `index.json`, owner-only; absent while `mesh.envoy_memory.enabled` is false |
+| `envoy-sessions/<instance_id>/` | What the envoy remembers of each trusted peer's conversations, one `<key>.yaml` per (identity, id of the message that opened the conversation) and an `index.json`, owner-only; absent while `mesh.envoy_memory.enabled` is false |
 | `propagation.json` (+ `.lock`)| The propagation sync store                                 |
 | `propagation-nodes.json`      | The propagation nodes heard, so a restarted node can sync before their next announce; a node not heard for a day (four of lxmd's default announce intervals) ages out |
 
