@@ -340,17 +340,27 @@ under the mode; `.mesh brief note "text"` and `.mesh brief auto|manual|off` set 
 
 The **digest** is a model-written summary of the whole session: every message so far is folded into it (never the
 transcript itself), and its heading carries its age, `Digest (as of <time>)`. It is regenerated at a turn boundary
-once at least 4 new messages have arrived since the last digest and at least 60 s have passed since the last
-attempt (`MESH_DIGEST_MIN_NEW_MESSAGES`, `MESH_DIGEST_MIN_INTERVAL`), with the prompt in `mesh.digest_prompt` on the
-model in `mesh.brief_model`; when that is unset the session's own model writes it, which costs your tokens. The
-**note** is deliberate: `.mesh brief note "text"` is what you want people told, and under `manual` it is the only text
-beside the card. Digest = what is happening (automatic); note = what to tell people (deliberate).
+once at least 4 new messages have arrived since the last digest, or the todo list has changed, and at least 60 s have
+passed since the last attempt (`MESH_DIGEST_MIN_NEW_MESSAGES`, `MESH_DIGEST_MIN_INTERVAL`), with the prompt in
+`mesh.digest_prompt` on the model in `mesh.brief_model`; when that is unset the session's own model writes it, which
+costs your tokens. The **note** is deliberate: `.mesh brief note "text"` is what you want people told, and under
+`manual` it is the only text beside the card. Digest = what is happening (automatic); note = what to tell people
+(deliberate).
 
 The status card carries `name`, `objective`, `state` (`idle`, `working` or `unknown`), `since`, `repo` (name and
 branch), `todo` (the todo goal string plus done/total), snapshot age and `served`. It never carries a full path or the
 working directory; `repo` is the repository directory's basename. Nor does it carry the session name, the model, the
 role, todo items or brief text. `display_name_on_public` gates announces only; the card carries `display_name` to
 trusted peers regardless.
+
+**What peers see mid-turn.** A long turn does not leave the card frozen at its start. After each batch of tool calls
+(which is where todo changes, `agent__collect` and `job__collect` happen) the card and the brief are refreshed from
+the session, at most once every 5 s; the state stays `working` until the turn ends. Only your own session does
+this: a spawned agent or the envoy finishing a tool batch changes nothing a peer sees. In `auto` mode the digest may
+also be regenerated mid-turn, under the same 4-message and 60 s bounds, or when the todo list has changed since the
+last attempt; it runs in the background and never holds up the turn. The card's `snapshot_age_secs` says how old
+what a peer is reading is. When the envoy answers from a digest older than 15 minutes it says so in the answer
+("as of 2h ago"), and on a resumed thread it is told its earlier answers may be out of date and the brief is current.
 
 ## What is on disk
 
