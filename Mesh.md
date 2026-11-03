@@ -266,7 +266,10 @@ Every reply carries a `disposition` on the wire. What the peer hears, by what it
 | Any message, from a peer over `peer_max_tokens_per_hour` or `peer_max_cost_usd_per_hour` | The budget refusal text, with `retry_after`                                                                                                                                                                                 | `budget_exhausted`                 |
 | Any message, under another refusal (busy, messages per hour, concurrency) | The refusal text, with `retry_after`                                                                                                                                                                                       | `refused`                          |
 
-`envoy_model` sets the model the envoy answers with; it never follows a `.model` switch. The envoy's tools are its own
+`envoy_model` sets the model the envoy answers with; it never follows a `.model` switch. Behaviour varies by model: a
+cautious model escalates more, and a provider may refuse a question outright (the peer then hears `the envoy declined to
+answer`). If the default model refuses or over-escalates, point `envoy_model` at a cheaper model or one from another
+provider. The envoy's tools are its own
 read-only `fs_read`, `fs_grep` and `fs_glob`, confined to the working directory and refusing `.git`, `.env*`, `.ssh`,
 `.aws`, key and certificate files and the like. Its `global_tools` list is empty, so nothing else is reachable, and a
 built-in tool call is killed at 30 s. Each answered message costs a model call; the peer-spend budget on
