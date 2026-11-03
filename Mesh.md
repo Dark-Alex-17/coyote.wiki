@@ -269,12 +269,11 @@ Every reply carries a `disposition` on the wire. What the peer hears, by what it
 `envoy_model` sets the model the envoy answers with; it never follows a `.model` switch. Behaviour varies by model: a
 cautious model escalates more, and a provider may refuse a question outright (the peer then hears `the envoy declined to
 answer`). If the default model refuses or over-escalates, point `envoy_model` at a cheaper model or one from another
-provider. The envoy's tools are its own
-read-only `fs_read`, `fs_grep` and `fs_glob`, confined to the working directory and refusing `.git`, `.env*`, `.ssh`,
-`.aws`, key and certificate files and the like. Its `global_tools` list is empty, so nothing else is reachable, and a
-built-in tool call is killed at 30 s. Each answered message costs a model call; the peer-spend budget on
-[Mesh Configuration](Mesh-Configuration) bounds it. Those are the mechanical bounds; what the envoy says within them
-is prompt-level instruction, and peer text is one of its inputs.
+provider. The envoy's tools are its own read-only `fs_read`, `fs_grep` and `fs_glob`, confined to the working directory
+and refusing `.git`, `.env*`, `.ssh`, `.aws`, key and certificate files and the like. Its `global_tools` list is empty,
+so nothing else is reachable, and a built-in tool call is killed at 30 s. Each answered message costs a model call; the
+peer-spend budget on [Mesh Configuration](Mesh-Configuration) bounds it. Those are the mechanical bounds; what the
+envoy says within them is prompt-level instruction, and peer text is one of its inputs.
 
 > [!NOTE]
 > `.mesh on` warns when the working directory is your home directory or a filesystem root, because the
