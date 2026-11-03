@@ -1059,10 +1059,12 @@ attachment reference it already fetched answers
 (` That copy is no longer at that path.` follows when the staged copy is gone), then a grant it was given that has run out answers
 `` The grant for `<path>` from <dest8> expired at <time>; ask again with mesh__request_access, or ask the person at that node to run .mesh allow <path>. ``.
 A one-time attachment this node already fetched is answered from this node's own records before any `Fetching ...`
-line and without asking the peer, unless a grant on the path is still running, the path is in the peer's last
-`mesh__list` listing, or the peer attached it again and that attachment is not fetched yet. The answer is the
-already-fetched sentence above (with the same gone-copy tail) followed by
-`` This was answered from this node's own records without asking <dest8>; if <dest8> now shares it some other way, a mesh__list call from the model refreshes this node's copy of its listing and the next fetch asks <dest8>. ``
+line and without asking the peer, unless a grant on the path is still running, the path was on a `mesh__list` page
+heard since the peer's last unprefixed first page, or the peer attached it again and that attachment is not fetched
+yet. The answer is the already-fetched sentence above (with the same gone-copy tail) followed by
+`` This was answered from this node's own records without asking <dest8>; if <dest8> now shares it some other way, a mesh__list call from the model that lists the path (following its cursor if needed) lets the next fetch ask <dest8>. ``
+The paths heard across `mesh__list` pages are kept until the next unprefixed first page with no cursor, which starts
+them again, so a path the peer stopped sharing drops out.
 The expired grant is still read only after the peer answers `not_shared`.
 Too large: `` <dest8> serves files of at most <limit> bytes and `<path>` is larger. Ask <dest8>'s human for a smaller copy, or for the file another way. ``
 A peer without file service: `<dest8> does not share files; it may run an older Coyote or have sharing off. .mesh info <dest8> shows what its last status card advertises; ask the person at that node to upgrade or turn sharing on, then try again.`

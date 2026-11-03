@@ -172,6 +172,6 @@ machines through joining, trusting, messaging, a knock and a key rotation, and s
     W1: `.mesh trust <W2's post-rotation destination>` clears the mark (`... key-change mark is cleared.`); read it
     from `.mesh peers` on W1 or the `destination:` row of `.mesh on` on W2.
 12. Both: `.mesh off`.
-    Expect: `` `Mesh is off for this session; `.mesh on` joins again.` `` Hook: `mesh.stopped`.
+    Expect: `` `Mesh is off for this session (it stays off for the rest of this run); `.mesh on` joins again.` `` Hook: `mesh.stopped`.
 
 If a step does not match, the Expect line tells you which side to look at.

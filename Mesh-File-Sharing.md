@@ -290,13 +290,16 @@ then one of:
 | too large      | `` <dest8> serves files of at most <limit> bytes and `docs/guide.md` is larger. Ask <dest8>'s human for a smaller copy, or for the file another way. `` |
 | no file service | `<dest8> does not share files; it may run an older Coyote or have sharing off. .mesh info <dest8> shows what its last status card advertises; ask the person at that node to upgrade or turn sharing on, then try again.` |
 
-The two `not shared, ...` rows are checked once the peer has answered `not_shared`, from what this node remembers
-about the peer: an attachment reference it already fetched, then a grant it was given that has run out. The peer's
-answer is the same `not_shared` either way; nothing on the wire changes. A one-time attachment this node already
-fetched is answered from this node's own records before any `Fetching ...` line and without asking the peer, unless a
-grant on the path is still running, the path is in the peer's last `mesh__list` listing, or the peer attached it again
-and that attachment is not fetched yet. That answer is the `attachment already fetched` row followed by
-`` This was answered from this node's own records without asking <dest8>; if <dest8> now shares it some other way, a mesh__list call from the model refreshes this node's copy of its listing and the next fetch asks <dest8>. ``
+Only the `not shared, grant expired` row is checked once the peer has answered `not_shared`, from what this node
+remembers about the peer: a grant it was given that has run out. The peer's answer is the same `not_shared` either
+way; nothing on the wire changes. The `not shared, attachment already fetched` row is answered first, locally: a
+one-time attachment this node already fetched is answered from this node's own records before any `Fetching ...` line
+and without asking the peer, unless a grant on the path is still running, the path was on a `mesh__list` page heard
+since the peer's last unprefixed first page, or the peer attached it again and that attachment is not fetched yet.
+That answer is the `attachment already fetched` row followed by
+`` This was answered from this node's own records without asking <dest8>; if <dest8> now shares it some other way, a mesh__list call from the model that lists the path (following its cursor if needed) lets the next fetch ask <dest8>. ``
+The paths heard across `mesh__list` pages are kept until the next unprefixed first page with no cursor, which starts
+them again, so a path the peer stopped sharing drops out.
 The `no file service` row is a different answer: the peer serves no `/fetch` at all.
 
 A path the mesh does not carry is refused before the request:
