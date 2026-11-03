@@ -1061,6 +1061,8 @@ this node `.mesh shares` lists this node's files, not the peer's). A reason with
 `--reason need the file` sends the reason `need` and asks for
 the paths `the` and `file`. A request that breaks a rule is refused before anything is asked, e.g.
 `The access request was not sent: reason is longer than the cap allows. Shorten the reason to at most 500 characters.`
+A path the wire grammar refuses (`/docs/a.md`, `./docs/a.md`, `../x`) gets
+`The access request was not sent: a path is not a wire path. Spell each path relative to the peer's share root, /-separated, as mesh__list shows it or the peer's own .mesh shares --effective --all prints it.`
 Repeated paths are asked for once. The verb confirms first (`Ask <dest8> for 2 path(s): docs/a.md, docs/b.md?`;
 `--yes` skips it, and without a terminal the verb needs it), prints `Nothing was sent.` when declined, then
 `Asking <dest8> for <n> path(s); Ctrl-C cancels...`, then an empty line, then one line with the request's id:
