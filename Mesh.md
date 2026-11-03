@@ -107,7 +107,10 @@ your envoy answers them from.
 A successful `.mesh on` prints `Mesh is on for this session.` followed by `identity:`, `destination:`, `instance:` and
 `interfaces:` rows. The hash to verify is the other side's `destination:` row: read it to each other over a channel you
 already trust (a call, the chat you use anyway) and compare it character for character; `.mesh trust` takes that
-destination. The peer's envoy, the built-in agent described below, answers a `.mesh message`; the person at that
+destination. Either side may join first: a verb typed with a destination this node has not heard announce yet
+(`.mesh trust`, `info`, `knock`, `status`, `message`, `fetch`) asks the mesh for that destination's announce once,
+waits a few seconds for it, then carries on; if nothing answers, check the hash or wait for its announce in
+`.mesh peers`. The peer's envoy, the built-in agent described below, answers a `.mesh message`; the person at that
 keyboard sees your text as well, in `.mesh inbox`. Every verb is on [Mesh Commands](Mesh-Commands); the per-host
 daemon setup is on [Mesh Deployment](Mesh-Deployment). Two laptops? See
 [Two laptops on one network](Mesh-Deployment#two-laptops-on-one-network) on Mesh Deployment.
