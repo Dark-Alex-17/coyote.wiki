@@ -467,8 +467,10 @@ In each: `.session <name>`, then `.mesh on`. Then:
   hears that peer announce. Coyote announces at join and then hourly (plus a minute of slack, so the relay never
   counts a heartbeat as early): the node that joined last lists the earlier one only after the earlier one's next
   announce (at most an hour; `last seen` refreshes when it lands), while the earlier joiner lists the late one at
-  once. `.mesh trust <destination>` needs the row, so on first contact turn both nodes on, do something else, and
-  check `.mesh peers` on each side now and then.
+  once. First contact does not wait for that: a verb typed with a full destination hash the node has not heard
+  (`.mesh trust`, `info`, `knock`, `status`, `message`, `fetch`) asks the network for that destination's announce
+  once and waits up to 5 s, so either side may join first. If nothing answers, the verb says so; check the hash, or
+  wait for the peer's announce in `.mesh peers`.
 - When the relay restarts (an rnsd upgrade, a host reboot) it forgets every path it held through the closed
   sockets. Each Coyote session's client reconnects on its own, and the node announces again as soon as the client
   is back, printing `[mesh] <label> reconnected; announced` (for example
