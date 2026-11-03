@@ -424,7 +424,8 @@ sudo scripts/mesh-netns/teardown.sh
 
 - A held message is verified with its sender's public key. A Coyote peer's key is kept in `peers.json` across
   restarts, and a held peer is reached by that stored key once the mesh answers a path request for it, with no new
-  announce needed. For a peer known without a key the sync asks the mesh for the sender's announce before putting the
+  announce needed. When no answer comes, a message to that peer is held on a propagation node, which needs only the
+  key. For a peer known without a key the sync asks the mesh for the sender's announce before putting the
   message off: at most once per message, and for at most four senders per sync. An ask skipped by that cap, or because
   the sync was too close to its deadline to wait for an answer, is made by a later sync. A message whose sender's key
   the node still lacks is kept on the propagation node until three syncs and at least one peer heartbeat (an hour)
