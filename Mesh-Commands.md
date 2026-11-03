@@ -219,7 +219,11 @@ Failed to bind the mesh lan interface: <err>. Another process may hold the disco
 A relay that comes up later prints the idle line `[mesh] <label> connected`; one that reconnects after a restart
 prints `[mesh] <label> reconnected; announced`, or
 `[mesh] <label> reconnected; the heartbeat will announce it (last announce <age> ago)` when the node announced less
-than five minutes earlier. See [Joining with some interfaces down](Mesh-Deployment#joining-with-some-interfaces-down)
+than five minutes earlier. When that announce fails the line is
+`[mesh] <label> reconnected; the announce over it failed, so the heartbeat will announce it: <err>`, and a node with
+`mesh.announce` off prints
+`[mesh] <label> reconnected; nothing was sent over it, as this node does not announce (mesh.announce is off)`.
+See [Joining with some interfaces down](Mesh-Deployment#joining-with-some-interfaces-down)
 and [Relay gotchas](Mesh-Deployment#relay-gotchas).
 
 With `--fresh` the first line reads `Mesh is on for this session (fresh id).` `.mesh on` when the node is already on
@@ -442,7 +446,7 @@ an apostrophe, and a peer without one is named by `<dest8>` alone; `<hash>` is t
 the peer's owner trusts):
 `"<name>" (<dest8>) refused the request: it has not trusted this instance (<hash>). Its owner can run .mesh trust <hash> (or .mesh unblock <hash> if it blocked this instance). (This node does trust <dest8>.) A status request is answered live or not at all; nothing queues it for later.`
 A peer that has never trusted anything of your identity drops the request without a reply, and after 30 s you read
-`No response to the mesh request /status within 30.0s. A status request is answered live or not at all; nothing queues it for later.`
+`no answer from <dest8>: it has not trusted this instance (<hash>). Its owner can run .mesh trust <hash> (or .mesh unblock <hash> if it blocked this instance). A status request is answered live or not at all; nothing queues it for later.`
 (see [Knocks](Mesh-Trust-Model#knocks)).
 
 TAB offers: the heard peers this node trusts (the ones the verb would send to) and `clear`.

@@ -446,7 +446,7 @@ In each: `.session <name>`, then `.mesh on`. Then:
 3. `.mesh trust <A-destination>` in B. Now B's request reaches A, and A drops it without a word: B's identity is not
    on A's list at any tier, so B is a stranger, and a stranger's request is neither answered nor recorded. B waits
    out the 30 s request timeout and prints
-   `No response to the mesh request /status within 30.0s. A status request is answered live or not at all; nothing queues it for later.`
+   `no answer from <A dest8>: it has not trusted this instance (<B destination>). Its owner can run .mesh trust <B destination> (or .mesh unblock <B destination> if it blocked this instance). A status request is answered live or not at all; nothing queues it for later.`
    A prints nothing and its `.mesh knocks` stays empty. The silence is deliberate: a stranger gets no answer at all,
    while a refusal out loud (`"<name>" (<dest8>) refused the request: it has not trusted this instance (<hash>). ...`,
    naming the command the refusing side's owner runs) is what a peer gets when its identity is already on the list
@@ -475,7 +475,11 @@ In each: `.session <name>`, then `.mesh on`. Then:
   `[mesh] private relay.example.com:4242 reconnected; announced`), so peers reach each other again within seconds and no
   `.mesh off`/`.mesh on` is needed. When the node announced less than five minutes earlier it prints
   `[mesh] <label> reconnected; the heartbeat will announce it (last announce <age> ago)` instead, and the next
-  heartbeat carries the announce. No idle line is printed for a `local` rnsd: the transport redials its shared
+  heartbeat carries the announce. An announce that fails prints
+  `[mesh] <label> reconnected; the announce over it failed, so the heartbeat will announce it: <err>`, and a node
+  with `mesh.announce` off prints
+  `[mesh] <label> reconnected; nothing was sent over it, as this node does not announce (mesh.announce is off)`.
+  No idle line is printed for a `local` rnsd: the transport redials its shared
   instance and announces again on its own, and the `.mesh info` row goes from `lost, retrying: <reason>` back to
   `connected`.
 - A peer already in the table is another matter. The transport is built afresh on every `.mesh on`, so `.mesh off`
