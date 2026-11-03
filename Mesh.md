@@ -374,7 +374,7 @@ Under `<COYOTE_CACHE_DIR>/mesh/`, state that is safe to lose:
 | File                          | Purpose                                                    |
 |-------------------------------|------------------------------------------------------------|
 | `<instance_id>.lock`          | One process per session node per cache dir                 |
-| `peers.json`                  | The peer table                                             |
+| `peers.json`                  | The peer table, with each peer's announced public key      |
 | `knocks.jsonl` (+ `.lock`)    | The knock cache                                            |
 | `pending-<instance_id>.jsonl` | Questions this node asked                                  |
 | `inbound-<instance_id>.jsonl` | Questions peers escalated to you and their access requests |
@@ -382,6 +382,7 @@ Under `<COYOTE_CACHE_DIR>/mesh/`, state that is safe to lose:
 | `inbox/<instance_id>/`        | Files peers sent inline and files this node fetched, staged per peer; never swept on their own (`mesh.fetch.inbox_dir` moves it) |
 | `envoy-sessions/<instance_id>/` | What the envoy remembers of each trusted peer's thread, one `<key>.yaml` per (identity, thread) and an `index.json`, owner-only; absent while `mesh.envoy_memory.enabled` is false |
 | `propagation.json` (+ `.lock`)| The propagation sync store                                 |
+| `propagation-nodes.json`      | The propagation nodes heard, so a restarted node can sync before their next announce; a node not heard for a day (four of lxmd's default announce intervals) ages out |
 
 Same config dir, same identity: copy the `mesh/` directory to move an identity, and two machines sharing one config dir
 share one identity. Every store carries a schema version; a store written by a newer Coyote is refused with an upgrade
@@ -421,10 +422,14 @@ sudo scripts/mesh-netns/teardown.sh
 
 ## Current limitations
 
-- The propagation node table is not kept across restarts. After a restart the first automatic sync waits for a node's
-  next announce, and a held message whose sender has not announced since the restart is kept on the node until three
-  syncs and at least one peer heartbeat (an hour) have passed, then dropped; the sender's public key, which the sync
-  needs to verify the message, is not kept across restarts either.
+- A held message is verified with its sender's public key. A Coyote peer's key is kept in `peers.json` across
+  restarts, and a held peer is reached by that stored key once the mesh answers a path request for it, with no new
+  announce needed. When no answer comes, a message to that peer is held on a propagation node, which needs only the
+  key. For a peer known without a key the sync asks the mesh for the sender's announce before putting the
+  message off: at most once per message, and for at most four senders per sync. An ask skipped by that cap, or because
+  the sync was too close to its deadline to wait for an answer, is made by a later sync. A message whose sender's key
+  the node still lacks is kept on the propagation node until three syncs and at least one peer heartbeat (an hour)
+  have passed, then dropped.
 - Choosing a fixed propagation node yourself is not supported (see
   [Propagation nodes](Mesh-Deployment#propagation-nodes)).
 - No automated test has run a node on Windows; the manual procedure on

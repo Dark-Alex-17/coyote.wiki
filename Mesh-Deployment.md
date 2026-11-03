@@ -487,8 +487,9 @@ In each: `.session <name>`, then `.mesh on`. Then:
   reaches none of the persisted peers until their next heartbeat. The answer to a path request is not a sighting:
   `last seen` does not move, and
   `mesh.peer.discovered` does not fire. Only when nothing on the network answers for the peer does the request
-  fail, and then within those 5 s:
-  `` `Destination <hash> could not be reached: this node asked the network for a route to it and got no answer within 5 s. The peer may be offline or on a network this node cannot reach. Try again in a minute; nothing was queued for it, because a message can be held on a propagation node only after the peer's announce has been heard. `.mesh peers` shows when it was last heard.` ``
+  fail, and then within those 5 s. A message to a peer whose key the table kept from its announce is then held on a
+  propagation node instead; only a peer with no stored key gets this refusal:
+  `` `Destination <hash> could not be reached: this node asked the network for a route to it and got no answer within 5 s. The peer may be offline or on a network this node cannot reach. Nothing was queued for it: this node holds no key for the peer, and a message can be held on a propagation node only once the peer's announce has brought its key. Try again after it announces; `.mesh peers` shows when it was last heard.` ``
   Listings never ask: `.mesh peers` reads the table, and `mesh__peers` with `with_status: true` reports such a
   peer unreachable at once rather than waiting 5 s for each.
 - `ingress_control = No` on the relay's TCP server interface keeps Reticulum from holding back a burst of announces
