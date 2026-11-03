@@ -218,11 +218,11 @@ Failed to bind the mesh lan interface: <err>. Another process may hold the disco
 
 A relay that comes up later prints the idle line `[mesh] <label> connected`; one that reconnects after a restart
 prints `[mesh] <label> reconnected; announced`, or
-`[mesh] <label> reconnected; the heartbeat will announce it (last announce <age> ago)` when the node announced less
-than five minutes earlier. When that announce fails the line is
-`[mesh] <label> reconnected; the announce over it failed, so the heartbeat will announce it: <err>`, and a node with
-`mesh.announce` off prints
-`[mesh] <label> reconnected; nothing was sent over it, as this node does not announce (mesh.announce is off)`.
+`[mesh] <label> reconnected; this node announced <age> ago, so it waits for the next heartbeat to announce again`
+when the node announced less than five minutes earlier. When that announce fails the line is
+`[mesh] <label> reconnected, but announcing over it failed; the next heartbeat will announce this node (details in the log).`
+(the cause is logged as a warning), and a node with `mesh.announce` off prints
+``[mesh] <label> reconnected; this node does not announce, so nothing was sent over it. To announce, set `mesh.announce` to true in the config and restart Coyote.``
 See [Joining with some interfaces down](Mesh-Deployment#joining-with-some-interfaces-down)
 and [Relay gotchas](Mesh-Deployment#relay-gotchas).
 

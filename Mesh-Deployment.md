@@ -474,11 +474,11 @@ In each: `.session <name>`, then `.mesh on`. Then:
   is back, printing `[mesh] <label> reconnected; announced` (for example
   `[mesh] private relay.example.com:4242 reconnected; announced`), so peers reach each other again within seconds and no
   `.mesh off`/`.mesh on` is needed. When the node announced less than five minutes earlier it prints
-  `[mesh] <label> reconnected; the heartbeat will announce it (last announce <age> ago)` instead, and the next
-  heartbeat carries the announce. An announce that fails prints
-  `[mesh] <label> reconnected; the announce over it failed, so the heartbeat will announce it: <err>`, and a node
-  with `mesh.announce` off prints
-  `[mesh] <label> reconnected; nothing was sent over it, as this node does not announce (mesh.announce is off)`.
+  `[mesh] <label> reconnected; this node announced <age> ago, so it waits for the next heartbeat to announce again`
+  instead, and the next heartbeat carries the announce. An announce that fails prints
+  `[mesh] <label> reconnected, but announcing over it failed; the next heartbeat will announce this node (details in the log).`
+  with the cause in the log, and a node with `mesh.announce` off prints
+  ``[mesh] <label> reconnected; this node does not announce, so nothing was sent over it. To announce, set `mesh.announce` to true in the config and restart Coyote.``
   No idle line is printed for a `local` rnsd: the transport redials its shared
   instance and announces again on its own, and the `.mesh info` row goes from `lost, retrying: <reason>` back to
   `connected`.

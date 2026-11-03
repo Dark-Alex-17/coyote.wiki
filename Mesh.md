@@ -126,7 +126,7 @@ Nine `mesh__*` tools give the model the same reach you have from the REPL:
 | `mesh__ask`            | `to`, `message`, `title`, `thread`, `timeout_secs` (<= 600), `wait`       | The question id at once, or the reply when `wait` is true               |
 | `mesh__collect`        | `id`, `timeout_secs`                                                      | The reply, or `status: pending` without cancelling the question         |
 | `mesh__check_inbox`    | none                                                                      | The waiting messages and bulletins, oldest first, grouped under `threads` by sender and thread, plus answered questions still to collect |
-| `mesh__broadcast`      | `message`, `title`                                                        | One outcome per trusted peer with a known path: delivered, store_and_forward, unreachable, refused or not_trusted_by_peer (the last carries `message` and `next_action`) |
+| `mesh__broadcast`      | `message`, `title`                                                        | One outcome per trusted peer with a known path: delivered, store_and_forward, unreachable, refused, not_trusted_by_peer or no_answer (the last two carry `message` and `next_action`) |
 | `mesh__list`           | `peer`, `prefix`, `cursor`                                                | One page of the files the peer shares with this node: each entry's `path`, `size`, `sha256` and `mtime`, with `next` as the cursor for the page after it |
 | `mesh__fetch`          | `peer`, `path`, `if_sha256`                                               | The file staged under this instance's mesh inbox: `staged_path`, `size` and `sha256`, never the bytes; `text` inline for a file of at most 32768 bytes of valid UTF-8; `not_modified` when `if_sha256` matches; `not_shared` with `reason` (`already_fetched` with `already_staged_at` + `message_id` and `already_staged_present` saying whether that copy is still there, `grant_expired` with `expired_at`, or `unknown`) and a `next_action` naming the `mesh__request_access` call |
 | `mesh__request_access` | `peer`, `paths` (1 to 16), `reason` (<= 500 chars, written for the peer's human) | `granted` (fetch until `expires`), `pending` (the decision arrives later as a `system_notifications` entry, read with `mesh__collect --id <id>`) or `refused` with reason `duplicate` or `too_many_pending` |
@@ -159,7 +159,7 @@ every call; every miss is the same `not_trusted` error.
 
 A failed send comes back as `status: error` with one of these kinds: `not_trusted`, `unknown_destination`,
 `not_running`, `content_too_long`, `title_too_long`, `invalid_fields`, `invalid_parts`, `refused`, `direct`,
-`incompatible_version`, `no_propagation_node`, `propagation`, `not_acknowledged`.
+`incompatible_version`, `no_propagation_node`, `no_answer`, `propagation`, `not_acknowledged`.
 
 A peer that has this node's identity on its list but has not trusted the instance asking refuses the request itself,
 and every tool that asked it (`mesh__send`, `mesh__fetch`, `mesh__list`, `mesh__request_access`, a `mesh__broadcast`
@@ -228,9 +228,10 @@ with whether each exists and its size, then the peer's reason and `grant: .mesh 
 A relay that was unreachable at `.mesh on` and comes up later prints `[mesh] <label> connected`
 (for example `[mesh] private relay.example.com:4242 connected`); no hook fires for it. A relay that restarts forgets
 every path it held, so when the client reconnects the node announces again and prints
-`[mesh] <label> reconnected; announced`, or `[mesh] <label> reconnected; the heartbeat will announce it (last announce
-<age> ago)` when the node announced less than five minutes earlier. A failed announce and a node with `mesh.announce`
-off still print the reconnect, saying what became of the announce; no hook fires for any of them.
+`[mesh] <label> reconnected; announced`, or `[mesh] <label> reconnected; this node announced <age> ago, so it waits
+for the next heartbeat to announce again` when the node announced less than five minutes earlier. A failed announce
+and a node with `mesh.announce` off still print the reconnect, saying what became of the announce; no hook fires for
+any of them.
 
 The inbox holds 64 envelopes; when it is full the oldest is dropped and counted. `.mesh inbox` and `mesh__check_inbox`
 drain the same inbox.
