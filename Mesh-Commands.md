@@ -1055,8 +1055,10 @@ TAB offers: the pending access-request ids, labelled `<peer short> . <N paths> .
 
 `.mesh request <destination> <path>... [--reason "text"] [--yes]` asks the human at a trusted peer for files it does
 not share yet: the same `/access` request the model sends with `mesh__request_access`, under the same rules (at most
-16 paths, a reason of at most 500 characters, paths spelled as `.mesh shares --peer <dest>` or `mesh__list` shows
-them). A reason with spaces must be quoted: an unquoted `--reason need the file` sends the reason `need` and asks for
+16 paths, a reason of at most 500 characters, paths spelled the way the peer's tree spells them: relative to its share
+root, `/`-separated, as `mesh__list` shows them, or as the peer's own `.mesh shares --effective --all` prints them; on
+this node `.mesh shares` lists this node's files, not the peer's). A reason with spaces must be quoted: an unquoted
+`--reason need the file` sends the reason `need` and asks for
 the paths `the` and `file`. A request that breaks a rule is refused before anything is asked, e.g.
 `The access request was not sent: reason is longer than the cap allows. Shorten the reason to at most 500 characters.`
 Repeated paths are asked for once. The verb confirms first (`Ask <dest8> for 2 path(s): docs/a.md, docs/b.md?`;
@@ -1076,6 +1078,8 @@ the verb waits for a route prints `Request interrupted; nothing was sent.`; afte
 `Request interrupted; it may still reach <dest8>. If it does, the decision arrives as an idle line; .mesh inbox lists it.`
 An untrusted destination is refused with the trust refusal and the tail
 ``Nothing is asked of a destination this node does not trust; `.mesh trust <destination>` trusts it.``
+(for a destination whose identity is blocked:
+``Nothing is asked of a destination this node does not trust; `.mesh unblock --identity <identity>` and then `.mesh trust <destination>` trust it.``).
 
 TAB offers: the heard peers this node trusts, then the paths of the last `mesh__list` listing from that peer
 (`<size> B . listed <age>`), each path once and none already typed, then `--reason ` and `--yes`, each once; nothing

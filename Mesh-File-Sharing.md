@@ -242,7 +242,8 @@ A protected directory is listed one level deep: its own files get a row each, an
 `<dir>/` row marked `protected`, its contents never read. A name no peer could ask for is left out.
 
 The table stops at 200 rows. Past that a line counts the rest:
-`... and N more files not shown (--all stops at 200 rows); pass --peer <hash>, or drop --all to see only the files an allow rule names.`
+`... and N more rows not shown (--all stops at 200 rows); drop --all to see only the files an allow rule names.`
+(a collapsed `<dir>/` row counts as one row; `--peer` changes the verdicts, not which files are listed).
 When the walk also hit its bound the count reads `... and at least N more`, and
 `The walk stopped at its bound, so files may be missing.` follows it.
 
@@ -295,7 +296,9 @@ Usage: .mesh request <destination> <path>... [--reason "text"] [--yes]
 The human side of `mesh__request_access`: it asks a trusted peer's human to let this node read files the peer does
 not share yet, and the peer decides with its own `.mesh grant` or `.mesh refuse`. The request is held to the rules
 the peer would refuse it by before anything is asked: at most 16 paths, a reason of at most 500 characters (quote it
-when it has spaces), and paths spelled as `.mesh shares --peer <dest>` or `mesh__list` shows them. After the
+when it has spaces), and paths spelled the way the peer's tree spells them: relative to its share root, as
+`mesh__list` shows them or the peer's own `.mesh shares --effective --all` prints them (`.mesh shares` on this node
+lists this node's files, not the peer's). After the
 confirmation (`--yes` skips it) the verb prints `Asking <dest8> for <n> path(s); Ctrl-C cancels...`, then an empty
 line, then the request's id and what became of it: `pending` (the decision arrives later as a `[mesh:reply]` idle
 line and `.mesh inbox` lists it), `granted until <rfc3339>` with the `.mesh fetch` command that collects the file,
