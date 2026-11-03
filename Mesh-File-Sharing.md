@@ -113,7 +113,7 @@ request it made.
 
 Every verb that writes a share file previews what it will write, confirms a broad pattern, and prints
 `Nothing was changed.` when declined or `This was a dry run; nothing changed.` under `--dry-run`. The mutations
-(`allow`, `deny`, `unshare`) and the peer verbs (`grant`, `refuse`, `fetch`) need the node on and answer
+(`allow`, `deny`, `unshare`) and the peer verbs (`grant`, `refuse`, `request`, `fetch`) need the node on and answer
 `` `Mesh is off. Run `.mesh on` first.` `` otherwise; `.mesh shares` works either way. Before the first turn of a
 session completes the share root is not known:
 `The share root is unknown until a turn completes in this session; run one, then try again.`
@@ -284,6 +284,23 @@ An id of the wrong kind is redirected both ways:
 
 TAB offers: the pending access-request ids, labelled `<peer short> . <N paths> . <age>` (never the paths or the
 reason); after the id, `grant` offers `--standing` and `--for `, and after `--standing` `--global` and `--workspace`.
+
+### `.mesh request`
+
+```text
+Usage: .mesh request <destination> <path>... [--reason "text"] [--yes]
+  Ask a trusted peer's human for access to files it does not share yet
+```
+
+The human side of `mesh__request_access`: it asks a trusted peer's human to let this node read files the peer does
+not share yet, and the peer decides with its own `.mesh grant` or `.mesh refuse`. The request is held to the rules
+the peer would refuse it by before anything is asked: at most 16 paths, a reason of at most 500 characters (quote it
+when it has spaces), and paths spelled as `.mesh shares --peer <dest>` or `mesh__list` shows them. After the
+confirmation (`--yes` skips it) the verb prints `Asking <dest8> for <n> path(s); Ctrl-C cancels...`, then an empty
+line, then the request's id and what became of it: `pending` (the decision arrives later as a `[mesh:reply]` idle
+line and `.mesh inbox` lists it), `granted until <rfc3339>` with the `.mesh fetch` command that collects the file,
+or `refused` when the same request is already waiting or the peer holds as many of this node's requests as it
+allows. The lines are quoted on [Mesh Commands](Mesh-Commands#mesh-request).
 
 ### `.mesh fetch`
 

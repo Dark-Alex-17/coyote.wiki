@@ -66,6 +66,7 @@ Wherever a verb takes a destination or identity, the first 8 characters are enou
 | `shares`    | `.mesh shares [--peer <identity\|destination>] [--effective [--all]]`                                                                                                                   | List the share rules and the file each came from, or the files a peer can fetch                  | either      |
 | `grant`     | `.mesh grant <id> [--standing [--global\|--workspace]] [--for 30m\|2h\|1d]`                                                                                                             | Grant a peer's access request: once for a while, or standing in the share list                   | on          |
 | `refuse`    | `.mesh refuse <id>`                                                                                                                                                                     | Refuse a peer's access request                                                                   | on          |
+| `request`   | `.mesh request <destination> <path>... [--reason "text"] [--yes]`                                                                                                                       | Ask a trusted peer's human for access to files it does not share yet                             | on, trusted destination only |
 | `fetch`     | `.mesh fetch <destination> <path> [--if-sha256 <hex>]`                                                                                                                                  | Fetch one file a trusted peer shares into this node's staging inbox                              | on, trusted destination only |
 | `memory`    | `.mesh memory forget <identity\|all> [thread] [--yes\|--dry-run]`                                                                                                                       | Forget what the envoy remembers of a peer's threads: one identity, one of its threads, or everything | works either |
 
@@ -73,7 +74,7 @@ The "Node" column says whether this session's node has to be on. A verb that nee
 `` `Mesh is off. Run `.mesh on` first.` `` while it is off; the trust verbs say
 `` `Mesh is off, so the trust list cannot be changed. Run `.mesh on` first.` `` instead.
 
-The seven file verbs and `--attach` are explained on [Mesh File Sharing](Mesh-File-Sharing); the sections below give
+The eight file verbs and `--attach` are explained on [Mesh File Sharing](Mesh-File-Sharing); the sections below give
 what each prints.
 
 ## Conventions
@@ -117,9 +118,9 @@ what each prints.
   than the content); their footers and legends stay plain lines under it. One-line confirmations, the status card
   and `pending` are plain text.
 - **A progress line, then a blank line, then the result.** Every verb that waits on the network (`status`, `sync`,
-  `knock`, `fetch`, `answer`, `dismiss`, `grant`, `refuse`) prints what it is doing (`... Ctrl-C cancels...`, `Sending
+  `knock`, `request`, `fetch`, `answer`, `dismiss`, `grant`, `refuse`) prints what it is doing (`... Ctrl-C cancels...`, `Sending
   your answer to <dest8> over the mesh...`), an empty line, and then the result, the refusal or the interrupted notice.
-  The path-request line a `status`, `knock` or `fetch` prints first when it has to ask the network for a route
+  The path-request line a `status`, `knock`, `request` or `fetch` prints first when it has to ask the network for a route
   (`No route to <dest8> yet; asking the network for one (up to 5 s); Ctrl-C cancels...`) is followed by its own
   empty line before the verb's progress line.
 - **Peer text is data.** Names, intros, titles, message bodies and file paths come from the peer, not from Coyote;
@@ -1049,6 +1050,36 @@ and no grant written:
 
 TAB offers: the pending access-request ids, labelled `<peer short> . <N paths> . <age>`; `grant` then offers
 `--standing` and `--for `, and after `--standing` `--global` and `--workspace`.
+
+### `.mesh request`
+
+`.mesh request <destination> <path>... [--reason "text"] [--yes]` asks the human at a trusted peer for files it does
+not share yet: the same `/access` request the model sends with `mesh__request_access`, under the same rules (at most
+16 paths, a reason of at most 500 characters, paths spelled as `.mesh shares --peer <dest>` or `mesh__list` shows
+them). A reason with spaces must be quoted: an unquoted `--reason need the file` sends the reason `need` and asks for
+the paths `the` and `file`. A request that breaks a rule is refused before anything is asked, e.g.
+`The access request was not sent: reason is longer than the cap allows. Shorten the reason to at most 500 characters.`
+Repeated paths are asked for once. The verb confirms first (`Ask <dest8> for 2 path(s): docs/a.md, docs/b.md?`;
+`--yes` skips it, and without a terminal the verb needs it), prints `Nothing was sent.` when declined, then
+`Asking <dest8> for <n> path(s); Ctrl-C cancels...`, then an empty line, then one line with the request's id:
+
+- `request <id8> to <dest8>: pending (the decision arrives as an idle line; .mesh inbox lists it)`, or, when the peer
+  did not answer over the link and a propagation node holds the request,
+  `request <id8> to <dest8>: pending; no answer over the link, so a propagation node holds it until <dest8> fetches it (the decision arrives as an idle line; .mesh inbox lists it)`;
+- `request <id8> to <dest8>: granted until <rfc3339>: .mesh fetch <dest8> docs/a.md`, ending
+  `, then the same for the other <n> path(s).` when more than one path was granted;
+- `request <id8> to <dest8>: refused: this request is already waiting with <dest8>; wait for its decision (it arrives as an idle line).`
+  or `request <id8> to <dest8>: refused: <dest8> holds as many of your requests as it allows; wait for a decision on one, then ask again.`
+
+A decision the peer's human takes later arrives as a `[mesh:reply]` idle line and is filed in the inbox. Ctrl-C while
+the verb waits for a route prints `Request interrupted; nothing was sent.`; after the `Asking` line it prints
+`Request interrupted; it may still reach <dest8>. If it does, the decision arrives as an idle line; .mesh inbox lists it.`
+An untrusted destination is refused with the trust refusal and the tail
+``Nothing is asked of a destination this node does not trust; `.mesh trust <destination>` trusts it.``
+
+TAB offers: the heard peers this node trusts, then the paths of the last `mesh__list` listing from that peer
+(`<size> B . listed <age>`), each path once and none already typed, then `--reason ` and `--yes`, each once; nothing
+right after `--reason`.
 
 ### `.mesh fetch`
 
