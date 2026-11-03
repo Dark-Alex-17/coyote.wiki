@@ -355,12 +355,15 @@ trusted peers regardless.
 
 **What peers see mid-turn.** A long turn does not leave the card frozen at its start. After each batch of tool calls
 (which is where todo changes, `agent__collect` and `job__collect` happen) the card and the brief are refreshed from
-the session, at most once every 5 s; the state stays `working` until the turn ends. Only your own session does
-this: a spawned agent or the envoy finishing a tool batch changes nothing a peer sees. In `auto` mode the digest may
-also be regenerated mid-turn, under the same 4-message and 60 s bounds, or when the todo list has changed since the
-last attempt; it runs in the background and never holds up the turn. The card's `snapshot_age_secs` says how old
-what a peer is reading is. When the envoy answers from a digest older than 15 minutes it says so in the answer
-("as of 2h ago"), and on a resumed thread it is told its earlier answers may be out of date and the brief is current.
+the session, at most once every 5 s; the state stays `working` until the turn ends. A batch that lands inside those
+5 s is not lost: it is published as soon as the 5 s are up, even if the model is still thinking, unless the turn has
+ended first. Only your own session does this: a spawned agent or the envoy finishing a tool batch changes nothing a
+peer sees. In `auto` mode the digest may also be regenerated mid-turn, under the same 4-message and 60 s bounds, or
+when the todo list has changed since the last attempt; the digest model is shown the current todo list alongside
+the transcript, so the new digest reflects the progress that prompted it. It runs in the background and never
+holds up the turn. The card's `snapshot_age_secs` says how old what a peer is reading is. When the envoy answers
+from a digest older than 15 minutes it is asked to say so in the answer ("as of 2h ago"). On a resumed thread it
+is told its earlier answers may be out of date and that the brief is current as of the card's age.
 
 ## What is on disk
 
