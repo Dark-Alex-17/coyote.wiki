@@ -73,9 +73,11 @@ Mesh needs a session: this node's destination is derived from an id kept in the 
 While the mesh is on, the node announces its destination hash and the protocol version, at join and then hourly.
 Brand-new peers appear within an hour; known peers are reachable at once. Your
 `display_name` travels in the announce only when you set it, and is left out of every announce, on every interface,
-while any `public` entry is configured, unless `display_name_on_public` is true. Peers can request `/status` (the
-status card), `/message`, `/list`, `/fetch` and `/access`. Every request passes the trust gate first, which is closed by
-default (see [Mesh Trust Model](Mesh-Trust-Model)). The last three are file sharing, on
+while any `public` entry is configured, unless `display_name_on_public` is true. A session running an agent announces
+`<display_name> . <agent>` (for example `alice . pr-reviewer`), set when the node joins; the agent part is shortened to
+fit the 64-byte limit, the name itself is never cut, and no label goes out when no name does. Peers can request
+`/status` (the status card), `/message`, `/list`, `/fetch` and `/access`. Every request passes the trust gate first,
+which is closed by default (see [Mesh Trust Model](Mesh-Trust-Model)). The last three are file sharing, on
 [Mesh File Sharing](Mesh-File-Sharing).
 
 An interface entry under `mesh.interfaces` tells the node how to reach the network. The node joins exactly what you
