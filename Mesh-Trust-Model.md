@@ -89,7 +89,8 @@ exchanging destination hashes out of band and running `.mesh trust <destination>
 trying a request (for example `.mesh status`) after the other side has trusted one of your destinations registers one
 too.
 
-Each knock is announced once per identity per session, as two lines:
+Each knock is announced once per instance of an identity per session, and again after you trust, untrust or block
+that identity or one of its instances, as two lines:
 
 ```text
 "<name>" (identity <hash>) knocks from instance <hash>: "<intro>"

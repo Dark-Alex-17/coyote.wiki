@@ -125,7 +125,7 @@ Nine `mesh__*` tools give the model the same reach you have from the REPL:
 | `mesh__check_inbox`    | none                                                                      | The waiting messages and bulletins, oldest first, grouped under `threads` by sender and thread, plus answered questions still to collect |
 | `mesh__broadcast`      | `message`, `title`                                                        | One outcome per trusted peer with a known path: delivered, store_and_forward, unreachable, refused or not_trusted_by_peer (the last carries `message` and `next_action`) |
 | `mesh__list`           | `peer`, `prefix`, `cursor`                                                | One page of the files the peer shares with this node: each entry's `path`, `size`, `sha256` and `mtime`, with `next` as the cursor for the page after it |
-| `mesh__fetch`          | `peer`, `path`, `if_sha256`                                               | The file staged under this instance's mesh inbox: `staged_path`, `size` and `sha256`, never the bytes; `text` inline for a file of at most 32768 bytes of valid UTF-8; `not_modified` when `if_sha256` matches; `not_shared` with `reason` (`already_fetched` with `already_staged_at` + `message_id` and `already_staged_present` saying whether that copy is still there, `grant_expired` with `expired_at`, or `unknown`) and a `next_action` naming the `mesh__request_access` call |
+| `mesh__fetch`          | `peer`, `path`, `if_sha256`                                               | The file staged under this instance's mesh inbox: `staged_path`, `size` and `sha256`, never the bytes; `text` inline for a file of at most 32768 bytes of valid UTF-8; `not_modified` when `if_sha256` matches; `not_shared` with `reason` (`already_fetched` with `already_staged_at` + `message_id` and `already_staged_present` saying whether that copy is still there, `grant_expired` with `expired_at`, or `unknown`) and a `next_action` naming the `mesh__request_access` call; an `already_fetched` answered from this node's claims before the peer is asked carries `answered_from: local_claims` and a `next_action` naming the `mesh__list` call instead |
 | `mesh__request_access` | `peer`, `paths` (1 to 16), `reason` (<= 500 chars, written for the peer's human) | `granted` (fetch until `expires`), `pending` (the decision arrives later as a `system_notifications` entry, read with `mesh__collect --id <id>`) or `refused` with reason `duplicate` or `too_many_pending` |
 
 `thread` continues a conversation. When it is absent on a root message it means the message's own id; when it is absent
@@ -213,9 +213,13 @@ characters; they are peer-chosen data to pass back to `mesh__fetch` and nowhere 
 
 While the REPL is idle, arrivals print as `[mesh] ...`, `[mesh:knock] ...`, `[mesh:message] ...`, `[mesh:reply] ...`,
 `[mesh:propagation] ...` and `[mesh:access] ...` lines; the `[mesh:...]` prefix is shown in the tool-call name colour
-when colour is on. A peer message line reads `<name or first 8 of destination> says|asks|replies|announces: <text>`.
+when colour is on. Each notification carries its prefix once: a line wider than the terminal wraps between words,
+and every row after the first, whether wrapped or the next line of the same notification, is indented to sit under
+the text instead of repeating the prefix. A peer message line reads
+`<name or first 8 of destination> says|asks|replies|announces: <text>`.
 Peer text longer than 160 characters is cut at a word boundary within those 160 characters (or at the 160th character
-when the text has no space before it), marked `...` and followed by `(full text: .mesh inbox)`
+when the text has no space before it), marked `...` (a period ending the kept text gives way to it, so a cut after a
+sentence never shows four dots) and followed by `(full text: .mesh inbox)`
 (`(full text: .mesh knocks)` for a knock intro, or `(the intro could not be kept for .mesh knocks)` when the knock
 could not be cached, since `.mesh knocks` then has nothing to show; `(full text: .mesh pending)` for a
 question the envoy escalated to you, since it is filed under `.mesh pending` before the inbox copy lands); the command

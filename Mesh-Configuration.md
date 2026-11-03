@@ -288,8 +288,9 @@ Enforcement happens at two points:
 What the two points do with a refused message differs:
 
 - **Message admission** (`rate_limited`). On a live link the message is not filed anywhere and the sender's request
-  is answered with the `throttled (0xf6)` code, so it reads `The peer refused the message: throttled (0xf6). Wait
-  a minute and try again` and can retry. A message that arrived by store-and-forward is filed in your inbox without an envoy run, and the
+  is answered with the throttled refusal code, so it reads `<d8> refused it: it is already answering a message from
+  this identity (one at a time per identity). Try again in a minute.`, `<d8>` being the first 8 of your destination,
+  and can retry. A message that arrived by store-and-forward is filed in your inbox without an envoy run, and the
   sender gets one typed refusal reply per identity per reason per hour.
 - **Envoy run reservation** (`peer_concurrency`, `token_ceiling`, `cost_ceiling`, and the envoy's own `envoy_busy`
   and `envoy_stopping`). The message is always filed in your inbox for you to read, and the sender always gets a

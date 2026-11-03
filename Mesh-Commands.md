@@ -233,10 +233,10 @@ TAB offers: `--yes`, `--fresh`.
 ### `.mesh off`
 
 Asks `Turn mesh off? Peers lose this node and the mesh__* tools leave the tool catalog.`; declining prints
-`Mesh stays on.`. On success: `` `Mesh is off for this session. Run `.mesh on` to join again.` ``. When the node is
-already off it prints `Mesh is already off for this session.` With `mesh.enabled: true` in `config.yaml` both lines
-carry `(it stays off for the rest of this run; `.mesh on` joins again)`: the sessions entered after a typed `.mesh off`
-stay off until `.mesh on`. `.exit session` while the node runs leaves the mesh too, printing `Leaving the mesh: the
+`Mesh stays on.`. On success: `` `Mesh is off for this session; `.mesh on` joins again.` ``. When the node is
+already off it prints `` `Mesh is already off for this session; `.mesh on` joins again.` ``. With `mesh.enabled: true`
+in `config.yaml` both lines carry `(it stays off for the rest of this run)` before the semicolon: the sessions
+entered after a typed `.mesh off` stay off until `.mesh on`. `.exit session` while the node runs leaves the mesh too, printing `Leaving the mesh: the
 session that owns this node's instance id is being exited.`, but takes no such decision: the next `.session` joins again.
 
 TAB offers: `--yes`.
@@ -1058,6 +1058,14 @@ attachment reference it already fetched answers
 `` `<path>` was a one-time attachment from <dest8> and this node already fetched it (staged at <inbox path>). Ask for it again with .mesh message <dest8> if you need a fresh copy. ``
 (` That copy is no longer at that path.` follows when the staged copy is gone), then a grant it was given that has run out answers
 `` The grant for `<path>` from <dest8> expired at <time>; ask again with mesh__request_access, or ask the person at that node to run .mesh allow <path>. ``.
+A one-time attachment this node already fetched is answered from this node's own records before any `Fetching ...`
+line and without asking the peer, unless a grant on the path is still running, the path was on a `mesh__list` page
+heard since the peer's last unprefixed first page, or the peer attached it again and that attachment is not fetched
+yet. The answer is the already-fetched sentence above (with the same gone-copy tail) followed by
+`` This was answered from this node's own records without asking <dest8>; if <dest8> now shares it some other way, a mesh__list call from the model that lists the path (following its cursor if needed) lets the next fetch ask <dest8>. ``
+The paths heard across `mesh__list` pages are kept until the next unprefixed first page with no cursor, which starts
+them again, so a path the peer stopped sharing drops out.
+The expired grant is still read only after the peer answers `not_shared`.
 Too large: `` <dest8> serves files of at most <limit> bytes and `<path>` is larger. Ask <dest8>'s human for a smaller copy, or for the file another way. ``
 A peer without file service: `<dest8> does not share files; it may run an older Coyote or have sharing off. .mesh info <dest8> shows what its last status card advertises; ask the person at that node to upgrade or turn sharing on, then try again.`
 `--if-sha256 <hex>` with
