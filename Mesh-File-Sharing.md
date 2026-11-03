@@ -113,7 +113,7 @@ request it made.
 
 Every verb that writes a share file previews what it will write, confirms a broad pattern, and prints
 `Nothing was changed.` when declined or `This was a dry run; nothing changed.` under `--dry-run`. The mutations
-(`allow`, `deny`, `unshare`) and the peer verbs (`grant`, `refuse`, `fetch`) need the node on and answer
+(`allow`, `deny`, `unshare`) and the peer verbs (`grant`, `refuse`, `request`, `fetch`) need the node on and answer
 `` `Mesh is off. Run `.mesh on` first.` `` otherwise; `.mesh shares` works either way. Before the first turn of a
 session completes the share root is not known:
 `The share root is unknown until a turn completes in this session; run one, then try again.`
@@ -180,7 +180,7 @@ TAB offers: the existing patterns of both files, each labelled `allow . global`,
 ### `.mesh shares`
 
 ```text
-Usage: .mesh shares [--peer <identity|destination>] [--effective]
+Usage: .mesh shares [--peer <identity|destination>] [--effective [--all]]
   List the share rules and the file each came from, or the files a peer can fetch
 ```
 
@@ -226,7 +226,29 @@ it would be refused. A list past 1000 entries ends with
 empty one says `Nothing resolves: no allow rule names an existing file under <root>.` A share file that failed to
 load is quoted and followed by `Nothing is shared until it is fixed.`
 
-TAB offers: `--peer `, `--effective`.
+TAB offers: `--peer `, `--effective`, and `--all` once `--effective` is typed.
+
+### `.mesh shares --effective --all`
+
+`--all` widens `--effective` to every file under the share root, whether an allow names it or not, so the owner can
+see what is held back and why. It is the owner's view only; nothing it lists reaches a peer. The output opens with
+`Every file under <root> and what it is to <audience>:`, has the same `path` / `verdict` table, and ends with one
+line explaining the five verdicts:
+`shared: a trusted peer can fetch it; denied: a deny rule holds it back; built-in deny: a secret name nothing serves unless an override names the file; protected: inside .git or a config directory, never served; not allowed: no allow rule names it.`
+With no allow rule at all, a root holding `.env`, `.git/config` and `src/main.rs` lists `.env` as `built-in deny`,
+`.git/config` as `protected` and `src/main.rs` as `not allowed`.
+
+A protected directory is listed one level deep: its own files get a row each, and every directory inside it is one
+`<dir>/` row marked `protected`, its contents never read. A name no peer could ask for is left out.
+
+The table stops at 200 rows. Past that a line counts the rest:
+`... and N more rows not shown (--all stops at 200 rows); drop --all to see only the files an allow rule names.`
+(a collapsed `<dir>/` row counts as one row; `--peer` changes the verdicts, not which files are listed).
+When the walk also hit its bound the count reads `... and at least N more`, and
+`The walk stopped at its bound, so files may be missing.` follows it.
+
+`--all` works only with `--effective`; `.mesh shares --all` is refused with
+`` `--all` works with `--effective`: run `.mesh shares --effective --all`. ``
 
 ### `.mesh grant` and `.mesh refuse`
 
@@ -263,6 +285,25 @@ An id of the wrong kind is redirected both ways:
 
 TAB offers: the pending access-request ids, labelled `<peer short> . <N paths> . <age>` (never the paths or the
 reason); after the id, `grant` offers `--standing` and `--for `, and after `--standing` `--global` and `--workspace`.
+
+### `.mesh request`
+
+```text
+Usage: .mesh request <destination> <path>... [--reason "text"] [--yes]
+  Ask a trusted peer's human for access to files it does not share yet
+```
+
+The human side of `mesh__request_access`: it asks a trusted peer's human to let this node read files the peer does
+not share yet, and the peer decides with its own `.mesh grant` or `.mesh refuse`. The request is held to the rules
+the peer would refuse it by before anything is asked: at most 16 paths, a reason of at most 500 characters (quote it
+when it has spaces), and paths spelled the way the peer's tree spells them: relative to its share root, as
+`mesh__list` shows them or the peer's own `.mesh shares --effective --all` prints them (`.mesh shares` on this node
+lists this node's files, not the peer's). After the
+confirmation (`--yes` skips it) the verb prints `Asking <dest8> for <n> path(s); Ctrl-C cancels...`, then an empty
+line, then the request's id and what became of it: `pending` (the decision arrives later as a `[mesh:reply]` idle
+line and `.mesh inbox` lists it), `granted until <rfc3339>` with the `.mesh fetch` command that collects the file,
+or `refused` when the same request is already waiting or the peer holds as many of this node's requests as it
+allows. The lines are quoted on [Mesh Commands](Mesh-Commands#mesh-request).
 
 ### `.mesh fetch`
 
