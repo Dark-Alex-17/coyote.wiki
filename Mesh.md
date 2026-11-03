@@ -358,7 +358,8 @@ trusted peers regardless.
 the session, at most once every 5 s; the state stays `working` until the turn ends. A batch that lands inside those
 5 s is not lost: it is published as soon as the 5 s are up, even if the model is still thinking, unless the turn has
 ended first. Only your own session does this: a spawned agent or the envoy finishing a tool batch changes nothing a
-peer sees. In `auto` mode the digest may also be regenerated mid-turn, under the same 4-message and 60 s bounds, or
+peer sees. In `auto` mode the digest may also be regenerated after any batch mid-turn, including one inside those
+5 s, under the same 4-message and 60 s bounds, or
 when the todo list has changed since the last attempt; the digest model is shown the current todo list alongside
 the transcript, so the new digest reflects the progress that prompted it. It runs in the background and never
 holds up the turn. The card's `snapshot_age_secs` says how old what a peer is reading is. When the envoy answers
