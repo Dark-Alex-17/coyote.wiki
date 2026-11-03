@@ -126,7 +126,7 @@ machines through joining, trusting, messaging, a knock and a key rotation, and s
    Hook: `mesh.trust.granted` with `COYOTE_MESH_TRUST_TIER=destination`.
 6. W2: `.mesh status <W1-destination>` again.
    Expect: `Asking <short> for its status card; Ctrl-C cancels...`, then after the 30 s request timeout
-   `No response to the mesh request /status within 30.0s. A status request is answered live or not at all; nothing queues it for later.`
+   `no answer from <W1 dest8>: it has not trusted this instance (<W2 destination>). Its owner can run .mesh trust <W2 destination> (or .mesh unblock <W2 destination> if it blocked this instance). A status request is answered live or not at all; nothing queues it for later.`
    W1 drops the request silently because W2's identity is not on its list at any tier: nothing is printed there,
    no hook fires, and `.mesh knocks` shows `No knocks. An untrusted node that wants in appears here.`
 7. W1: `.mesh trust <W2-destination>`.
@@ -152,7 +152,7 @@ machines through joining, trusting, messaging, a knock and a key rotation, and s
     its path table within a second or two; `last seen` for `w1` does not move (a path answer is not a sighting).
     With W1 alone off, W2's own `rnsd` still answers the path request from its table (a path lives there for days),
     and the request fails later, at the link stage, after the 10 s link timeout:
-    `No response to the mesh request /status within 10.0s. A status request is answered live or not at all; nothing queues it for later.`
+    `` No mesh link to the peer came up within 10.0s. Try again in a minute; `.mesh peers` shows when the peer was last heard. A status request is answered live or not at all; nothing queues it for later. ``
     Only when nothing on the network holds a path for W1 (its `rnsd` gone too, or the path expired) would the
     request fail at the path request, and then within 5 s:
     `` `Destination <hash> could not be reached: this node asked the network for a route to it and got no answer within 5 s. The peer may be offline or on a network this node cannot reach. A status request is answered live or not at all, so nothing was queued; try again in a minute. `.mesh peers` shows when it was last heard.` ``

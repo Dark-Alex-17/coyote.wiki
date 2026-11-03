@@ -446,7 +446,7 @@ In each: `.session <name>`, then `.mesh on`. Then:
 3. `.mesh trust <A-destination>` in B. Now B's request reaches A, and A drops it without a word: B's identity is not
    on A's list at any tier, so B is a stranger, and a stranger's request is neither answered nor recorded. B waits
    out the 30 s request timeout and prints
-   `No response to the mesh request /status within 30.0s. A status request is answered live or not at all; nothing queues it for later.`
+   `no answer from <A dest8>: it has not trusted this instance (<B destination>). Its owner can run .mesh trust <B destination> (or .mesh unblock <B destination> if it blocked this instance). A status request is answered live or not at all; nothing queues it for later.`
    A prints nothing and its `.mesh knocks` stays empty. The silence is deliberate: a stranger gets no answer at all,
    while a refusal out loud (`"<name>" (<dest8>) refused the request: it has not trusted this instance (<hash>). ...`,
    naming the command the refusing side's owner runs) is what a peer gets when its identity is already on the list
@@ -467,15 +467,21 @@ In each: `.session <name>`, then `.mesh on`. Then:
   hears that peer announce. Coyote announces at join and then hourly (plus a minute of slack, so the relay never
   counts a heartbeat as early): the node that joined last lists the earlier one only after the earlier one's next
   announce (at most an hour; `last seen` refreshes when it lands), while the earlier joiner lists the late one at
-  once. `.mesh trust <destination>` needs the row, so on first contact turn both nodes on, do something else, and
-  check `.mesh peers` on each side now and then.
+  once. First contact does not wait for that: a verb typed with a full destination hash the node has not heard
+  (`.mesh trust`, `info`, `knock`, `status`, `message`, `fetch`) asks the network for that destination's announce
+  once and waits up to 5 s, so either side may join first. If nothing answers, the verb says so; check the hash, or
+  wait for the peer's announce in `.mesh peers`.
 - When the relay restarts (an rnsd upgrade, a host reboot) it forgets every path it held through the closed
   sockets. Each Coyote session's client reconnects on its own, and the node announces again as soon as the client
   is back, printing `[mesh] <label> reconnected; announced` (for example
   `[mesh] private relay.example.com:4242 reconnected; announced`), so peers reach each other again within seconds and no
   `.mesh off`/`.mesh on` is needed. When the node announced less than five minutes earlier it prints
-  `[mesh] <label> reconnected; the heartbeat will announce it (last announce <age> ago)` instead, and the next
-  heartbeat carries the announce. No idle line is printed for a `local` rnsd: the transport redials its shared
+  `[mesh] <label> reconnected; this node announced <age> ago, so it waits for the next heartbeat to announce again`
+  instead, and the next heartbeat carries the announce. An announce that fails prints
+  `[mesh] <label> reconnected, but announcing over it failed; the next heartbeat will announce this node (details in the log).`
+  with the cause in the log, and a node with `mesh.announce` off prints
+  ``[mesh] <label> reconnected; this node does not announce, so nothing was sent over it. To announce, set `mesh.announce` to true in the config and restart Coyote.``
+  No idle line is printed for a `local` rnsd: the transport redials its shared
   instance and announces again on its own, and the `.mesh info` row goes from `lost, retrying: <reason>` back to
   `connected`.
 - A peer already in the table is another matter. The transport is built afresh on every `.mesh on`, so `.mesh off`

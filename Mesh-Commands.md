@@ -219,8 +219,12 @@ Failed to bind the mesh lan interface: <err>. Another process may hold the disco
 
 A relay that comes up later prints the idle line `[mesh] <label> connected`; one that reconnects after a restart
 prints `[mesh] <label> reconnected; announced`, or
-`[mesh] <label> reconnected; the heartbeat will announce it (last announce <age> ago)` when the node announced less
-than five minutes earlier. See [Joining with some interfaces down](Mesh-Deployment#joining-with-some-interfaces-down)
+`[mesh] <label> reconnected; this node announced <age> ago, so it waits for the next heartbeat to announce again`
+when the node announced less than five minutes earlier. When that announce fails the line is
+`[mesh] <label> reconnected, but announcing over it failed; the next heartbeat will announce this node (details in the log).`
+(the cause is logged as a warning), and a node with `mesh.announce` off prints
+``[mesh] <label> reconnected; this node does not announce, so nothing was sent over it. To announce, set `mesh.announce` to true in the config and restart Coyote.``
+See [Joining with some interfaces down](Mesh-Deployment#joining-with-some-interfaces-down)
 and [Relay gotchas](Mesh-Deployment#relay-gotchas).
 
 With `--fresh` the first line reads `Mesh is on for this session (fresh id).` `.mesh on` when the node is already on
@@ -394,8 +398,11 @@ the cache directory. See [Conversation memory](Mesh#conversation-memory).
 
 `.mesh info <destination>` needs the node on and prints `destination:`, `identity:`, `name:`, `trust:`, `protocol:`,
 `hops:`, `last seen:`, then `knocked: no` or `knocked: <age>, intro: <text>`, and the footer
-`Names and intros are peer-supplied text.` A destination in neither the peer table nor the knock cache is refused:
-`` `Destination <hash> has not been heard from: it is not in the peer table and has not knocked. Run `.mesh peers` or `.mesh knocks` to see who has.` ``
+`Names and intros are peer-supplied text.` A destination in neither the peer table nor the knock cache is asked of
+the mesh first, behind `Asking the mesh for <dest8>'s announce; Ctrl-C cancels...`; when nothing answers, the verb
+is refused with
+`` `<dest8> did not answer a path request within 5 s: it is not on any interface this node joined, or it is not announcing. Check the hash, or wait for its announce (`.mesh peers`).` ``
+and when the answer is not a Coyote node's announce, with `<dest8> answered, but not as a Coyote node; check the hash.`
 
 TAB offers: the heard peers, then the knockers (one row per destination).
 
@@ -443,7 +450,7 @@ an apostrophe, and a peer without one is named by `<dest8>` alone; `<hash>` is t
 the peer's owner trusts):
 `"<name>" (<dest8>) refused the request: it has not trusted this instance (<hash>). Its owner can run .mesh trust <hash> (or .mesh unblock <hash> if it blocked this instance). (This node does trust <dest8>.) A status request is answered live or not at all; nothing queues it for later.`
 A peer that has never trusted anything of your identity drops the request without a reply, and after 30 s you read
-`No response to the mesh request /status within 30.0s. A status request is answered live or not at all; nothing queues it for later.`
+`no answer from <dest8>: it has not trusted this instance (<hash>). Its owner can run .mesh trust <hash> (or .mesh unblock <hash> if it blocked this instance). A status request is answered live or not at all; nothing queues it for later.`
 (see [Knocks](Mesh-Trust-Model#knocks)).
 
 TAB offers: the heard peers this node trusts (the ones the verb would send to) and `clear`.
@@ -646,8 +653,10 @@ A message is fire-and-forget: it opens no question, so a reply, if the peer's en
 inbox (`.mesh inbox`) rather than being waited for; a question that expects exactly one reply is `mesh__ask` from a session.
 Only trusted destinations are contacted:
 `` `<dest8> is untrusted in this node's trust list; `.mesh peers` shows the standing. Nothing is sent to a destination this node does not trust.` ``
-A destination not in the peer table is refused with
-`` `Destination <hash> has not been heard from: it is not in the peer table. Only peers this node has heard announce can be contacted; check `.mesh peers`.` ``
+A destination not in the peer table is asked of the mesh first, behind
+`Asking the mesh for <dest8>'s announce; Ctrl-C cancels...`; when nothing answers, the message is refused with
+`` `<dest8> did not answer a path request within 5 s: it is not on any interface this node joined, or it is not announcing. Check the hash, or wait for its announce (`.mesh peers`).` ``
+and when the answer is not a Coyote node's announce, with `<dest8> answered, but not as a Coyote node; check the hash.`
 A trusted peer that has not trusted this instance in turn refuses the message out loud, and the line says which side
 has to act (`<hash>` is this node's own destination, the one the peer's owner trusts; the peer's name stays in its quotes):
 `"<name>" (<dest8>) refused the request: it has not trusted this instance (<hash>). Its owner can run .mesh trust <hash> (or .mesh unblock <hash> if it blocked this instance). (This node does trust <dest8>.)`
@@ -735,9 +744,11 @@ A link that never came up is the peer being out of reach; with a propagation nod
 `Knocked on <dest8> via store-and-forward; a propagation node holds the knock until the peer fetches it.`
 The intro is capped at 200 characters:
 `` `The knock intro is N characters, above the 200-character limit; shorten it and knock again` ``.
-A destination not in the peer table is refused with
-`` `Destination <hash> has not been heard from: it is not in the peer table. Only peers this node has heard announce can be contacted; check `.mesh peers`.` ``
-and one in the table that the transport holds no route to is asked for first, behind
+A destination not in the peer table is asked of the mesh first, behind
+`Asking the mesh for <dest8>'s announce; Ctrl-C cancels...`; when nothing answers, the knock is refused with
+`` `<dest8> did not answer a path request within 5 s: it is not on any interface this node joined, or it is not announcing. Check the hash, or wait for its announce (`.mesh peers`).` ``
+and when the answer is not a Coyote node's announce, with `<dest8> answered, but not as a Coyote node; check the hash.`
+One in the table that the transport holds no route to is asked for first, behind
 `No route to <dest8> yet; asking the network for one (up to 5 s); Ctrl-C cancels...`, then an empty line, then the
 `Knocking on <dest8> ...` line once a route arrives; when that path request of up to 5 s goes unanswered the knock
 is refused with
@@ -762,8 +773,9 @@ prints `Nothing was changed.` when declined.
 
 There is no peer-level `deny` verb: `.mesh deny` is a share rule (a pattern of files never served, see
 [Files](#files)), and refusing one instance is `.mesh block <destination>`, which `.mesh unblock <destination>` lifts;
-`.mesh trust <destination>` lifts it too, but after a restart that needs the peer to announce (or knock) first; until
-it has, `trust` answers only its generic error:
+`.mesh trust <destination>` lifts it too, and after a restart that leaves the destination out of the peer table it
+asks the mesh for the destination's announce first, as every verb that names one does. Only with the node off, when
+there is no mesh to ask, does `trust` answer with its generic error:
 `` `Destination <hash> is not in the peer table and has not knocked. Run `.mesh peers` to see the nodes that have announced or `.mesh knocks` to see who asked to be trusted, and trust one of those.` ``
 
 ### `.mesh trust`
