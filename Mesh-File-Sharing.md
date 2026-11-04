@@ -340,7 +340,8 @@ since the peer's last unprefixed first page, or the peer attached it again and t
 That answer is the `attachment already fetched` row followed by
 `` This was answered from this node's own records without asking <dest8>; if <dest8> now shares it some other way, a mesh__list call from the model that lists the path (following its cursor if needed) lets the next fetch ask <dest8>. ``
 The paths heard across `mesh__list` pages are kept until the next unprefixed first page with no cursor, which starts
-them again, so a path the peer stopped sharing drops out.
+them again, so a path the peer stopped sharing drops out; at most 512 paths are kept per peer, the oldest heard going
+first.
 The `no file service` row is a different answer: the peer serves no `/fetch` at all.
 
 A path the mesh does not carry is refused before the request:
