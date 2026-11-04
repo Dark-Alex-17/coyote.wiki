@@ -276,7 +276,7 @@ TAB offers: `--yes`.
 1a2b3c4d key changed: announced under identity 2b3c4d5e 5m ago; the grant stays with 9f8e7d6c. If the peer rotated, verify out of band, then .mesh trust 6d7e8f9a6d7e8f9a6d7e8f9a6d7e8f9a; otherwise .mesh block --identity 2b3c4d5e2b3c4d5e2b3c4d5e2b3c4d5e; .mesh untrust 1a2b3c4d1a2b3c4d1a2b3c4d1a2b3c4d stops serving the old key
 5 peer(s). Names are peer-supplied text. Full hashes: `.mesh info <dest>`.
 trust: trusted = this instance is served; known = its identity is known, this instance is not trusted; untrusted = nothing known; blocked (instance) = .mesh block <destination>; blocked (identity) = .mesh block --identity <identity>
-stale = silent for 2+ hourly heartbeats, dropped after about 3 h; superseded = this identity moved to the instance named; no route = this node has no path to it right now, so it has probably left the mesh; (you) = another session of yours on this config dir
+stale = silent for 2+ hourly heartbeats, dropped after about 3 h; superseded = this identity moved to the instance named; no route = this node has no path to it right now, so it has probably left the mesh; (you: <session>) = your session of that name, running on this computer; (you) = another session of yours on this config dir that is not running here
 ```
 
 Trust is one of `trusted`, `known`, `untrusted`, `blocked (instance)`, `blocked (identity)`; `trusted` is an instance
@@ -288,8 +288,9 @@ this instance is served; known = its identity is known, this instance is not tru
 blocked (instance) = .mesh block <destination>; blocked (identity) = .mesh block --identity <identity>`. The `last
 seen` column keeps the age; the `state` column says why a row is not current, and the last line is the legend: `stale =
 silent for 2+ hourly heartbeats, dropped after about 3 h; superseded = this identity moved to the instance named; no
-route = this node has no path to it right now, so it has probably left the mesh; (you) = another session of yours on
-this config dir`. A heartbeat is an hour (plus a minute of slack, so the relay never counts a
+route = this node has no path to it right now, so it has probably left the mesh; (you: <session>) = your session of
+that name, running on this computer; (you) = another session of yours on this config dir that is not running here`. A
+heartbeat is an hour (plus a minute of slack, so the relay never counts a
 heartbeat as early). A stale row is one that has not announced for two heartbeats and is dropped from the table after
 three. A superseded row is a stale row whose identity has since announced from another destination (as after `.mesh
 on --fresh`) under the same name; the marker names the new instance and the old row still ages out on its own. Two
@@ -298,7 +299,10 @@ A row reads `no route` when this node's transport holds no path to its destinati
 the paths the transport already holds and never asks the network, so it costs nothing; a session that exits sends no
 goodbye, and a missing path is usually the first sign it has gone. `no route` takes the place of `stale` on a row that
 is both, and `superseded` takes the place of both. A row announcing this node's own identity (another session of
-yours on this config dir) is named `(you)` in the `name` column instead of its display name.
+yours on this config dir) is named `(you)` in the `name` column instead of its display name. When that session runs
+on this computer, the row names it: `(you: <session>)`, with the session's name. Each node files its destination and
+session in `<cache>/mesh/instances.json` when it joins and removes the entry when it stops; the file stays on this
+computer, so no peer ever learns your session names, and an entry whose process has exited is ignored and dropped.
 `.mesh info <dest>` prints the stale or superseded marker on its `last seen` line. A peer running an incompatible protocol version has
 the compatibility line in its `state` cell, under the marker if it has one. A trusted instance that later announced
 under a different identity (its key changed) gets a plain line under the table, before the `N peer(s)` line, led by
@@ -575,8 +579,9 @@ access request . alice (1a2b3c4d) . asked 1m ago . id 9e8d7c6b . expires in 6d
 
 The header line is painted in the tool-call colour (plain under `NO_COLOR`) and reads, dot-separated: the state, the
 peer as `<name> (<dest8>)` (the short destination standing in for the name when this node has never heard one, so an
-unheard asker reads `<dest8> (<dest8>)`), when the question arrived as a relative age (`asked <age>` for a peer's
-question or access request, `sent <age>` for one this node asked),
+unheard asker reads `<dest8> (<dest8>)`, and one of your own sessions running on this computer reads
+`(you: <session>) (<dest8>)`, as in `.mesh peers`), when the question arrived as a relative age (`asked <age>` for a
+peer's question or access request, `sent <age>` for one this node asked),
 `id <id8>`, and for a peer's question or access request the time it has left as `expires in <span>` (`6d`, `23h`,
 `12m`, `45s`). An asked question's state is `open`, `escalated: the peer's human has been asked` or
 `answered, awaiting collect`; a peer's question reads `awaiting your answer`; an access request reads `access request`.
