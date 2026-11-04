@@ -58,7 +58,8 @@ install that already had an identity gets the same grant once, on its first star
 then prints one line naming it and the `.mesh untrust --identity <identity>` command that takes it back. The grant is
 written once per config dir (the trust list records that the grant was made once): after `.mesh untrust --identity`
 a restart does not grant it again, an identity you blocked gets no grant, and a grant you made yourself keeps its
-label. A new key from `.mesh rotate` is a new identity and is granted the same way. `.mesh block <destination>` on
+label. `.mesh rotate` moves the grant to the new key and retires the old identity's, unless you had taken it back,
+in which case the new key is not granted either. `.mesh block <destination>` on
 one of your own sessions still refuses that session while your other sessions are served, since a block on an
 instance outranks the identity grant.
 
