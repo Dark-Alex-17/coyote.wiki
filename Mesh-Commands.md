@@ -685,12 +685,15 @@ place of a `refused: <reason>`, in the words `.mesh message` prints for it:
 `  carol (0c1d2e3f): "carol" (0c1d2e3f) refused the request: it has not trusted this instance (<hash>). Its owner can run .mesh trust <hash> (or .mesh unblock <hash> if it blocked this instance). (This node does trust 0c1d2e3f.)`
 
 A recipient still busy with a message from this identity, and one whose wait ran out before the peer could have
-stayed silent (this node's own side was slow, or the bulletin or the answer was still in transfer), keep rows of their
-own, each with the sentence `.mesh message` prints for it, and nothing is stored for either:
+stayed silent (this node's own side was slow, or the answer was still in transfer), keep rows of their own, each with
+the sentence `.mesh message` prints for it, and nothing is stored for either:
 `  dave (4d5e6f70): throttled, not stored: 4d5e6f70 refused it: it is already answering a message from this identity (one at a time per identity). Try again in a minute.`
 ``  erin (8a9b0c1d): not stored: The message could not be sent: <reason>. Try again in a minute; `.mesh peers` shows when the peer was last heard ``
 The tally then adds `, <n> throttled` and `, <n> to retry` (each only when non-zero), for example
 `Bulletin <id8>: 1 delivered, 0 store-and-forward, 0 unreachable, 0 refused, 1 throttled, 1 to retry.`
+
+A bulletin whose upload to a peer had not finished never reached that peer whole, so it is stored with a propagation
+node and counted store-and-forward, as for an unreachable peer.
 
 With no trusted peer reachable:
 `` `No trusted peer has a known path right now; nothing was sent. `.mesh peers` lists what this node has heard from.` ``
