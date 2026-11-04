@@ -178,6 +178,15 @@ Mesh is on for this session.
 Turn it off with `.mesh off`.
 ```
 
+On the first start after an upgrade, an install whose identity existed before it trusted itself gets its own grant
+(see [Mesh](Mesh)) and the summary is followed by one line, printed once per config dir:
+
+```text
+Trusted your own identity <id8> as "this node", so your other sessions on this config dir can message this one; .mesh untrust --identity <identity> takes the grant back.
+```
+
+A fresh config dir gets the grant with its first key and prints nothing about it.
+
 The `interfaces:` row lists the interfaces that came up. Each configured interface that did not is reported after the
 summary with one line on stderr, in one of the first five shapes (a loopback relay, `lan`, any other relay or a `local`
 rnsd the node could not attach to, a `local` rnsd whose client's last dial failed, a `local` rnsd whose client has
@@ -818,6 +827,10 @@ there is no mesh to ask, does `trust` answer with its generic error:
   granted, it asks nothing and writes nothing, and prints
   `This is your own identity: your other sessions on this config dir can now message this one. It is already trusted for every instance, so nothing was changed; .mesh untrust --identity <identity> takes the grant back.`
   A run with a new `--label` still asks and updates the label.
+  The node's own identity is normally granted already: the first `.mesh on` on a config dir writes that grant,
+  labelled `this node`, so this form is only needed after you withdrew it with `.mesh untrust --identity`. A grant
+  you made yourself before that first start keeps its label. Re-trusting your own identity is never done for you,
+  and neither is a grant to it while it is blocked.
 - `.mesh trust --prune [--older-than 30d]` is a dry run listing
   `Trusted instances not heard from in the last 30d:` with one line per stale instance, then
   `This was a dry run; nothing changed. To remove these N instance(s), run: .mesh trust --prune --confirm prune-N`.
@@ -882,6 +895,10 @@ ones); `--prune` (then `--older-than `, `--dry-run`, `--confirm `).
   `` `Identity <id8> is blocked and holds no trust record, so there is nothing to untrust; .mesh unblock --identity <identity> lifts the block.` ``
   `--identity` with `--yes`:
   `` `.mesh untrust --identity` takes `--confirm untrust-<identity-short>` from a dry run, not `--yes`. ``
+  On this node's own identity it withdraws the `this node` grant the first `.mesh on` wrote, and that sticks: a
+  restart does not grant it again (`self_trust_seeded: true` in `trust.yaml` records that the grant was made once),
+  so your other sessions on this config dir are refused until you run `.mesh trust --identity <identity>`. To refuse
+  one of your own sessions and keep serving the rest, run `.mesh block <destination>` on its destination instead.
 
 `untrust` stops serving; `block` remembers: an instance `block <destination>` refused does not knock, and a blocked
 identity's knocks are dropped.
@@ -980,7 +997,7 @@ Rotating the mesh identity replaces <identity hash>:
   the old identity hash is appended to mesh/identity.predecessors.jsonl (0 recorded so far)
   the instance id is unchanged, so the node announces a new destination hash under the new identity
   rotation is refused while any session's node on this config dir is running: each running node holds mesh/identity.key.lock
-  every peer that trusted this identity or its instances now sees a stranger and must run .mesh trust again after verifying the new hash out of band; your own trust list is unchanged
+  every peer that trusted this identity or its instances now sees a stranger and must run .mesh trust again after verifying the new hash out of band; your own trust list keeps its entries and trusts the new identity as "this node", so your sessions on this config dir can still message each other
 This was a dry run; nothing changed. To rotate, run: .mesh rotate --confirm rotate-<id8>
 ```
 
@@ -989,6 +1006,7 @@ With the token:
 ```text
 Rotated the mesh identity: <old hash> -> <new hash>.
 Predecessors recorded: 1. Run .mesh on to announce the new identity; peers must re-trust it.
+Trusted the new identity <id8> as "this node", so your sessions on this config dir can message each other.
 ```
 
 A node running in another process on the same config dir refuses both the dry run and the rotation:

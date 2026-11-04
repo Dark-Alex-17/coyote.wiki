@@ -51,6 +51,17 @@ Sessions exchange nothing until they are mutually trusted, that is until each si
 ([Mesh Trust Model](Mesh-Trust-Model)); there is no interface-level switch and none is needed. Other transports
 (RNode/LoRa, I2P, UDP, serial) are configured in rnsd and reached through the local rnsd.
 
+Your own sessions are the exception: every session on one config dir shares one identity, and that identity trusts
+itself. The first `.mesh on` on a fresh config dir creates the identity and writes its grant to `trust.yaml`, labelled
+`this node` and covering every destination, so two sessions there can message each other with no trust command. An
+install that already had an identity gets the same grant once, on its first start after the upgrade, and `.mesh on`
+then prints one line naming it and the `.mesh untrust --identity <identity>` command that takes it back. The grant is
+written once per config dir (`self_trust_seeded: true` in `trust.yaml` records it): after `.mesh untrust --identity`
+a restart does not grant it again, an identity you blocked gets no grant, and a grant you made yourself keeps its
+label. A new key from `.mesh rotate` is a new identity and is granted the same way. `.mesh block <destination>` on
+one of your own sessions still refuses that session while your other sessions are served, since a block on an
+instance outranks the identity grant.
+
 All of it is on [Mesh Deployment](Mesh-Deployment).
 
 ## How it works
@@ -393,7 +404,7 @@ Under `<COYOTE_CONFIG_DIR>/mesh/`, state you curate (keep it, back it up):
 | `identity.key`                | The 64-byte private key, owner-only                        |
 | `identity.key.lock`           | Held by every running node on this config dir              |
 | `identity.predecessors.jsonl` | Hashes of identities retired by `.mesh rotate`             |
-| `trust.yaml`                  | The trust list; created on the first grant, refusal or block |
+| `trust.yaml`                  | The trust list; created on the first `.mesh on`, with this node's own grant |
 | `trust.yaml.lock`             | Held by whichever session is writing the trust list        |
 | `shares.yaml`                 | The global share rules (`allow`, `deny`, `override`)       |
 | `shares.yaml.lock`            | Held by whichever session is writing a share list          |
