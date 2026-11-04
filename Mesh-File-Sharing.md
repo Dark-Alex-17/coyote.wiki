@@ -260,7 +260,7 @@ Usage: .mesh refuse <id>
 ```
 
 An access request arrives as a `[mesh:access]` notification (below) and sits in `.mesh pending` under
-`Access requests (decide with grant or refuse):` until one of these verbs answers it. The bare grant is one-off:
+`Access requests` until one of these verbs answers it. The bare grant is one-off:
 it prints `` Paths asked for: `src/x.rs`, `docs/y.md`. ``, `Sending your answer to <dest8> over the mesh...`, then an empty line,
 then `Granted <id8>: 2 paths for <dest8> until <rfc3339>, each fetchable once (via direct|store-and-forward).`
 `--for` takes whole days, hours or minutes; past 30 days it is refused:

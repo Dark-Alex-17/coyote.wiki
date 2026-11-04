@@ -531,39 +531,37 @@ TAB offers: `--purge-files`, then `--yes` and `--dry-run` (each dropped once the
 
 ### `.mesh pending`
 
-Two lists of questions and the access requests waiting on you, one block per entry in the `.mesh inbox` shape, a
-blank line between the blocks of a section and between the sections:
+Three sections, always shown and always in this order: `Waiting for YOU` (the questions peers escalated to you),
+`Access requests`, and `Asked by this node`. Each section header carries its count and, once, the commands its ids go
+to; a section with nothing in it reads `<title>: none` on its header line:
 
 ```text
-Questions this node asked (awaiting a reply):
-open . bob (5e6f7a8b) . sent 3m ago . id 3f4a5b6c
-  Please rename the branch before you merge it.
-  answer: .mesh answer 3f4a5b6c9d0e1f2a3f4a5b6c9d0e1f2a "<text>"
-
-Questions peers asked (escalated to you):
-awaiting your answer . alice (1a2b3c4d) . asked 2m ago . id 7c9d2e1f . expires in 6d
-  Please delete docs/notes.md.
-  envoy asks: alice wants docs/notes.md deleted in this checkout; do you want that done?
-  answer: .mesh answer 7c9d2e1f8a7b6c5d7c9d2e1f8a7b6c5d "<text>"
-
-Access requests (decide with grant or refuse):
-access request . alice (1a2b3c4d) . asked 1m ago . id 9e8d7c6b . expires in 6d
-  2 paths
-  grant: .mesh grant 9e8d7c6b5a4f3e2d9e8d7c6b5a4f3e2d | refuse: .mesh refuse 9e8d7c6b5a4f3e2d9e8d7c6b5a4f3e2d
+Waiting for YOU (2)     answer: .mesh answer <id> "<text>" . dismiss: .mesh dismiss <id>
+  1. alice (1a2b3c4d) asked 2m ago . expires in 6d . id 7c9d2e1f
+     "Please delete docs/notes.md."
+     envoy asks: alice wants docs/notes.md deleted here; do you want that done?
+  2. carol (2b3c4d5e) asked 8s ago . expires in 6d . id 320b8f7b
+     "Please rename src/main.rs to app.rs and commit it."
+Access requests (1)     grant: .mesh grant <id> [--standing] . refuse: .mesh refuse <id>
+  1. alice (1a2b3c4d) asked 1m ago . expires in 6d . id 9e8d7c6b
+     2 paths
+Asked by this node (1)  collect: mesh__collect --id <id> (the model) . follow up: .mesh answer <id> "<text>"
+  1. -> bob (5e6f7a8b) 3m ago . open . id 3f4a5b6c
+     "Please rename the branch before you merge it."
 ```
 
-The header line is painted in the tool-call colour (plain under `NO_COLOR`) and reads, dot-separated: the state, the
-peer as `<name> (<dest8>)` (the short destination standing in for the name when this node has never heard one, so an
-unheard asker reads `<dest8> (<dest8>)`), when the question arrived as a relative age (`asked <age>` for a peer's
-question or access request, `sent <age>` for one this node asked),
-`id <id8>`, and for a peer's question or access request the time it has left as `expires in <span>` (`6d`, `23h`,
-`12m`, `45s`). An asked question's state is `open`, `escalated: the peer's human has been asked` or
-`answered, awaiting collect`; a peer's question reads `awaiting your answer`; an access request reads `access request`.
-The body is indented two spaces and word-wrapped to the terminal width: the question, then for a peer's question
-`envoy asks: <what the envoy wanted decided>` on its own line, then the footer naming the next command with the full
-id: `answer: .mesh answer <id> "<text>"`, or `grant: .mesh grant <id> | refuse: .mesh refuse <id>` for an access request,
-whose body is only its path count (the paths and the reason are never printed here). Empty lists print `  none`; the
-access section appears only when a request is waiting.
+The section headers are painted in the tool-call colour (plain under `NO_COLOR`). Entries are numbered within their
+section. A peer's question or access request reads `<name> (<dest8>) asked <age> . expires in <span> . id <id8>`; a
+question this node asked reads `-> <name> (<dest8>) <age> . <state> . id <id8>`. The peer is `<name> (<dest8>)` (the
+short destination standing in for the name when this node has never heard one, so an unheard asker reads
+`<dest8> (<dest8>)`), the age is relative, and `expires in <span>` is the time the entry has left (`6d`, `23h`, `12m`,
+`45s`). An
+asked question's state is `open`, `escalated: the peer's human has been asked` or `answered, awaiting collect`. Under
+the entry, indented to its text and word-wrapped to the terminal width, come the question in double quotes and, for a
+peer's question the envoy escalated, `envoy asks: <what the envoy wanted decided>`; an access request shows only its
+path count (the paths and the reason are never printed here). Only the short id is printed: every command on a header
+takes it, or any 8 or more of an id's first characters, as the id. The `Asked by this node` header names how a reply is
+collected (the model calls `mesh__collect`) and how to follow up with `.mesh answer`.
 
 Questions peers escalated and their access requests expire 7 days after they arrive. The node sweeps the expired ones
 once an hour and again at the top of `.mesh pending`, so a row you see is one you can still act on, and prints one idle
@@ -576,8 +574,21 @@ TAB offers: nothing.
 
 ### `.mesh answer`
 
-`.mesh answer <id>` first prints the question's block as `.mesh pending` shows it (who asked, when, the text and the
-envoy's framing), so you read what you are answering. With `"text"` on the line it then prints
+`<id>` is the whole id or any 8 or more of its first characters, as long as they begin only one pending id (a question
+or access request a peer sent, or a question this node asked); `.mesh dismiss`, `.mesh grant` and `.mesh refuse` take
+it the same way, and everything the verb prints or sends uses the whole id. Fewer than 8 hex characters are refused:
+`` '<token>' is too short to pick a pending id: give the whole id or 8 or more of its first characters; `.mesh pending` lists them. ``
+A prefix more than one pending id begins is refused with nothing sent, naming each with as many characters as tell
+them apart:
+`` '<prefix>' matches <N> pending ids: <id>..., <id>...; give more characters (`.mesh pending` lists them). ``
+
+`.mesh answer <id>` first prints the question's block (who asked, when, the text and the envoy's framing), so you read
+what you are answering. The block's header is painted in the tool-call colour (plain under `NO_COLOR`) and reads,
+dot-separated: the state (`awaiting your answer` for a peer's question, the `.mesh pending` state for one this node
+asked), `<name> (<dest8>)`, `asked <age>` for a peer's question or `sent <age>` for one this node asked, `id <id8>`,
+and for a peer's question `expires in <span>`. The question, then `envoy asks: <what the envoy wanted decided>`, then
+the next command with the whole id, `answer: .mesh answer <id> "<text>"`, follow indented two spaces. With `"text"` on
+the line it then prints
 `Sending your answer to <dest8> over the mesh...`, then an empty line, then either
 `Answered <id8>.` for a question a peer escalated to you, or `Sent <id8> to <dest8> as a reply to <id8> (via direct|store-and-forward).`
 as a follow-up on a question this node asked. Without text, a terminal gets the prompt `Your answer:`; the typed text
@@ -607,13 +618,14 @@ past 60 characters; then `--attach `, share-root paths after it, then `--force`.
 ### `.mesh dismiss`
 
 `.mesh dismiss <id>` closes a question a peer escalated to you without answering it. It first prints the question's
-block as `.mesh pending` shows it, then `Telling <dest8> that you declined over the mesh...`, then an empty line, then
+block as `.mesh answer` shows it, then `Telling <dest8> that you declined over the mesh...`, then an empty line, then
 `Dismissed <id8>; <name> hears that the human declined to answer. .mesh pending shows what is still open.`: the asker
 receives a `reply` with `disposition: refused` and the text `the human declined to answer`, in the question's thread,
 and its own pending entry closes. With `--silent` the record is removed and nothing is sent:
 `Dismissed <id8> without telling <name>. .mesh pending shows what is still open.`
 
-An unknown id is refused before any block is printed:
+The id is the whole one or any 8 or more of its first characters, as `.mesh answer` takes it. An unknown id is refused
+before any block is printed:
 `` `No open question has id <id>. `.mesh pending` lists the ones this node knows about.` ``
 An access-request id is sent to the verbs that decide one:
 `` `<id>` is an access request, not a question; decide it with `.mesh grant <id>` or `.mesh refuse <id>` ``
@@ -1045,7 +1057,8 @@ TAB offers: `--peer `, `--effective`, and `--all` once `--effective` is typed.
 
 ### `.mesh grant` and `.mesh refuse`
 
-Both take the id of an access request from `.mesh pending` or the `[mesh:access]` notification. `.mesh grant <id>`
+Both take the id of an access request from `.mesh pending` or the `[mesh:access]` notification, whole or as any 8 or
+more of its first characters, as `.mesh answer` takes it. `.mesh grant <id>`
 prints `` Paths asked for: `<path>`, ... ``, `Sending your answer to <dest8> over the mesh...`, then an empty line, then
 `Granted <id8>: N paths for <dest8> until <rfc3339>, each fetchable once (via direct|store-and-forward).`; `--for 30m|2h|1d`
 sets the life (past 30 days: `` `--for` is capped at 30d; a longer grant is `--standing`. ``); `--standing` writes an
