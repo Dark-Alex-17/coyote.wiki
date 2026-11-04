@@ -475,7 +475,7 @@ an apostrophe, and a peer without one is named by `<dest8>` alone; `<hash>` is t
 the peer's owner trusts):
 `"<name>" (<dest8>) refused the request: it has not trusted this instance (<hash>). Its owner can run .mesh trust <hash> (or .mesh unblock <hash> if it blocked this instance). (This node does trust <dest8>.) A status request is answered live or not at all; nothing queues it for later.`
 A peer that has never trusted anything of your identity drops the request without a reply, and after 30 s you read
-`no answer from <dest8>: it has not trusted this instance (<hash>). Its owner can run .mesh trust <hash> (or .mesh unblock <hash> if it blocked this instance). A status request is answered live or not at all; nothing queues it for later.`
+`no answer from <dest8>: most likely it has not trusted this instance (<hash>). Its owner can run .mesh trust <hash> (or .mesh unblock <hash> if it blocked this instance). A status request is answered live or not at all; nothing queues it for later.`
 (see [Knocks](Mesh-Trust-Model#knocks)).
 
 TAB offers: the heard peers this node trusts (the ones the verb would send to) and `clear`.
@@ -725,6 +725,17 @@ Bulletin <id8>: 1 delivered, 1 store-and-forward, 1 unreachable, 0 refused.
 A recipient that has not trusted this instance is counted refused, and its line carries the peer's own refusal in
 place of a `refused: <reason>`, in the words `.mesh message` prints for it:
 `  carol (0c1d2e3f): "carol" (0c1d2e3f) refused the request: it has not trusted this instance (<hash>). Its owner can run .mesh trust <hash> (or .mesh unblock <hash> if it blocked this instance). (This node does trust 0c1d2e3f.)`
+
+A recipient still busy with a message from this identity, and one whose wait ran out before the peer could have
+stayed silent (this node's own side was slow, or the answer was still in transfer), keep rows of their own, each with
+the sentence `.mesh message` prints for it, and nothing is stored for either:
+`  dave (4d5e6f70): throttled, not stored: 4d5e6f70 refused it: it is already answering a message from this identity (one at a time per identity). Try again in a minute.`
+``  erin (8a9b0c1d): not stored: The message could not be sent: <reason>. Try again in a minute; `.mesh peers` shows when the peer was last heard ``
+The tally then adds `, <n> throttled` and `, <n> to retry` (each only when non-zero), for example
+`Bulletin <id8>: 1 delivered, 0 store-and-forward, 0 unreachable, 0 refused, 1 throttled, 1 to retry.`
+
+A bulletin whose upload to a peer had not finished never reached that peer whole, so it is stored with a propagation
+node and counted store-and-forward, as for an unreachable peer.
 
 With no trusted peer reachable:
 `` `No trusted peer has a known path right now; nothing was sent. `.mesh peers` lists what this node has heard from.` ``
@@ -1175,7 +1186,8 @@ heard since the peer's last unprefixed first page, or the peer attached it again
 yet. The answer is the already-fetched sentence above (with the same gone-copy tail) followed by
 `` This was answered from this node's own records without asking <dest8>; if <dest8> now shares it some other way, a mesh__list call from the model that lists the path (following its cursor if needed) lets the next fetch ask <dest8>. ``
 The paths heard across `mesh__list` pages are kept until the next unprefixed first page with no cursor, which starts
-them again, so a path the peer stopped sharing drops out.
+them again, so a path the peer stopped sharing drops out; at most 512 paths are kept per peer, the oldest heard going
+first.
 The expired grant is still read only after the peer answers `not_shared`.
 Too large: `` <dest8> serves files of at most <limit> bytes and `<path>` is larger. Ask <dest8>'s human for a smaller copy, or for the file another way. ``
 A peer without file service: `<dest8> does not share files; it may run an older Coyote or have sharing off. .mesh info <dest8> shows what its last status card advertises; ask the person at that node to upgrade or turn sharing on, then try again.`

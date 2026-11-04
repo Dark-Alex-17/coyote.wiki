@@ -139,7 +139,7 @@ Nine `mesh__*` tools give the model the same reach you have from the REPL:
 | `mesh__ask`            | `to`, `message`, `title`, `thread` (as for `mesh__send`), `timeout_secs` (<= 600), `wait` | The question id at once, or the reply when `wait` is true               |
 | `mesh__collect`        | `id`, `timeout_secs`                                                      | The reply, or `status: pending` without cancelling the question         |
 | `mesh__check_inbox`    | none                                                                      | The waiting messages and bulletins, oldest first, grouped under `threads` by sender and thread, plus answered questions still to collect |
-| `mesh__broadcast`      | `message`, `title`                                                        | One outcome per trusted peer with a known path: delivered, store_and_forward, unreachable, refused, not_trusted_by_peer or no_answer (the last two carry `message` and `next_action`) |
+| `mesh__broadcast`      | `message`, `title`                                                        | One outcome per trusted peer with a known path: delivered, store_and_forward, unreachable, refused, not_trusted_by_peer, no_answer, throttled or retry_later (not_trusted_by_peer and no_answer carry `message` and `next_action`; throttled and retry_later were not stored and their `reason` says to try again) |
 | `mesh__list`           | `peer`, `prefix`, `cursor`                                                | One page of the files the peer shares with this node: each entry's `path`, `size`, `sha256` and `mtime`, with `next` as the cursor for the page after it |
 | `mesh__fetch`          | `peer`, `path`, `if_sha256`                                               | The file staged under this instance's mesh inbox: `staged_path`, `size` and `sha256`, never the bytes; `text` inline for a file of at most 32768 bytes of valid UTF-8; `not_modified` when `if_sha256` matches; `not_shared` with `reason` (`already_fetched` with `already_staged_at` + `message_id` and `already_staged_present` saying whether that copy is still there, `grant_expired` with `expired_at`, or `unknown`) and a `next_action` naming the `mesh__request_access` call; an `already_fetched` answered from this node's claims before the peer is asked carries `answered_from: local_claims` and a `next_action` naming the `mesh__list` call instead |
 | `mesh__request_access` | `peer`, `paths` (1 to 16), `reason` (<= 500 chars, written for the peer's human) | `granted` (fetch until `expires`), `pending` (the decision arrives later as a `system_notifications` entry, read with `mesh__collect --id <id>`) or `refused` with reason `duplicate` or `too_many_pending` |
@@ -471,7 +471,8 @@ sudo scripts/mesh-netns/teardown.sh
   announce needed. When no answer comes, a message to that peer is held on a propagation node, which needs only the
   key. For a peer known without a key the sync asks the mesh for the sender's announce before putting the
   message off: at most once per message, and for at most four senders per sync. An ask skipped by that cap, or because
-  the sync was too close to its deadline to wait for an answer, is made by a later sync. A message whose sender's key
+  the sync was too close to its deadline to wait for an answer, or cut short because the node was stopped (`.mesh off`)
+  while it waited, is made by a later sync. A message whose sender's key
   the node still lacks is kept on the propagation node until three syncs and at least one peer heartbeat (an hour)
   have passed, then dropped.
 - Choosing a fixed propagation node yourself is not supported (see

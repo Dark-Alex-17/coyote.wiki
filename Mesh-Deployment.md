@@ -446,7 +446,7 @@ In each: `.session <name>`, then `.mesh on`. Then:
 3. `.mesh trust <A-destination>` in B. Now B's request reaches A, and A drops it without a word: B's identity is not
    on A's list at any tier, so B is a stranger, and a stranger's request is neither answered nor recorded. B waits
    out the 30 s request timeout and prints
-   `no answer from <A dest8>: it has not trusted this instance (<B destination>). Its owner can run .mesh trust <B destination> (or .mesh unblock <B destination> if it blocked this instance). A status request is answered live or not at all; nothing queues it for later.`
+   `no answer from <A dest8>: most likely it has not trusted this instance (<B destination>). Its owner can run .mesh trust <B destination> (or .mesh unblock <B destination> if it blocked this instance). A status request is answered live or not at all; nothing queues it for later.`
    A prints nothing and its `.mesh knocks` stays empty. The silence is deliberate: a stranger gets no answer at all,
    while a refusal out loud (`"<name>" (<dest8>) refused the request: it has not trusted this instance (<hash>). ...`,
    naming the command the refusing side's owner runs) is what a peer gets when its identity is already on the list

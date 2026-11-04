@@ -241,7 +241,7 @@ The 47 events, and the extra variables each one adds:
 | `mesh.bulletin.received` | A peer bulletin arrived                                                                    | `COYOTE_MESH_MESSAGE_KIND`, `COYOTE_MESH_MESSAGE_ID`, `COYOTE_MESH_PEER_IDENTITY`, `COYOTE_MESH_PEER_DESTINATION`, `COYOTE_MESH_MESSAGE_TITLE` (omitted when absent), `COYOTE_MESH_VIA`                                                                        |
 | `mesh.message.sent`      | This node sent a message, ask or reply                                                     | `COYOTE_MESH_MESSAGE_KIND`, `COYOTE_MESH_MESSAGE_ID`, `COYOTE_MESH_PEER_DESTINATION` (omitted when absent), `COYOTE_MESH_VIA`                                                                                                                                  |
 | `mesh.message.failed`    | A send failed                                                                              | `COYOTE_MESH_MESSAGE_KIND`, `COYOTE_MESH_MESSAGE_ID`, `COYOTE_MESH_PEER_DESTINATION` (omitted when absent), `COYOTE_MESH_ERROR_CLASS`, `COYOTE_MESH_ERROR`                                                                                                     |
-| `mesh.bulletin.sent`     | A broadcast finished                                                                       | `COYOTE_MESH_MESSAGE_ID`, `COYOTE_MESH_RECIPIENTS`, `COYOTE_MESH_DELIVERED`, `COYOTE_MESH_STORED`, `COYOTE_MESH_UNREACHABLE`, `COYOTE_MESH_REFUSED`                                                                                                            |
+| `mesh.bulletin.sent`     | A broadcast finished                                                                       | `COYOTE_MESH_MESSAGE_ID`, `COYOTE_MESH_RECIPIENTS`, `COYOTE_MESH_DELIVERED`, `COYOTE_MESH_STORED`, `COYOTE_MESH_UNREACHABLE`, `COYOTE_MESH_REFUSED`, `COYOTE_MESH_THROTTLED`, `COYOTE_MESH_RETRY_LATER`                                                                    |
 | `mesh.brief.updated`     | The brief served to peers changed                                                          | `COYOTE_MESH_BRIEF_SOURCE`, `COYOTE_MESH_BRIEF_CHARS`                                                                                                                                                                                                          |
 | `mesh.fetch.served`      | A peer fetched a file this node serves                                                     | `COYOTE_MESH_PEER_IDENTITY`, `COYOTE_MESH_PEER_DESTINATION`, `COYOTE_MESH_SIZE`, `COYOTE_MESH_HASH_PREFIX`                                                                                                                                                     |
 | `mesh.access.requested`  | A trusted peer asked for paths this node does not share                                    | `COYOTE_MESH_PEER_IDENTITY`, `COYOTE_MESH_PEER_DESTINATION`, `COYOTE_MESH_ACCESS_ID`, `COYOTE_MESH_PATH_COUNT`                                                                                                                                                 |
@@ -488,7 +488,8 @@ gets through. No mesh event writes a payload file.
 
 - `COYOTE_MESH_MESSAGE_ID`: the bulletin's id.
 - `COYOTE_MESH_RECIPIENTS`, `COYOTE_MESH_DELIVERED`, `COYOTE_MESH_STORED`, `COYOTE_MESH_UNREACHABLE`,
-  `COYOTE_MESH_REFUSED`: integer tallies.
+  `COYOTE_MESH_REFUSED`, `COYOTE_MESH_THROTTLED`, `COYOTE_MESH_RETRY_LATER`: integer tallies (throttled: the peer
+  was busy with a message from this identity; retry later: a wait ran out short of the peer's silence).
 
 `mesh.brief.updated`:
 
