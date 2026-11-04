@@ -51,6 +51,17 @@ Sessions exchange nothing until they are mutually trusted, that is until each si
 ([Mesh Trust Model](Mesh-Trust-Model)); there is no interface-level switch and none is needed. Other transports
 (RNode/LoRa, I2P, UDP, serial) are configured in rnsd and reached through the local rnsd.
 
+Your own sessions are the exception: every session on one config dir shares one identity, and that identity trusts
+itself. The first `.mesh on` on a fresh config dir creates the identity and writes its grant to `trust.yaml`, labelled
+"this node" and covering every destination, so two sessions there can message each other with no trust command. An
+install that already had an identity gets the same grant once, on its first start after the upgrade, and `.mesh on`
+then prints one line naming it and the `.mesh untrust --identity <identity>` command that takes it back. The grant is
+written once per config dir (the trust list records that the grant was made once): after `.mesh untrust --identity`
+a restart does not grant it again, an identity you blocked gets no grant, and a grant you made yourself keeps its
+label. A new key from `.mesh rotate` is a new identity and is granted the same way. `.mesh block <destination>` on
+one of your own sessions still refuses that session while your other sessions are served, since a block on an
+instance outranks the identity grant.
+
 All of it is on [Mesh Deployment](Mesh-Deployment).
 
 ## How it works
@@ -123,7 +134,7 @@ Nine `mesh__*` tools give the model the same reach you have from the REPL:
 
 | Tool                   | Arguments                                                                 | Returns                                                                 |
 |------------------------|---------------------------------------------------------------------------|-------------------------------------------------------------------------|
-| `mesh__peers`          | `with_status` (bool)                                                      | The peers heard, with `trust` (`trusted`, `known`, `untrusted`, `blocked (instance)` or `blocked (identity)`) and `compatibility` (`compatible`, or `incompatible` with a `compatibility_note`); `/status` cards for trusted, reachable ones when `with_status` is true |
+| `mesh__peers`          | `with_status` (bool)                                                      | The peers heard, with `trust` (`trusted`, `known`, `untrusted`, `blocked (instance)` or `blocked (identity)`) and `compatibility` (`compatible`, or `incompatible` with a `compatibility_note`); a row that is one of your own sessions running on this computer also has `session`, its name (the other tools still take the destination hash); `/status` cards for trusted, reachable ones when `with_status` is true |
 | `mesh__send`           | `to`, `message` (<= 4000 chars), `title` (<= 120), `in_reply_to`, `kind` (`reply` or `note`, with `in_reply_to`), `thread` (omit for a new conversation; only a thread this node has sent or received, any other value is refused and nothing is sent) | The message id and `via` (`direct` or `store_and_forward`); for a note, `kind: message` and `in_reply_to` |
 | `mesh__ask`            | `to`, `message`, `title`, `thread` (as for `mesh__send`), `timeout_secs` (<= 600), `wait` | The question id at once, or the reply when `wait` is true               |
 | `mesh__collect`        | `id`, `timeout_secs`                                                      | The reply, or `status: pending` without cancelling the question         |
@@ -393,7 +404,7 @@ Under `<COYOTE_CONFIG_DIR>/mesh/`, state you curate (keep it, back it up):
 | `identity.key`                | The 64-byte private key, owner-only                        |
 | `identity.key.lock`           | Held by every running node on this config dir              |
 | `identity.predecessors.jsonl` | Hashes of identities retired by `.mesh rotate`             |
-| `trust.yaml`                  | The trust list; created on the first grant, refusal or block |
+| `trust.yaml`                  | The trust list; created on the first `.mesh on`, with this node's own grant |
 | `trust.yaml.lock`             | Held by whichever session is writing the trust list        |
 | `shares.yaml`                 | The global share rules (`allow`, `deny`, `override`)       |
 | `shares.yaml.lock`            | Held by whichever session is writing a share list          |

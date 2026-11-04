@@ -178,6 +178,15 @@ Mesh is on for this session.
 Turn it off with `.mesh off`.
 ```
 
+On the first start after an upgrade, an install whose identity existed before it trusted itself gets its own grant
+(see [Mesh](Mesh)) and the summary is followed by one line, printed once per config dir:
+
+```text
+Trusted your own identity <id8> as "this node", so your other sessions on this config dir can message this one; .mesh untrust --identity <identity> takes the grant back.
+```
+
+A fresh config dir gets the grant with its first key and prints nothing about it.
+
 The `interfaces:` row lists the interfaces that came up. Each configured interface that did not is reported after the
 summary with one line on stderr, in one of the first five shapes (a loopback relay, `lan`, any other relay or a `local`
 rnsd the node could not attach to, a `local` rnsd whose client's last dial failed, a `local` rnsd whose client has
@@ -251,21 +260,23 @@ TAB offers: `--yes`.
 ### `.mesh peers`
 
 ```text
-┌───────────┬──────────┬──────────┬───────────┬──────┬───────────┬──────────────────────────────────────────────────────────────────┐
-│ name      ┆ dest     ┆ identity ┆ trust     ┆ hops ┆ last seen ┆ state                                                            │
-╞═══════════╪══════════╪══════════╪═══════════╪══════╪═══════════╪══════════════════════════════════════════════════════════════════╡
-│ alice     ┆ 1a2b3c4d ┆ 9f8e7d6c ┆ trusted   ┆    1 ┆ 12s ago   ┆                                                                  │
-├╌╌╌╌╌╌╌╌╌╌╌┼╌╌╌╌╌╌╌╌╌╌┼╌╌╌╌╌╌╌╌╌╌┼╌╌╌╌╌╌╌╌╌╌╌┼╌╌╌╌╌╌┼╌╌╌╌╌╌╌╌╌╌╌┼╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌┤
-│ bob       ┆ 7c8d9e0f ┆ 4a5b6c7d ┆ trusted   ┆    1 ┆ 40s ago   ┆                                                                  │
-├╌╌╌╌╌╌╌╌╌╌╌┼╌╌╌╌╌╌╌╌╌╌┼╌╌╌╌╌╌╌╌╌╌┼╌╌╌╌╌╌╌╌╌╌╌┼╌╌╌╌╌╌┼╌╌╌╌╌╌╌╌╌╌╌┼╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌┤
-│ bob       ┆ 3b4c5d6e ┆ 4a5b6c7d ┆ trusted   ┆    1 ┆ 2h ago    ┆ (superseded by 7c8d9e0f: same identity announced a new instance) │
-├╌╌╌╌╌╌╌╌╌╌╌┼╌╌╌╌╌╌╌╌╌╌┼╌╌╌╌╌╌╌╌╌╌┼╌╌╌╌╌╌╌╌╌╌╌┼╌╌╌╌╌╌┼╌╌╌╌╌╌╌╌╌╌╌┼╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌┤
-│ (no name) ┆ 5e6f7a8b ┆ 0c1d2e3f ┆ untrusted ┆    2 ┆ 2h ago    ┆ (stale: no announce for 2 heartbeats; forgotten after about 3 h) │
-└───────────┴──────────┴──────────┴───────────┴──────┴───────────┴──────────────────────────────────────────────────────────────────┘
+┌───────────┬──────────┬──────────┬───────────┬──────┬───────────┬─────────────────────────────────────────────────────────────────────────────────────┐
+│ name      ┆ dest     ┆ identity ┆ trust     ┆ hops ┆ last seen ┆ state                                                                               │
+╞═══════════╪══════════╪══════════╪═══════════╪══════╪═══════════╪═════════════════════════════════════════════════════════════════════════════════════╡
+│ (you)     ┆ 2c3d4e5f ┆ 8b9c0d1e ┆ trusted   ┆    1 ┆ 3s ago    ┆                                                                                     │
+├╌╌╌╌╌╌╌╌╌╌╌┼╌╌╌╌╌╌╌╌╌╌┼╌╌╌╌╌╌╌╌╌╌┼╌╌╌╌╌╌╌╌╌╌╌┼╌╌╌╌╌╌┼╌╌╌╌╌╌╌╌╌╌╌┼╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌┤
+│ alice     ┆ 1a2b3c4d ┆ 9f8e7d6c ┆ trusted   ┆    1 ┆ 12s ago   ┆                                                                                     │
+├╌╌╌╌╌╌╌╌╌╌╌┼╌╌╌╌╌╌╌╌╌╌┼╌╌╌╌╌╌╌╌╌╌┼╌╌╌╌╌╌╌╌╌╌╌┼╌╌╌╌╌╌┼╌╌╌╌╌╌╌╌╌╌╌┼╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌┤
+│ bob       ┆ 7c8d9e0f ┆ 4a5b6c7d ┆ trusted   ┆    1 ┆ 40s ago   ┆ (no route: this node has no path to it right now, so it has probably left the mesh) │
+├╌╌╌╌╌╌╌╌╌╌╌┼╌╌╌╌╌╌╌╌╌╌┼╌╌╌╌╌╌╌╌╌╌┼╌╌╌╌╌╌╌╌╌╌╌┼╌╌╌╌╌╌┼╌╌╌╌╌╌╌╌╌╌╌┼╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌┤
+│ bob       ┆ 3b4c5d6e ┆ 4a5b6c7d ┆ trusted   ┆    1 ┆ 2h ago    ┆ (superseded by 7c8d9e0f: same identity announced a new instance)                    │
+├╌╌╌╌╌╌╌╌╌╌╌┼╌╌╌╌╌╌╌╌╌╌┼╌╌╌╌╌╌╌╌╌╌┼╌╌╌╌╌╌╌╌╌╌╌┼╌╌╌╌╌╌┼╌╌╌╌╌╌╌╌╌╌╌┼╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌┤
+│ (no name) ┆ 5e6f7a8b ┆ 0c1d2e3f ┆ untrusted ┆    2 ┆ 2h ago    ┆ (stale: no announce for 2 heartbeats; forgotten after about 3 h)                    │
+└───────────┴──────────┴──────────┴───────────┴──────┴───────────┴─────────────────────────────────────────────────────────────────────────────────────┘
 1a2b3c4d key changed: announced under identity 2b3c4d5e 5m ago; the grant stays with 9f8e7d6c. If the peer rotated, verify out of band, then .mesh trust 6d7e8f9a6d7e8f9a6d7e8f9a6d7e8f9a; otherwise .mesh block --identity 2b3c4d5e2b3c4d5e2b3c4d5e2b3c4d5e; .mesh untrust 1a2b3c4d1a2b3c4d1a2b3c4d1a2b3c4d stops serving the old key
-4 peer(s). Names are peer-supplied text. Full hashes: `.mesh info <dest>`.
+5 peer(s). Names are peer-supplied text. Full hashes: `.mesh info <dest>`.
 trust: trusted = this instance is served; known = its identity is known, this instance is not trusted; untrusted = nothing known; blocked (instance) = .mesh block <destination>; blocked (identity) = .mesh block --identity <identity>
-stale = silent for 2+ hourly heartbeats, dropped after about 3 h; superseded = this identity moved to the instance named
+stale = silent for 2+ hourly heartbeats, dropped after about 3 h; superseded = this identity moved to the instance named; no route = this node has no path to it right now, so it has probably left the mesh; (you: <session>) = your session of that name, running on this computer; (you) = another session of yours on this config dir that is not running here
 ```
 
 Trust is one of `trusted`, `known`, `untrusted`, `blocked (instance)`, `blocked (identity)`; `trusted` is an instance
@@ -276,13 +287,23 @@ one `.mesh block <destination>` refused, whatever its identity's standing, and `
 this instance is served; known = its identity is known, this instance is not trusted; untrusted = nothing known;
 blocked (instance) = .mesh block <destination>; blocked (identity) = .mesh block --identity <identity>`. The `last
 seen` column keeps the age; the `state` column says why a row is not current, and the last line is the legend: `stale =
-silent for 2+ hourly heartbeats, dropped after about 3 h; superseded = this identity moved to the instance named`. A
+silent for 2+ hourly heartbeats, dropped after about 3 h; superseded = this identity moved to the instance named; no
+route = this node has no path to it right now, so it has probably left the mesh; (you: <session>) = your session of
+that name, running on this computer; (you) = another session of yours on this config dir that is not running here`. A
 heartbeat is an hour (plus a minute of slack, so the relay never counts a
 heartbeat as early). A stale row is one that has not announced for two heartbeats and is dropped from the table after
 three. A superseded row is a stale row whose identity has since announced from another destination (as after `.mesh
 on --fresh`) under the same name; the marker names the new instance and the old row still ages out on its own. Two
 live instances under one identity (two sessions on one host) are never marked: a row still announcing is current.
-`.mesh info <dest>` prints the same marker on its `last seen` line. A peer running an incompatible protocol version has
+A row reads `no route` when this node's transport holds no path to its destination right now. The listing only reads
+the paths the transport already holds and never asks the network, so it costs nothing; a session that exits sends no
+goodbye, and a missing path is usually the first sign it has gone. `no route` takes the place of `stale` on a row that
+is both, and `superseded` takes the place of both. A row announcing this node's own identity (another session of
+yours on this config dir) is named `(you)` in the `name` column instead of its display name. When that session runs
+on this computer, the row names it: `(you: <session>)`, with the session's name. Each node files its destination and
+session in `<cache>/mesh/instances.json` when it joins and removes the entry when it stops; the file stays on this
+computer, so no peer ever learns your session names, and an entry whose process has exited is ignored and dropped.
+`.mesh info <dest>` prints the stale or superseded marker on its `last seen` line. A peer running an incompatible protocol version has
 the compatibility line in its `state` cell, under the marker if it has one. A trusted instance that later announced
 under a different identity (its key changed) gets a plain line under the table, before the `N peer(s)` line, led by
 the instance's `dest`; one line per marked row, in the order of the rows. The line is kept out of the table so the
@@ -443,6 +464,10 @@ announced since) is not refused out of hand: the verb prints
 `Asking <dest8> ...` line once a route arrives; it waits up to 5 s for the answer a relay gives from its path table,
 or the peer itself gives by announcing again. Only when nothing answers is the request refused:
 `` `Destination <hash> could not be reached: this node asked the network for a route to it and got no answer within 5 s. The peer may be offline or on a network this node cannot reach. A status request is answered live or not at all, so nothing was queued; try again in a minute. `.mesh peers` shows when it was last heard.` ``
+When the peer announced within the last two heartbeats (its row is not stale), the refusal adds
+`It may have left the mesh; a session that exits says nothing.` after `cannot reach.`: it was heard recently and now
+does not answer, which is what a session that has exited looks like. Every "no answer within 5 s" refusal does the
+same: `.mesh knock`, `.mesh request`, `.mesh fetch`, `.mesh message` and the `mesh__*` tools.
 The answer to a path request is not a sighting: `last seen` in `.mesh peers` moves only on an announce the peer sent on its own.
 A peer that has your identity on its list but has not trusted this instance refuses the request, and the line says
 which side has to act (`<name>` is the peer's announced display name, in quotes with any quote inside it turned into
@@ -554,8 +579,9 @@ access request . alice (1a2b3c4d) . asked 1m ago . id 9e8d7c6b . expires in 6d
 
 The header line is painted in the tool-call colour (plain under `NO_COLOR`) and reads, dot-separated: the state, the
 peer as `<name> (<dest8>)` (the short destination standing in for the name when this node has never heard one, so an
-unheard asker reads `<dest8> (<dest8>)`), when the question arrived as a relative age (`asked <age>` for a peer's
-question or access request, `sent <age>` for one this node asked),
+unheard asker reads `<dest8> (<dest8>)`, and one of your own sessions running on this computer reads
+`(you: <session>) (<dest8>)`, as in `.mesh peers`), when the question arrived as a relative age (`asked <age>` for a
+peer's question or access request, `sent <age>` for one this node asked),
 `id <id8>`, and for a peer's question or access request the time it has left as `expires in <span>` (`6d`, `23h`,
 `12m`, `45s`). An asked question's state is `open`, `escalated: the peer's human has been asked` or
 `answered, awaiting collect`; a peer's question reads `awaiting your answer`; an access request reads `access request`.
@@ -801,6 +827,15 @@ there is no mesh to ask, does `trust` answer with its generic error:
   asks `Trust every instance of <id8>?` and prints `Trusted identity <id8>, all destinations - added.` Instances of
   it you blocked stay blocked; the preview says so:
   `N instance(s) of this identity stay blocked; .mesh unblock <destination> lifts each.`
+  When `<identity>` is this node's own identity, the result adds the line
+  `This is your own identity: your other sessions on this config dir can now message this one.` Run again once it is
+  granted, it asks nothing and writes nothing, and prints
+  `This is your own identity: your other sessions on this config dir can now message this one. It is already trusted for every instance, so nothing was changed; .mesh untrust --identity <identity> takes the grant back.`
+  A run with a new `--label` still asks and updates the label.
+  The node's own identity is normally granted already: the first `.mesh on` on a config dir writes that grant,
+  labelled "this node", so this form is only needed after you withdrew it with `.mesh untrust --identity`. A grant
+  you made yourself before that first start keeps its label. Re-trusting your own identity is never done for you,
+  and neither is a grant to it while it is blocked.
 - `.mesh trust --prune [--older-than 30d]` is a dry run listing
   `Trusted instances not heard from in the last 30d:` with one line per stale instance, then
   `This was a dry run; nothing changed. To remove these N instance(s), run: .mesh trust --prune --confirm prune-N`.
@@ -865,6 +900,10 @@ ones); `--prune` (then `--older-than `, `--dry-run`, `--confirm `).
   `` `Identity <id8> is blocked and holds no trust record, so there is nothing to untrust; .mesh unblock --identity <identity> lifts the block.` ``
   `--identity` with `--yes`:
   `` `.mesh untrust --identity` takes `--confirm untrust-<identity-short>` from a dry run, not `--yes`. ``
+  On this node's own identity it withdraws the grant labelled "this node" that the first `.mesh on` wrote, and that
+  sticks: a restart does not grant it again (the trust list records that the grant was made once),
+  so your other sessions on this config dir are refused until you run `.mesh trust --identity <identity>`. To refuse
+  one of your own sessions and keep serving the rest, run `.mesh block <destination>` on its destination instead.
 
 `untrust` stops serving; `block` remembers: an instance `block <destination>` refused does not knock, and a blocked
 identity's knocks are dropped.
@@ -963,7 +1002,7 @@ Rotating the mesh identity replaces <identity hash>:
   the old identity hash is appended to mesh/identity.predecessors.jsonl (0 recorded so far)
   the instance id is unchanged, so the node announces a new destination hash under the new identity
   rotation is refused while any session's node on this config dir is running: each running node holds mesh/identity.key.lock
-  every peer that trusted this identity or its instances now sees a stranger and must run .mesh trust again after verifying the new hash out of band; your own trust list is unchanged
+  every peer that trusted this identity or its instances now sees a stranger and must run .mesh trust again after verifying the new hash out of band; your own trust list keeps its entries and trusts the new identity as "this node", so your sessions on this config dir can still message each other
 This was a dry run; nothing changed. To rotate, run: .mesh rotate --confirm rotate-<id8>
 ```
 
@@ -972,6 +1011,7 @@ With the token:
 ```text
 Rotated the mesh identity: <old hash> -> <new hash>.
 Predecessors recorded: 1. Run .mesh on to announce the new identity; peers must re-trust it.
+Trusted the new identity <id8> as "this node", so your sessions on this config dir can message each other.
 ```
 
 A node running in another process on the same config dir refuses both the dry run and the rotation:
