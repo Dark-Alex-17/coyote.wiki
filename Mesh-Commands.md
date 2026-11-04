@@ -450,7 +450,7 @@ an apostrophe, and a peer without one is named by `<dest8>` alone; `<hash>` is t
 the peer's owner trusts):
 `"<name>" (<dest8>) refused the request: it has not trusted this instance (<hash>). Its owner can run .mesh trust <hash> (or .mesh unblock <hash> if it blocked this instance). (This node does trust <dest8>.) A status request is answered live or not at all; nothing queues it for later.`
 A peer that has never trusted anything of your identity drops the request without a reply, and after 30 s you read
-`no answer from <dest8>: it has not trusted this instance (<hash>). Its owner can run .mesh trust <hash> (or .mesh unblock <hash> if it blocked this instance). A status request is answered live or not at all; nothing queues it for later.`
+`no answer from <dest8>: most likely it has not trusted this instance (<hash>). Its owner can run .mesh trust <hash> (or .mesh unblock <hash> if it blocked this instance). A status request is answered live or not at all; nothing queues it for later.`
 (see [Knocks](Mesh-Trust-Model#knocks)).
 
 TAB offers: the heard peers this node trusts (the ones the verb would send to) and `clear`.

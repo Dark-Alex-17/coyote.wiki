@@ -66,7 +66,7 @@ complete stranger is refused silently and leaves no trace at all. A blocked iden
 The two cases look different from both ends. An identity your list has never seen is dropped before its request is
 even decoded: your side prints nothing, fires no hook and records nothing, and the requester hears no reply at all,
 so its `.mesh status` waits out the 30 s request timeout and prints
-`no answer from <dest8>: it has not trusted this instance (<hash>). Its owner can run .mesh trust <hash> (or .mesh unblock <hash> if it blocked this instance). A status request is answered live or not at all; nothing queues it for later.`
+`no answer from <dest8>: most likely it has not trusted this instance (<hash>). Its owner can run .mesh trust <hash> (or .mesh unblock <hash> if it blocked this instance). A status request is answered live or not at all; nothing queues it for later.`
 An identity that is on your list, at any tier, asking from an instance you have not trusted is refused out loud: the
 requester reads
 `"<name>" (<dest8>) refused the request: it has not trusted this instance (<hash>). Its owner can run .mesh trust <hash> (or .mesh unblock <hash> if it blocked this instance). (This node does trust <dest8>.)`
