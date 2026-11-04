@@ -555,13 +555,15 @@ section. A peer's question or access request reads `<name> (<dest8>) asked <age>
 question this node asked reads `-> <name> (<dest8>) <age> . <state> . id <id8>`. The peer is `<name> (<dest8>)` (the
 short destination standing in for the name when this node has never heard one, so an unheard asker reads
 `<dest8> (<dest8>)`), the age is relative, and `expires in <span>` is the time the entry has left (`6d`, `23h`, `12m`,
-`45s`). An
-asked question's state is `open`, `escalated: the peer's human has been asked` or `answered, awaiting collect`. Under
-the entry, indented to its text and word-wrapped to the terminal width, come the question in double quotes and, for a
-peer's question the envoy escalated, `envoy asks: <what the envoy wanted decided>`; an access request shows only its
-path count (the paths and the reason are never printed here). Only the short id is printed: every command on a header
-takes it, or any 8 or more of an id's first characters, as the id. The `Asked by this node` header names how a reply is
-collected (the model calls `mesh__collect`) and how to follow up with `.mesh answer`.
+`45s`). An asked question's state is `open`, `escalated: the peer's human has been asked` or `answered, awaiting
+collect`. Under the entry, indented to its text and word-wrapped to the terminal width, come the question in double
+quotes and, for a peer's question the envoy escalated, `envoy asks: <what the envoy wanted decided>`; an access request
+shows only its path count (the paths and the reason are never printed here). Only the short id is printed: its first 8
+characters, or as many more as tell it apart when another listed id begins the same way, so the printed id picks that
+one entry. Every command on a header takes it, or any 8 or more of an id's first characters, as the id. The one
+exception is an id that is itself how a longer pending id begins: it is printed whole, and typing it is refused naming
+both. The `Asked by this node` header names how a reply is collected (the model calls `mesh__collect`) and how to
+follow up with `.mesh answer`.
 
 Questions peers escalated and their access requests expire 7 days after they arrive. The node sweeps the expired ones
 once an hour and again at the top of `.mesh pending`, so a row you see is one you can still act on, and prints one idle
@@ -575,12 +577,14 @@ TAB offers: nothing.
 ### `.mesh answer`
 
 `<id>` is the whole id or any 8 or more of its first characters, as long as they begin only one pending id (a question
-or access request a peer sent, or a question this node asked); `.mesh dismiss`, `.mesh grant` and `.mesh refuse` take
-it the same way, and everything the verb prints or sends uses the whole id. Fewer than 8 hex characters are refused:
+or access request a peer sent, or a question this node asked), in either case; `.mesh dismiss`, `.mesh grant` and
+`.mesh refuse` take it the same way, and everything the verb prints or sends uses the whole id as this node holds it.
+Peers choose their own ids, so an id need not be hex, and its first 8 characters pick it all the same. Fewer than 8
+characters that are not a whole pending id are refused when they are hex or begin a pending id:
 `` '<token>' is too short to pick a pending id: give the whole id or 8 or more of its first characters; `.mesh pending` lists them. ``
-A prefix more than one pending id begins is refused with nothing sent, naming each with as many characters as tell
-them apart:
-`` '<prefix>' matches <N> pending ids: <id>..., <id>...; give more characters (`.mesh pending` lists them). ``
+A prefix more than one pending id begins is refused with nothing sent, even when it is the whole of one of them,
+naming each with as many characters as tell them apart (an id shorter than that reads whole):
+`` '<prefix>' matches <N> pending ids: <id>..., <id>...; give one of these (or enough of its characters to tell it apart). ``
 
 `.mesh answer <id>` first prints the question's block (who asked, when, the text and the envoy's framing), so you read
 what you are answering. The block's header is painted in the tool-call colour (plain under `NO_COLOR`) and reads,
@@ -1058,8 +1062,9 @@ TAB offers: `--peer `, `--effective`, and `--all` once `--effective` is typed.
 ### `.mesh grant` and `.mesh refuse`
 
 Both take the id of an access request from `.mesh pending` or the `[mesh:access]` notification, whole or as any 8 or
-more of its first characters, as `.mesh answer` takes it. `.mesh grant <id>`
-prints `` Paths asked for: `<path>`, ... ``, `Sending your answer to <dest8> over the mesh...`, then an empty line, then
+more of its first characters, as `.mesh answer` takes it. An id of a question this node asked is refused with the line
+`.mesh dismiss` gives it. `.mesh grant <id>` prints `` Paths asked for: `<path>`, ... ``,
+`Sending your answer to <dest8> over the mesh...`, then an empty line, then
 `Granted <id8>: N paths for <dest8> until <rfc3339>, each fetchable once (via direct|store-and-forward).`; `--for 30m|2h|1d`
 sets the life (past 30 days: `` `--for` is capped at 30d; a longer grant is `--standing`. ``); `--standing` writes an
 allow per path for the requesting identity instead (`` Will write to <path>: allow `<path>`, ... for identity <id8>. ``,
