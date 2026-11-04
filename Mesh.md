@@ -53,10 +53,10 @@ Sessions exchange nothing until they are mutually trusted, that is until each si
 
 Your own sessions are the exception: every session on one config dir shares one identity, and that identity trusts
 itself. The first `.mesh on` on a fresh config dir creates the identity and writes its grant to `trust.yaml`, labelled
-`this node` and covering every destination, so two sessions there can message each other with no trust command. An
+"this node" and covering every destination, so two sessions there can message each other with no trust command. An
 install that already had an identity gets the same grant once, on its first start after the upgrade, and `.mesh on`
 then prints one line naming it and the `.mesh untrust --identity <identity>` command that takes it back. The grant is
-written once per config dir (`self_trust_seeded: true` in `trust.yaml` records it): after `.mesh untrust --identity`
+written once per config dir (the trust list records that the grant was made once): after `.mesh untrust --identity`
 a restart does not grant it again, an identity you blocked gets no grant, and a grant you made yourself keeps its
 label. A new key from `.mesh rotate` is a new identity and is granted the same way. `.mesh block <destination>` on
 one of your own sessions still refuses that session while your other sessions are served, since a block on an

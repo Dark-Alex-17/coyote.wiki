@@ -833,7 +833,7 @@ there is no mesh to ask, does `trust` answer with its generic error:
   `This is your own identity: your other sessions on this config dir can now message this one. It is already trusted for every instance, so nothing was changed; .mesh untrust --identity <identity> takes the grant back.`
   A run with a new `--label` still asks and updates the label.
   The node's own identity is normally granted already: the first `.mesh on` on a config dir writes that grant,
-  labelled `this node`, so this form is only needed after you withdrew it with `.mesh untrust --identity`. A grant
+  labelled "this node", so this form is only needed after you withdrew it with `.mesh untrust --identity`. A grant
   you made yourself before that first start keeps its label. Re-trusting your own identity is never done for you,
   and neither is a grant to it while it is blocked.
 - `.mesh trust --prune [--older-than 30d]` is a dry run listing
@@ -900,8 +900,8 @@ ones); `--prune` (then `--older-than `, `--dry-run`, `--confirm `).
   `` `Identity <id8> is blocked and holds no trust record, so there is nothing to untrust; .mesh unblock --identity <identity> lifts the block.` ``
   `--identity` with `--yes`:
   `` `.mesh untrust --identity` takes `--confirm untrust-<identity-short>` from a dry run, not `--yes`. ``
-  On this node's own identity it withdraws the `this node` grant the first `.mesh on` wrote, and that sticks: a
-  restart does not grant it again (`self_trust_seeded: true` in `trust.yaml` records that the grant was made once),
+  On this node's own identity it withdraws the grant labelled "this node" that the first `.mesh on` wrote, and that
+  sticks: a restart does not grant it again (the trust list records that the grant was made once),
   so your other sessions on this config dir are refused until you run `.mesh trust --identity <identity>`. To refuse
   one of your own sessions and keep serving the rest, run `.mesh block <destination>` on its destination instead.
 
