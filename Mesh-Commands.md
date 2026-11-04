@@ -587,9 +587,10 @@ quotes and, for a peer's question the envoy escalated, `envoy asks: <what the en
 shows only its path count (the paths and the reason are never printed here). Only the short id is printed: its first 8
 characters, or as many more as tell it apart when another listed id begins the same way, so the printed id picks that
 one entry. Every command on a header takes it, or any 8 or more of an id's first characters, as the id. The one
-exception is an id that is itself how a longer pending id begins: it is printed whole, and typing it is refused naming
-both. The `Asked by this node` header names how a reply is collected (the model calls `mesh__collect`) and how to
-follow up with `.mesh answer`.
+exception is an id that is itself how a longer pending id begins, or that differs from another only in case: it is
+printed whole, and typing it never picks an entry, so a peer cannot choose an id that takes another's place. The
+refusal says how those entries clear (see `.mesh answer`). The `Asked by this node` header names how a reply is
+collected (the model calls `mesh__collect`) and how to follow up with `.mesh answer`.
 
 Questions peers escalated and their access requests expire 7 days after they arrive. The node sweeps the expired ones
 once an hour and again at the top of `.mesh pending`, so a row you see is one you can still act on, and prints one idle
@@ -608,9 +609,17 @@ or access request a peer sent, or a question this node asked), in either case; `
 Peers choose their own ids, so an id need not be hex, and its first 8 characters pick it all the same. Fewer than 8
 characters that are not a whole pending id are refused when they are hex or begin a pending id:
 `` '<token>' is too short to pick a pending id: give the whole id or 8 or more of its first characters; `.mesh pending` lists them. ``
-A prefix more than one pending id begins is refused with nothing sent, even when it is the whole of one of them,
-naming each with as many characters as tell them apart (an id shorter than that reads whole):
+A prefix more than one pending id begins is refused with nothing sent, naming each with as many characters as tell
+them apart (an id shorter than that reads whole):
 `` '<prefix>' matches <N> pending ids: <id>..., <id>...; give one of these (or enough of its characters to tell it apart). ``
+A whole pending id that is also how a longer one begins is refused too, with nothing sent, since no form of it can
+pick it while the longer one is pending. The refusal names the way past it:
+`` '<id>' is a whole pending id and also how <id>... begins, so it cannot pick one. Act on <id>... first, typed as `.mesh pending` lists it, then '<id>' picks the one left; or clear both with `.mesh dismiss --all`. ``
+Neither of two ids that differ only in case can be picked:
+`` '<ID>' and '<id>' differ only in case, so neither can be picked; clear both with `.mesh dismiss --all`. ``
+`.mesh dismiss --all` clears only questions, so where an access request is in the way the refusal reads
+`` <id> leaves `.mesh pending` when it expires `` in its place, and a question this node asked, which no verb clears,
+is named as such and takes away the advice to act on it first.
 
 `.mesh answer <id>` first prints the question's block (who asked, when, the text and the envoy's framing), so you read
 what you are answering. The block's header is painted in the tool-call colour (plain under `NO_COLOR`) and reads,
