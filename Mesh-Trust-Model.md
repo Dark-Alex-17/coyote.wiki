@@ -230,8 +230,9 @@ and the instance id is unchanged, so the node announces a new destination under 
 trusted you now sees a stranger (or a key-change mark, if they held a destination grant) and has to `.mesh trust`
 again after verifying the new hash out of band. Your own trust list keeps its entries but one: the old identity's
 "this node" grant, which nothing can use once the old private key is gone, is retired and the new identity is trusted
-as "this node" in its place, in the same write. If you had taken that grant back with `.mesh untrust --identity`, the
-new identity is not trusted either, and the rotation says to run `.mesh trust --identity <new>` when you want it.
+as "this node" in its place, in the same write. If you had taken that grant back with `.mesh untrust --identity`, or
+the old identity is blocked, the new identity is not trusted either, and the rotation says to run
+`.mesh trust --identity <new>` when you want it.
 `.mesh info` shows the retired identities under `identity predecessors`. The verb's output is on
 [Mesh Commands](Mesh-Commands#mesh-rotate).
 

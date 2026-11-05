@@ -1047,7 +1047,12 @@ This was a dry run; nothing changed. To rotate, run: .mesh rotate --confirm rota
 
 If you took the own grant back with `.mesh untrust --identity <own>`, the last line says the new identity is not
 trusted instead, and rotating keeps it that way:
-`your own trust list keeps its entries and does not trust the new identity, because you withdrew the old identity's "this node" grant; to let your sessions on this config dir message each other after rotating, run .mesh trust --identity with the new hash the rotation prints`.
+`your own trust list keeps its entries and does not trust the new identity, because the old identity holds no "this node" grant; to let your sessions on this config dir message each other after rotating, run .mesh on, then .mesh trust --identity <the new hash the rotation prints>`.
+When the old identity is blocked the line says so: `because the old identity is blocked on it and so holds no
+"this node" grant to move`.
+
+A trust list that cannot be read does not stop the dry run; the last line names the file and the way out instead:
+`the trust list could not be read (<why>), so rotating will not move the "this node" grant; fix or move <config dir>/mesh/trust.yaml, and after rotating run .mesh on, then .mesh trust --identity <the new hash the rotation prints>`.
 
 With the token:
 
@@ -1059,7 +1064,11 @@ Retired the old identity's "this node" grant and trusted the new identity <id8> 
 
 The grant moves in one write to `trust.yaml`, so the `mesh.trust` hooks see the old identity's grant revoked and the
 new one granted. After an opt-out the last line is
-`The new identity <id8> is not trusted, because you had withdrawn the old identity's "this node" grant. To let your sessions on this config dir message each other, run .mesh on, then .mesh trust --identity <new hash>.`
+`The new identity <id8> is not trusted, because the old identity held no "this node" grant. To let your sessions on this config dir message each other, run .mesh on, then .mesh trust --identity <new hash>.`
+If the new identity is blocked on your trust list it is not trusted either, and the last line says
+`... the new identity <id8> is blocked on your trust list, so it was not trusted. To let your sessions on this config dir message each other, run .mesh on, then .mesh unblock --identity <new hash> --yes and .mesh trust --identity <new hash>.`
+If the trust list cannot be written, the rotation still happens and the command fails naming
+`.mesh trust --identity <new hash>` and `.mesh untrust --identity <old hash>`.
 
 A node running in another process on the same config dir refuses both the dry run and the rotation:
 `` `A mesh node on this config dir is running in a Coyote process ...; the identity is rotated only while no session's node on this config dir is running. Run `.mesh off` in every Coyote session that shares this config dir (the holder may be another process), then rotate again.` ``
