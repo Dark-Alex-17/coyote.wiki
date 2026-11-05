@@ -317,8 +317,10 @@ goodbye, and a missing path is usually the first sign it has gone. `no route` ta
 is both, and `superseded` takes the place of both. A row announcing this node's own identity (another session of
 yours on this config dir) is named `(you)` in the `name` column instead of its display name. When that session runs
 on this computer, the row names it: `(you: <session>)`, with the session's name. Each node files its destination and
-session in `<cache>/mesh/instances.json` when it joins and removes the entry when it stops; the file stays on this
-computer, so no peer ever learns your session names, and an entry whose process has exited is ignored and dropped.
+session in `<cache>/mesh/instances.json` when it joins, files it again under the new name after `.fork` or
+`.save session <name>`, and removes the entry when it stops; the file stays on this computer, so no peer ever learns
+your session names, and an entry whose process has exited is ignored and dropped (the entry records the process id
+and its start time, so a later process that was handed the same id does not keep it).
 `.mesh info <dest>` prints the stale or superseded marker on its `last seen` line. A peer running an incompatible protocol version has
 the compatibility line in its `state` cell, under the marker if it has one. A trusted instance that later announced
 under a different identity (its key changed) gets a plain line under the table, before the `N peer(s)` line, led by
@@ -1055,17 +1057,35 @@ Rotating the mesh identity replaces <identity hash>:
   the old identity hash is appended to mesh/identity.predecessors.jsonl (0 recorded so far)
   the instance id is unchanged, so the node announces a new destination hash under the new identity
   rotation is refused while any session's node on this config dir is running: each running node holds mesh/identity.key.lock
-  every peer that trusted this identity or its instances now sees a stranger and must run .mesh trust again after verifying the new hash out of band; your own trust list keeps its entries and trusts the new identity as "this node", so your sessions on this config dir can still message each other
+  every peer that trusted this identity or its instances now sees a stranger and must run .mesh trust again after verifying the new hash out of band
+  your own trust list retires the old identity's "this node" grant, which no key can use once the old private key is gone, and trusts the new identity as "this node" in its place, so your sessions on this config dir can still message each other; its other entries stay
 This was a dry run; nothing changed. To rotate, run: .mesh rotate --confirm rotate-<id8>
 ```
+
+If you took the own grant back with `.mesh untrust --identity <own>`, the last line says the new identity is not
+trusted instead, and rotating keeps it that way:
+`your own trust list keeps its entries and does not trust the new identity, because the old identity holds no "this node" grant; to let your sessions on this config dir message each other after rotating, run .mesh on, then .mesh trust --identity <the new hash the rotation prints>`.
+When the old identity is blocked the line says so: `because the old identity is blocked on it and so holds no
+"this node" grant to move`.
+
+A trust list that cannot be read does not stop the dry run; the last line names the file and the way out instead:
+`the trust list could not be read (<why>), so rotating will not move the "this node" grant; fix or move <config dir>/mesh/trust.yaml, and after rotating run .mesh on, then .mesh trust --identity <the new hash the rotation prints>`.
 
 With the token:
 
 ```text
 Rotated the mesh identity: <old hash> -> <new hash>.
 Predecessors recorded: 1. Run .mesh on to announce the new identity; peers must re-trust it.
-Trusted the new identity <id8> as "this node", so your sessions on this config dir can message each other.
+Retired the old identity's "this node" grant and trusted the new identity <id8> as "this node" in its place, so your sessions on this config dir can message each other.
 ```
+
+The grant moves in one write to `trust.yaml`, so the `mesh.trust` hooks see the old identity's grant revoked and the
+new one granted. After an opt-out the last line is
+`The new identity <id8> is not trusted, because the old identity held no "this node" grant. To let your sessions on this config dir message each other, run .mesh on, then .mesh trust --identity <new hash>.`
+If the new identity is blocked on your trust list it is not trusted either, and the last line says
+`... the new identity <id8> is blocked on your trust list, so it was not trusted. To let your sessions on this config dir message each other, run .mesh on, then .mesh unblock --identity <new hash> --yes and .mesh trust --identity <new hash>.`
+If the trust list cannot be read or written, the rotation still happens and the command fails naming the trust file
+to fix or move first, then `.mesh on`, `.mesh trust --identity <new hash>` and `.mesh untrust --identity <old hash>`.
 
 A node running in another process on the same config dir refuses both the dry run and the rotation:
 `` `A mesh node on this config dir is running in a Coyote process ...; the identity is rotated only while no session's node on this config dir is running. Run `.mesh off` in every Coyote session that shares this config dir (the holder may be another process), then rotate again.` ``
