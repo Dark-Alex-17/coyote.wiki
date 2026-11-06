@@ -367,7 +367,8 @@ connection ended after the node attached, the state a lost rnsd leaves on the `.
 (`lost, retrying: <reason>`); `<label>` is
 `local rnsd at 127.0.0.1:37428`, `lan` or `<type> <host>:<port>`; `<reason>` is the TCP client's last error as the
 transport words it (it names the endpoint), the client's last dial failure for a `local` rnsd
-(`nothing is listening at <endpoint>`, `no rnsd socket at <endpoint>` or `rnsd did not answer`), or
+(`nothing is listening at <endpoint>`, `no rnsd socket at <endpoint>`, `rnsd did not answer` or the I/O error the
+dial met, such as `connection reset`), why the attach failed for a `local` rnsd the node could not attach to, or
 `connection timed out` when the connect never finished. Autostart with `mesh.enabled: true` prints the same lines.
 
 With none up, `.mesh on` fails with the first interface's failure text:
