@@ -351,10 +351,10 @@ WARNING: <label> is unreachable (<reason>); sessions on this machine cannot reac
 WARNING: lan is unreachable (<reason>); peers on this link-local segment are out of reach.
 WARNING: <label> is unreachable (<reason>); peers behind that relay are out of reach.
 WARNING: <label> is unreachable (<reason>); sessions on this machine cannot reach each other until the local rnsd is running and the mesh is restarted with `.mesh off`, then `.mesh on`.
-WARNING: <label> is not reachable yet: <reason>; start the local rnsd
+WARNING: <label> is not reachable yet: <reason>; start the local rnsd (`rnsd`), and `.mesh info` shows when it connects
 WARNING: <label> is not reachable yet: <reason>; the transport keeps redialing it, and `.mesh info` shows when it connects
 WARNING: <label> has not finished connecting; mesh traffic through it waits until it does
-WARNING: <label> dropped the connection: <reason>; it is being redialed
+WARNING: <label> lost its connection: <reason>; the transport is redialing it, and `.mesh info` shows when it reconnects
 ```
 
 The first is a loopback relay, the second `lan`, the third any other relay, the fourth a `local` rnsd the node could
@@ -362,9 +362,9 @@ not attach to (nothing retries it, so once rnsd runs, `.mesh off`, then `.mesh o
 rnsd whose client's last dial found no rnsd there (`nothing is listening at <endpoint>` or
 `no rnsd socket at <endpoint>`), the sixth a `local` rnsd whose client's last dial failed another way
 (`rnsd did not answer` or an I/O error; the client redials every 2 s), the seventh a `local` rnsd whose client has
-neither connected nor failed a dial yet; `.mesh on` prints only those seven. The eighth is a `local` rnsd whose
-connection ended after the node attached, the state a lost rnsd leaves on the `.mesh info` row
-(`lost, retrying: <reason>`); `<label>` is
+neither connected nor failed a dial yet; `.mesh on` prints those seven, and the eighth only when rnsd drops between
+the start and the warnings. The eighth is a `local` rnsd whose connection ended after the node attached, the state a
+lost rnsd leaves on the `.mesh info` row (`lost, retrying: <reason>`); `<label>` is
 `local rnsd at 127.0.0.1:37428`, `lan` or `<type> <host>:<port>`; `<reason>` is the TCP client's last error as the
 transport words it (it names the endpoint), the client's last dial failure for a `local` rnsd
 (`nothing is listening at <endpoint>`, `no rnsd socket at <endpoint>`, `rnsd did not answer` or the I/O error the

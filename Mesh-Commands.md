@@ -203,18 +203,18 @@ The `interfaces:` row lists the interfaces that came up. Each configured interfa
 summary with one line on stderr, in one of the first seven shapes (a loopback relay, `lan`, any other relay, a `local`
 rnsd the node could not attach to, a `local` rnsd whose client's last dial found no rnsd at the endpoint, a `local`
 rnsd whose client's last dial failed another way, a `local` rnsd whose client has neither connected nor failed a dial
-yet); the eighth is the state a lost rnsd leaves on the `.mesh info` row (`lost, retrying: <reason>`) and is never
-printed by `.mesh on`:
+yet); the eighth is the state a lost rnsd leaves on the `.mesh info` row (`lost, retrying: <reason>`), which `.mesh on`
+prints only when rnsd drops between the start and the warnings:
 
 ```text
 WARNING: <label> is unreachable (<reason>); sessions on this machine cannot reach each other until a local Reticulum daemon (rnsd) is listening there.
 WARNING: lan is unreachable (<reason>); peers on this link-local segment are out of reach.
 WARNING: <label> is unreachable (<reason>); peers behind that relay are out of reach.
 WARNING: <label> is unreachable (<reason>); sessions on this machine cannot reach each other until the local rnsd is running and the mesh is restarted with `.mesh off`, then `.mesh on`.
-WARNING: <label> is not reachable yet: <reason>; start the local rnsd
+WARNING: <label> is not reachable yet: <reason>; start the local rnsd (`rnsd`), and `.mesh info` shows when it connects
 WARNING: <label> is not reachable yet: <reason>; the transport keeps redialing it, and `.mesh info` shows when it connects
 WARNING: <label> has not finished connecting; mesh traffic through it waits until it does
-WARNING: <label> dropped the connection: <reason>; it is being redialed
+WARNING: <label> lost its connection: <reason>; the transport is redialing it, and `.mesh info` shows when it reconnects
 ```
 
 A `local` rnsd the node could not attach to is not retried, so starting rnsd later is not enough: `.mesh off`, then
