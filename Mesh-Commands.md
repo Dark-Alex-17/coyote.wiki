@@ -442,6 +442,9 @@ the mesh first, behind `Asking the mesh for <dest8>'s announce; Ctrl-C cancels..
 is refused with
 `` `<dest8> did not answer a path request within 5 s: it is not on any interface this node joined, or it is not announcing. Check the hash, or wait for its announce (`.mesh peers`).` ``
 and when the answer is not a Coyote node's announce, with `<dest8> answered, but not as a Coyote node; check the hash.`
+A peer this node already holds is asked for the same way once its route has expired: the link to it sends one path
+request and waits up to 5 s for a route, and a `message`, `knock` or `request` that hears no answer then falls back
+to store-and-forward on a propagation node.
 
 TAB offers: the heard peers, then the knockers (one row per destination).
 
