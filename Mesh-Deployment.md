@@ -350,7 +350,7 @@ on stderr, in one of eight shapes:
 WARNING: <label> is unreachable (<reason>); sessions on this machine cannot reach each other until a local Reticulum daemon (rnsd) is listening there.
 WARNING: lan is unreachable (<reason>); peers on this link-local segment are out of reach.
 WARNING: <label> is unreachable (<reason>); peers behind that relay are out of reach.
-WARNING: <label> is unreachable (<reason>); sessions on this machine cannot reach each other until the local rnsd is running and the mesh is restarted with `.mesh off`, then `.mesh on`.
+WARNING: <label> is unreachable (<reason>); sessions on this machine cannot reach each other until that is fixed (start rnsd or fix mesh.interfaces) and the mesh is restarted with `.mesh off`, then `.mesh on`.
 WARNING: <label> is not reachable yet: <reason>; start the local rnsd (`rnsd`), and `.mesh info` shows when it connects
 WARNING: <label> is not reachable yet: <reason>; the transport keeps redialing it, and `.mesh info` shows when it connects
 WARNING: <label> has not finished connecting; mesh traffic through it waits until it does
@@ -358,7 +358,8 @@ WARNING: <label> lost its connection: <reason>; the transport is redialing it, a
 ```
 
 The first is a loopback relay, the second `lan`, the third any other relay, the fourth a `local` rnsd the node could
-not attach to (nothing retries it, so once rnsd runs, `.mesh off`, then `.mesh on`, attaches it), the fifth a `local`
+not attach to (the attach failed or its client stopped reporting; nothing retries it, so once that is fixed,
+`.mesh off`, then `.mesh on`, attaches it), the fifth a `local`
 rnsd whose client's last dial found no rnsd there (`nothing is listening at <endpoint>` or
 `no rnsd socket at <endpoint>`), the sixth a `local` rnsd whose client's last dial failed another way
 (`rnsd did not answer` or an I/O error; the client redials every 2 s), the seventh a `local` rnsd whose client has

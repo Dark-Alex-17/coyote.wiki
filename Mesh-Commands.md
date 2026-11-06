@@ -210,15 +210,16 @@ prints only when rnsd drops between the start and the warnings:
 WARNING: <label> is unreachable (<reason>); sessions on this machine cannot reach each other until a local Reticulum daemon (rnsd) is listening there.
 WARNING: lan is unreachable (<reason>); peers on this link-local segment are out of reach.
 WARNING: <label> is unreachable (<reason>); peers behind that relay are out of reach.
-WARNING: <label> is unreachable (<reason>); sessions on this machine cannot reach each other until the local rnsd is running and the mesh is restarted with `.mesh off`, then `.mesh on`.
+WARNING: <label> is unreachable (<reason>); sessions on this machine cannot reach each other until that is fixed (start rnsd or fix mesh.interfaces) and the mesh is restarted with `.mesh off`, then `.mesh on`.
 WARNING: <label> is not reachable yet: <reason>; start the local rnsd (`rnsd`), and `.mesh info` shows when it connects
 WARNING: <label> is not reachable yet: <reason>; the transport keeps redialing it, and `.mesh info` shows when it connects
 WARNING: <label> has not finished connecting; mesh traffic through it waits until it does
 WARNING: <label> lost its connection: <reason>; the transport is redialing it, and `.mesh info` shows when it reconnects
 ```
 
-A `local` rnsd the node could not attach to is not retried, so starting rnsd later is not enough: `.mesh off`, then
-`.mesh on`, attaches it. Which of the two `not reachable yet` lines a dialing `local` rnsd gets follows the kind of its
+A `local` rnsd the node could not attach to (the attach failed, or its client stopped reporting before it connected;
+a down rnsd reads `not reachable yet` instead) is not retried: once the cause is fixed, `.mesh off`, then `.mesh on`,
+attaches it. Which of the two `not reachable yet` lines a dialing `local` rnsd gets follows the kind of its
 last dial failure: `nothing is listening at <endpoint>` or `no rnsd socket at <endpoint>` means no rnsd runs there, so
 the line asks you to start it; `rnsd did not answer` or an I/O error is left to the client, which redials every 2 s.
 
