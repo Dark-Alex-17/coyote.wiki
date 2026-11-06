@@ -200,19 +200,27 @@ Trusted your own identity <id8> as "this node", so your other sessions on this c
 A fresh config dir gets the grant with its first key and prints nothing about it.
 
 The `interfaces:` row lists the interfaces that came up. Each configured interface that did not is reported after the
-summary with one line on stderr, in one of the first five shapes (a loopback relay, `lan`, any other relay or a `local`
-rnsd the node could not attach to, a `local` rnsd whose client's last dial failed, a `local` rnsd whose client has
-neither connected nor failed a dial yet); the sixth is the state a lost rnsd leaves on the `.mesh info` row (`lost, retrying: <reason>`)
-and is never printed by `.mesh on`:
+summary with one line on stderr, in one of the first seven shapes (a loopback relay, `lan`, any other relay, a `local`
+rnsd the node could not attach to, a `local` rnsd whose client's last dial found no rnsd at the endpoint, a `local`
+rnsd whose client's last dial failed another way, a `local` rnsd whose client has neither connected nor failed a dial
+yet); the eighth is the state a lost rnsd leaves on the `.mesh info` row (`lost, retrying: <reason>`) and is never
+printed by `.mesh on`:
 
 ```text
 WARNING: <label> is unreachable (<reason>); sessions on this machine cannot reach each other until a local Reticulum daemon (rnsd) is listening there.
 WARNING: lan is unreachable (<reason>); peers on this link-local segment are out of reach.
 WARNING: <label> is unreachable (<reason>); peers behind that relay are out of reach.
+WARNING: <label> is unreachable (<reason>); sessions on this machine cannot reach each other until the local rnsd is running and the mesh is restarted with `.mesh off`, then `.mesh on`.
 WARNING: <label> is not reachable yet: <reason>; start the local rnsd
+WARNING: <label> is not reachable yet: <reason>; the transport keeps redialing it, and `.mesh info` shows when it connects
 WARNING: <label> has not finished connecting; mesh traffic through it waits until it does
 WARNING: <label> dropped the connection: <reason>; it is being redialed
 ```
+
+A `local` rnsd the node could not attach to is not retried, so starting rnsd later is not enough: `.mesh off`, then
+`.mesh on`, attaches it. Which of the two `not reachable yet` lines a dialing `local` rnsd gets follows the kind of its
+last dial failure: `nothing is listening at <endpoint>` or `no rnsd socket at <endpoint>` means no rnsd runs there, so
+the line asks you to start it; `rnsd did not answer` or an I/O error is left to the client, which redials every 2 s.
 
 When none came up, `.mesh on` fails with the first interface's failure text:
 
@@ -410,11 +418,13 @@ settings rows above them in the same table:
 While the node is on, the `interfaces[i]  <label>  <state>` rows replace the config block's `interfaces[i]` rows, one
 per configured interface; the state is `connected`, `unreachable, retrying: <reason>` (a TCP relay, retried every
 5 s), `unreachable: <reason>` (a `lan` bind failure or a `local` rnsd the node could not attach to; neither is
-retried), `connecting` (the `local` rnsd's client has not
+retried, and the `local` one attaches after `.mesh off`, then `.mesh on`), `connecting` (the `local` rnsd's client has not
 connected and no dial has failed yet), `connecting, retrying: <reason>` (the `local` rnsd's client's last dial failed
 and it redials every 2 s; `<reason>` is `nothing is listening at <endpoint>`, `no rnsd socket at <endpoint>` or
-`rnsd did not answer`) or
-`lost, retrying: <reason>` (the `local` rnsd dropped the socket after the node attached; the transport redials it).
+`rnsd did not answer`, or the I/O error the dial met) or
+`lost, retrying: <reason>` (the `local` rnsd's connection ended after the node attached; the transport redials it;
+`<reason>` is `rnsd closed the socket`, `the connection was reset`, `the connection timed out`, the I/O error, or
+`the connection ended` when the client names no cause).
 With the node off the config rows are shown instead: `interfaces[i]  local rnsd at 127.0.0.1:37428` (on Linux and
 Android the abstract socket, `local rnsd at @rns/default`), `private host:port`, `lan` or `public host:port (world-visible)`.
 
