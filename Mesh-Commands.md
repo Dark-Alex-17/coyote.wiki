@@ -273,6 +273,8 @@ already off it prints `` `Mesh is already off for this session; `.mesh on` joins
 in `config.yaml` both lines carry `(it stays off for the rest of this run)` before the semicolon: the sessions
 entered after a typed `.mesh off` stay off until `.mesh on`. `.exit session` while the node runs leaves the mesh too, printing `Leaving the mesh: the
 session that owns this node's instance id is being exited.`, but takes no such decision: the next `.session` joins again.
+Either way, and when Coyote itself exits, the node first sends its trusted peers a farewell, waiting at most 2 s for it,
+so their `.mesh peers` reads `left <age>` for it until it announces again (see [`.mesh peers`](#mesh-peers)).
 
 TAB offers: `--yes`.
 
@@ -292,15 +294,17 @@ TAB offers: `--yes`.
 ├╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌┼╌╌╌╌╌╌╌╌╌╌┼╌╌╌╌╌╌╌╌╌╌┼╌╌╌╌╌╌╌╌╌╌╌┼╌╌╌╌╌╌┼╌╌╌╌╌╌╌╌╌╌╌┼╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌┤
 │ bob                ┆ 7c8d9e0f ┆ 4a5b6c7d ┆ trusted   ┆    1 ┆ 40s ago   ┆ (no route: this node has no path to it, its last link failed or the session has ended, so it has probably left the mesh) │
 ├╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌┼╌╌╌╌╌╌╌╌╌╌┼╌╌╌╌╌╌╌╌╌╌┼╌╌╌╌╌╌╌╌╌╌╌┼╌╌╌╌╌╌┼╌╌╌╌╌╌╌╌╌╌╌┼╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌┤
+│ carol              ┆ 4d5e6f7a ┆ 5f6a7b8c ┆ trusted   ┆    1 ┆ 25m ago   ┆ (left 3m ago: it said it was leaving the mesh)                                                                           │
+├╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌┼╌╌╌╌╌╌╌╌╌╌┼╌╌╌╌╌╌╌╌╌╌┼╌╌╌╌╌╌╌╌╌╌╌┼╌╌╌╌╌╌┼╌╌╌╌╌╌╌╌╌╌╌┼╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌┤
 │ bob                ┆ 3b4c5d6e ┆ 4a5b6c7d ┆ trusted   ┆    1 ┆ 2h ago    ┆ (superseded by 7c8d9e0f: same identity announced a new instance)                                                         │
 ├╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌┼╌╌╌╌╌╌╌╌╌╌┼╌╌╌╌╌╌╌╌╌╌┼╌╌╌╌╌╌╌╌╌╌╌┼╌╌╌╌╌╌┼╌╌╌╌╌╌╌╌╌╌╌┼╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌┤
 │ (no name)          ┆ 5e6f7a8b ┆ 0c1d2e3f ┆ untrusted ┆    2 ┆ 2h ago    ┆ (stale: no announce for 2 heartbeats; forgotten after about 3 h)                                                         │
 └────────────────────┴──────────┴──────────┴───────────┴──────┴───────────┴──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────┘
 1a2b3c4d key changed: announced under identity 2b3c4d5e 5m ago; the grant stays with 9f8e7d6c. If the peer rotated, verify out of band, then .mesh trust 6d7e8f9a6d7e8f9a6d7e8f9a6d7e8f9a; otherwise .mesh block --identity 2b3c4d5e2b3c4d5e2b3c4d5e2b3c4d5e; .mesh untrust 1a2b3c4d1a2b3c4d1a2b3c4d1a2b3c4d stops serving the old key
-6 peer(s). Names are peer-supplied text. Full hashes: `.mesh info <dest>`.
+7 peer(s). Names are peer-supplied text. Full hashes: `.mesh info <dest>`.
 Type a session name or a trust label in place of a hash, as in `.mesh status <name>` or `.mesh message <name> <text>`; give an instance a label with `.mesh trust <dest> --label <name>`.
 trust: trusted = this instance is served; known = its identity is known, this instance is not trusted; untrusted = nothing known; blocked (instance) = .mesh block <destination>; blocked (identity) = .mesh block --identity <identity>
-stale = silent for 2+ hourly heartbeats, dropped after about 3 h; superseded = this identity moved to the instance named; no route = this node has no path to it, its last link failed or the session has ended, so it has probably left the mesh; (you: <session>) = your session of that name, running on this computer; (you, gone) = your session on this computer that has ended; (you) = another session of yours on this config dir that is not running here; <label> (<name>) = your trust label, then the name the peer announces; instance = a running session; identity = a person or an installation, which can run several instances
+stale = silent for 2+ hourly heartbeats, dropped after about 3 h; superseded = this identity moved to the instance named; left = the instance said it was leaving the mesh, until it announces again; no route = this node has no path to it, its last link failed or the session has ended, so it has probably left the mesh; (you: <session>) = your session of that name, running on this computer; (you, gone) = your session on this computer that has ended; (you) = another session of yours on this config dir that is not running here; <label> (<name>) = your trust label, then the name the peer announces; instance = a running session; identity = a person or an installation, which can run several instances
 ```
 
 Trust is one of `trusted`, `known`, `untrusted`, `blocked (instance)`, `blocked (identity)`; `trusted` is an instance
@@ -311,8 +315,9 @@ one `.mesh block <destination>` refused, whatever its identity's standing, and `
 this instance is served; known = its identity is known, this instance is not trusted; untrusted = nothing known;
 blocked (instance) = .mesh block <destination>; blocked (identity) = .mesh block --identity <identity>`. The `last
 seen` column keeps the age; the `state` column says why a row is not current, and the last line is the legend: `stale =
-silent for 2+ hourly heartbeats, dropped after about 3 h; superseded = this identity moved to the instance named; no
-route = this node has no path to it, its last link failed or the session has ended, so it has probably left the mesh;
+silent for 2+ hourly heartbeats, dropped after about 3 h; superseded = this identity moved to the instance named; left =
+the instance said it was leaving the mesh, until it announces again; no route = this node has no path to it, its last
+link failed or the session has ended, so it has probably left the mesh;
 (you: <session>) = your session of that name, running on this computer; (you, gone) = your session on this computer
 that has ended; (you) = another session of yours on this config dir that is not running here; <label> (<name>) = your
 trust label, then the name the peer announces; instance = a running session; identity = a person or an installation,
@@ -330,7 +335,16 @@ crashes or loses its network sends no goodbye, and a missing path or a failed li
 gone. A failed link is remembered only while this node runs: the next link that comes up, or the peer's next announce,
 clears it. Until then a request to that peer still goes straight to it when the transport holds a path, but never
 waits on a path request for it. `no route` takes the place of `stale` on a row that is both, and `superseded` takes
-the place of both. A row announcing this node's own identity (another session of yours on this config dir) is named
+the place of both.
+A row reads `left <age>` when that instance said goodbye: a node that leaves the mesh in an orderly way (`.mesh off`,
+`.exit session`, `.exit agent`, or quitting Coyote with `.exit` or Ctrl-D) first sends a farewell to every trusted peer
+it holds a path to, over a link only and for at most 2 s in all, and each of those peers marks its row `left` with the
+time the farewell arrived. The mark is advisory: the row, its trust, the questions open with it and the grants it holds
+all stay, nothing lands in the inbox, the envoy never sees it and it counts against no limit. The instance's next
+announce lifts it, and a farewell that arrives after a newer announce is ignored. A farewell that cannot go over a link
+is dropped, never held at a propagation node, since it would arrive after the peer is back. `left` takes the place of
+`no route` and `stale`; `superseded` still takes the place of `left`.
+A row announcing this node's own identity (another session of yours on this config dir) is named
 `(you)` in the `name` column instead of its display name. When that session runs on this computer, the row names it:
 `(you: <session>)`, with the session's name; once it has ended, the row reads `(you, gone)` with `no route`, and its
 name no longer stands in for a hash. Each node files its destination and session in `<cache>/mesh/instances.json` when

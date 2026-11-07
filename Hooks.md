@@ -238,7 +238,7 @@ The 47 events, and the extra variables each one adds:
 | `mesh.trust.granted`     | `.mesh trust` added a new record; a re-trust that only updates one (label, note) is silent | `COYOTE_MESH_TRUST_TIER`, `COYOTE_MESH_PEER_IDENTITY`, `COYOTE_MESH_PEER_DESTINATION` (destination tier only)                                                                                                                                                  |
 | `mesh.trust.revoked`     | A record was removed by untrust, block or prune                                            | `COYOTE_MESH_TRUST_TIER`, `COYOTE_MESH_PEER_IDENTITY` (omitted when absent), `COYOTE_MESH_PEER_DESTINATION` (omitted when absent), `COYOTE_MESH_TRUST_REASON`                                                                                                  |
 | `mesh.message.received`  | A peer message, ask or reply arrived                                                       | `COYOTE_MESH_MESSAGE_KIND`, `COYOTE_MESH_MESSAGE_ID`, `COYOTE_MESH_IN_REPLY_TO` (omitted when absent), `COYOTE_MESH_PEER_IDENTITY`, `COYOTE_MESH_PEER_DESTINATION`, `COYOTE_MESH_MESSAGE_TITLE` (omitted when absent), `COYOTE_MESH_VIA`, `COYOTE_MESH_ROUTED` |
-| `mesh.bulletin.received` | A peer bulletin arrived                                                                    | `COYOTE_MESH_MESSAGE_KIND`, `COYOTE_MESH_MESSAGE_ID`, `COYOTE_MESH_PEER_IDENTITY`, `COYOTE_MESH_PEER_DESTINATION`, `COYOTE_MESH_MESSAGE_TITLE` (omitted when absent), `COYOTE_MESH_VIA`                                                                        |
+| `mesh.bulletin.received` | A peer bulletin arrived, or a peer's farewell                                              | `COYOTE_MESH_MESSAGE_KIND`, `COYOTE_MESH_MESSAGE_ID`, `COYOTE_MESH_PEER_IDENTITY`, `COYOTE_MESH_PEER_DESTINATION`, `COYOTE_MESH_MESSAGE_TITLE` (omitted when absent), `COYOTE_MESH_VIA`, `COYOTE_MESH_PRESENCE` (farewell only)                                |
 | `mesh.message.sent`      | This node sent a message, ask or reply                                                     | `COYOTE_MESH_MESSAGE_KIND`, `COYOTE_MESH_MESSAGE_ID`, `COYOTE_MESH_PEER_DESTINATION` (omitted when absent), `COYOTE_MESH_VIA`                                                                                                                                  |
 | `mesh.message.failed`    | A send failed                                                                              | `COYOTE_MESH_MESSAGE_KIND`, `COYOTE_MESH_MESSAGE_ID`, `COYOTE_MESH_PEER_DESTINATION` (omitted when absent), `COYOTE_MESH_ERROR_CLASS`, `COYOTE_MESH_ERROR`                                                                                                     |
 | `mesh.bulletin.sent`     | A broadcast finished                                                                       | `COYOTE_MESH_MESSAGE_ID`, `COYOTE_MESH_RECIPIENTS`, `COYOTE_MESH_DELIVERED`, `COYOTE_MESH_STORED`, `COYOTE_MESH_UNREACHABLE`, `COYOTE_MESH_REFUSED`, `COYOTE_MESH_THROTTLED`, `COYOTE_MESH_RETRY_LATER`                                                                    |
@@ -475,6 +475,10 @@ gets through. No mesh event writes a payload file.
 - `COYOTE_MESH_MESSAGE_TITLE`: the subject line, at most 120 characters. **Omitted** when absent.
 - `COYOTE_MESH_VIA`: `direct` or `store-and-forward`.
 - `COYOTE_MESH_ROUTED` (message only): `envoy` when the envoy took it, `inbox` when it went to the inbox.
+- `COYOTE_MESH_PRESENCE` (bulletin only): `leaving` when the bulletin is the peer's farewell: it is leaving the mesh
+  (`.mesh off`, the session or Coyote exiting), and `.mesh peers` reads `left <age>` for it until it announces again.
+  A farewell is never filed in the inbox and only arrives over a link (`COYOTE_MESH_VIA` is `direct`). **Omitted** on
+  every other bulletin.
 
 `mesh.message.sent` / `mesh.message.failed`:
 
