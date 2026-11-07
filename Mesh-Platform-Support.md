@@ -151,8 +151,10 @@ machines through joining, trusting, messaging, a knock and a key rotation, and s
     `No route to <dest8> yet; asking the network for one (up to 5 s); Ctrl-C cancels...` and `rnsd` answers from
     its path table within a second or two; `last seen` for `w1` does not move (a path answer is not a sighting).
     With W1 alone off, W2's own `rnsd` still answers the path request from its table (a path lives there for days),
-    and the request fails later, at the link stage, after the 10 s link timeout:
-    `` No mesh link to the peer came up within 10.0s. Try again in a minute; `.mesh peers` shows when the peer was last heard. A status request is answered live or not at all; nothing queues it for later. ``
+    and the request fails later, at the link stage, after the 10 s link timeout (W1 was heard within the last two
+    heartbeats, so the line says it may have left):
+    `` No mesh link to the peer came up within 10.0s. It may have left the mesh; a session that crashes or loses its network says nothing. Try again in a minute; `.mesh peers` shows when the peer was last heard. A status request is answered live or not at all; nothing queues it for later. ``
+    That failed link also marks `w1` `no route` in W2's `.mesh peers` until a link to it comes up or it announces.
     Only when nothing on the network holds a path for W1 (its `rnsd` gone too, or the path expired) would the
     request fail at the path request, and then within 5 s:
     `` `Destination <hash> could not be reached: this node asked the network for a route to it and got no answer within 5 s. The peer may be offline or on a network this node cannot reach. A status request is answered live or not at all, so nothing was queued; try again in a minute. `.mesh peers` shows when it was last heard.` ``
