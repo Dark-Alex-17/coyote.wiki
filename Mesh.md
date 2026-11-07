@@ -159,9 +159,10 @@ answer, never envoy-handled.
 A peer that said it was leaving the mesh (`left_secs_ago` in `mesh__peers`) is not tried over a link by `mesh__send`,
 `mesh__ask` or `mesh__request_access`, and nothing waits on a path for it: what you send goes straight to a
 propagation node until its next announce. A peer whose last link failed (`reachable: false`) is still tried over a path
-this node holds, but never waited on for one. When a propagation node holds the message or request for either, the
-result carries `departed`: `state` (`left` or `no_route`), `left_secs_ago` for `left`, and a `message` naming the peer
-by its destination hash, such as
+this node holds, but never waited on for one. `mesh__ask` with `wait: true` returns at once for a peer that left, since
+no reply can come before it is back; collect it later as any other. When a propagation node holds the message or
+request for either, the result carries `departed`: `state` (`left` or `no_route`), `left_secs_ago` for `left`,
+`last_seen_secs_ago` for `no_route`, and a `message` naming the peer by its destination hash, such as
 `<hash> left 2h ago; held at the propagation node, delivered to any of <hash>'s sessions when one syncs`. With no
 propagation node known, the call fails as it does for any unreachable peer (`kind: no_propagation_node`).
 

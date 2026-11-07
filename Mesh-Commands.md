@@ -654,8 +654,9 @@ is the time the entry has left (`6d`, `23h`, `12m`,
 collect`; an `open` or `escalated` one whose peer said it was leaving the mesh carries `. peer left <age>` after the
 state, until the peer announces again (the question stays open meanwhile: a reply can still come once it is back).
 When it does announce, you get one idle line for all the questions still open with it,
-`[mesh:reply] <name> is back; your question from <age> is still open` (for several:
-`your <n> questions, the oldest from <age>, are still open`); a peer you have nothing open with comes back silently.
+`[mesh:reply] <name> is back; your question from <age> is still open; .mesh pending lists it` (for several:
+`your <n> questions, the oldest from <age>, are still open; .mesh pending lists them`); a peer you have nothing open
+with comes back silently.
 Under the entry, indented to its text and word-wrapped to the terminal width, come the question in double
 quotes and, for a peer's question the envoy escalated, `envoy asks: <what the envoy wanted decided>`; an access request
 shows only its path count (the paths and the reason are never printed here). Only the short id is printed: its first 8
@@ -786,9 +787,10 @@ asks `Send it?` (declining prints `Nothing was sent.`) and reports `Sent <id8> t
 A peer that said it was leaving the mesh (`left` in `.mesh peers`) is not tried over a link, and a peer whose last link
 failed (`no route`) is tried only over a path this node still holds; neither is waited on for a path. When the
 propagation node holds the message for such a peer, the report says why and who gets it:
-`Sent <id8> to <dest8>: <name> left 2h ago; held at the propagation node, delivered to any of <name>'s sessions when one syncs.`,
+`Sent <id8> to <dest8>: <name> left 2h ago; held at the propagation node, delivered to any of <name>'s sessions when one syncs. .mesh peers shows when it announces again.`,
 or `<name> has no route (its last link failed and it has not announced since; last heard <age>)` in place of
-`<name> left <age>`. With no propagation node known the send is refused at once with
+`<name> left <age>`. A follow-up with `.mesh answer` on a question you asked ends the same way, naming the peer by
+`<dest8>`. With no propagation node known the send is refused at once with
 `` `The peer is unreachable and no propagation node is known yet to hold the message for it. Run `.mesh peers` to see which nodes this Coyote has heard from.` ``
 A message is fire-and-forget: it opens no question, so a reply, if the peer's envoy or human sends one, lands in your
 inbox (`.mesh inbox`) rather than being waited for; a question that expects exactly one reply is `mesh__ask` from a session.
