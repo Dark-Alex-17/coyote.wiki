@@ -344,6 +344,11 @@ all stay, nothing lands in the inbox, the envoy never sees it and it counts agai
 announce lifts it, and a farewell that arrives after a newer announce is ignored. A farewell that cannot go over a link
 is dropped, never held at a propagation node, since it would arrive after the peer is back. `left` takes the place of
 `no route` and `stale`; `superseded` still takes the place of `left`.
+Nothing is tried over a link to a `left` peer: `.mesh message` and `.mesh request` (and the model's `mesh__send`,
+`mesh__ask` and `mesh__request_access`) hand what you send straight to a propagation node, without waiting on a path,
+and say so (see [`.mesh message`](#mesh-message)); with no propagation node known they report the peer unreachable at
+once. A question still open with it reads `peer left <age>` in [`.mesh pending`](#mesh-pending), and when it announces
+again you get one idle line saying it is back.
 A row announcing this node's own identity (another session of yours on this config dir) is named
 `(you)` in the `name` column instead of its display name. When that session runs on this computer, the row names it:
 `(you: <session>)`, with the session's name; once it has ended, the row reads `(you, gone)` with `no route`, and its
@@ -470,7 +475,8 @@ this instance's store alone; `.mesh memory forget all --dry-run` shows the total
 the cache directory. See [Conversation memory](Mesh#conversation-memory).
 
 `.mesh info <destination>` needs the node on and prints `destination:`, `identity:`, `name:`, `trust:`, `protocol:`,
-`hops:`, `last seen:`, then `knocked: no` or `knocked: <age>, intro: <text>`, and the footer
+`hops:`, `last seen:` (followed, as in `.mesh peers`, by `(left <age>: it said it was leaving the mesh)`, a
+`superseded` or a `stale` note when one applies), then `knocked: no` or `knocked: <age>, intro: <text>`, and the footer
 `Names and intros are peer-supplied text.` A destination in neither the peer table nor the knock cache is asked of
 the mesh first, behind `Asking the mesh for <dest8>'s announce; Ctrl-C cancels...`; when nothing answers, the verb
 is refused with
@@ -630,7 +636,7 @@ Access requests (1)     grant: .mesh grant <id> [--standing] . refuse: .mesh ref
   1. alice (1a2b3c4d) asked 1m ago . expires in 6d . id 9e8d7c6b
      2 paths
 Asked by this node (2)  collect: mesh__collect --id <id> (the model) . follow up: .mesh answer <id> "<text>"
-  1. -> bob (5e6f7a8b) 3m ago . open . id 3f4a5b6c
+  1. -> bob (5e6f7a8b) 3m ago . open . peer left 1m ago . id 3f4a5b6c
      "Please rename the branch before you merge it."
   2. -> bob (5e6f7a8b) 1h ago . open . id 8d9e0f1a
      "Which tests still fail on main?"
@@ -645,7 +651,12 @@ short destination standing in for the name when this node has never heard one, s
 you labelled reads `<label> (<name>) (<dest8>)`, as in `.mesh peers`), the age is relative, and `expires in <span>`
 is the time the entry has left (`6d`, `23h`, `12m`,
 `45s`). An asked question's state is `open`, `escalated: the peer's human has been asked` or `answered, awaiting
-collect`. Under the entry, indented to its text and word-wrapped to the terminal width, come the question in double
+collect`; an `open` or `escalated` one whose peer said it was leaving the mesh carries `. peer left <age>` after the
+state, until the peer announces again (the question stays open meanwhile: a reply can still come once it is back).
+When it does announce, you get one idle line for all the questions still open with it,
+`[mesh:reply] <name> is back; your question from <age> is still open` (for several:
+`your <n> questions, the oldest from <age>, are still open`); a peer you have nothing open with comes back silently.
+Under the entry, indented to its text and word-wrapped to the terminal width, come the question in double
 quotes and, for a peer's question the envoy escalated, `envoy asks: <what the envoy wanted decided>`; an access request
 shows only its path count (the paths and the reason are never printed here). Only the short id is printed: its first 8
 characters, or as many more as tell it apart when another listed id begins the same way, so the printed id picks that
@@ -772,6 +783,13 @@ TAB offers: the open escalated questions, one row each: `<id8> . <name> (<dest8>
 
 `.mesh message <destination> "text"` previews `This sends your text to <name> (<dest8>, trust: trusted) over the mesh.`,
 asks `Send it?` (declining prints `Nothing was sent.`) and reports `Sent <id8> to <dest8> (via direct|store-and-forward).`
+A peer that said it was leaving the mesh (`left` in `.mesh peers`) is not tried over a link, and a peer whose last link
+failed (`no route`) is tried only over a path this node still holds; neither is waited on for a path. When the
+propagation node holds the message for such a peer, the report says why and who gets it:
+`Sent <id8> to <dest8>: <name> left 2h ago; held at the propagation node, delivered to any of <name>'s sessions when one syncs.`,
+or `<name> has no route (its last link failed and it has not announced since; last heard <age>)` in place of
+`<name> left <age>`. With no propagation node known the send is refused at once with
+`` `The peer is unreachable and no propagation node is known yet to hold the message for it. Run `.mesh peers` to see which nodes this Coyote has heard from.` ``
 A message is fire-and-forget: it opens no question, so a reply, if the peer's envoy or human sends one, lands in your
 inbox (`.mesh inbox`) rather than being waited for; a question that expects exactly one reply is `mesh__ask` from a session.
 Only trusted destinations are contacted:
@@ -1250,6 +1268,9 @@ Repeated paths are asked for once. The verb confirms first (`Ask <dest8> for 2 p
 - `request <id8> to <dest8>: pending (the decision arrives as an idle line; .mesh inbox lists it)`, or, when the peer
   did not answer over the link and a propagation node holds the request,
   `request <id8> to <dest8>: pending; no answer over the link, so a propagation node holds it until <dest8> fetches it (the decision arrives as an idle line; .mesh inbox lists it)`;
+  for a peer that said it was leaving the mesh (never tried over a link) or whose last link failed, the held line
+  says so instead:
+  `request <id8> to <dest8>: pending; <dest8> left 2h ago; held at the propagation node, delivered to any of <dest8>'s sessions when one syncs (the decision arrives as an idle line; .mesh inbox lists it)`;
 - `request <id8> to <dest8>: granted until <rfc3339>: .mesh fetch <dest8> docs/a.md`, ending
   `, then the same for the other <n> path(s).` when more than one path was granted;
 - `request <id8> to <dest8>: refused: this request is already waiting with <dest8>; wait for its decision (it arrives as an idle line).`

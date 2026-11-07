@@ -156,6 +156,15 @@ In one line each: send = fire-and-forget, the reply (if any) lands in the inbox;
 it with `mesh__collect`; a send with `in_reply_to` and `kind: "note"` = an interim note on an open question, not an
 answer, never envoy-handled.
 
+A peer that said it was leaving the mesh (`left_secs_ago` in `mesh__peers`) is not tried over a link by `mesh__send`,
+`mesh__ask` or `mesh__request_access`, and nothing waits on a path for it: what you send goes straight to a
+propagation node until its next announce. A peer whose last link failed (`reachable: false`) is still tried over a path
+this node holds, but never waited on for one. When a propagation node holds the message or request for either, the
+result carries `departed`: `state` (`left` or `no_route`), `left_secs_ago` for `left`, and a `message` naming the peer
+by its destination hash, such as
+`<hash> left 2h ago; held at the propagation node, delivered to any of <hash>'s sessions when one syncs`. With no
+propagation node known, the call fails as it does for any unreachable peer (`kind: no_propagation_node`).
+
 Asking and replying is asynchronous: `mesh__ask` returns `next_action: "mesh__collect --id <id>"`, and the reply lands
 later as a `system_notifications` entry with `"channel": "mesh"` (events `peer_reply`, `peer_ask`, `peer_message`,
 `peer_bulletin`). That queue holds 64 events; overflow is folded into one `mesh_events_dropped` summary. Each entry
