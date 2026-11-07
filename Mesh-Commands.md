@@ -602,9 +602,12 @@ Waiting for YOU (2)     answer: .mesh answer <id> "<text>" . dismiss: .mesh dism
 Access requests (1)     grant: .mesh grant <id> [--standing] . refuse: .mesh refuse <id>
   1. alice (1a2b3c4d) asked 1m ago . expires in 6d . id 9e8d7c6b
      2 paths
-Asked by this node (1)  collect: mesh__collect --id <id> (the model) . follow up: .mesh answer <id> "<text>"
+Asked by this node (2)  collect: mesh__collect --id <id> (the model) . follow up: .mesh answer <id> "<text>"
   1. -> bob (5e6f7a8b) 3m ago . open . id 3f4a5b6c
      "Please rename the branch before you merge it."
+  2. -> bob (5e6f7a8b) 1h ago . open . id 8d9e0f1a
+     "Which tests still fail on main?"
+     asked by (you: temp) . collect it from that session
 ```
 
 The section headers are painted in the tool-call colour (plain under `NO_COLOR`). Entries are numbered within their
@@ -624,6 +627,13 @@ exception is an id that is itself how a longer pending id begins, or that differ
 printed whole, and typing it never picks an entry, so a peer cannot choose an id that takes another's place. The
 refusal says how those entries clear (see `.mesh answer`). The `Asked by this node` header names how a reply is
 collected (the model calls `mesh__collect`) and how to follow up with `.mesh answer`.
+
+`Asked by this node` also lists the questions your other sessions on this config dir asked (every session keeps its
+own; they share one identity). Such an entry carries one more line naming the session that asked it:
+`asked by (you: <session>)` while that session runs, `asked by (you, gone: <session>)` once it has ended, or
+`asked by another session` when this computer no longer lists it, then `collect it from that session`. Only the session
+that asked a question can collect its reply or follow it up; `.mesh answer <id>` on such an entry is refused with the
+session's name and the command to run there.
 
 Questions peers escalated and their access requests expire 7 days after they arrive. The node sweeps the expired ones
 once an hour and again at the top of `.mesh pending`, so a row you see is one you can still act on, and prints one idle

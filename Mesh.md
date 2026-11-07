@@ -147,9 +147,10 @@ Nine `mesh__*` tools give the model the same reach you have from the REPL:
 
 `thread` continues a conversation; it is never made up. Omit it to start a new conversation: a root message is then its
 own thread, and a reply without it inherits the answered message's thread. To continue, pass a thread this node has sent
-or received: the `thread` an earlier `mesh__send` or `mesh__ask` returned (a new conversation's thread is its first
-message's id), or the thread shown on a received message. Any other value is refused with `kind: unknown_thread` and a
-`next_action`, and nothing is sent.
+or received, in any of your sessions on this config dir: the `thread` an earlier `mesh__send` or `mesh__ask` returned
+(a new conversation's thread is its first message's id), or the thread shown on a received message. A thread one
+session opened can be continued from another, and the peer's envoy picks up the conversation, since it remembers it per
+identity. Any other value is refused with `kind: unknown_thread` and a `next_action`, and nothing is sent.
 
 In one line each: send = fire-and-forget, the reply (if any) lands in the inbox; ask = expect exactly one reply, collect
 it with `mesh__collect`; a send with `in_reply_to` and `kind: "note"` = an interim note on an open question, not an
@@ -420,10 +421,10 @@ Under `<COYOTE_CACHE_DIR>/mesh/`, state that is safe to lose:
 | `<instance_id>.lock`          | One process per session node per cache dir                 |
 | `peers.json`                  | The peer table, with each peer's announced public key      |
 | `knocks.jsonl` (+ `.lock`)    | The knock cache                                            |
-| `pending-<instance_id>.jsonl` | Questions this node asked                                  |
+| `pending-<instance_id>.jsonl` | Questions this node asked; `.mesh pending` lists every session's |
 | `inbound-<instance_id>.jsonl` | Questions peers escalated to you and their access requests |
 | `grants-<instance_id>.jsonl`  | One-off grants lent to peers                               |
-| `sent-threads-<instance_id>.json` | The threads this node sent or received, which `mesh__send` and `mesh__ask` accept as `thread`; owner-only. At most 1024 in all, and the oldest received thread goes first, so a peer cannot push out a thread this node started |
+| `sent-threads.json` (+ `.lock`) | The threads any of your sessions on this config dir sent or received, which `mesh__send` and `mesh__ask` in every session accept as `thread`; owner-only. At most 1024 in all, and the oldest received thread goes first, so a peer cannot push out a thread you started. A `sent-threads-<instance_id>.json` left by an earlier Coyote is deleted unread |
 | `inbox/<instance_id>/`        | Files peers sent inline and files this node fetched, staged per peer; never swept on their own (`mesh.fetch.inbox_dir` moves it) |
 | `envoy-sessions/<instance_id>/` | What the envoy remembers of each trusted peer's conversations, one `<key>.yaml` per (identity, id of the message that opened the conversation) and an `index.json`, owner-only; absent while `mesh.envoy_memory.enabled` is false |
 | `propagation.json` (+ `.lock`)| The propagation sync store                                 |
