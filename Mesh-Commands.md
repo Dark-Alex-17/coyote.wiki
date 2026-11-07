@@ -633,7 +633,9 @@ own; they share one identity). Such an entry carries one more line naming the se
 `asked by (you: <session>)` while that session runs, `asked by (you, gone: <session>)` once it has ended, or
 `asked by another session` when this computer no longer lists it, then `collect it from that session`. Only the session
 that asked a question can collect its reply or follow it up; `.mesh answer <id>` on such an entry is refused with the
-session's name and the command to run there.
+session's name and the command to run there (for an ended session, resume it with `.session <session>` and `.mesh on`
+first); for a session this computer no longer lists, nothing here can, and the question expires 7 days after it was
+sent.
 
 Questions peers escalated and their access requests expire 7 days after they arrive. The node sweeps the expired ones
 once an hour and again at the top of `.mesh pending`, so a row you see is one you can still act on, and prints one idle
