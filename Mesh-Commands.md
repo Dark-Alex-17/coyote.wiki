@@ -1375,7 +1375,8 @@ Forgot 3 remembered conversations of 2 identities.
 
 The result reads `Forgot 2 remembered conversations of identity 1a2b3c4d.` or
 `Forgot the remembered thread 'deploy-notes' of identity 1a2b3c4d.`; when several instance stores held the same
-thread, more records went than conversations were counted and the record count follows:
+thread, or one store held it for several instances of the identity, more records went than conversations were
+counted and the record count follows:
 `Forgot 3 remembered conversations of 2 identities (4 records across the instance stores).` The result is read back
 from the stores after the sweep, not taken from the listing: a store that refuses the wipe (its directory read-only)
 is logged, and what it still holds is named instead of `Forgot ...`, with what did go first when anything did:

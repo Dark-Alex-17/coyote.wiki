@@ -331,20 +331,24 @@ message and reply either way.
 
 With `mesh.envoy_memory.enabled: true` the envoy keeps, per conversation, the peer's fenced turns and what the node sent
 back: the answer, the decline, the hand-off line, the refusal line, and your late `.mesh answer` when it comes. A
-follow-up `message` or `ask` whose `thread` names a conversation already held for the same identity is run with those
-turns in the model's context; a Coyote sender names only a thread its own session sent or received, so your other
-sessions start their own conversations. Never stored: the brief, the per-run peer section (the instance, kind and
-route of the message), any system prompt, and your own transcript; a record is not one of your sessions and never
-shows up as one. A run that ended with nothing said to the peer (timed out, interrupted, the envoy unavailable or
-failed) leaves no turn, unless your answer was taken during its hold, which is remembered as what the peer was sent.
+follow-up `message` or `ask` whose `thread` names a conversation already held for the same identity at the same
+instance is run with those turns in the model's context; a Coyote sender names only a thread its own session sent or
+received, so your other sessions start their own conversations. Never stored: the brief, the per-run peer section
+(the instance, kind and route of the message), any system prompt, and your own transcript; a record is not one of
+your sessions and never shows up as one. A run that ended with nothing said to the peer (timed out, interrupted, the
+envoy unavailable or failed) leaves no turn, unless your answer was taken during its hold, which is remembered as
+what the peer was sent.
 
-A new conversation is keyed by the proved sending identity and the message's own id, never by a thread the sender
-names (which can collide, even across one sender's own instances). A message resumes only when its thread names a
-conversation this node already holds for that identity; any other thread, a root message, or a thread this node no
-longer holds starts fresh under the message's own id, and the reply still carries the thread the message was sent
-with. A record is never loaded for a run on behalf of another identity: a record under the asked key that names
-someone else is refused and the conversation starts over. A new root message is how a sender starts over, and a
-sender cannot rely on any of this being kept.
+A new conversation is keyed by the proved sending identity, the proved sending destination (the instance that sent
+it) and the message's own id, never by a thread the sender names (which can collide, even across one sender's own
+instances). A message resumes only when its thread names a conversation this node already holds for that identity at
+that destination; another instance of the same identity naming the same thread, any other thread, a root message, or
+a thread this node no longer holds starts fresh under the message's own id, and the reply still carries the thread
+the message was sent with. A record is never loaded for a run on behalf of another identity or another destination
+of the same identity: a record under the asked key that names someone else is refused and the conversation starts
+over. A conversation remembered before the sending destination was part of the key is never resumed; it is still
+listed, forgotten and aged out like the rest. A new root message is how a sender starts over, and a sender cannot
+rely on any of this being kept.
 
 The bounds, each configurable under `mesh.envoy_memory.*` and `1` or more: 256 threads across all peers and 16 per
 identity (the least recently used go first), 40 turns and 65536 bytes of turn text per thread (the oldest exchange
@@ -353,8 +357,9 @@ context are left out of the run, oldest first, and stay remembered. The turns re
 sender's token budget with the rest of its prompt.
 
 Erasing an identity takes the memory with it: `.mesh block --identity` and `.mesh forget --identity`
-forget every thread of the identity in every instance store under the cache directory whose index can be read (a store
-whose index cannot be read is counted and named so you can empty it with `.mesh memory forget all`), while
+forget every thread of the identity, whichever of its instances it was held for, in every instance store under the
+cache directory whose index can be read (a store whose index cannot be read is counted and named so you can empty it
+with `.mesh memory forget all`), while
 `.mesh untrust <destination>`, `.mesh untrust --identity` (the identity stays known through its instances) and
 `.mesh block <destination>` leave them. To wipe at will, `.mesh memory forget <identity|all> [thread]` ([Mesh Commands](Mesh-Commands#memory)); it works
 with the node off and the memory off. `.mesh status` and `.mesh info` show an `envoy memory` line: `off`, or how many
