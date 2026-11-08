@@ -198,6 +198,11 @@ heard (the node picks itself; you cannot pick one by hand yet), so a node with `
 unseen, never fetches on its own: only `.mesh sync`, which is you contacting a node, does. The `.mesh on` preview says
 which of the three applies.
 
+Every session on one config dir shares the identity, and the propagation node keeps one mailbox for it, so the
+session whose sync runs first takes what the node holds, except a reply to another session's question or thread,
+which it leaves on the node for that session (see [Mesh](Mesh)). With this set to `0`, a session's held replies
+therefore reach it only when it runs `.mesh sync`, however often your other sessions sync.
+
 ## `collision_protection`
 
 What happens when an identity you trusted with `.mesh trust --identity` announces or claims an instance id whose

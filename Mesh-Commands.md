@@ -793,7 +793,9 @@ propagation node holds the message for such a peer, the report says why and who 
 `Sent <id8> to <dest8>: <name> left 2h ago; held at the propagation node, delivered to any of <name>'s sessions when one syncs. .mesh peers shows when it announces again.`,
 or `<name> has no route (its last link failed and it has not announced since; last heard <age>)` in place of
 `<name> left <age>`. A follow-up with `.mesh answer` on a question you asked ends the same way, naming the peer by
-`<dest8>`. With no propagation node known the send is refused at once with
+`<dest8>`, except that a reply goes only to the session that asked:
+`Sent <id8> to <dest8> as a reply to <id8> (via store-and-forward). <dest8> left 2h ago; held at the propagation node, delivered to the session that asked when it syncs. .mesh peers shows when it announces again.`
+With no propagation node known the send is refused at once with
 `` `The peer is unreachable and no propagation node is known yet to hold the message for it. Run `.mesh peers` to see which nodes this Coyote has heard from.` ``
 A message is fire-and-forget: it opens no question, so a reply, if the peer's envoy or human sends one, lands in your
 inbox (`.mesh inbox`) rather than being waited for; a question that expects exactly one reply is `mesh__ask` from a session.
@@ -854,12 +856,18 @@ an announce; until then it checks every 15 seconds without printing anything) an
 `mesh.propagation_sync_interval_secs` seconds (default 300; `0` and `announce: false` both turn this off, see
 [Mesh Configuration](Mesh-Configuration#propagation_sync_interval_secs)). While the
 REPL is idle a sync that brought something in prints one `[mesh:propagation] synced 1 message from <node8>: 1 delivered`
-line (duplicates, discarded and deferred counts are added when non-zero); a sync that found nothing prints nothing, and
+line (duplicates, discarded, deferred and left-on-the-node counts are added when non-zero); a sync that found nothing
+prints nothing, and
 a sync that failed prints `[mesh:propagation] sync from <node8> failed: <reason>` once, not again until the reason
 changes or a sync succeeds. `.mesh sync` runs one now, prints
 `Asking the nearest propagation node for held messages; Ctrl-C cancels...`, then an empty line, then either
 `Nothing held for this node at <node8>.` or
 `Fetched from <node8>: N listed, N wanted, N received, N delivered, N duplicates, N discarded, N deferred.`
+A held reply to a question another of your sessions asked, or in a thread it had, is left on the propagation node for
+that session (see [Mesh](Mesh)): the line then reads
+`Fetched from <node8>: N listed, N wanted, N received, N delivered, N duplicates, N discarded, N deferred. N left on the node for another session.`,
+and a later sync of this session does not ask for it again, saying
+`Nothing new held for this node at <node8>: N listed, N already processed, N left on the node for another session.`
 While the automatic sync is running it prints `A sync is already running; wait for it to finish.` and succeeds; a
 sync held by another Coyote process of the same identity is reported the same way. With no propagation node heard
 yet it is an error:

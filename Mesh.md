@@ -168,8 +168,22 @@ at once for a peer that left, since no reply can come before it is back; collect
 propagation node holds the message or request for either, the result carries `departed`: `state` (`left` or
 `no_route`), `left_secs_ago` for `left`, `last_seen_secs_ago` for `no_route`, and a `message` naming the peer by its
 destination hash, such as
-`<hash> left 2h ago; held at the propagation node, delivered to any of <hash>'s sessions when one syncs`. With no
+`<hash> left 2h ago; held at the propagation node, delivered to any of <hash>'s sessions when one syncs`, or, for a
+reply, `<hash> left 2h ago; held at the propagation node, delivered to the session that asked when it syncs`. With no
 propagation node known, the call fails as it does for any unreachable peer (`kind: no_propagation_node`).
+
+A propagation node keeps one mailbox per identity, not per session, so whichever of your sessions syncs first takes
+the messages, bulletins, knocks and access requests it holds for you. A held reply is the exception: it goes only to
+the session whose question or thread it answers. Another of your sessions that syncs first leaves it on the node,
+without telling the node it has it, and does not ask for it again until that session restarts (after a restart it
+downloads it once more and leaves it again); `.mesh sync` counts it as left on the node for another session. The
+session that asked takes it on its own next sync, and the reply answers its question there. A session owns a reply
+when its question (open or already answered, until it ages out after 7 days) is the one the reply names and was asked
+of the identity that sent it, or else when the reply's thread is one that session sent or received. The question is
+checked first because it is tied to the sender: thread ids are chosen by whoever starts a conversation, so two peers'
+threads can share one, and a reply matched on its thread alone can be left for the wrong session. A reply no session
+owns, or one this session owns, is taken as before. If the session that asked never syncs again, its reply ages out
+on the propagation node like any message nobody fetches.
 
 Asking and replying is asynchronous: `mesh__ask` returns `next_action: "mesh__collect --id <id>"`, and the reply lands
 later as a `system_notifications` entry with `"channel": "mesh"` (events `peer_reply`, `peer_ask`, `peer_message`,
