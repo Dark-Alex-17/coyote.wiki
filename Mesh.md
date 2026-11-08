@@ -149,8 +149,9 @@ Nine `mesh__*` tools give the model the same reach you have from the REPL:
 own thread, and a reply without it inherits the answered message's thread. To continue, pass a thread this session sent
 or received: the `thread` an earlier `mesh__send` or `mesh__ask` of this session returned (a new conversation's thread
 is its first message's id), or the thread shown on a message this session received. A conversation belongs to the
-session that had it: your other sessions on this config dir, and a fork of this one, cannot continue it, while this
-session resumed later (`.session <session>` and `.mesh on`) can. Any other value is refused with
+session that had it: your other sessions on this config dir cannot continue it, a fork starts without this session's
+threads (it can still continue a peer's question it carried over), and this session resumed later (`.session <session>`
+and `.mesh on`) can. Any other value is refused with
 `kind: unknown_thread`, the message ``"<thread>" is not a thread this session sent or received; another session's
 conversations stay with that session. Leave `thread` out to start a new conversation.`` and a `next_action`, and
 nothing is sent.
