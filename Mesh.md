@@ -135,7 +135,7 @@ Nine `mesh__*` tools give the model the same reach you have from the REPL:
 
 | Tool                   | Arguments                                                                 | Returns                                                                 |
 |------------------------|---------------------------------------------------------------------------|-------------------------------------------------------------------------|
-| `mesh__peers`          | `with_status` (bool)                                                      | The peers heard, with `trust` (`trusted`, `known`, `untrusted`, `blocked (instance)` or `blocked (identity)`), `compatibility` (`compatible`, or `incompatible` with a `compatibility_note`) and `reachable` (`false` for what `.mesh peers` reads `no route` or `left`); a peer that said it was leaving the mesh has `left_secs_ago` until it announces again; a row that is one of your own sessions on this computer also has `session`, its name (the other tools still take the destination hash), and `session_gone: true` once that session has ended; `/status` cards for trusted peers with a known path when `with_status` is true, never for a session of yours that has ended or a peer that has left |
+| `mesh__peers`          | `with_status` (bool)                                                      | The peers heard, with `trust` (`trusted`, `known`, `untrusted`, `blocked (instance)` or `blocked (identity)`), `compatibility` (`compatible`, or `incompatible` with a `compatibility_note`) and `reachable` (`false` for what `.mesh peers` reads `no route` or `left`); a peer that said it was leaving the mesh has `left_secs_ago` until it announces again or is heard over a link; a row that is one of your own sessions on this computer also has `session`, its name (the other tools still take the destination hash), and `session_gone: true` once that session has ended; `/status` cards for trusted peers with a known path when `with_status` is true, never for a session of yours that has ended or a peer that has left |
 | `mesh__send`           | `to`, `message` (<= 4000 chars), `title` (<= 120), `in_reply_to`, `kind` (`reply` or `note`, with `in_reply_to`), `thread` (omit for a new conversation; only a thread this node has sent or received, any other value is refused and nothing is sent) | The message id and `via` (`direct` or `store_and_forward`); for a note, `kind: message` and `in_reply_to` |
 | `mesh__ask`            | `to`, `message`, `title`, `thread` (as for `mesh__send`), `timeout_secs` (<= 600), `wait` | The question id at once, or the reply when `wait` is true               |
 | `mesh__collect`        | `id`, `timeout_secs`                                                      | The reply, or `status: pending` without cancelling the question; a question another of your sessions asked is refused with `kind: asked_by_another_session`, since only the session that asked it can collect the reply |
@@ -162,11 +162,12 @@ answer, never envoy-handled.
 
 A peer that said it was leaving the mesh (`left_secs_ago` in `mesh__peers`) is not tried over a link by `mesh__send`,
 `mesh__ask` or `mesh__request_access`, and nothing waits on a path for it: what you send goes straight to a
-propagation node until its next announce. A peer whose last link failed (`reachable: false`) is still tried over a path
-this node holds, but never waited on for one. `mesh__ask` with `wait: true` returns at once for a peer that left, since
-no reply can come before it is back; collect it later as any other. When a propagation node holds the message or
-request for either, the result carries `departed`: `state` (`left` or `no_route`), `left_secs_ago` for `left`,
-`last_seen_secs_ago` for `no_route`, and a `message` naming the peer by its destination hash, such as
+propagation node until it announces again or is heard over a link. A peer whose last link failed (`reachable:
+false`) is still tried over a path this node holds, but never waited on for one. `mesh__ask` with `wait: true` returns
+at once for a peer that left, since no reply can come before it is back; collect it later as any other. When a
+propagation node holds the message or request for either, the result carries `departed`: `state` (`left` or
+`no_route`), `left_secs_ago` for `left`, `last_seen_secs_ago` for `no_route`, and a `message` naming the peer by its
+destination hash, such as
 `<hash> left 2h ago; held at the propagation node, delivered to any of <hash>'s sessions when one syncs`. With no
 propagation node known, the call fails as it does for any unreachable peer (`kind: no_propagation_node`).
 
@@ -283,7 +284,7 @@ An inbound message is routed like this:
 - A reply to a question you asked, anything carrying `in_reply_to` (a reply closes the question, so there is nothing
   left to collect; a `kind: note` interim note leaves it open, so keep collecting it), and bulletins go to the inbox.
 - A farewell (a bulletin a peer sends as it leaves the mesh) goes nowhere: it only marks the peer `left` in `.mesh
-  peers` until it announces again, and is not counted against its limits.
+  peers` until it announces again or is heard over a link, and is not counted against its limits.
 - An access request never reaches the envoy; it goes to you, as `[mesh:access]` and `.mesh pending`.
 
 The envoy queues 8 jobs; past that, messages go to the inbox instead. One run is capped at 120 s. Held messages

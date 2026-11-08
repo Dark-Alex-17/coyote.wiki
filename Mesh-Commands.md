@@ -274,7 +274,8 @@ in `config.yaml` both lines carry `(it stays off for the rest of this run)` befo
 entered after a typed `.mesh off` stay off until `.mesh on`. `.exit session` while the node runs leaves the mesh too, printing `Leaving the mesh: the
 session that owns this node's instance id is being exited.`, but takes no such decision: the next `.session` joins again.
 Either way, and when Coyote itself exits, the node first sends its trusted peers a farewell, waiting at most 2 s for it,
-so their `.mesh peers` reads `left <age>` for it until it announces again (see [`.mesh peers`](#mesh-peers)).
+so their `.mesh peers` reads `left <age>` for it until it announces again or reaches them over a link (see
+[`.mesh peers`](#mesh-peers)).
 
 TAB offers: `--yes`.
 
@@ -304,7 +305,7 @@ TAB offers: `--yes`.
 7 peer(s). Names are peer-supplied text. Full hashes: `.mesh info <dest>`.
 Type a session name or a trust label in place of a hash, as in `.mesh status <name>` or `.mesh message <name> <text>`; give an instance a label with `.mesh trust <dest> --label <name>`.
 trust: trusted = this instance is served; known = its identity is known, this instance is not trusted; untrusted = nothing known; blocked (instance) = .mesh block <destination>; blocked (identity) = .mesh block --identity <identity>
-stale = silent for 2+ hourly heartbeats, dropped after about 3 h; superseded = this identity moved to the instance named; left = the instance said it was leaving the mesh, until it announces again; no route = this node has no path to it, its last link failed or the session has ended, so it has probably left the mesh; (you: <session>) = your session of that name, running on this computer; (you, gone) = your session on this computer that has ended; (you) = another session of yours on this config dir that is not running here; <label> (<name>) = your trust label, then the name the peer announces; instance = a running session; identity = a person or an installation, which can run several instances
+stale = silent for 2+ hourly heartbeats, dropped after about 3 h; superseded = this identity moved to the instance named; left = the instance said it was leaving the mesh, until it announces again or is heard over a link; no route = this node has no path to it, its last link failed or the session has ended, so it has probably left the mesh; (you: <session>) = your session of that name, running on this computer; (you, gone) = your session on this computer that has ended; (you) = another session of yours on this config dir that is not running here; <label> (<name>) = your trust label, then the name the peer announces; instance = a running session; identity = a person or an installation, which can run several instances
 ```
 
 Trust is one of `trusted`, `known`, `untrusted`, `blocked (instance)`, `blocked (identity)`; `trusted` is an instance
@@ -316,8 +317,8 @@ this instance is served; known = its identity is known, this instance is not tru
 blocked (instance) = .mesh block <destination>; blocked (identity) = .mesh block --identity <identity>`. The `last
 seen` column keeps the age; the `state` column says why a row is not current, and the last line is the legend: `stale =
 silent for 2+ hourly heartbeats, dropped after about 3 h; superseded = this identity moved to the instance named; left =
-the instance said it was leaving the mesh, until it announces again; no route = this node has no path to it, its last
-link failed or the session has ended, so it has probably left the mesh;
+the instance said it was leaving the mesh, until it announces again or is heard over a link; no route = this node has
+no path to it, its last link failed or the session has ended, so it has probably left the mesh;
 (you: <session>) = your session of that name, running on this computer; (you, gone) = your session on this computer
 that has ended; (you) = another session of yours on this config dir that is not running here; <label> (<name>) = your
 trust label, then the name the peer announces; instance = a running session; identity = a person or an installation,
@@ -341,14 +342,16 @@ A row reads `left <age>` when that instance said goodbye: a node that leaves the
 it holds a path to, over a link only and for at most 2 s in all, and each of those peers marks its row `left` with the
 time the farewell arrived. The mark is advisory: the row, its trust, the questions open with it and the grants it holds
 all stay, nothing lands in the inbox, the envoy never sees it and it counts against no limit. The instance's next
-announce lifts it, and a farewell that arrives after a newer announce is ignored. A farewell that cannot go over a link
-is dropped, never held at a propagation node, since it would arrive after the peer is back. `left` takes the place of
+announce lifts it, and so does any other request it makes over a link (a message, an access request, a knock), since
+a link is live proof it is back; a message from it held at a propagation node does not, since it can be older than the
+farewell, and a farewell that arrives after a newer announce is ignored. A farewell that cannot go over a link is
+dropped, never held at a propagation node, since it would arrive after the peer is back. `left` takes the place of
 `no route` and `stale`; `superseded` still takes the place of `left`.
 Nothing is tried over a link to a `left` peer: `.mesh message` and `.mesh request` (and the model's `mesh__send`,
 `mesh__ask` and `mesh__request_access`) hand what you send straight to a propagation node, without waiting on a path,
 and say so (see [`.mesh message`](#mesh-message)); with no propagation node known they report the peer unreachable at
 once. A question still open with it reads `peer left <age>` in [`.mesh pending`](#mesh-pending), and when it announces
-again you get one idle line saying it is back.
+again or reaches this node over a link you get one idle line saying it is back.
 A row announcing this node's own identity (another session of yours on this config dir) is named
 `(you)` in the `name` column instead of its display name. When that session runs on this computer, the row names it:
 `(you: <session>)`, with the session's name; once it has ended, the row reads `(you, gone)` with `no route`, and its

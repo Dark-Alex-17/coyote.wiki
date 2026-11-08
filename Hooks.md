@@ -476,7 +476,8 @@ gets through. No mesh event writes a payload file.
 - `COYOTE_MESH_VIA`: `direct` or `store-and-forward`.
 - `COYOTE_MESH_ROUTED` (message only): `envoy` when the envoy took it, `inbox` when it went to the inbox.
 - `COYOTE_MESH_PRESENCE` (bulletin only): `leaving` when the bulletin is the peer's farewell: it is leaving the mesh
-  (`.mesh off`, the session or Coyote exiting), and `.mesh peers` reads `left <age>` for it until it announces again.
+  (`.mesh off`, the session or Coyote exiting), and `.mesh peers` reads `left <age>` for it until it announces again
+  or reaches this node over a link.
   A farewell is never filed in the inbox and only arrives over a link (`COYOTE_MESH_VIA` is `direct`). **Omitted** on
   every other bulletin.
 
