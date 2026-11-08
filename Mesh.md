@@ -286,7 +286,9 @@ An inbound message is routed like this:
   peers` until it announces again, and is not counted against its limits.
 - An access request never reaches the envoy; it goes to you, as `[mesh:access]` and `.mesh pending`.
 
-The envoy queues 8 jobs; past that, messages go to the inbox instead. One run is capped at 120 s.
+The envoy queues 8 jobs; past that, messages go to the inbox instead. One run is capped at 120 s. Held messages
+from one sender that arrive in one sync run one after another rather than being refused for the sender's run in
+flight; [the peer-spend budget](Mesh-Configuration#the-peer-spend-budget) has the details.
 
 Anything that asks the session to do, change, decide or commit something is escalated to you: the envoy files the
 question under `.mesh pending`, you see `` <who> asks: <text>; answer with `.mesh answer <id> "<text>"` `` (with

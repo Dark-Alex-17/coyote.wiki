@@ -300,6 +300,15 @@ What the two points do with a refused message differs:
   and `envoy_stopping`). The message is always filed in your inbox for you to read, and the sender always gets a
   reply for the reasons above.
 
+Held messages are the exception for `peer_concurrency`. When a propagation-node sync brings several messages from
+one sender, or a held message arrives while that sender already has `peer_max_concurrent` runs going, it waits for
+the sender's run in flight to end and then gets its own envoy run, in the order the messages were fetched; the other
+budgets still apply when its turn comes. Up to 8 wait per sender: the next one is filed in your inbox as
+`peer_concurrency` with the once-an-hour reply. One whose turn comes while the envoy's queue is full is filed as
+`envoy_busy`. Stopping the envoy, `.mesh off` and forking the session file the waiting ones in your inbox, since the
+propagation node has already handed them over. A message sent over a live link never waits: its sender is waiting
+for the answer and is refused as above.
+
 Either way the REPL shows one folded line per identity per reason per hour. A typed refusal travels as
 `fields: {"refusal": "<reason>", "retry_after_secs": N}`; capacity refusals say to retry in 120 s.
 
