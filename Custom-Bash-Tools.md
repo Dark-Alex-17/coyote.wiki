@@ -42,6 +42,9 @@ A few things to know about how Coyote runs your tool's subprocess:
   `claude:claude-opus-5`). Tools can use it to adapt behavior to the model driving the session. The bundled
   `web_search_coyote.sh` uses it to run native web search on the current model when supported. Read it defensively
   (`"${COYOTE_CURRENT_MODEL:-}"`); agent-declared `variables:` envs with the same name take precedence.
+* **`LLM_ATTACHMENTS` names a file for image paths.** Append image paths to it, one per line, to attach those images
+  to the tool result. It may be unset, so guard every use. See
+  [Attaching images with `LLM_ATTACHMENTS`](#attaching-images-with-llm_attachments).
 
 The following section explains how you can add parameters to your bash functions and how to test out your scripts.
 
@@ -461,6 +464,58 @@ instead of `359`. Add an `<INT>` (integer) or `<NUM>` (floating point) notation 
 
 Your script still receives the value as text in `argc_offset` either way (Bash has no typed variables), but the schema
 now guides the model and lets strict providers validate the call.
+
+## Attaching images with `LLM_ATTACHMENTS`
+
+A tool can hand images to the model, for example a chart it rendered or a screenshot it found. Coyote sets
+`LLM_ATTACHMENTS` to a fresh temporary file path for each tool call. Append one image path per line to that file, and
+once the tool exits `0`, Coyote attaches those images to the tool result so a model with `supports_vision` can view
+them. The bundled `fs_read` and `fs_cat` tools use this to show image files to the model.
+
+* **Paths** may be absolute or relative to the current directory, which the tool shares with Coyote.
+* **Formats:** PNG, JPEG, GIF and WebP. Coyote checks the file content, then resizes the image to fit 2000 px and 5 MB,
+  like every other [image input](REPL#vision-models-and-image-limits).
+* **At most 5 images per result.** Extra paths are dropped with a note.
+* **Only successful runs count.** On a non-zero exit, a timeout or an abort, the file is ignored.
+* **Read after the tool exits:** the image files must still exist when the script ends, so do not delete them in an
+  exit trap.
+* **One path per line:** each line is trimmed, so a path with leading or trailing spaces, or one that contains a
+  newline, cannot be reported.
+* **May be unset:** background jobs started with `job__start` do not get `LLM_ATTACHMENTS`, and neither does a script
+  you run by hand outside Coyote. Guard every use with `[[ -n "${LLM_ATTACHMENTS:-}" ]]`.
+
+When a tool reports images, Coyote adds two keys to its result: `attached_images` lists every image that was attached,
+and `image_notes` explains every path that was not (not found, not a supported image, over the limit, or a model
+without vision support). These keys overwrite keys of the same name in the tool's own JSON output, and output that is
+not a JSON object is wrapped as `{"output": ...}` first. A tool that reports no images returns its output unchanged.
+
+A minimal tool that shows the model the newest PNG in a directory (it runs on the Bash 3.2 that ships with macOS):
+
+```bash
+#!/usr/bin/env bash
+set -e
+
+# @describe Show the newest PNG screenshot in a directory.
+# @option --dir! The directory to look in
+
+# @env LLM_OUTPUT=/dev/stdout The output path
+# @env LLM_ATTACHMENTS The file to append image paths to (one per line) to attach them to the result
+
+main() {
+    local newest
+    newest=$(ls -t "$argc_dir"/*.png 2>/dev/null | head -n 1) || true
+    if [[ -z "$newest" ]]; then
+        echo "No PNG files in $argc_dir" >> "$LLM_OUTPUT"
+        return 0
+    fi
+    if [[ -n "${LLM_ATTACHMENTS:-}" ]]; then
+        printf '%s\n' "$newest" >> "$LLM_ATTACHMENTS"
+        echo "Newest screenshot: $newest (see attached_images or image_notes in this result)" >> "$LLM_OUTPUT"
+    else
+        echo "Newest screenshot: $newest (images cannot be attached in this context)" >> "$LLM_OUTPUT"
+    fi
+}
+```
 
 ---
 

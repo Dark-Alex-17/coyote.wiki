@@ -2,7 +2,7 @@ The prompt you see when you start the Coyote REPL can be customized to your liki
 and `right_prompt` settings in the global Coyote configuration file:
 
 ```yaml
-left_prompt: '{color.red}{model}){color.green}{?session {?agent {agent}>}{session}{?role /}}{!session {?agent {agent}>}}{role}{?rag @{rag}}{color.cyan}{?session )}{!session >}{color.reset} '
+left_prompt: '{color.red}{model}){color.green}{?session {?agent {agent}>}{session}{?role /}}{!session {?agent {agent}>}}{role}{?rag @{rag}}{color.yellow}{?images  [{images} img]}{color.cyan}{?session )}{!session >}{color.reset} '
 right_prompt: '{color.cyan}{?reasoning_effort [{reasoning_effort}] }{color.purple}{?last_cache_read_tokens ⚡{last_cache_read_tokens} }{?total_cost ${total_cost} }{?session {?consume_tokens {consume_tokens}({consume_percent}%)}{!consume_tokens {consume_tokens}}}{color.reset}'
 ```
 
@@ -10,6 +10,11 @@ right_prompt: '{color.cyan}{?reasoning_effort [{reasoning_effort}] }{color.purpl
 > The default `right_prompt` includes a `⚡{last_cache_read_tokens}` segment that appears whenever the most recent
 > API call read tokens from Anthropic's prompt cache (see the [token usage variables](#variables) below). Because
 > `{?variable ...}` treats `0` as falsy, the indicator stays hidden on cold-cache calls.
+
+> [!NOTE]
+> The default `left_prompt` includes a `{?images  [{images} img]}` segment that shows how many
+> [pending images](REPL#pasting-images) your next message will send, for example `openai:gpt-4o) [2 img]>`. Images
+> pasted with `Ctrl+V` are not counted: they show up as `[Image #N]` placeholders in the input line instead.
 
 The location of the global configuration file differs between systems, so you can use the following command to find your
 global configuration file's location:
@@ -111,6 +116,10 @@ rag: temp                      # The name of the active RAG
 
 # Agent Variables
 agent: todo-sh                 # The name of the active agent
+
+# Image Variables
+images: 2                      # The number of pending images queued for the next message (unset when none are
+                               # pending; see the REPL documentation on pasting images)
 
 # ANSI COLORS
 color.reset:

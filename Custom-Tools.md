@@ -106,6 +106,7 @@ All tools have access to the following environment variables that provide contex
 | Variable             | Description                                                                                                                                                          |
 |----------------------|----------------------------------------------------------------------------------------------------------------------------------------------------------------------|
 | `LLM_OUTPUT`         | Indicates where the output of the tool should go. <br>In certain situations, this may be set to a temporary file instead of `/dev/stdout`.                           |
+| `LLM_ATTACHMENTS`    | A file to append image paths to (one per line, at most 5) so the images are attached to the tool result. <br>May be unset (background jobs, runs outside Coyote), so check it first. See [Attaching images](Custom-Bash-Tools#attaching-images-with-llm_attachments). |
 | `LLM_ROOT_DIR`       | The root `config_dir` directory for Coyote <br>(i.e. `dirname $(coyote --info \| grep ^config_file \| awk '{print $2}')`)                                            |
 | `LLM_TOOL_NAME`      | The name of the tool being executed                                                                                                                                  |
 | `LLM_TOOL_CACHE_DIR` | A directory specific to the tool for storing cache or temporary files                                                                                                |

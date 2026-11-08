@@ -69,7 +69,7 @@ The `models` array lists the available models from the model client. Each one ha
 | `max_input_tokens`          |          | `all`       | The maximum number of input tokens for the model                                                                                                                                                                                              |
 | `max_output_tokens`         |          | `chat`      | The maximum number of output tokens for the model                                                                                                                                                                                             |
 | `require_max_tokens`        |          | `chat`      | Whether to enforce the `max_output_tokens` constraint.                                                                                                                                                                                        |
-| `supports_vision`           |          | `chat`      | Indicates if the model supports multimodal queries that would require vision (i.e. image recognition)                                                                                                                                         |
+| `supports_vision`           |          | `chat`      | Indicates if the model accepts images. Coyote only sends images to models with this set to `true`; see [Image input](#image-input-and-supports_vision) |
 | `supports_function_calling` |          | `chat`      | Indicates if the model supports function calling                                                                                                                                              |
 | `reasoning_levels`          |          | `chat`      | A list of named reasoning effort levels the model accepts (e.g. `[low, medium, high]`). When non-empty, `.reasoning` and `.set reasoning_effort` become available in the REPL for this model |
 | `default_reasoning_effort`  |          | `chat`      | The effort level applied by default when `reasoning_levels` is non-empty and no explicit override is set. Must be one of the values listed in `reasoning_levels`                              |
@@ -79,6 +79,36 @@ The `models` array lists the available models from the model client. Each one ha
 | `max_tokens_per_chunk`      |          | `embedding` | The maximum chunk size supported by the embedding model                                                                                                                                                                                       |
 | `default_chunk_size`        |          | `embedding` | The default chunk size to use with the given model                                                                                                                                                                                            |
 | `max_batch_size`            |          | `embedding` | The maximum batch size that the given embedding model supports                                                                                                                                                                                |
+
+### Image input and `supports_vision`
+`supports_vision` decides whether Coyote sends images to a model at all: [pasted images](REPL#pasting-images), image
+files and URLs given to `.file` or `-f`, and images returned by tools such as `fs_read` or MCP servers. A model without
+the flag is treated as `supports_vision: false`. Sending it an image fails with
+`The model '<model>' does not accept images. Switch to a vision-capable model, or set 'supports_vision: true' on this model in your config if it does support them.`,
+tool images become notes instead, and images already in the session history are left out of its requests.
+
+Models from the [model catalog](Model-Catalog) carry the flag already (shown by the vision
+[capability glyph](Model-Catalog#capability-glyphs) in model listings). For a custom
+model, or a model served through an `openai-compatible` client, set it yourself when the model accepts images:
+
+```yaml
+clients:
+  - type: openai-compatible
+    name: ollama
+    api_base: http://localhost:11434/v1
+    models:
+      - name: llama3.2-vision
+        max_input_tokens: 131072
+        supports_vision: true
+```
+
+To add the flag to a catalog model that lacks it while keeping the rest of the catalog, list just that model with
+`supports_vision: true` under [`extend_models: true`](#extending-vs-replacing-the-catalog).
+
+Clients on the OpenAI Chat Completions format (the `chat` [wire](#wire-api-openai-protocol), Azure OpenAI, Cohere and
+Mistral on Vertex AI) cannot carry images inside tool messages, so images returned by tools are sent as an extra user
+message right after the tool messages. Some strict chat backends reject that order; Mistral has historically done
+so. See [Viewing Images with `fs_read` and `fs_cat`](Tools#viewing-images-with-fs_read-and-fs_cat).
 
 ## Extending vs. replacing the catalog
 

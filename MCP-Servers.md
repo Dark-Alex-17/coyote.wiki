@@ -681,12 +681,38 @@ The same content policy bounds `mcp_invoke` tool results before they reach the m
 * Text content larger than 204800 bytes is sliced at a UTF-8 boundary with a truncation note asking the model to
   re-call with narrower arguments.
 * Image, audio, and embedded binary content is routed through the same spill pipeline as resource reads: written to
-  disk, with the metadata object returned in its place.
+  disk, with the metadata object returned in its place. Images are the exception on vision models (see
+  [Image results](#image-results) below).
 * Oversized structured content (beyond the same 204800-byte ceiling once serialized) is replaced with a truncation
   marker.
 * Server-supplied metadata strings (URIs, MIME types, and similar) are clamped to 4096 bytes.
 
 In-bounds results pass through byte-identical, so well-behaved servers are unaffected.
+
+### Image results
+
+When the current model has `supports_vision`, `image` content items in a tool result are attached to the result so the
+model can view them, the same way the [`fs_read` tool shows images](Tools#viewing-images-with-fs_read-and-fs_cat).
+Coyote decodes the item's inline base64 data and resizes it to fit 2000 px and 5 MB, then replaces the item with a
+short marker:
+
+```json
+{
+  "type": "image",
+  "attached": true,
+  "mime_type": "image/png",
+  "width": 1280,
+  "height": 720,
+  "resized_from": null
+}
+```
+
+* At most 5 images per result are attached; the rest are spilled to `<cache_dir>/mcp-resources/` as described above.
+* An image that cannot be decoded, or is not PNG, JPEG, GIF or WebP, is spilled instead.
+* Attachments are built only from the inline data. Coyote never reads a path or URI the server supplies into an
+  attachment.
+* On a model without vision support, and for MCP calls run as background jobs, every image is spilled as before.
+* Audio items, embedded resource blobs, and `mcp_read_<server>` results are unchanged: they are still spilled.
 
 ## Prompts
 

@@ -53,6 +53,39 @@ preserved across Coyote updates. To discard local changes and reinstall the buil
 run `coyote --install functions` (or `.install functions` in the REPL). Tools you created yourself are not affected, and
 your `mcp.json` is left untouched. Use `coyote --install mcp-config` to reset that separately.
 
+## Viewing Images with `fs_read` and `fs_cat`
+When the model calls `fs_read` or `fs_cat` on a PNG, JPEG, GIF or WebP file, the tool attaches the image to its
+result, so a model with `supports_vision` sees the picture itself rather than a description of the file. The images
+go through the same preparation as [images you paste](REPL#vision-models-and-image-limits): they are validated,
+resized to fit 2000 px and 5 MB, and count toward the 20-image (20 MB) budget of each request. A single tool
+result carries at most 5 images.
+
+The text part of the result names the file and points the model at the outcome:
+
+```text
+(image file: /home/you/shot.png, 48213 bytes; submitted for attachment, see attached_images or image_notes in this result)
+```
+
+Alongside it, the result gets an `attached_images` list (path, width, height, and the original size when the image was
+resized) for every image that was attached, and an `image_notes` list for every image that was not, with the reason.
+On a model without vision support nothing is attached, and the note for each image reads
+`<path>: the current model does not accept images; ask the user to describe the image or switch to a vision-capable model`.
+Background jobs started with `job__start` cannot attach images; there the text reads
+`this tool cannot display images in this context` instead.
+
+How the images reach the model depends on the provider. Claude, Bedrock and the OpenAI Responses API carry them
+inside the tool result, and Gemini sends them in a user turn right after the function responses. Providers that use the OpenAI Chat
+Completions format (`openai` and `openai-compatible` clients on the `chat` [wire](Clients#wire-api-openai-protocol),
+such as Ollama, vLLM or OpenRouter, plus Azure OpenAI, Cohere and Mistral on Vertex AI) do not accept images in tool
+messages, so Coyote sends them as an extra user message right after the tool messages. Strict chat backends may
+reject a user message that directly follows a tool message; Mistral has historically done so. If a provider rejects
+the request, switch to a model on another provider for image work.
+
+The image support lives in the tool scripts themselves. Because built-in tools are never overwritten after the first
+install, an existing installation keeps its old `fs_read.sh` and `fs_cat.sh` until you run `.install functions` (or
+`coyote --install functions`). Custom tools can attach images the same way; see
+[Custom Bash Tools: Attaching images](Custom-Bash-Tools#attaching-images-with-llm_attachments).
+
 ## Sandbox Compatibility
 
 If you run Coyote inside a [Sandbox](Sandboxes), tools that need extra binaries or network access only work when
@@ -213,6 +246,11 @@ MCP tool results are bounded before they reach the model: text larger than 200 K
 marker, images and binary blobs are written to disk (with a metadata object returned in their place) instead of
 being inlined as base64, and oversized structured content is replaced with a truncation marker. In-bounds results
 pass through unchanged. See [MCP Servers: Bounded Tool Results](MCP-Servers#bounded-tool-results) for details.
+
+The one exception is `image` content on a model with `supports_vision`: up to 5 images per result are attached so the
+model can view them, and only the rest are spilled to `<cache_dir>/mcp-resources/`. Attached images are built only from
+the image bytes inside the result, never from a path or URI the server supplies. Audio, resource blobs and
+`mcp_read` results are spilled as before, and MCP calls run as background jobs never attach images.
 
 ## Why This Matters
 Without proper error propagation, models would only know that "something went wrong" without understanding *what*

@@ -30,6 +30,8 @@ things like
   * And finally, you can use hotkeys like `{ctrl/shift/alt}+enter` or `ctrl-j` to insert a new line directly in the 
     REPL.
 * **History Search** Press `ctrl+r` to search the REPL history, and navigate it with `↑↓`
+* [**Image Input:**](#pasting-images) Drag an image file onto the terminal, paste its path, or press `Ctrl+V` to
+  put images in your message when the current model supports vision
 * **Configurable Keybindings:** You can switch between `emacs` style keybindings or `vi` style keybindings
 * [**Custom REPL Prompt:**](REPL-Prompt) You can even customize the REPL prompt to display information about the 
   current context in the prompt
@@ -41,6 +43,168 @@ things like
   without a session, the first press cancels that work as well. The REPL prints this hint under the welcome banner,
   which appears only on a plain start, not when Coyote starts straight into an agent or a RAG. See
   [Interrupting a turn with background work](Sessions#interrupting-a-turn-with-background-work).
+
+---
+
+# Pasting Images
+On a model that supports vision you can put images in a message straight from the REPL, without `.file`. Each image
+is sent at the position you put it, between the pieces of text around it:
+
+* **`Ctrl+V`** inserts an `[Image #N]` placeholder at the cursor. The image is sent where the placeholder stands, and
+  deleting the placeholder from the line drops the image. `Backspace` or `Delete` next to a placeholder removes all of
+  it in one keystroke.
+* **An image path inside a line of text** stays in the text, and the image is sent right after the path.
+* **A line of only image paths** queues them as **pending images**. Pending images are sent at the start of your next
+  message, before the text you type. The default prompt shows how many are pending as `[N img]` (see the
+  [`images` prompt variable](REPL-Prompt#variables)), and [`.clear images`](#clear-images---discard-pending-images)
+  discards them.
+
+## Dragging or pasting image paths
+Terminals deliver a file dragged onto the window, or a copied file pasted with the terminal's own paste, as the file's
+path. When a line contains nothing but paths to existing image files, Coyote queues them instead of sending anything:
+
+```text
+openai:gpt-4o)> /Users/me/Desktop/Screenshot\ 2025-06-01\ at\ 10.00.00.png
+Attached 1 image(s): Screenshot 2025-06-01 at 10.00.00.png. Type your message, or .clear images.
+openai:gpt-4o) [1 img]> What is wrong with this layout?
+```
+
+* **Accepted path forms:** absolute paths, paths relative to the current directory, `~/` paths, quoted paths (`'...'`,
+  `"..."` or backticks), backslash-escaped characters such as `\ ` or `\(` (not on Windows), raw paths with unescaped
+  spaces (as some terminals and multiplexers drop them), and `file://` URLs (percent-encoded characters are decoded).
+* **Any `command_prefix`:** a line that starts with an image path is never parsed as a command, so a dragged
+  `/Users/...` path still queues under the `slash` prefix, and `./shot.png` still queues under the `dot` prefix.
+* **Content is checked:** a path counts as an image only when it has a PNG, JPEG, GIF or WebP extension and the file
+  content really is one of those formats. A text file named `notes.png` is left as ordinary text.
+* **At most 10 images per line.** Extra paths on a line of only images are ignored, and the notice says so
+  (`...; 2 more ignored (at most 10 per line)`).
+* **Duplicates are kept:** the same path given twice is attached twice.
+* **Sending:** the next line you send carries every pending image ahead of its text, then the queue is empty again.
+  The queue survives `.model`, `.session` and `.agent` switches.
+
+A line that mixes text with image paths is sent with each image right after its path; the path text is kept. Pending
+images still come first. Coyote prints what it attached, for example `Attached 2 image(s): before.png, after.png`. On
+such a line, image paths beyond the 10th stay in the text.
+
+Paths are queued on any model, but a model without vision support refuses the next message while images are pending
+(see [Vision models and image limits](#vision-models-and-image-limits)); run `.clear images` or switch to a vision
+model. A mixed line with no pending images is still sent on such a model, as text only, with the notice
+`Images not attached: the model '<model>' does not accept images.`
+
+If a pending image file is deleted before you send, the send fails with
+`Unable to prepare the message (pending images can be discarded with .clear images)` and the queue is kept.
+
+## Pasting from the clipboard with `Ctrl+V`
+Press `Ctrl+V` to paste from the system clipboard. On Windows, `Alt+V` does the same, because Windows terminals usually
+keep `Ctrl+V` for their own paste. Whatever you have typed so far stays in the input line. Coyote reads the clipboard
+in this order:
+
+1. **Copied image files** (for example, image files copied in Finder or Explorer) are used from where they are. No copy
+   is made.
+2. **Image data** (a screenshot taken to the clipboard, or "Copy Image" in a browser) is saved as a PNG under
+   `<cache_dir>/pasted-images/`. Files are named by the SHA-256 of their content, so pasting the same image
+   again reuses the file. On Unix the directory is created with `0700` permissions and each file with `0600`.
+3. **Text** is inserted at the cursor, like a normal paste.
+
+Each pasted image puts an `[Image #N]` placeholder at the cursor, numbered from 1 in the line you are writing:
+
+```text
+openai:gpt-4o)> Something here [Image #1] Something else [Image #2]
+```
+
+On send, that message goes out as the text `Something here`, the first image, the text `Something else` and the second
+image, in that order. The placeholder is the confirmation that a paste worked; nothing else is printed and pasted
+images do not count towards `[N img]`.
+
+When colour is on (`highlight: true` and `NO_COLOR` unset), placeholders are shown in green, the main colour of the
+default prompt, so they stand out from typed text. Only placeholders with a pasted image behind them are coloured; a
+number typed by hand with no image stays plain.
+
+* **Deleting a placeholder** from the line means its image is not sent. `Backspace` right after a placeholder, or
+  `Delete` right before one, removes the whole placeholder at once (in emacs mode and vi insert mode). The other
+  placeholders keep their numbers and their images.
+* **Typing a placeholder twice** sends its image twice, and both copies count towards the
+  [per-message limit](#vision-models-and-image-limits).
+* **Unknown numbers stay text:** a placeholder number with no pasted image behind it, for example `[Image #7]` typed
+  by hand, is sent as ordinary text.
+* **A line of only placeholders** is sent, carrying just the images.
+* **Placeholders last for one line.** Once you submit a line, or discard it with `Ctrl+C`, its placeholders no longer
+  refer to anything and the next image paste is `[Image #1]` again.
+* **A refused line loses its pasted images.** When a line with pasted images is refused (the model does not accept
+  images, or the message is over the limits), the error ends with
+  `Pasted images were discarded; paste them again after fixing this.`
+
+A copy of only non-image files inserts the clipboard's text (often the file names) if it has any, and otherwise prints
+`Copied files are not images.` The file icon a file manager puts on the clipboard is never attached.
+
+Every press pastes again, so pressing `Ctrl+V` twice with the same image inserts `[Image #1]` and then `[Image #2]`, and
+the image is sent twice. On a model without vision support, image content is refused straight away with the
+[does not accept images error](#vision-models-and-image-limits); text still pastes.
+
+When the REPL starts, Coyote removes PNG files in `<cache_dir>/pasted-images/` that have not been pasted for 24 hours;
+pasting an image again counts as a fresh paste. It is also safe to delete the directory or any file in it yourself, as
+long as no pending image or placeholder points there: an image whose file is gone fails when you send.
+
+### Why `Cmd+V` cannot paste a screenshot
+The paste shortcut of your terminal (`Cmd+V` on macOS, `Ctrl+Shift+V` on most Linux terminals) is handled by the
+terminal application itself. Coyote never sees the key press; the terminal types the clipboard's **text** into the
+input, and a terminal has no way to pass image data to the program running inside it. A screenshot on the clipboard
+therefore pastes nothing. `Ctrl+V` is different: the terminal passes it to Coyote as an ordinary key, and Coyote then
+reads the system clipboard directly, images included.
+
+kitty and WezTerm bind `Ctrl+Shift+V` to their own text paste by default, so it never reaches Coyote; use `Ctrl+V`,
+which also inserts text when the clipboard holds text. To make `Ctrl+Shift+V` behave like `Ctrl+V` everywhere, remap
+it in the terminal (this also changes it in every other program):
+
+```
+# kitty.conf
+map ctrl+shift+v send_key ctrl+v
+
+-- wezterm.lua, inside config.keys
+{ key = 'V', mods = 'CTRL|SHIFT', action = wezterm.action.SendKey { key = 'v', mods = 'CTRL' } },
+```
+
+Some terminals claim `Ctrl+V` for their own text paste too (Windows Terminal, the VS Code terminal, some Linux
+terminals). There the key never reaches Coyote and only text is pasted. On Windows, use `Alt+V`; elsewhere, unbind
+`Ctrl+V` in the terminal's settings, or drag the image file onto the terminal instead.
+
+### Clipboard limitations
+Image paste needs access to the system clipboard. Where there is none, `Ctrl+V` prints
+`Clipboard unavailable: no system clipboard` and keeps your typed input. This happens in headless environments and
+SSH sessions without a display, and on Wayland compositors that do not support the data-control protocol. Clipboard
+image paste under WSL is not supported.
+
+Dragging or pasting image paths, and `.file`, work in all of these.
+
+## Vision models and image limits
+Only models with `supports_vision: true` accept images. A model without the flag is treated as not supporting vision,
+and sending it images fails with:
+
+```text
+The model '<model>' does not accept images. Switch to a vision-capable model, or set 'supports_vision: true' on this model in your config if it does support them.
+```
+
+Catalog models carry the flag already. For a custom or OpenAI-compatible model that does accept images, set
+`supports_vision: true` on it (see [Clients: Model Settings](Clients#model-settings)).
+
+Coyote prepares every image before sending it:
+
+* **Per image:** images larger than 2000 px on their longest side or 5 MB are resized to fit, and re-encoded as PNG,
+  or as JPEG when the PNG would still be too large. Smaller images are sent unchanged.
+* **Per message:** one message carries at most 20 images and 20 MB, counting pending images, `[Image #N]`
+  placeholders and image paths together. More than that fails before anything is sent, with
+  `This message carries N images (X MB); the limit is 20 images and 20 MB per request.`, followed by
+  `Remove some with .clear images.` when images are pending, or `Paste fewer images or use .clear images.` when
+  pasted images were on the line too.
+* **History:** each request carries at most 20 images (20 MB) across the whole conversation. Once the history goes
+  over either limit, the oldest images are dropped in batches of 10 (or 10 MB) rather than one at a time, so the
+  start of the conversation stays the same for several turns and the provider's prompt cache keeps working. With 21
+  to 30 images the oldest 10 are dropped, with 31 to 40 the oldest 20, and so on. Your current message's own images
+  are never dropped. Dropped images are replaced in the outgoing request by a note such as
+  `[1 image(s) omitted: older image dropped to stay within the request size limit]`; the saved session is unchanged.
+  On a model without vision support, every image in the history is dropped this way, so you can switch models
+  mid-session.
+* **Context accounting:** each image counts as about 1600 tokens, so sessions with images are compressed sooner.
 
 ---
 
@@ -229,6 +393,13 @@ This is useful when:
 
 For more information, see the [Todo System documentation](TODO-System).
 
+## `.clear images` - Discard pending images
+Discards every [pending image](#pasting-images) without sending it. Coyote reports how many it discarded with
+`Cleared N pending image(s).`, or prints `No pending images.` when nothing was queued. This command is available in any
+context.
+
+Use it when you queued the wrong image, queued the same one twice, or switched to a model that does not accept images.
+
 ## `.rag` - Chat with documents
 RAG (Retrieval Augmented Generation) enables you to load documents into the LLM so you can ask questions about it or 
 complete tasks using the documents as additional context.
@@ -279,6 +450,12 @@ Usage: .file <file|dir|url|%%|cmd>... [-- <text>...]
 ```
 
 ![ephemeral-rag](./images/rag/ephemeral-rag.gif)
+
+Image files (PNG, JPEG, GIF and WebP, recognized by their content) go through the same checks as
+[pasted images](#vision-models-and-image-limits): they are refused on models without `supports_vision`, resized to fit
+2000 px and 5 MB, and older images are dropped once a request goes over 20 images (20 MB). The same applies to
+`coyote -f`. Image URLs are downloaded up to 50 MiB, and audio, video and SVG URLs fail with
+`Unsupported media type '<type>': only PNG, JPEG, WebP and GIF images can be attached`.
 
 For more information about ephemeral RAG, refer to the [ephemeral RAG documentation](RAG#ephemeral-rag).
 

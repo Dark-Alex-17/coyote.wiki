@@ -110,6 +110,10 @@ Model listings (`.model` tab-completion, `--list-models`) show per-model capabil
 | ⚒ | Supports function calling (tools) |
 | 🧠 | Supports configurable reasoning effort |
 
+The vision flag (`supports_vision`) is more than a label: Coyote only sends images to models that have it. For models
+outside the catalog, set it in your config; see
+[Clients: Image input and `supports_vision`](Clients#image-input-and-supports_vision).
+
 ## Sandboxes
 
 Coyote's [sandbox](https://github.com/Dark-Alex-17/coyote/wiki/Sandboxes) kit allowlists
