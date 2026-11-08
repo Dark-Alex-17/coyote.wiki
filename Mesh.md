@@ -146,11 +146,14 @@ Nine `mesh__*` tools give the model the same reach you have from the REPL:
 | `mesh__request_access` | `peer`, `paths` (1 to 16), `reason` (<= 500 chars, written for the peer's human) | `granted` (fetch until `expires`), `pending` (the decision arrives later as a `system_notifications` entry, read with `mesh__collect --id <id>`) or `refused` with reason `duplicate` or `too_many_pending` |
 
 `thread` continues a conversation; it is never made up. Omit it to start a new conversation: a root message is then its
-own thread, and a reply without it inherits the answered message's thread. To continue, pass a thread this node has sent
-or received, in any of your sessions on this config dir: the `thread` an earlier `mesh__send` or `mesh__ask` returned
-(a new conversation's thread is its first message's id), or the thread shown on a received message. A thread one
-session opened can be continued from another, and the peer's envoy picks up the conversation, since it remembers it per
-identity. Any other value is refused with `kind: unknown_thread` and a `next_action`, and nothing is sent.
+own thread, and a reply without it inherits the answered message's thread. To continue, pass a thread this session sent
+or received: the `thread` an earlier `mesh__send` or `mesh__ask` of this session returned (a new conversation's thread
+is its first message's id), or the thread shown on a message this session received. A conversation belongs to the
+session that had it: your other sessions on this config dir, and a fork of this one, cannot continue it, while this
+session resumed later (`.session <session>` and `.mesh on`) can. Any other value is refused with
+`kind: unknown_thread`, the message ``"<thread>" is not a thread this session sent or received; another session's
+conversations stay with that session. Leave `thread` out to start a new conversation.`` and a `next_action`, and
+nothing is sent.
 
 In one line each: send = fire-and-forget, the reply (if any) lands in the inbox; ask = expect exactly one reply, collect
 it with `mesh__collect`; a send with `in_reply_to` and `kind: "note"` = an interim note on an open question, not an
@@ -328,18 +331,19 @@ message and reply either way.
 With `mesh.envoy_memory.enabled: true` the envoy keeps, per conversation, the peer's fenced turns and what the node sent
 back: the answer, the decline, the hand-off line, the refusal line, and your late `.mesh answer` when it comes. A
 follow-up `message` or `ask` whose `thread` names a conversation already held for the same identity is run with those
-turns in the model's context. Never stored: the brief, the per-run peer section (the instance, kind and route of the
-message), any system prompt, and your own transcript; a record is not one of your sessions and never shows up as
-one. A run that ended with nothing said to the peer (timed out, interrupted, the envoy unavailable or failed) leaves
-no turn, unless your answer was taken during its hold, which is remembered as what the peer was sent.
+turns in the model's context; a Coyote sender names only a thread its own session sent or received, so your other
+sessions start their own conversations. Never stored: the brief, the per-run peer section (the instance, kind and
+route of the message), any system prompt, and your own transcript; a record is not one of your sessions and never
+shows up as one. A run that ended with nothing said to the peer (timed out, interrupted, the envoy unavailable or
+failed) leaves no turn, unless your answer was taken during its hold, which is remembered as what the peer was sent.
 
-A new conversation is keyed by the proved sending identity and the message's own id, never by the destination (which
-rotates) or by a thread the sender names (which can collide, even across one sender's own instances). A message
-resumes only when its thread names a conversation this node already holds for that identity; any other thread, a
-root message, or a thread this node no longer holds starts fresh under the message's own id, and the reply still
-carries the thread the message was sent with. A record is never loaded for a run on behalf of another identity: a
-record under the asked key that names someone else is refused and the conversation starts over. A new root message
-is how a sender starts over, and a sender cannot rely on any of this being kept.
+A new conversation is keyed by the proved sending identity and the message's own id, never by a thread the sender
+names (which can collide, even across one sender's own instances). A message resumes only when its thread names a
+conversation this node already holds for that identity; any other thread, a root message, or a thread this node no
+longer holds starts fresh under the message's own id, and the reply still carries the thread the message was sent
+with. A record is never loaded for a run on behalf of another identity: a record under the asked key that names
+someone else is refused and the conversation starts over. A new root message is how a sender starts over, and a
+sender cannot rely on any of this being kept.
 
 The bounds, each configurable under `mesh.envoy_memory.*` and `1` or more: 256 threads across all peers and 16 per
 identity (the least recently used go first), 40 turns and 65536 bytes of turn text per thread (the oldest exchange
@@ -436,7 +440,7 @@ Under `<COYOTE_CACHE_DIR>/mesh/`, state that is safe to lose:
 | `pending-<instance_id>.jsonl` | Questions this node asked; `.mesh pending` lists every session's |
 | `inbound-<instance_id>.jsonl` | Questions peers escalated to you and their access requests |
 | `grants-<instance_id>.jsonl`  | One-off grants lent to peers                               |
-| `sent-threads.json` (+ `.lock`) | The threads any of your sessions on this config dir sent or received, which `mesh__send` and `mesh__ask` in every session accept as `thread`; owner-only. At most 1024 in all, and the oldest received thread goes first, so a peer cannot push out a thread you started. A `sent-threads-<instance_id>.json` left by an earlier Coyote is deleted unread |
+| `sent-threads-<instance_id>.json` | The threads this session sent or received, which its `mesh__send` and `mesh__ask` accept as `thread`; another session's are refused, a resumed session keeps its own and a fork starts with none; owner-only. At most 1024 in all, and the oldest received thread goes first, so a peer cannot push out a thread you started. A shared `sent-threads.json` (and its `.lock`) left by an earlier Coyote is deleted unread |
 | `inbox/<instance_id>/`        | Files peers sent inline and files this node fetched, staged per peer; never swept on their own (`mesh.fetch.inbox_dir` moves it) |
 | `envoy-sessions/<instance_id>/` | What the envoy remembers of each trusted peer's conversations, one `<key>.yaml` per (identity, id of the message that opened the conversation) and an `index.json`, owner-only; absent while `mesh.envoy_memory.enabled` is false |
 | `propagation.json` (+ `.lock`)| The propagation sync store                                 |

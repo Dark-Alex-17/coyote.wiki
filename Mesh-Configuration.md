@@ -243,7 +243,8 @@ stored, and what never is, is on [Mesh](Mesh#conversation-memory).
 `enabled` is off by default: the envoy starts every run with no memory of the peer, nothing is created under
 `<cache dir>/mesh/envoy-sessions/`, and the inbox still files every message and reply. On, the envoy keeps the peer's
 turns and what the node sent back per (proved sender identity, thread), and a follow-up in the same thread is answered
-with them in context.
+with them in context. A Coyote sender continues a thread only from the session that sent or received it, so a
+different session of the same identity starts a new conversation.
 
 The five bounds are each `1` or more, enforced when a record is written and swept when the node starts and
 periodically while it runs:
@@ -337,7 +338,7 @@ still carries the name to trusted peers either way, because it reaches trusted d
 | Variable            | Holds                                                                      |
 |---------------------|----------------------------------------------------------------------------|
 | `COYOTE_CONFIG_DIR` | `mesh/identity.key`, `mesh/identity.key.lock`, `mesh/identity.predecessors.jsonl`, `mesh/trust.yaml`, `mesh/trust.yaml.lock`, `mesh/shares.yaml` (the global share rules), `mesh/shares.yaml.lock` |
-| `COYOTE_CACHE_DIR`  | `mesh/peers.json`, `mesh/knocks.jsonl`, the pending and inbound correlations, the instance locks, `mesh/propagation.json`, `mesh/grants-<instance_id>.jsonl` (one-off grants), `mesh/inbox/<instance_id>/` (the staging inbox, unless `fetch.inbox_dir` moves it), `mesh/envoy-sessions/<instance id>/` (the envoy memory, owner-only; absent while `envoy_memory.enabled` is false) |
+| `COYOTE_CACHE_DIR`  | `mesh/peers.json`, `mesh/knocks.jsonl`, the pending and inbound correlations, the instance locks, `mesh/propagation.json`, `mesh/grants-<instance_id>.jsonl` (one-off grants), `mesh/sent-threads-<instance_id>.json` (the threads each session may continue), `mesh/inbox/<instance_id>/` (the staging inbox, unless `fetch.inbox_dir` moves it), `mesh/envoy-sessions/<instance id>/` (the envoy memory, owner-only; absent while `envoy_memory.enabled` is false) |
 
 The workspace share rules are in neither: `<workspace root>/.coyote/mesh-shares.yaml`, where
 `COYOTE_WORKSPACE_CONFIG_DIR` renames the `.coyote` part.
