@@ -854,8 +854,9 @@ TAB offers: `--yes` (as the first word only).
 ### `.mesh sync`
 
 A sync asks a propagation node for the messages it holds for this node. The node runs one on its own: once a
-propagation node is heard after it joins (the list of propagation nodes is not kept across restarts, so it waits for
-an announce; until then it checks every 15 seconds without printing anything) and then every
+propagation node is known after it joins (the nodes heard before a restart are kept for a day, so one heard within
+that day is asked at once; otherwise it waits for an announce, checking every 15 seconds without printing anything)
+and then every
 `mesh.propagation_sync_interval_secs` seconds (default 300; `0` and `announce: false` both turn this off, see
 [Mesh Configuration](Mesh-Configuration#propagation_sync_interval_secs)). While the
 REPL is idle a sync that brought something in prints one `[mesh:propagation] synced 1 message from <node8>: 1 delivered`
@@ -891,7 +892,8 @@ shortly after the last (`.mesh sync` says `More may be held; run .mesh sync agai
 messages already processed says `Nothing new held for this node at <node8>: N listed, all already processed.`, and one
 the node listed messages for but served none of says
 `<node8> lists N messages for this node and N were asked for, but none were served; run .mesh sync again or check the node's logs.`
-After a Coyote restart the first sync waits for the propagation node's next announce; `.mesh sync` is refused until then too.
+A Coyote that has heard no propagation node within the last day waits for one's next announce (61 minutes apart with
+the shipped node, see [Mesh Deployment](Mesh-Deployment#propagation-nodes)); `.mesh sync` is refused until then too.
 
 > **Note:** this verb used to be spelled `.mesh fetch`. `.mesh fetch` now fetches a file from a peer (below); the old
 > spelling with no arguments prints the file verb's usage.
