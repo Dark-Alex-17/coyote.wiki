@@ -878,12 +878,15 @@ yet it is an error:
 `` `No LXMF propagation node has announced itself on the mesh yet, so there is nothing to fetch from. ...` ``.
 A propagation node whose allowed list lacks this identity says so at once:
 `` `Propagation node <node8> requires authorisation (auth_required) and its allowed list does not include our identity <identity>. Ask the node's operator to add it` ``.
+One that no link comes up to (a node that is restarting, or out of reach) ends the sync with
+`` `Propagation node <node8> did not bring a link up within 10 s; it may be restarting or out of reach. The automatic sync retries every 300 s, or run .mesh sync again; .mesh info shows when it announces again` ``,
+naming the configured interval; with the automatic sync off the middle sentence is only `Run .mesh sync again`.
 One that does not answer the request for its message list at all ends the sync with
 `` `Propagation node <node8> did not answer the request for its message list within 60 s, so it may be down, busy or out of reach on this path (a node that does not allow this identity refuses it rather than staying silent); .mesh sync tries again, and .mesh info shows when it last announced` ``,
 or, when the link to it closes first (the usual end for a node that stopped answering),
 `` `The link to propagation node <node8> closed before it answered the request for its message list, so the node stopped answering or the way to it broke; .mesh sync tries again, and .mesh info shows when it last announced` ``.
-The automatic sync prints either line once per run of failures, as above, and writes it to the log at most once an
-hour per node.
+The automatic sync prints any of these three lines once per run of failures, as above, and writes it to the log at
+most once an hour per node.
 Synced peer messages land in the inbox like any other; a message whose sender has not announced since this node
 started is kept on the propagation node until it has been seen on three syncs and at least an hour (one peer
 heartbeat) has passed since the first; then it is dropped. While a body is waiting like that the node syncs again
