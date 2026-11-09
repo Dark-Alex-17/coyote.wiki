@@ -111,7 +111,7 @@ For tools you wrote yourself, see [Custom Tools — Sandbox Support](Custom-Tool
   log](Sandboxes#troubleshooting) before assuming the tool itself is broken.
 - If a tool needs a binary that's not in the release image _and_ not installed by any kit, it will fail with
   `command not found` even though it works fine on your host. Add an install hook to the appropriate kit, then
-  `sbx rm <name>` and re-run `coyote --sandbox <name>` so the new sandbox picks it up.
+  `sbx rm <name>` and re-run `coyote --sandbox --sandbox-name <name>` so the new sandbox picks it up.
 
 # Configuration
 Tools can be used in a handful of contexts:

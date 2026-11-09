@@ -30,10 +30,13 @@ From any directory:
 coyote --sandbox
 
 # Or with an explicit name
-coyote --sandbox my-project
+coyote --sandbox --sandbox-name my-project
 
 # Start fresh with no copied config, MCP secrets, or generated MCP kit; LLM credentials still injected via proxy
-coyote --sandbox throwaway --fresh
+coyote --sandbox --sandbox-name throwaway --fresh
+
+# Any other argument is handed to the Coyote inside the sandbox
+coyote --sandbox --agent sisyphus "fix the failing test"
 ```
 
 The first run pulls the pre-built Coyote sandbox image from Docker Hub (`darkalex17/coyote`) and creates the sandbox.
@@ -41,8 +44,8 @@ Pull time depends on your connection speed; once the image is cached locally, su
 Attaches to an existing sandbox are instant: your config, vault state, sessions, OAuth tokens, and installed tools
 persist inside the sandbox until you `sbx rm` it.
 
-Re-running `coyote --sandbox [NAME]` with the same name **re-attaches** to the existing sandbox silently rather than
-creating a fresh one. `--fresh` is ignored on re-attach (it only affects sandbox creation).
+Re-running `coyote --sandbox [--sandbox-name NAME]` with the same name **re-attaches** to the existing sandbox silently
+rather than creating a fresh one. `--fresh` is ignored on re-attach (it only affects sandbox creation).
 
 Run `coyote` on the host at least once before `--sandbox`: the launch needs a host `config.yaml`, and that first start
 is also what writes the [built-in kits](#built-in-kits-coyote-ships) into your config dir.
@@ -55,9 +58,9 @@ sessions with different vault providers side by side:
 
 ```bash
 # From ~/code/my-project
-coyote --sandbox feature-branch   # create/attach to sandbox 'feature-branch'
-coyote --sandbox spike            # create/attach to sandbox 'spike'
-coyote --sandbox review           # create/attach to sandbox 'review'
+coyote --sandbox --sandbox-name feature-branch   # create/attach to sandbox 'feature-branch'
+coyote --sandbox --sandbox-name spike            # create/attach to sandbox 'spike'
+coyote --sandbox --sandbox-name review           # create/attach to sandbox 'review'
 ```
 
 `sbx ls` shows each one. Manage them individually with `sbx stop <NAME>`, `sbx rm <NAME>`, etc. The bare
@@ -126,11 +129,19 @@ sbx exec <NAME> sh -c "sudo chown -R agent:agent /home/agent/.config/coyote"
 #    baked-in rules are stale; `sbx rm <NAME>` and relaunch to apply the new ones).
 
 # 9. Hand control to sbx. Kits are read only at create time, so run takes none.
+#    With a terminal on stdin and stdout, and no --headless or --acp-server:
 sbx run --name <NAME>
+#    or, when there are arguments to forward: sbx run --name <NAME> -- <args...>
+#    Otherwise (headless, ACP, piped input or output):
+#    sbx exec [-i] -w <cwd> <NAME> coyote <args...>
 ```
 
-Once `sbx run` takes over, your terminal is connected to Coyote inside the sandbox. All signals (Ctrl-C, etc.) flow
-straight through. Arguments after `--` go to the Coyote inside: `sbx run --name <NAME> -- --info`.
+Every argument except `--sandbox`, `--sandbox-name` and `--fresh` is handed to the Coyote inside, unchanged and in
+order, so `coyote --sandbox --info` prints the sandbox's readout and `coyote --sandbox --headless "..."` runs a
+headless turn there. Once `sbx run` takes over, your terminal is connected to Coyote inside the sandbox and all signals
+(Ctrl-C, etc.) flow straight through. Headless runs use `sbx exec` instead, because `sbx run` allocates a pty and
+writes terminal queries to stdout; `-i` is added only when input is piped. Either way, host-side setup output goes to
+stderr, so stdout carries only the inner Coyote's output, and the inner exit code becomes `coyote`'s.
 
 > Coyote handles steps 1 to 3, 5, 6, 8, 8' and the kit list of step 7. Everything else is `sbx` doing its job.
 
@@ -325,7 +336,7 @@ Placeholder-based custom secrets are keyed by placeholder instead. Update the va
 ```bash
 sbx secret ls                                # the CUSTOM SECRETS section lists env, targets, placeholder
 sbx secret rm --placeholder sbx-cs-XXXX -f   # drop the old registration
-coyote --sandbox <NAME>                      # next launch re-registers it from the vault
+coyote --sandbox --sandbox-name <NAME>       # next launch re-registers it from the vault
 ```
 
 Re-registration mints a **new placeholder**, so existing sandboxes hold a stale env value: re-create the sandbox,
