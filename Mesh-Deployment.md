@@ -490,7 +490,7 @@ In each: `.session <name>`, then `.mesh on`. Then:
   `[mesh] private relay.example.com:4242 reconnected; announced`), so peers reach each other again within seconds and no
   `.mesh off`/`.mesh on` is needed. A relay that flaps, with more than four reconnects within an hour, stops drawing
   announces (its own rate limit would block them anyway): the node prints
-  `[mesh] <label> reconnected again (more than 4 times this hour), so this node waits for its next heartbeat, within the hour, to announce; .mesh off then .mesh on announces now`
+  `[mesh] <label> reconnected again (more than 4 times this hour), so this node waits for its next heartbeat, within about an hour, to announce; .mesh off then .mesh on announces now`
   instead, and the next heartbeat carries the announce. An announce that fails prints
   `[mesh] <label> reconnected, but announcing over it failed; the next heartbeat will announce this node (details in the log).`
   with the cause in the log, and a node with `mesh.announce` off prints

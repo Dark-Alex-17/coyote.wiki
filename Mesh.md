@@ -282,7 +282,7 @@ A relay that was unreachable at `.mesh on` and comes up later prints `[mesh] <la
 every path it held, so when the client reconnects the node announces again, even when the node announced less than
 five minutes earlier, and prints `[mesh] <label> reconnected; announced`. A relay that flaps, with more than four
 reconnects within an hour, prints `[mesh] <label> reconnected again (more than 4 times this hour), so this node waits
-for its next heartbeat, within the hour, to announce; .mesh off then .mesh on announces now` instead. A failed
+for its next heartbeat, within about an hour, to announce; .mesh off then .mesh on announces now` instead. A failed
 announce and a node with `mesh.announce` off still print the reconnect, saying what became of the announce; no hook
 fires for any of them.
 
