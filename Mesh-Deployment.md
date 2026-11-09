@@ -483,11 +483,14 @@ In each: `.session <name>`, then `.mesh on`. Then:
   once and waits up to 5 s, so either side may join first. If nothing answers, the verb says so; check the hash, or
   wait for the peer's announce in `.mesh peers`.
 - When the relay restarts (an rnsd upgrade, a host reboot) it forgets every path it held through the closed
-  sockets. Each Coyote session's client reconnects on its own, and the node announces again as soon as the client
-  is back, printing `[mesh] <label> reconnected; announced` (for example
+  sockets, and it answers path requests only from its own table, so a node it lost is unreachable until that node
+  announces again. Each Coyote session's client reconnects on its own, and the node announces again as soon as the
+  client is back, even when the node announced less than five minutes earlier, printing
+  `[mesh] <label> reconnected; announced` (for example
   `[mesh] private relay.example.com:4242 reconnected; announced`), so peers reach each other again within seconds and no
-  `.mesh off`/`.mesh on` is needed. When the node announced less than five minutes earlier it prints
-  `[mesh] <label> reconnected; this node announced <age> ago, so it waits for the next heartbeat to announce again`
+  `.mesh off`/`.mesh on` is needed. A relay that flaps, with more than four reconnects within an hour, stops drawing
+  announces (its own rate limit would block them anyway): the node prints
+  `[mesh] <label> reconnected again (more than 4 times this hour), so this node waits for its next heartbeat, within the hour, to announce; .mesh off then .mesh on announces now`
   instead, and the next heartbeat carries the announce. An announce that fails prints
   `[mesh] <label> reconnected, but announcing over it failed; the next heartbeat will announce this node (details in the log).`
   with the cause in the log, and a node with `mesh.announce` off prints
@@ -506,7 +509,7 @@ In each: `.session <name>`, then `.mesh on`. Then:
   `mesh.peer.discovered` does not fire. Only when nothing on the network answers for the peer does the request
   fail, and then within those 5 s. A message to a peer whose key the table kept from its announce is then held on a
   propagation node instead; only a peer with no stored key gets this refusal:
-  `` `Destination <hash> could not be reached: this node asked the network for a route to it and got no answer within 5 s. The peer may be offline or on a network this node cannot reach. Nothing was queued for it: this node holds no key for the peer, and a message can be held on a propagation node only once the peer's announce has brought its key. Try again after it announces; `.mesh peers` shows when it was last heard.` ``
+  `` `Destination <hash> could not be reached: this node asked the network for a route to it and got no answer within 5 s (a relay that restarted has no path to it until it announces again). The peer may be offline or on a network this node cannot reach. Nothing was queued for it: this node holds no key for the peer, and a message can be held on a propagation node only once the peer's announce has brought its key. Try again after it announces; `.mesh peers` shows when it was last heard.` ``
   Listings never ask: `.mesh peers` reads the table, and `mesh__peers` with `with_status: true` reports such a
   peer unreachable at once rather than waiting 5 s for each.
 - `ingress_control = No` on the relay's TCP server interface keeps Reticulum from holding back a burst of announces

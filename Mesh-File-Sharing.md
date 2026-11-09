@@ -317,7 +317,7 @@ and in the peer table. A peer the transport holds no route to (heard before a re
 network first, behind `No route to <dest8> yet; asking the network for one (up to 5 s); Ctrl-C cancels...`, then an
 empty line, then the `Fetching ...` line below once a route arrives; a peer nothing on the network answers for is
 refused with
-`` `Destination <hash> could not be reached: this node asked the network for a route to it and got no answer within 5 s. The peer may be offline or on a network this node cannot reach. A fetch runs live or not at all, so nothing was queued; try again in a minute. `.mesh peers` shows when it was last heard.` ``
+`` `Destination <hash> could not be reached: this node asked the network for a route to it and got no answer within 5 s (a relay that restarted has no path to it until it announces again). The peer may be offline or on a network this node cannot reach. A fetch runs live or not at all, so nothing was queued; try again in a minute. `.mesh peers` shows when it was last heard.` ``
 The verb prints `` Fetching `docs/guide.md` from <dest8> over the mesh (up to 120 s)... ``, then an empty line,
 then one of:
 

@@ -248,9 +248,11 @@ Failed to bind the mesh lan interface: <err>. Another process may hold the disco
 ```
 
 A relay that comes up later prints the idle line `[mesh] <label> connected`; one that reconnects after a restart
-prints `[mesh] <label> reconnected; announced`, or
-`[mesh] <label> reconnected; this node announced <age> ago, so it waits for the next heartbeat to announce again`
-when the node announced less than five minutes earlier. When that announce fails the line is
+prints `[mesh] <label> reconnected; announced`, even when the node announced less than five minutes earlier: the
+restarted relay has no path to this node until it announces again. After more than four reconnects within an hour
+the line is
+`[mesh] <label> reconnected again (more than 4 times this hour), so this node waits for its next heartbeat, within the hour, to announce; .mesh off then .mesh on announces now`
+and nothing is sent. When that announce fails the line is
 `[mesh] <label> reconnected, but announcing over it failed; the next heartbeat will announce this node (details in the log).`
 (the cause is logged as a warning), and a node with `mesh.announce` off prints
 ``[mesh] <label> reconnected; this node does not announce, so nothing was sent over it. To announce, set `mesh.announce` to true in the config and restart Coyote.``
@@ -483,7 +485,7 @@ the cache directory. See [Conversation memory](Mesh#conversation-memory).
 `Names and intros are peer-supplied text.` A destination in neither the peer table nor the knock cache is asked of
 the mesh first, behind `Asking the mesh for <dest8>'s announce; Ctrl-C cancels...`; when nothing answers, the verb
 is refused with
-`` `<dest8> did not answer a path request within 5 s: it is not on any interface this node joined, or it is not announcing. Check the hash, or wait for its announce (`.mesh peers`).` ``
+`` `<dest8> did not answer a path request within 5 s: it is not on any interface this node joined, or it is not announcing (a relay that restarted has no path to it until it announces again). Check the hash, or wait for its announce (`.mesh peers`).` ``
 and when the answer is not a Coyote node's announce, with `<dest8> answered, but not as a Coyote node; check the hash.`
 A peer this node already holds is asked for the same way once its route has expired: the link to it sends one path
 request and waits up to 5 s for a route, and a `message`, `knock` or `request` that hears no answer then falls back
@@ -527,7 +529,7 @@ announced since) is not refused out of hand: the verb prints
 `No route to <dest8> yet; asking the network for one (up to 5 s); Ctrl-C cancels...`, then an empty line, then the
 `Asking <dest8> ...` line once a route arrives; it waits up to 5 s for the answer a relay gives from its path table,
 or the peer itself gives by announcing again. Only when nothing answers is the request refused:
-`` `Destination <hash> could not be reached: this node asked the network for a route to it and got no answer within 5 s. The peer may be offline or on a network this node cannot reach. A status request is answered live or not at all, so nothing was queued; try again in a minute. `.mesh peers` shows when it was last heard.` ``
+`` `Destination <hash> could not be reached: this node asked the network for a route to it and got no answer within 5 s (a relay that restarted has no path to it until it announces again). The peer may be offline or on a network this node cannot reach. A status request is answered live or not at all, so nothing was queued; try again in a minute. `.mesh peers` shows when it was last heard.` ``
 When the peer announced within the last two heartbeats (its row is not stale), the refusal adds
 `It may have left the mesh; a session that crashes or loses its network says nothing.` after `cannot reach.`: it was
 heard recently and now does not answer, which is what a session that has gone without a word looks like. Every "no
@@ -791,7 +793,7 @@ A peer that said it was leaving the mesh (`left` in `.mesh peers`) is not tried 
 failed (`no route`) is tried only over a path this node still holds; neither is waited on for a path. When the
 propagation node holds the message for such a peer, the report says why and who gets it:
 `Sent <id8> to <dest8>: <name> left 2h ago; held at the propagation node, delivered to any of <name>'s sessions when one syncs. .mesh peers shows when it announces again.`,
-or `<name> has no route (its last link failed and it has not announced since; last heard <age>)` in place of
+or `<name> has no route (its last link failed and it has not announced since, and a relay that restarted has no path to it until it announces again; last heard <age>)` in place of
 `<name> left <age>`. A follow-up with `.mesh answer` on a question you asked ends the same way, naming the peer by
 `<dest8>`, except that a reply goes only to the session that asked:
 `Sent <id8> to <dest8> as a reply to <id8> (via store-and-forward). <dest8> left 2h ago; held at the propagation node, delivered to the session that asked when it syncs. .mesh peers shows when it announces again.`
@@ -803,7 +805,7 @@ Only trusted destinations are contacted:
 `` `<dest8> is untrusted in this node's trust list; `.mesh peers` shows the standing. Nothing is sent to a destination this node does not trust.` ``
 A destination not in the peer table is asked of the mesh first, behind
 `Asking the mesh for <dest8>'s announce; Ctrl-C cancels...`; when nothing answers, the message is refused with
-`` `<dest8> did not answer a path request within 5 s: it is not on any interface this node joined, or it is not announcing. Check the hash, or wait for its announce (`.mesh peers`).` ``
+`` `<dest8> did not answer a path request within 5 s: it is not on any interface this node joined, or it is not announcing (a relay that restarted has no path to it until it announces again). Check the hash, or wait for its announce (`.mesh peers`).` ``
 and when the answer is not a Coyote node's announce, with `<dest8> answered, but not as a Coyote node; check the hash.`
 A trusted peer that has not trusted this instance in turn refuses the message out loud, and the line says which side
 has to act (`<hash>` is this node's own destination, the one the peer's owner trusts; the peer's name stays in its quotes):
@@ -911,13 +913,13 @@ The intro is capped at 200 characters:
 `` `The knock intro is N characters, above the 200-character limit; shorten it and knock again` ``.
 A destination not in the peer table is asked of the mesh first, behind
 `Asking the mesh for <dest8>'s announce; Ctrl-C cancels...`; when nothing answers, the knock is refused with
-`` `<dest8> did not answer a path request within 5 s: it is not on any interface this node joined, or it is not announcing. Check the hash, or wait for its announce (`.mesh peers`).` ``
+`` `<dest8> did not answer a path request within 5 s: it is not on any interface this node joined, or it is not announcing (a relay that restarted has no path to it until it announces again). Check the hash, or wait for its announce (`.mesh peers`).` ``
 and when the answer is not a Coyote node's announce, with `<dest8> answered, but not as a Coyote node; check the hash.`
 One in the table that the transport holds no route to is asked for first, behind
 `No route to <dest8> yet; asking the network for one (up to 5 s); Ctrl-C cancels...`, then an empty line, then the
 `Knocking on <dest8> ...` line once a route arrives; when that path request of up to 5 s goes unanswered the knock
 is refused with
-`` `Destination <hash> could not be reached: this node asked the network for a route to it and got no answer within 5 s. The peer may be offline or on a network this node cannot reach. Try again in a minute; nothing was queued for it, because a knock can be held on a propagation node only after the peer's announce has been heard. `.mesh peers` shows when it was last heard.` ``
+`` `Destination <hash> could not be reached: this node asked the network for a route to it and got no answer within 5 s (a relay that restarted has no path to it until it announces again). The peer may be offline or on a network this node cannot reach. Try again in a minute; nothing was queued for it, because a knock can be held on a propagation node only after the peer's announce has been heard. `.mesh peers` shows when it was last heard.` ``
 With no propagation node heard, a silent peer is an error that says what a knock is for:
 `` `Knocked on <dest8>; no answer. A knock is heard only by a peer that already trusts this identity (a new instance of a known identity). For first contact, exchange destination hashes and run `.mesh trust <destination>` on both sides. No propagation node is known yet to hold the knock for it.` ``
 and an unreachable peer with no propagation node heard is the error

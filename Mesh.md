@@ -279,11 +279,12 @@ tail of the line, such as `answer with .mesh answer <id> "<text>"`, is always ke
 with whether each exists and its size, then the peer's reason and `grant: .mesh grant <id> [--standing] | refuse: .mesh refuse <id>`.
 A relay that was unreachable at `.mesh on` and comes up later prints `[mesh] <label> connected`
 (for example `[mesh] private relay.example.com:4242 connected`); no hook fires for it. A relay that restarts forgets
-every path it held, so when the client reconnects the node announces again and prints
-`[mesh] <label> reconnected; announced`, or `[mesh] <label> reconnected; this node announced <age> ago, so it waits
-for the next heartbeat to announce again` when the node announced less than five minutes earlier. A failed announce
-and a node with `mesh.announce` off still print the reconnect, saying what became of the announce; no hook fires for
-any of them.
+every path it held, so when the client reconnects the node announces again, even when the node announced less than
+five minutes earlier, and prints `[mesh] <label> reconnected; announced`. A relay that flaps, with more than four
+reconnects within an hour, prints `[mesh] <label> reconnected again (more than 4 times this hour), so this node waits
+for its next heartbeat, within the hour, to announce; .mesh off then .mesh on announces now` instead. A failed
+announce and a node with `mesh.announce` off still print the reconnect, saying what became of the announce; no hook
+fires for any of them.
 
 The inbox holds 64 envelopes; when it is full the oldest is dropped and counted. `.mesh inbox` and `mesh__check_inbox`
 drain the same inbox.

@@ -157,7 +157,7 @@ machines through joining, trusting, messaging, a knock and a key rotation, and s
     That failed link also marks `w1` `no route` in W2's `.mesh peers` until a link to it comes up or it announces.
     Only when nothing on the network holds a path for W1 (its `rnsd` gone too, or the path expired) would the
     request fail at the path request, and then within 5 s:
-    `` `Destination <hash> could not be reached: this node asked the network for a route to it and got no answer within 5 s. The peer may be offline or on a network this node cannot reach. A status request is answered live or not at all, so nothing was queued; try again in a minute. `.mesh peers` shows when it was last heard.` ``
+    `` `Destination <hash> could not be reached: this node asked the network for a route to it and got no answer within 5 s (a relay that restarted has no path to it until it announces again). The peer may be offline or on a network this node cannot reach. A status request is answered live or not at all, so nothing was queued; try again in a minute. `.mesh peers` shows when it was last heard.` ``
     Expect W2 to see
     `"w1" (<W1 dest8>) refused the request: it has not trusted this instance (<new W2 destination>). Its owner can run .mesh trust <new W2 destination> (or .mesh unblock <new W2 destination> if it blocked this instance). (This node does trust <W1 dest8>.) A status request is answered live or not at all; nothing queues it for later.`
     and W1 to print
