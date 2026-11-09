@@ -183,7 +183,8 @@ of the identity that sent it, or else when the reply's thread is one that sessio
 checked first because it is tied to the sender: thread ids are chosen by whoever starts a conversation, so two peers'
 threads can share one, and a reply matched on its thread alone can be left for the wrong session. A reply no session
 owns, or one this session owns, is taken as before. If the session that asked never syncs again, its reply ages out
-on the propagation node like any message nobody fetches.
+on the propagation node like any message nobody fetches; an unsaved session that has ended, and a session restarted
+with `.mesh on --fresh` (a new instance), are such sessions for the questions they asked before.
 
 Asking and replying is asynchronous: `mesh__ask` returns `next_action: "mesh__collect --id <id>"`, and the reply lands
 later as a `system_notifications` entry with `"channel": "mesh"` (events `peer_reply`, `peer_ask`, `peer_message`,
