@@ -544,15 +544,15 @@ nearest by hops first) and posts to one when a peer's direct link fails (the sen
 in the tool result, `(via store-and-forward)` on the REPL line and `COYOTE_MESH_VIA=store-and-forward` to hooks). Held
 messages are fetched back automatically: once a propagation node is heard after the node joins and then every
 `mesh.propagation_sync_interval_secs` seconds (default 300; `0` and `announce: false` both leave only `.mesh sync`),
-and `.mesh sync` runs one now (see [Mesh Commands](Mesh-Commands#mesh-sync)). The node table is kept across restarts
-(`propagation-nodes.json`), so a restarted Coyote can fetch from the node it used before without waiting for an
-announce; one that has never heard the node waits for its next announce (up to `announce_interval`, 61 minutes with
-the shipped `lxmd.config`).
-Coyote uses the nearest by hops (an operator-pinned node is not supported yet).
+and `.mesh sync` runs one now (see [Mesh Commands](Mesh-Commands#mesh-sync)). The node table keeps the nodes heard
+within the last day across restarts (`propagation-nodes.json`), so a restarted Coyote can fetch from the node it used
+before without waiting for an announce; one that has not heard the node within the last day waits for its next
+announce (up to `announce_interval`, 61 minutes with the shipped `lxmd.config`). Coyote uses the nearest by hops (an
+operator-pinned node is not supported yet).
 
 The shipped node announces every 61 minutes, not every hour or more often. Every relay between it and a Coyote
 rate-limits announces per destination (RNS `announce_rate_target` 3600 s, `announce_rate_grace` 5) with a strict
-compare, so an announce exactly an hour after the last counts as early about half the time; past the grace the relay
+compare, so an announce exactly an hour after the last can count as early; past the grace the relay
 stops forwarding the node's announces, and a Coyote that joins after that never hears the node. This is the same
 reason Coyote's own heartbeat runs a minute past the hour. `lxmd.config` is copied to `/data/lxmd/config` only on
 the first start, so on a node set up from an earlier image, set `announce_interval = 61` there and restart the
