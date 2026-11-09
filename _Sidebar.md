@@ -58,7 +58,7 @@
   - [Limitations](Graph-Agents#limitations--gotchas)
 - [Background Jobs](Background-Jobs)
   - [Jobs vs. Sub-Agents](Background-Jobs#jobs-vs-sub-agents)
-  - [The Five Tools](Background-Jobs#the-five-tools)
+  - [The Six Tools](Background-Jobs#the-six-tools)
   - [Push Notifications](Background-Jobs#push-notifications)
   - [Configuration](Background-Jobs#configuration)
 

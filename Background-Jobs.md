@@ -3,6 +3,7 @@
 Coyote can run long tool calls (e.g. builds, test suites, slow shell commands, slow MCP calls, etc.) as **background jobs**.
 A background job is a single whitelisted tool call running as a detached task: the model starts it with `job__start`,
 keeps working while it runs, gets a push notification when it finishes, and retrieves the result with `job__collect`.
+With several jobs in flight, `job__wait` blocks until whichever finishes first and names the ids to collect.
 
 Background jobs are available everywhere function calling is: plain REPL sessions, roles, agents, sub-agents, and
 graph LLM nodes.
@@ -22,13 +23,14 @@ The two systems compose **one way only**: agents (and graph LLM nodes) may start
 agent, another job, or invoke any built-in tool. A job task owns only a frozen snapshot of what it needs to run its
 one tool call. There is no agent context inside a job for anything else to run against.
 
-## The Five Tools
+## The Six Tools
 
 | Tool | Purpose |
 |------|---------|
 | `job__start` | Run a whitelisted tool call in the background. Returns a `job_<hex>` id immediately. |
 | `job__check` | Non-blocking status probe: status, elapsed time, and a tail of output captured so far. Never consumes the result. |
 | `job__collect` | Block until the job finishes, then return its result and remove the job. The single retrieval verb. Results over 50k chars are tail-capped by default; `full_result: true` skips the cap, `tail_lines: N` keeps only the last N lines. |
+| `job__wait` | Block until ANY of the given jobs (default: every job you started) finishes, or until `timeout_secs` passes. Returns immediately if one is already finished. Consumes nothing: it lists the finished ids, each with its exact collect command in `next_action`, plus the still-running and unknown ids. An agent id lands under `unknown`; wait for agents with `agent__wait`. |
 | `job__cancel` | Kill the job's process group (SIGTERM, then SIGKILL after a 5s grace) and discard the handle. Returns partial output. |
 | `job__list` | List registered jobs with status, elapsed time, and bytes of output captured. |
 
@@ -40,7 +42,31 @@ It responds immediately:
   "status": "ok",
   "job_id": "job_a1b2c3d4",
   "tool": "execute_command",
-  "message": "Running in background. Check with job__check, block with job__collect, cancel with job__cancel. You will receive a system_notifications entry on completion. Jobs do not survive coyote exiting."
+  "message": "Running in background. Check with job__check, block with job__collect (or job__wait for whichever of several jobs finishes first), cancel with job__cancel. You will receive a system_notifications entry on completion. Jobs do not survive coyote exiting."
+}
+```
+
+`job__wait` answers with a `status` of `ready`, `timeout`, `interrupted`, `pending` or `none`, and each entry under
+`ready` carries an `outcome` of `success` or `failed` (a job whose task panicked counts as `failed`, as `job__collect`
+reports it). Omit `ids` to watch every job you started; `timeout_secs: 0` checks once and returns, omitting it (or
+passing a value too large to represent) means no deadline, a negative or non-number value is an error, and `none`
+means there was nothing to wait for. A ready result looks like this:
+
+```json
+{
+  "status": "ready",
+  "ready": [
+    {
+      "id": "job_a1b2c3d4",
+      "name": "execute_command",
+      "outcome": "success",
+      "next_action": "job__collect --id job_a1b2c3d4",
+      "output_bytes_captured": 18432
+    }
+  ],
+  "running": ["job_e5f6a7b8"],
+  "unknown": [],
+  "message": "Finished: job_a1b2c3d4. Collect each one now with the command in its `next_action`; wait did not consume any result."
 }
 ```
 
@@ -64,6 +90,8 @@ It responds immediately:
 4. **Collect:** `job__collect --id job_a1b2c3d4` returns the result (status, `result`, `exit_code`, elapsed time,
    final output tail) and removes the job. Collecting a still-running job simply blocks until it finishes. This is
    useful when the model has nothing else to do.
+   With several jobs running, `job__wait` instead blocks until the first one finishes and reports its id
+   with the collect command in `next_action`; the model then collects that id.
 
 ## What Can Be Backgrounded
 
@@ -97,7 +125,7 @@ Two more gates always apply:
 And visibility follows capability: the `job__*` tools are only **declared** where they can do something. A context
 whose declared tools include nothing backgroundable (e.g. a graph `llm` node with `tools: []`) sees no `job__*`
 declarations at all. One carve-out: while a context still owns registered jobs (say a job was started and the tool
-it used was then disabled mid-session), the lifecycle verbs (`job__check`/`collect`/`cancel`/`list`) stay declared
+it used was then disabled mid-session), the lifecycle verbs (`job__check`/`collect`/`wait`/`cancel`/`list`) stay declared
 until the registry drains, only `job__start` disappears. A running job can never become unreachable.
 
 Other errors you may see: `No job '<id>' is registered — it may have already been collected or cancelled. job__list
@@ -127,6 +155,8 @@ When a job (or a spawned agent; completion notifications cover both) finishes, c
 
 `event` is one of `job_completed`, `job_failed`, `agent_completed`, `agent_failed`. Notifications for jobs that were
 already collected or cancelled are dropped. The model is never pointed at a dead id.
+When `job__wait` (or `agent__wait`) returns ready ids, it reports them itself, so those ids are not repeated in that
+batch's `system_notifications`.
 
 ### The turn-end guardrail
 
@@ -208,6 +238,8 @@ max_concurrent_jobs: 2      # budget for the whole graph run; omit to inherit th
   legitimately poll. As a nudge against busy-waiting, once several consecutive `job__check` calls return an unchanged
   status and output, the result gains a `hint` telling the model to stop polling and rely on the completion
   notification instead; the counter resets the moment anything changes.
+  When the model has nothing else to do, `job__wait` replaces polling: one call blocks until the first watched job
+  finishes (or `timeout_secs` passes).
 * **REPL surfaces.** When enabled, the `job__*` tools appear in `.info tools`, but they're built-in infrastructure.
   `.list tools` and `.tool enable`/`.tool disable` deliberately exclude them, so they can't be individually toggled
   (`.tool enable job__start` errors with "Unknown tool"). Availability is governed solely by `max_concurrent_jobs`
@@ -221,3 +253,4 @@ max_concurrent_jobs: 2      # budget for the whole graph run; omit to inherit th
 * **Escalations still surface.** If a `job__collect` would block while child agents have pending escalations, it
   returns early with the escalation summary instead of deadlocking, and tells the model to reply first and collect
   again.
+  `job__wait` does the same: it returns `status: "pending"` with the escalation summary.

@@ -637,6 +637,7 @@ When `can_spawn_agents` is enabled, the agent receives tools for spawning and ma
 | `agent__spawn`          | Spawn a child agent in the background, optionally passing its declared `variables`. Returns an agent ID immediately, plus the child's `session_id`. Pass `session_id` to resume a child instead of spawning fresh (see [Resuming a child](#resuming-a-child)). `null` on a spawn result means that child cannot be resumed (child sessions are off). |
 | `agent__check`          | Non-blocking check: is the agent done? Returns `PENDING` or the result.                                                |
 | `agent__collect`        | Blocking wait: wait for an agent to finish, return its output. A user Ctrl-C during the wait returns `{"status":"interrupted"}` and leaves the child running; collect it again or cancel it later. |
+| `agent__wait`           | Block until ANY of several agents (default: every agent you started) finishes, or until `timeout_secs` passes. Returns immediately if one is already finished. Consumes nothing: lists the finished ids, each with its exact collect command in `next_action`; collect those next. A job id lands under `unknown`; wait for jobs with `job__wait`. |
 | `agent__list_available` | List all agent types installed and available to spawn (name + description + declared variables). Discovery counterpart to `agent__spawn`. |
 | `agent__list_running`   | List all subagents you have spawned, with their status.                                                                |
 | `agent__list_sessions`  | List this context's child sessions newest first: each row carries the resumable `session_id`, the agent, its effective status (incl. `crashed`), `created_at`/`updated_at`, `prompt_head` and the run count `runs`; page with `page_size` (default 20, max 100) and `cursor` (the `session_id` to continue after). |
@@ -659,10 +660,18 @@ agent__spawn --agent explore --prompt "Find error handling patterns in src/"
 # 3. Check if done (non-blocking)
 agent__check --id agent_explore_a1b2c3d4
 
+# 3b. Or call agent__wait alone: blocks until whichever finishes first (consumes nothing)
+agent__wait
+
 # 4. Collect results when ready (blocking)
 agent__collect --id agent_explore_a1b2c3d4
 agent__collect --id agent_explore_e5f6g7h8
 ```
+
+`agent__wait` answers with a `status` of `ready`, `timeout`, `interrupted`, `pending` or `none`, and each entry under
+`ready` carries an `outcome` of `success`, `failed`, or `finished` for an agent whose task ended without recording a
+result. Its `ids` and `timeout_secs` follow the same rules as `job__wait` (see
+[The Six Tools](Background-Jobs#the-six-tools)).
 
 Any agent defined in your `<coyote-config-dir>/agents/` directory can be spawned as a child. Child agents:
 - Run in a fully isolated environment (separate session, config, and tools)

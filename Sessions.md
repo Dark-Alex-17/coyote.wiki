@@ -407,7 +407,7 @@ Finished agents and jobs stay registered, so a later collect still returns their
 notice prints.
 
 **First press, mid-turn.** In a session, the turn ends after the current tool batch completes, so every tool call still gets its
-result. If the model was blocked in `agent__collect` or `job__collect`, that call returns
+result. If the model was blocked in `agent__collect`, `job__collect`, `agent__wait` or `job__wait`, that call returns
 `{"status":"interrupted", ...}` and the child or job keeps running. The in-flight tool rounds are saved to the
 session, followed by a marker as the model's last turn:
 
@@ -433,8 +433,8 @@ as does a press while the turn is still loading [RAG](RAG) embeddings, and the s
 cancels them.
 
 **Type to continue.** Your next message goes to the model with the saved tool results (including the `interrupted`
-collect result) and the marker in its history. It can collect the tasks again, keep working, or cancel them with
-`agent__cancel` / `job__cancel`. At the end of that turn the guardrail applies as usual.
+collect or wait result) and the marker in its history. It can collect the tasks again, keep working, or cancel them
+with `agent__cancel` / `job__cancel`. At the end of that turn the guardrail applies as usual.
 
 **Second press, at the idle prompt.** Every background agent is cancelled (recursively, including its own children)
 and every job's process group receives SIGTERM. Coyote confirms with
@@ -442,14 +442,14 @@ and every job's process group receives SIGTERM. Coyote confirms with
 `(To exit, press Ctrl+D or enter ".exit")` hint. Ctrl+C at an idle prompt with nothing running prints only the exit
 hint.
 
-A background child started with `agent__spawn` never treats your Ctrl+C as its own interrupt; its own
-`agent__collect` / `job__collect` waits keep waiting until their target finishes, is cancelled, or an escalation is
-pending. The same goes for its model requests and its tool-scope refreshes (`skill__load` / `skill__unload`): they
-carry no Ctrl+C listener of their own, so a child in the middle of a model request keeps running, and only
-`agent__cancel`, the second Ctrl+C, or the child finishing ends them; a tool-scope refresh also gives up when an MCP
-server's initialize handshake outlives its `initializeTimeout` (see [MCP Servers](MCP-Servers)). Agent nodes inside a
-graph run are foreground work of the turn and abort with it (see
-[Abort and cancellation](Graph-Agents#abort-and-cancellation)).
+A background child started with `agent__spawn` never treats your Ctrl+C as its own interrupt; its own `agent__collect`
+/ `job__collect` / `agent__wait` / `job__wait` calls keep waiting until their target finishes (or a wait's
+`timeout_secs` passes), is cancelled, or an escalation is pending. The same goes for its model requests and its
+tool-scope refreshes (`skill__load` / `skill__unload`): they carry no Ctrl+C listener of their own, so a child in the
+middle of a model request keeps running, and only `agent__cancel`, the second Ctrl+C, or the child finishing ends
+them; a tool-scope refresh also gives up when an MCP server's initialize handshake outlives its `initializeTimeout`
+(see [MCP Servers](MCP-Servers)). Agent nodes inside a graph run are foreground work of the turn and abort with it
+(see [Abort and cancellation](Graph-Agents#abort-and-cancellation)).
 
 > **`.continue` is refused after an interrupted tool round.** There is no model reply to continue, so
 > [`.continue`](REPL#continue---continue-the-previous-response) answers "Unable to continue the response". Use
