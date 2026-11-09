@@ -256,6 +256,9 @@ automatically. When the token expires it is refreshed silently.
 3. **PKCE authorization code flow:** A localhost callback server is bound on an ephemeral port (or the port specified by
    `oauth.callbackPort` if the server requires a fixed redirect URI). Your browser opens for login.
    The token is exchanged and stored in `<cache_dir>/oauth/mcp_<name>_oauth_tokens.json`.
+   Inside a [sandbox](Sandboxes) the host browser cannot reach that callback, so Coyote asks you to paste the URL from
+   the browser's connection error page instead (see
+   [Sandbox and headless environments](Clients#sandbox-and-headless-environments)).
 4. **Token injection:** On every connection to the server, Coyote loads the stored token (refreshing if expired) and injects
    it as an `Authorization: Bearer` header. No changes to `mcp.json` required.
 

@@ -650,8 +650,10 @@ authenticate from inside a sandbox:
 
 - **Flow 2 (Device Grant)** works out of the box. Coyote prints a QR code you can scan with your phone camera.
 - **Flow 3 (Client Credentials)** works fine (no browser or callback needed).
-- **Flow 1 Mode A (loopback callback)** generally cannot complete because the loopback listener binds inside the
-  sandbox's network namespace, unreachable from the host browser.
+- **Flow 1 Mode A (loopback callback)** falls back to a paste prompt. The browser runs on the host, so it cannot reach a
+  loopback listener inside the sandbox; Coyote detects the sandbox and skips the listener. After you approve, the
+  browser shows a connection error page for the `127.0.0.1` callback URL: copy the full URL from its address bar and
+  paste it at the prompt. The `state` check still runs against the pasted URL.
 - **Flow 1 Mode B (browser-paste)** works if you can open the authorize URL in a browser somewhere and paste back.
 
 Recommendation: authenticate on the host first and let the sandbox token copy carry you through.

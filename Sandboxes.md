@@ -348,6 +348,17 @@ Vault management commands (`coyote --add-secret`, `--update-secret`, `--delete-s
 REPL commands) are **disabled inside the sandbox** and will return an error directing you to your host. Manage your
 vault from your host machine.
 
+### OAuth inside the sandbox
+
+OAuth tokens from your host cache dir are copied into a new sandbox, so the simplest path is to authenticate on the host
+first (`coyote --authenticate <client>`, or `.mcp auth <server>` for MCP servers) and then launch the sandbox. Tokens
+refresh inside the sandbox without a browser.
+
+If you authenticate from inside the sandbox, the browser opens on your host but cannot reach Coyote's `127.0.0.1`
+callback listener in the sandbox. Coyote detects this and prompts you instead: after you approve, the browser shows a
+connection error page, and you paste the full URL from its address bar at the prompt. See
+[Sandbox and headless environments](Clients#sandbox-and-headless-environments) for every flow.
+
 ## Extending the Sandbox: Auto-Discovered Mixins
 
 To add applications, network allowances, credentials, or files to your sandbox beyond what the base kit provides, drop
