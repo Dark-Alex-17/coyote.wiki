@@ -71,6 +71,7 @@ The `models` array lists the available models from the model client. Each one ha
 | `require_max_tokens`        |          | `chat`      | Whether to enforce the `max_output_tokens` constraint.                                                                                                                                                                                        |
 | `supports_vision`           |          | `chat`      | Indicates if the model accepts images. Coyote only sends images to models with this set to `true`; see [Image input](#image-input-and-supports_vision) |
 | `supports_function_calling` |          | `chat`      | Indicates if the model supports function calling                                                                                                                                              |
+| `supports_structured_output` |         | `chat`      | Indicates if the model accepts a JSON Schema that the provider enforces on its reply. Graph agents then send `output_schema` natively; see [Structured output and `supports_structured_output`](#structured-output-and-supports_structured_output) |
 | `reasoning_levels`          |          | `chat`      | A list of named reasoning effort levels the model accepts (e.g. `[low, medium, high]`). When non-empty, `.reasoning` and `.set reasoning_effort` become available in the REPL for this model |
 | `default_reasoning_effort`  |          | `chat`      | The effort level applied by default when `reasoning_levels` is non-empty and no explicit override is set. Must be one of the values listed in `reasoning_levels`                              |
 | `no_stream`                 |          | `chat`      | Enable or disable streaming API responses                                                                                                                                                     |
@@ -109,6 +110,54 @@ Clients on the OpenAI Chat Completions format (the `chat` [wire](#wire-api-opena
 Mistral on Vertex AI) cannot carry images inside tool messages, so images returned by tools are sent as an extra user
 message right after the tool messages. Some strict chat backends reject that order; Mistral has historically done
 so. See [Viewing Images with `fs_read` and `fs_cat`](Tools#viewing-images-with-fs_read-and-fs_cat).
+
+### Structured output and `supports_structured_output`
+`supports_structured_output` tells Coyote that the provider can enforce a JSON Schema on the model's reply. When a
+model has the flag and its client has a native structured-output format, every structured call a
+[graph agent](Graph-Agents#native-structured-output) makes (an `llm` node with an `output_schema`, the extraction
+step, and the session router) sends the schema in that format. A model without the flag is treated as
+`supports_structured_output: false`, and its requests are unchanged.
+
+| Client              | Native format sent                                                                  |
+|---------------------|-------------------------------------------------------------------------------------|
+| `openai`            | `response_format` (chat wire) or `text.format` (responses wire), strict JSON Schema |
+| `openai-compatible` | Same as `openai`                                                                    |
+| `azure-openai`      | `response_format`, strict JSON Schema                                               |
+| `claude`            | `output_config.format`                                                              |
+| `bedrock`           | `outputConfig.textFormat`                                                           |
+| `gemini`            | `generationConfig.responseMimeType` and `generationConfig.responseJsonSchema`       |
+| `vertexai`          | Gemini models as `gemini`, Claude models as `claude`; none for Mistral models       |
+| `cohere`            | None                                                                                |
+
+On a client with no native format, the flag has no effect.
+
+Where the flag comes from:
+
+* **The [model catalog](Model-Catalog).** A model gets the flag when models.dev marks it `structured_output: true`,
+  or when OpenRouter lists `structured_outputs` in its `supported_parameters`. Either source is enough.
+* **`quirks.yaml`.** A [rule](Model-Catalog#quirksyaml-the-hand-owned-overlay) may set
+  `supports_structured_output: true` or `false` on the API-sourced models it matches, which corrects a catalog
+  source in either direction.
+* **Your config.** For a custom model, or a model served through an `openai-compatible` client, set it yourself
+  when the server supports JSON Schema output:
+
+```yaml
+clients:
+  - type: openai-compatible
+    name: vllm
+    api_base: http://localhost:8000/v1
+    models:
+      - name: qwen3-32b
+        max_input_tokens: 131072
+        supports_function_calling: true
+        supports_structured_output: true
+```
+
+To add the flag to a catalog model that lacks it while keeping the rest of the catalog, list just that model with
+`supports_structured_output: true` under [`extend_models: true`](#extending-vs-replacing-the-catalog). Like the other
+boolean capabilities it can only be turned on there: `supports_structured_output: false` on a catalog model that has
+the flag is ignored. If a provider rejects the format for one model, you rarely need to turn it off: Coyote retries
+the call without the format (see [Native structured output](Graph-Agents#native-structured-output)).
 
 ## Extending vs. replacing the catalog
 
@@ -272,6 +321,61 @@ configuration error (remove it or configure an `api_base`).
   or simply stay on `wire_api: chat`.
 * Token usage (including cached input tokens) is reported on the responses wire and feeds the
   same cost tracking as the chat wire.
+
+## Token usage on the chat wire (`stream_options`)
+
+Coyote reads token usage from Chat Completions replies (the `chat` wire, Azure OpenAI and compatible servers) and
+from Gemini replies (`gemini`, and Gemini models on `vertexai`). The numbers feed cost tracking, `.info session`,
+and the `usage` and `total_cost_usd` fields of [`--json`](Unattended-Mode#--json). Input tokens are counted without
+cached tokens, which are reported separately as cache reads (and as cache writes where the provider reports them).
+For Gemini, input also counts tool-use prompt tokens and output also counts thinking tokens.
+
+A non-streaming Chat Completions reply normally carries usage. A streaming one carries it only when the request asks
+for it with `stream_options: {include_usage: true}`, and not every server accepts that key. Coyote adds it to
+streaming chat requests only for:
+
+* `openai` with no `api_base` (the stock `api.openai.com`) on the `chat` wire, i.e. with `wire_api: chat` set; the
+  default responses wire reports usage without it;
+* `azure-openai`.
+
+Every other client leaves the key out: `openai` with a custom `api_base`, `openai-compatible`, `cohere`, and
+Mistral models on `vertexai`. A custom endpoint may be a gateway that rejects unknown keys. As a result, streamed
+replies from those servers usually report no usage, and the run's cost is unknown.
+
+If your compatible server supports `stream_options`, opt in with a [model patch](Patches#model-specific-patches):
+
+```yaml
+clients:
+  - type: openai-compatible
+    name: vllm
+    api_base: http://localhost:8000/v1
+    models:
+      - name: qwen3-32b
+        patch:
+          body:
+            stream_options:
+              include_usage: true
+```
+
+A model patch applies to every request for that model, streaming or not, and some servers reject `stream_options`
+on a non-streaming request. Only add it when your server accepts it there too, or when the model is always
+streamed. A [client patch](Patches#client-configuration-patches) under `chat_completions` works the same way for
+several models at once.
+
+The patch runs after Coyote builds the request, so it can also remove the key. If an `openai` or `azure-openai`
+endpoint rejects it, set it to `null`:
+
+```yaml
+clients:
+  - type: azure-openai
+    name: azure
+    api_base: https://my-resource.openai.azure.com
+    models:
+      - name: gpt-4o
+        patch:
+          body:
+            stream_options: null
+```
 
 # Authentication
 
