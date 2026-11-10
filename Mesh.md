@@ -122,8 +122,9 @@ A successful `.mesh on` prints `Mesh is on for this session.` followed by `ident
 `interfaces:` rows. The hash to verify is the other side's `destination:` row: read it to each other over a channel you
 already trust (a call, the chat you use anyway) and compare it character for character; `.mesh access trust` takes that
 destination. Either side may join first: a verb typed with a destination this node has not heard announce yet
-(`.mesh access trust`, `info`, `knock`, `status`, `message`, `fetch`) asks the mesh for that destination's announce once,
-waits a few seconds for it, then carries on; if nothing answers, check the hash or wait for its announce in
+(`.mesh access trust`, `.mesh people info`, `.mesh access ask`, `.mesh people status`, `.mesh messaging send`,
+`.mesh files fetch`) asks the mesh for that destination's announce once, waits a few seconds for it, then carries on;
+if nothing answers, check the hash or wait for its announce in
 `.mesh people list`. The peer's envoy, the built-in agent described below, answers a `.mesh messaging send`; the person at that
 keyboard sees your text as well, in `.mesh messaging inbox`. Every verb is on [Mesh Commands](Mesh-Commands); the per-host
 daemon setup is on [Mesh Deployment](Mesh-Deployment). Two laptops? See

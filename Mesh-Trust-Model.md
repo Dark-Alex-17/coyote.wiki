@@ -65,7 +65,7 @@ complete stranger is refused silently and leaves no trace at all. A blocked iden
 
 The two cases look different from both ends. An identity your list has never seen is dropped before its request is
 even decoded: your side prints nothing, fires no hook and records nothing, and the requester hears no reply at all,
-so its `.mesh status` waits out the 30 s request timeout and prints
+so its `.mesh people status` waits out the 30 s request timeout and prints
 `no answer from <dest8>: most likely it has not trusted this instance (<hash>). Its owner can run .mesh access trust <hash> (or .mesh access unblock <hash> if it blocked this instance). A status request is answered live or not at all; nothing queues it for later.`
 An identity that is on your list, at any tier, asking from an instance you have not trusted is refused out loud: the
 requester reads
@@ -86,7 +86,7 @@ exchanging destination hashes out of band and running `.mesh access trust <desti
 [two laptops walkthrough](Mesh-Deployment#two-laptops-on-one-network) shows; that needs no knock at all.
 
 `.mesh access ask <destination> [--intro "text"]` asks for trust on purpose (see [Mesh Commands](Mesh-Commands#mesh-access-ask));
-trying a request (for example `.mesh status`) after the other side has trusted one of your destinations registers one
+trying a request (for example `.mesh people status`) after the other side has trusted one of your destinations registers one
 too.
 
 Each knock is announced once per instance of an identity per session, and again after you trust, untrust or block

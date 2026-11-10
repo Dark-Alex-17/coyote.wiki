@@ -113,10 +113,11 @@ what each prints.
   labels share is refused with each candidate and its hash; a word that is neither a hash nor one of your names is
   refused with your sessions and labels listed and the closest one offered:
   `` `Did you mean `<name>`? Type it in its place.` `` The `mesh__*` tools take none of these names.
-- **Unknown verbs** answer `` `Unknown .mesh command '<verb>'. Type `.mesh` for the list.` `` `.mesh files fetch` is not
-  one of them: it used to be the spelling of `sync`, but today it is the file verb, so a bare `.mesh files fetch` prints
-  that verb's usage rather than pointing at `sync`. A verb given a token it does not take answers
-  `Unexpected '<token>'.` followed by its usage.
+- **Unknown commands** answer `` `Unknown .mesh command '<verb>'. Type `.mesh help` for the list.` ``, where `<verb>`
+  is the word typed, or the group and the word after it. The flat verbs from before the commands were grouped, such as
+  `peers` or `trust`, get the same answer. A manual fetch from the propagation node is `.mesh messaging sync`;
+  `.mesh files fetch` is the file verb, so a bare `.mesh files fetch` prints that verb's usage. A command given a token
+  it does not take answers `Unexpected '<token>'.` followed by its usage.
 - **TAB completion** knows every verb name and, per verb, the flags and the data rows it takes (peers, knocks,
   trust records, share patterns, pending ids); each section below says what it offers. Every verb that takes a
   destination completes it from the same row, `<name or id8> . <dest8> . <trust> . <hops> hops . heard <age>`:

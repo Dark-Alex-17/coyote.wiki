@@ -50,7 +50,7 @@ mesh:
   knock_retention_hours: 24      # How long unanswered knocks from known identities are kept (default: 24; 1 or more)
   collision_protection: false    # Whether an identity trusted for all destinations is refused when it announces or claims an instance id recorded under another
                                  # identity, or heard in the peer table under one trusted for all destinations (default: false = served, with a warning to you;
-                                 # true = refused with an error until you trust its new destination with `.mesh trust`; a destination you trusted explicitly is
+                                 # true = refused with an error until you trust its new destination with `.mesh access trust`; a destination you trusted explicitly is
                                  # served either way)
   peer_max_concurrent: 1         # Envoy runs one sending identity can have queued or running at once (default: 1; 0 = unlimited)
   peer_max_messages_per_hour: 60 # Messages accepted from one sending identity per hour, in fixed hourly windows kept in memory (default: 60; 0 = unlimited)
