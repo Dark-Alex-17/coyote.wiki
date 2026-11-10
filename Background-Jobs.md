@@ -234,10 +234,10 @@ max_concurrent_jobs: 2      # budget for the whole graph run; omit to inherit th
 * **Timeouts.** Process jobs honor `COYOTE_TOOL_TIMEOUT` (default 1800s, `0` = unlimited), resolved at
   `job__start`; on expiry the process group is killed and collect reports the timeout as a tool error. MCP jobs have
   no timeout; cancel a hung one with `job__cancel`.
-* **Polling ergonomics.** `job__check` (and `job__list`) never trip coyote's tool-call loop detector, so a model can
-  legitimately poll. As a nudge against busy-waiting, once several consecutive `job__check` calls return an unchanged
-  status and output, the result gains a `hint` telling the model to stop polling and rely on the completion
-  notification instead; the counter resets the moment anything changes.
+* **Polling ergonomics.** None of the `job__*` tools trip coyote's tool-call loop detector, so a model can
+  legitimately poll and wait. As a nudge against busy-waiting, once several consecutive `job__check` calls return
+  an unchanged status and output, the result gains a `hint` telling the model to stop polling and rely on the
+  completion notification instead; the counter resets the moment anything changes.
   When the model has nothing else to do, `job__wait` replaces polling: one call blocks until the first watched job
   finishes (or `timeout_secs` passes).
 * **REPL surfaces.** When enabled, the `job__*` tools appear in `.info tools`, but they're built-in infrastructure.
