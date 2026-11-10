@@ -43,10 +43,11 @@ Wherever a verb takes a destination or identity, the first 8 characters are enou
 | `off` | `.mesh off [--yes]` | Leave the mesh and drop the mesh__* tools | either |
 | `status` | `.mesh status ["objective"\|clear]` | Show this node's status card or set its objective | own card on; set and clear work off |
 | `help` | `.mesh help` | List the mesh commands by group | either |
-| `people list` | `.mesh people list` | List the nodes heard on the mesh | on |
-| `people info` | `.mesh people info <destination>` | Show what this node knows of one peer | on |
-| `people status` | `.mesh people status <destination>` | Fetch a trusted peer's status card | on |
-| `access trust` | `.mesh access trust <destination> [--yes] [--label "text"] \| --identity <identity> [--yes] [--label "text"]` | Trust one instance, or every instance of an identity | on |
+| `people list` | `.mesh people list` | List the users and sessions you have heard, you first | on |
+| `people name` | `.mesh people name <user>[/<session>] "name" \| <user>[/<session>] --clear` | Give a user or one of their sessions the name you call them, or clear it | on |
+| `people info` | `.mesh people info <who>` | Show what you know of one user or session, with its hashes | on |
+| `people status` | `.mesh people status <session>` | Fetch a trusted session's status card | on |
+| `access trust` | `.mesh access trust <destination> [--yes] \| --identity <identity> [--yes]` | Trust one instance, or every instance of an identity | on |
 | `access revoke` | `.mesh access revoke <destination> [--yes\|--dry-run] \| --identity <identity> [--dry-run\|--confirm untrust-<identity-short>] \| --stale [--older-than 30d] [--dry-run\|--confirm prune-<N>]` | Stop serving one trusted instance (its identity stays known), or withdraw an identity grant; its instances stay trusted on their own. `--stale` prunes the trusted instances not heard from lately | on |
 | `access block` | `.mesh access block <destination> [--yes] [--note "text"] \| --identity <identity> [--yes] [--note "text"]` | Refuse one instance without a knock, or silence a whole identity; `access block` remembers where `access revoke` only stops serving | on |
 | `access unblock` | `.mesh access unblock <destination> [--yes] \| --identity <identity> [--yes]` | Lift a block on an instance or an identity; it grants nothing, so only trust the list still holds serves it afterwards | on |
@@ -97,21 +98,24 @@ what each prints.
 - **Hashes are 32 hex characters**, as `.mesh people list` lists them, or a unique prefix of at least 8 of one this node
   already knows (peer table, knocks, trust list, inbox senders). The whole hash is what gets sent or looked up, so a
   prefix never reaches the wire. A prefix two known hashes share is refused naming both with enough characters to
-  tell them apart, `` `'<prefix>' matches 2 known destinations: <dest9>..., <dest9>...; give more characters.` ``; a
+  tell them apart, `` `'<prefix>' matches 2 known sessions: <dest9>..., <dest9>...; give more characters.` ``; a
   prefix nothing known starts with answers
-  `` `Destination <prefix> has not been heard from: no destination this node knows starts with it. Give the whole hash, or check what `.mesh people list` lists.` ``;
-  anything shorter or not hex is refused:
-  `` `'<token>' is not a destination hash: expected a destination hash or a unique prefix of one `.mesh people list` lists (8 or more characters).` ``
+  `` `Session <prefix> has not been heard from: no session you know starts with it. Give the whole hash, or check what `.mesh people list` lists.` ``;
+  anything shorter or not hex, when you have no names to offer either, is refused:
+  `` `'<token>' is not a session hash: expected a session hash or a unique prefix of one `.mesh people list` lists (8 or more characters).` ``
+  A verb that wants a user (`--identity`, `.mesh envoy memory forget`) says `user` where these say `session`.
   The `mesh__*` tools the model calls take the full hash only, as `mesh__peers` returns it.
-- **Names instead of hashes.** Every verb that takes a destination or a `--peer` also takes the name of one of your
-  own sessions (as `.mesh people list` shows it in `(you: <session>)`) or a trust label you gave with
-  `.mesh access trust <dest> --label <name>`, spelled whole, upper or lower case alike: `.mesh messaging send temp hello` or
-  `.mesh people status maki-laptop`. A whole hash is always taken as given; an exact name comes before the prefix rule, so a
-  label that looks like hex still means the label. A label on an identity grant stands for its instance when the peer
-  table holds exactly one; with none or several the verb says so and lists the instances to type instead. An
-  identity argument (`.mesh envoy memory forget`) takes only an identity grant's label. A name two of your sessions or
-  labels share is refused with each candidate and its hash; a word that is neither a hash nor one of your names is
-  refused with your sessions and labels listed and the closest one offered:
+- **Names instead of hashes.** Every line names a peer as `<user> / <session>`: the user is `you` for your own
+  sessions, else the name you gave with `.mesh people name`, else the one the peer advertised, else the short user
+  hash; the session is your own session's name, else its session name, else the short session hash. Every verb that
+  takes a session or a `--peer` also takes a name, spelled whole, upper or lower case alike: one of your own session
+  names (`.mesh messaging send temp hello`), another user's session name, a user's name, or `<user>/<session>`
+  (`.mesh people status maki/laptop`), where each half is a name or a hash prefix. A whole hash is always taken as
+  given; an exact name comes before the prefix rule. A user's name stands for their session when you have heard
+  exactly one; with none or several the verb says so and lists the `<user>/<session>` paths to type instead. A user
+  argument (`--identity`, `.mesh envoy memory forget`) takes a user's name; a session's name there is refused naming its user. A
+  name two users or sessions share is refused with each candidate and its hash; a word that is neither a hash nor one
+  of your names is refused with the names listed and the closest one offered:
   `` `Did you mean `<name>`? Type it in its place.` `` The `mesh__*` tools take none of these names.
 - **Unknown commands** answer `` `Unknown .mesh command '<verb>'. Type `.mesh help` for the list.` ``, where `<verb>`
   is the word typed, or the group and the word after it. The flat verbs from before the commands were grouped, such as
@@ -120,9 +124,10 @@ what each prints.
   it does not take answers `Unexpected '<token>'.` followed by its usage.
 - **TAB completion** knows every verb name and, per verb, the flags and the data rows it takes (peers, knocks,
   trust records, share patterns, pending ids); each section below says what it offers. Every verb that takes a
-  destination completes it from the same row, `<name or id8> . <dest8> . <trust> . <hops> hops . heard <age>`:
-  the trust record's label, else the announced name, else the identity's short hash (or the destination's own, for
-  a block on a hash never heard); the destination's short hash; the trust column's word (`trusted`, `known`,
+  destination completes it from the same row, `<user> / <session> . <dest8> . <trust> . <hops> hops . heard <age>`:
+  the session named as in `.mesh people list` (a row whose destination does not re-derive from the identity it
+  claims, or a knock, borrows no name and reads its short hashes, `unnamed` for the user when no identity is
+  known); the destination's short hash; the trust column's word (`trusted`, `known`,
   `untrusted`, `blocked (instance)`, `blocked (identity)`); then how far and how long ago it was heard, or
   `heard never` for a record no cache has heard from. A destination with several cached knocks is offered once,
   with its newest knock's age. A knocker's row ends with its intro, when it sent one; a destination the peer table
@@ -294,28 +299,28 @@ TAB offers: `--yes`.
 ### `.mesh people list`
 
 ```text
-┌────────────────────┬──────────┬──────────┬───────────┬──────┬───────────┬─────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────┐
-│ name               ┆ dest     ┆ identity ┆ trust     ┆ hops ┆ last seen ┆ state                                                                                                                                                                           │
-╞════════════════════╪══════════╪══════════╪═══════════╪══════╪═══════════╪═════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════╡
-│ (you: temp)        ┆ 2c3d4e5f ┆ 8b9c0d1e ┆ trusted   ┆    1 ┆ 3s ago    ┆                                                                                                                                                                                 │
-├╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌┼╌╌╌╌╌╌╌╌╌╌┼╌╌╌╌╌╌╌╌╌╌┼╌╌╌╌╌╌╌╌╌╌╌┼╌╌╌╌╌╌┼╌╌╌╌╌╌╌╌╌╌╌┼╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌┤
-│ (you, gone)        ┆ 6a7b8c9d ┆ 8b9c0d1e ┆ trusted   ┆    1 ┆ 5m ago    ┆ (no route: no path, its link failed or its session ended; a restarted relay has none until the peer announces; it may have left; run .mesh people list after its next announce) │
-├╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌┼╌╌╌╌╌╌╌╌╌╌┼╌╌╌╌╌╌╌╌╌╌┼╌╌╌╌╌╌╌╌╌╌╌┼╌╌╌╌╌╌┼╌╌╌╌╌╌╌╌╌╌╌┼╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌┤
-│ maki-laptop (maki) ┆ 1a2b3c4d ┆ 9f8e7d6c ┆ trusted   ┆    1 ┆ 12s ago   ┆                                                                                                                                                                                 │
-├╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌┼╌╌╌╌╌╌╌╌╌╌┼╌╌╌╌╌╌╌╌╌╌┼╌╌╌╌╌╌╌╌╌╌╌┼╌╌╌╌╌╌┼╌╌╌╌╌╌╌╌╌╌╌┼╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌┤
-│ bob                ┆ 7c8d9e0f ┆ 4a5b6c7d ┆ trusted   ┆    1 ┆ 40s ago   ┆ (no route: no path, its link failed or its session ended; a restarted relay has none until the peer announces; it may have left; run .mesh people list after its next announce) │
-├╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌┼╌╌╌╌╌╌╌╌╌╌┼╌╌╌╌╌╌╌╌╌╌┼╌╌╌╌╌╌╌╌╌╌╌┼╌╌╌╌╌╌┼╌╌╌╌╌╌╌╌╌╌╌┼╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌┤
-│ carol              ┆ 4d5e6f7a ┆ 5f6a7b8c ┆ trusted   ┆    1 ┆ 25m ago   ┆ (left 3m ago: it said it was leaving the mesh)                                                                                                                                  │
-├╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌┼╌╌╌╌╌╌╌╌╌╌┼╌╌╌╌╌╌╌╌╌╌┼╌╌╌╌╌╌╌╌╌╌╌┼╌╌╌╌╌╌┼╌╌╌╌╌╌╌╌╌╌╌┼╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌┤
-│ bob                ┆ 3b4c5d6e ┆ 4a5b6c7d ┆ trusted   ┆    1 ┆ 2h ago    ┆ (superseded by 7c8d9e0f: same identity announced a new instance)                                                                                                                │
-├╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌┼╌╌╌╌╌╌╌╌╌╌┼╌╌╌╌╌╌╌╌╌╌┼╌╌╌╌╌╌╌╌╌╌╌┼╌╌╌╌╌╌┼╌╌╌╌╌╌╌╌╌╌╌┼╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌┤
-│ (no name)          ┆ 5e6f7a8b ┆ 0c1d2e3f ┆ untrusted ┆    2 ┆ 2h ago    ┆ (stale: no announce for 2 heartbeats; forgotten after about 3 h)                                                                                                                │
-└────────────────────┴──────────┴──────────┴───────────┴──────┴───────────┴─────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────┘
+┌────────────┬────────────────┬───────────┬──────┬───────────┬─────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────┬─────────────────────┐
+│ user       ┆ session        ┆ trust     ┆ hops ┆ last seen ┆ state                                                                                                                                                                           ┆ hashes              │
+╞════════════╪════════════════╪═══════════╪══════╪═══════════╪═════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════╪═════════════════════╡
+│ you        ┆ test-session-2 ┆ trusted   ┆    1 ┆ 3s ago    ┆                                                                                                                                                                                 ┆ 8b9c0d1e / 2c3d4e5f │
+├╌╌╌╌╌╌╌╌╌╌╌╌┼╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌┼╌╌╌╌╌╌╌╌╌╌╌┼╌╌╌╌╌╌┼╌╌╌╌╌╌╌╌╌╌╌┼╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌┼╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌┤
+│ you        ┆ temp (ended)   ┆ trusted   ┆    1 ┆ 5m ago    ┆ (no route: no path, its link failed or its session ended; a restarted relay has none until the peer announces; it may have left; run .mesh people list after its next announce) ┆ 8b9c0d1e / 6a7b8c9d │
+├╌╌╌╌╌╌╌╌╌╌╌╌┼╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌┼╌╌╌╌╌╌╌╌╌╌╌┼╌╌╌╌╌╌┼╌╌╌╌╌╌╌╌╌╌╌┼╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌┼╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌┤
+│ Bob        ┆ 7c8d9e0f       ┆ trusted   ┆    1 ┆ 40s ago   ┆ (no route: no path, its link failed or its session ended; a restarted relay has none until the peer announces; it may have left; run .mesh people list after its next announce) ┆ 4a5b6c7d / 7c8d9e0f │
+├╌╌╌╌╌╌╌╌╌╌╌╌┼╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌┼╌╌╌╌╌╌╌╌╌╌╌┼╌╌╌╌╌╌┼╌╌╌╌╌╌╌╌╌╌╌┼╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌┼╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌┤
+│ Bob        ┆ 3b4c5d6e       ┆ trusted   ┆    1 ┆ 2h ago    ┆ (superseded by 7c8d9e0f: same user announced a new session)                                                                                                                     ┆ 4a5b6c7d / 3b4c5d6e │
+├╌╌╌╌╌╌╌╌╌╌╌╌┼╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌┼╌╌╌╌╌╌╌╌╌╌╌┼╌╌╌╌╌╌┼╌╌╌╌╌╌╌╌╌╌╌┼╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌┼╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌┤
+│ carol      ┆ 4d5e6f7a       ┆ trusted   ┆    1 ┆ 25m ago   ┆ (left 3m ago: it said it was leaving the mesh)                                                                                                                                  ┆ 5f6a7b8c / 4d5e6f7a │
+├╌╌╌╌╌╌╌╌╌╌╌╌┼╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌┼╌╌╌╌╌╌╌╌╌╌╌┼╌╌╌╌╌╌┼╌╌╌╌╌╌╌╌╌╌╌┼╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌┼╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌┤
+│ Coworker A ┆ review         ┆ trusted   ┆    1 ┆ 12s ago   ┆                                                                                                                                                                                 ┆ 9f8e7d6c / 1a2b3c4d │
+├╌╌╌╌╌╌╌╌╌╌╌╌┼╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌┼╌╌╌╌╌╌╌╌╌╌╌┼╌╌╌╌╌╌┼╌╌╌╌╌╌╌╌╌╌╌┼╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌┼╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌┤
+│ 0c1d2e3f   ┆ 5e6f7a8b       ┆ untrusted ┆    2 ┆ 2h ago    ┆ (stale: no announce for 2 heartbeats; forgotten after about 3 h)                                                                                                                ┆ 0c1d2e3f / 5e6f7a8b │
+└────────────┴────────────────┴───────────┴──────┴───────────┴─────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────┴─────────────────────┘
 1a2b3c4d key changed: announced under identity 2b3c4d5e 5m ago; the grant stays with 9f8e7d6c. If the peer rotated, verify out of band, then .mesh access trust 6d7e8f9a6d7e8f9a6d7e8f9a6d7e8f9a; otherwise .mesh access block --identity 2b3c4d5e2b3c4d5e2b3c4d5e2b3c4d5e; .mesh access revoke 1a2b3c4d1a2b3c4d1a2b3c4d1a2b3c4d stops serving the old key
-7 peer(s). Names are peer-supplied text. Full hashes: `.mesh people info <dest>`.
-Type a session name or a trust label in place of a hash, as in `.mesh people status <name>` or `.mesh messaging send <name> <text>`; give an instance a label with `.mesh access trust <dest> --label <name>`.
+5 users and 7 sessions. A name a peer advertised is its own text; hashes reads <user hash> / <session hash>, and `.mesh people info <who>` shows them whole.
+Type a user, a session or <user>/<session> in place of a hash, as in `.mesh people status <user>/<session>` or `.mesh messaging send <session> <text>`; `.mesh people name <user> "name"` names a user and `.mesh people name <user>/<session> "name"` one of their sessions.
 trust: trusted = this instance is served; known = its identity is known, this instance is not trusted; untrusted = nothing known; blocked (instance) = .mesh access block <destination>; blocked (identity) = .mesh access block --identity <identity>
-stale = silent for 2+ hourly heartbeats, dropped after about 3 h; superseded = this identity moved to the instance named; left = the instance said it was leaving the mesh, until it announces again or is heard over a link; no route = this node has no path to it (a relay that restarted has none until the peer announces again), its last link failed, or the session has ended, and it may have left the mesh, so wait for its next announce and run .mesh people list again; (you: <session>) = your session of that name, running on this computer; (you, gone) = your session on this computer that has ended; (you) = another session of yours on this config dir that is not running here; <label> (<name>) = your trust label, then the name the peer announces; instance = a running session; identity = a person or an installation, which can run several instances
+stale = silent for 2+ hourly heartbeats, dropped after about 3 h; superseded = this user moved to the session named; left = the session said it was leaving the mesh, until it announces again or is heard over a link; no route = you have no path to it (a relay that restarted has none until the peer announces again), its last link failed, or the session has ended, and it may have left the mesh, so wait for its next announce and run .mesh people list again; you = your own sessions on this config dir, by session name when it runs on this computer, (ended) once it has stopped; a user or session shows the name you gave it, else the one it advertised, else its short hash; user = a person or an installation, which can run several sessions
 ```
 
 Trust is one of `trusted`, `known`, `untrusted`, `blocked (instance)`, `blocked (identity)`; `trusted` is an instance
@@ -326,20 +331,23 @@ one `.mesh access block <destination>` refused, whatever its identity's standing
 this instance is served; known = its identity is known, this instance is not trusted; untrusted = nothing known;
 blocked (instance) = .mesh access block <destination>; blocked (identity) = .mesh access block --identity <identity>`. The `last
 seen` column keeps the age; the `state` column says why a row is not current, and the last line is the legend: `stale =
-silent for 2+ hourly heartbeats, dropped after about 3 h; superseded = this identity moved to the instance named; left =
-the instance said it was leaving the mesh, until it announces again or is heard over a link; no route = this node has
+silent for 2+ hourly heartbeats, dropped after about 3 h; superseded = this user moved to the session named; left =
+the session said it was leaving the mesh, until it announces again or is heard over a link; no route = you have
 no path to it (a relay that restarted has none until the peer announces again), its last link failed, or the session
-has ended, and it may have left the mesh, so wait for its next announce and run .mesh people list again;
-(you: <session>) = your session of that name, running on this computer; (you, gone) = your session on this computer
-that has ended; (you) = another session of yours on this config dir that is not running here; <label> (<name>) = your
-trust label, then the name the peer announces; instance = a running session; identity = a person or an installation,
-which can run several instances`. A peer you labelled is named by your label, then the
-name it announces in parentheses (`maki-laptop (maki)`), and the line under the count teaches typing that label or a
-session name in place of a hash. A heartbeat is an hour (plus a minute of slack, so the relay never counts a heartbeat
+has ended, and it may have left the mesh, so wait for its next announce and run .mesh people list again; you = your
+own sessions on this config dir, by session name when it runs on this computer, (ended) once it has stopped; a user or
+session shows the name you gave it, else the one it advertised, else its short hash; user = a person or an
+installation, which can run several sessions`. Each row is one session: the `user` and `session` columns name it as
+every other line does, `<user> / <session>`, and the `hashes` column gives the short user and session hashes behind
+the names. Rows are grouped by user: you first, then the users with a name in alphabetical order, then the rest in the
+order they were first heard. The line under the count teaches typing a name or `<user>/<session>` in place of a hash
+and naming a user or a session with [`.mesh people name`](#mesh-people-name). A name a peer only announces (its
+display name) is not shown here; `.mesh people info` prints it on its `name:` line. A heartbeat is an hour (plus a
+minute of slack, so the relay never counts a heartbeat
 as early). A stale row is one that has not announced for two heartbeats and is dropped from the table after three. A
-superseded row is a stale row whose identity has since announced from another destination (as after `.mesh on
---fresh`) under the same name; the marker names the new instance and the old row still ages out on its own. Two live
-instances under one identity (two sessions on one host) are never marked: a row still announcing is current.
+superseded row is a stale row whose user has since announced from another session (as after `.mesh on
+--fresh`) under the same announced name; the marker names the new session and the old row still ages out on its own.
+Two live sessions of one user (two sessions on one host) are never marked: a row still announcing is current.
 A row reads `no route` when this node's transport holds no path to its destination right now, when the last link this
 node tried to open to it never came up, or when it is a session of yours on this computer that has ended. The listing
 only reads the paths the transport already holds and never asks the network, so it costs nothing; a session that
@@ -363,19 +371,19 @@ Nothing is tried over a link to a `left` peer: `.mesh messaging send` and `.mesh
 and say so (see [`.mesh messaging send`](#mesh-messaging-send)); with no propagation node known they report the peer unreachable at
 once. A question still open with it reads `peer left <age>` in [`.mesh messaging sent`](#mesh-envoy-questions-mesh-files-requests-and-mesh-messaging-sent), and when it announces
 again or reaches this node over a link you get one idle line saying it is back.
-A row announcing this node's own identity (another session of yours on this config dir) is named
-`(you)` in the `name` column instead of its display name. When that session runs on this computer, the row names it:
-`(you: <session>)`, with the session's name; once it has ended, the row reads `(you, gone)` with `no route`, and its
-name no longer stands in for a hash. Each node files its destination and session in `<cache>/mesh/instances.json` when
+A row announcing this node's own identity (another session of yours on this config dir) reads `you` in the `user`
+column. When that session runs on this computer, the `session` column names it by its session name; once it has ended,
+the name carries ` (ended)` and the row reads `no route`, and its name no longer stands in for a hash. A session of
+yours that never ran on this computer reads its short hash. Each node files its destination and session in `<cache>/mesh/instances.json` when
 it joins and files it again under the new name after `.fork` or `.save session <name>`. When it stops, and for the
 instance a `.fork` leaves behind, the entry is kept as gone rather than removed, and so is an entry whose process has
 exited (the entry records the process id and its start time, so a later process that was handed the same id does not
 keep it); a gone entry is dropped once it is about 3 h old. The file stays on this computer, so no peer ever learns
 your session names.
-`.mesh people info <dest>` prints the stale or superseded marker on its `last seen` line. A peer running an incompatible protocol version has
+`.mesh people info <who>` prints the stale or superseded marker on its `last seen` line. A peer running an incompatible protocol version has
 the compatibility line in its `state` cell, under the marker if it has one. A trusted instance that later announced
-under a different identity (its key changed) gets a plain line under the table, before the `N peer(s)` line, led by
-the instance's `dest`; one line per marked row, in the order of the rows. The line is kept out of the table so the
+under a different identity (its key changed) gets a plain line under the table, before the `N users and M sessions`
+line, led by the session's short hash; one line per marked row, in the order of the rows. The line is kept out of the table so the
 hashes in it are never split across lines and stay copyable:
 
 ```text
@@ -391,7 +399,7 @@ instead.
 When no heard peer announces from the new destination, the middle reads
 `then .mesh access trust its new destination once heard`.
 
-With nothing heard yet: `No peers heard yet. Nodes appear here as their announces arrive.`
+With nothing heard yet: `No users or sessions heard yet. Sessions appear here as their announces arrive.`
 
 TAB offers: nothing; the verb takes no arguments.
 
@@ -488,7 +496,13 @@ store holds (`3 conversations, 2 identities`), or `unreadable: <error>` when the
 this instance's store alone; `.mesh envoy memory forget all --dry-run` shows the total across every instance store under
 the cache directory. See [Conversation memory](Mesh#conversation-memory).
 
-`.mesh people info <destination>` needs the node on and prints `destination:`, `identity:`, `name:`, `trust:`, `protocol:`,
+`.mesh people info <who>` needs the node on. Given a user (their name, or a user hash), it prints `user: <name> (<where
+the name comes from>)` (`the name you gave`, `the name they advertise`, or `no name; .mesh people name <user8> "name"
+gives one`), `user hash:` in full, then `sessions:` with one line per session of theirs you know,
+`<user> / <session> . <session hash> . <trust> . last seen <age>`, and the footer `A name a user advertised is their own
+text; .mesh people info <user>/<session> shows one session in full.` Given a session (a session name,
+`<user>/<session>` or a session hash) it opens with `who: <user> / <session>` and prints `destination:`, `identity:`,
+`name:` (the name the session announces), `trust:`, `protocol:`,
 `hops:`, `last seen:` (followed, as in `.mesh people list`, by `(left <age>: it said it was leaving the mesh)`, a
 `superseded` or a `stale` note when one applies), then `knocked: no` or `knocked: <age>, intro: <text>`, and the footer
 `Names and intros are peer-supplied text.` A destination in neither the peer table nor the knock cache is asked of
@@ -501,6 +515,29 @@ request and waits up to 5 s for a route, and a `message`, `knock` or `request` t
 to store-and-forward on a propagation node.
 
 TAB offers: the heard peers, then the knockers (one row per destination).
+
+### `.mesh people name`
+
+`.mesh people name <user> "name"` gives a user the name you call them; `.mesh people name <user>/<session> "name"`
+names one of their sessions. `<user>` and `<session>` are names or hash prefixes, as everywhere else, and
+`--clear` in place of the name takes your name off again, so the one the peer advertised (or the short hash) shows.
+The name stays on this computer, in the `people:` section of the trust list, and is never sent to anyone; a name you
+gave always wins over one the peer advertises. On success it prints
+`` `<user> / <session> is now <user> / <name>; type `<name>` in place of its hash (<hash8>). The name stays on this computer and is never sent to anyone.` ``
+(the user alone when you named a user), or `Cleared the name you gave <hash8>; it shows as <user> / <session>.`
+A name is at most 64 characters, cannot contain `/` (it separates a user from a session), cannot be `you` or
+`unnamed`, cannot be 8 or more hex characters (it would read as a hash) and cannot hold control or invisible
+characters. Names are compared ignoring case: a user's name must differ from every other user's and session's name
+and from your own session names, and a session's name from every user's name and from that same user's other
+sessions; a name that breaks this is refused with
+`Another person or session already has that name (names are compared ignoring case); nothing was changed. .mesh people list shows the names in use; pick another.`
+Two users' sessions may share a name (each user's laptop can be `laptop`): `<user>/<session>` picks one, and the
+bare name is then refused listing both. A name you give a user hides a name another user only advertised, case
+aside; that user then reads as their short hash.
+Your own sessions go by their session names and you are always `you`, so naming yourself is refused. Trust is not
+touched: a name is only how a peer reads to you.
+
+TAB offers: nothing; type the user or session as `.mesh people list` names it.
 
 ## The status card and the brief
 
@@ -530,7 +567,7 @@ text as the `.mesh config show` row, counting this instance's store alone.
 `` `Objective set to "<objective>" for this session; peers that ask see it in this node's status card; unless brief mode is off, your envoy also answers from it. `.mesh status clear` removes it.` ``
 `.mesh status clear` prints `Objective override cleared; the card shows the session's own objective.`
 
-`.mesh people status <destination>` asks a trusted peer for its card: it prints `Asking <dest8> for its status card; Ctrl-C cancels...`,
+`.mesh people status <session>` asks a trusted peer for its card: it prints `Asking <dest8> for its status card; Ctrl-C cancels...`,
 then an empty line, then the card in the same shape. Only trusted destinations are asked:
 `` `<dest8> is untrusted in this node's trust list; `.mesh people list` shows the standing. Status is only requested from trusted destinations.` ``
 A trusted peer this node's transport holds no route to (its announce was heard before a restart, say, and it has not
@@ -552,7 +589,7 @@ A peer that has your identity on its list but has not trusted this instance refu
 which side has to act (`<name>` is the peer's announced display name, in quotes with any quote inside it turned into
 an apostrophe, and a peer without one is named by `<dest8>` alone; `<hash>` is this node's own destination, the one
 the peer's owner trusts):
-`"<name>" (<dest8>) refused the request: it has not trusted this instance (<hash>). Its owner can run .mesh access trust <hash> (or .mesh access unblock <hash> if it blocked this instance). (This node does trust <dest8>.) A status request is answered live or not at all; nothing queues it for later.`
+`"<user> / <session>" (<dest8>) refused the request: it has not trusted this instance (<hash>). Its owner can run .mesh access trust <hash> (or .mesh access unblock <hash> if it blocked this instance). (This node does trust <dest8>.) A status request is answered live or not at all; nothing queues it for later.`
 A peer that has never trusted anything of your identity drops the request without a reply, and after 30 s you read
 `no answer from <dest8>: most likely it has not trusted this instance (<hash>). Its owner can run .mesh access trust <hash> (or .mesh access unblock <hash> if it blocked this instance). A status request is answered live or not at all; nothing queues it for later.`
 (see [Knocks](Mesh-Trust-Model#knocks)).
@@ -589,26 +626,27 @@ TAB offers: `note `, `auto`, `manual`, `off`; after `note`: `clear`.
 One block per waiting message, a blank line between blocks, then the inbox is empty:
 
 ```text
-message . from bob (5e6f7a8b) . direct . 14:02 UTC . thread 3f4a5b6c
+message . from Bob / 5e6f7a8b (5e6f7a8b) . direct . 14:02 UTC . thread 3f4a5b6c
   build status
   the CI run is green; the log is attached
   file: ci.log (2048 B) -> ~/.cache/coyote/mesh/inbox/<instance id>/5e6f7a8b9c0d1e2f5e6f7a8b9c0d1e2f/ci.log
 
-reply . from alice (1a2b3c4d) . store-and-forward . 14:05 UTC . thread 7c9d2e1f
+reply . from Coworker A / review (1a2b3c4d) . store-and-forward . 14:05 UTC . thread 7c9d2e1f
   yes, merged
   answered, awaiting collect
 
-this node -> bob (5e6f7a8b) . direct . 14:06 UTC . answering 3f4a5b6c
+you -> Bob / 5e6f7a8b (5e6f7a8b) . direct . 14:06 UTC . answering 3f4a5b6c
   Read it; the run is green on my side too.
 ```
 
 The header line is painted in the tool-call colour (plain under `NO_COLOR`) and reads, dot-separated: the kind
-(`message`, `ask`, `reply` or `bulletin`), `from <name> (<dest8>)` (`from unknown ()` for a message that names no
-source), the route (`direct` or `store-and-forward`), the arrival time, and `thread <id8>`, the conversation the
+(`message`, `ask`, `reply` or `bulletin`), `from <user> / <session> (<dest8>)` (named as in `.mesh people list`;
+`from unknown ()` for a message that names no source), the route (`direct` or `store-and-forward`), the arrival
+time, and `thread <id8>`, the conversation the
 message belongs to (its own id when it opened one). A reply to something other than the thread's root adds
 `reply to <id8>`. A reply this node itself sent, whether its envoy answered the peer, you typed the answer with
 `.mesh envoy answer` or you declined it with `.mesh envoy dismiss` (the inbox cannot tell the envoy's answer from yours; the id
-answered is the same), heads `this node -> <peer> (<dest8>)`
+answered is the same), heads `you -> <user> / <session> (<dest8>)`
 instead, naming the peer it answered, and ends `answering <id8>`, the id it answered; `mesh__check_inbox` marks those
 entries `from_self: true`, marked when this node files them, so they stay marked after `.mesh off`. Its disposition
 line reads `disposition: answered (you answered; the question is closed)` or `disposition: refused (you declined to answer)`.
@@ -642,34 +680,34 @@ to; a section with nothing in it reads `<title>: none` on its header line:
 
 ```text
 Waiting for YOU (2)     answer: .mesh envoy answer <id> "<text>" . dismiss: .mesh envoy dismiss <id>
-  1. alice (1a2b3c4d) asked 2m ago . expires in 6d . id 7c9d2e1f
+  1. Coworker A / review (1a2b3c4d) asked 2m ago . expires in 6d . id 7c9d2e1f
      "Please delete docs/notes.md."
-     envoy asks: alice wants docs/notes.md deleted here; do you want that done?
-  2. maki-laptop (maki) (2b3c4d5e) asked 8s ago . expires in 6d . id 320b8f7b
+     envoy asks: Coworker A wants docs/notes.md deleted here; do you want that done?
+  2. maki / laptop (2b3c4d5e) asked 8s ago . expires in 6d . id 320b8f7b
      "Please rename src/main.rs to app.rs and commit it."
 Access requests (1)     grant: .mesh files grant <id> [--standing] . refuse: .mesh files refuse <id>
-  1. alice (1a2b3c4d) asked 1m ago . expires in 6d . id 9e8d7c6b
+  1. Coworker A / review (1a2b3c4d) asked 1m ago . expires in 6d . id 9e8d7c6b
      2 paths
 Asked by this node (2)  collect: mesh__collect --id <id> (the model) . follow up: .mesh messaging follow-up <id> "<text>"
-  1. -> bob (5e6f7a8b) 3m ago . open . peer left 1m ago . id 3f4a5b6c
+  1. -> Bob / 5e6f7a8b (5e6f7a8b) 3m ago . open . peer left 1m ago . id 3f4a5b6c
      "Please rename the branch before you merge it."
-  2. -> bob (5e6f7a8b) 1h ago . open . id 8d9e0f1a
+  2. -> Bob / 5e6f7a8b (5e6f7a8b) 1h ago . open . id 8d9e0f1a
      "Which tests still fail on main?"
-     asked by (you: temp) . collect it from that session
+     asked by you / temp . collect it from that session
 ```
 
 The section headers are painted in the tool-call colour (plain under `NO_COLOR`). Entries are numbered within their
-section. A peer's question or access request reads `<name> (<dest8>) asked <age> . expires in <span> . id <id8>`; a
-question this node asked reads `-> <name> (<dest8>) <age> . <state> . id <id8>`. The peer is `<name> (<dest8>)` (the
-short destination standing in for the name when this node has never heard one, so an unheard asker reads
-`<dest8> (<dest8>)`, one of your own sessions running on this computer reads `(you: <session>) (<dest8>)` and a peer
-you labelled reads `<label> (<name>) (<dest8>)`, as in `.mesh people list`), the age is relative, and `expires in <span>`
+section. A peer's question or access request reads `<user> / <session> (<dest8>) asked <age> . expires in <span> . id <id8>`; a
+question this node asked reads `-> <user> / <session> (<dest8>) <age> . <state> . id <id8>`. The peer is named as in
+`.mesh people list` (the short hashes standing in for a user or session with no name, so an asker nobody named
+reads `<user8> / <dest8> (<dest8>)`, one of your own sessions running on this computer reads
+`you / <session> (<dest8>)`, and a user you named reads `<name> / <session> (<dest8>)`), the age is relative, and `expires in <span>`
 is the time the entry has left (`6d`, `23h`, `12m`,
 `45s`). An asked question's state is `open`, `escalated: the peer's human has been asked` or `answered, awaiting
 collect`; an `open` or `escalated` one whose peer said it was leaving the mesh carries `. peer left <age>` after the
 state, until the peer announces again (the question stays open meanwhile: a reply can still come once it is back).
 When it does announce, you get one idle line for all the questions still open with it,
-`[mesh:reply] <name> is back; your question from <age> is still open; .mesh messaging sent lists it` (for several:
+`[mesh:reply] <user> / <session> is back; your question from <age> is still open; .mesh messaging sent lists it` (for several:
 `your <n> questions, the oldest from <age>, are still open; .mesh messaging sent lists them`); a peer you have nothing open
 with comes back silently.
 Under the entry, indented to its text and word-wrapped to the terminal width, come the question in double
@@ -684,7 +722,7 @@ collected (the model calls `mesh__collect`) and how to follow up with `.mesh mes
 
 `Asked by this node` also lists the questions your other sessions on this config dir asked (every session keeps its
 own; they share one identity). Such an entry carries one more line naming the session that asked it:
-`asked by (you: <session>)` while that session runs, `asked by (you, gone: <session>)` once it has ended, or
+`asked by you / <session>` while that session runs, `asked by you / <session> (ended)` once it has ended, or
 `asked by another session` when this computer no longer lists it, then `collect it from that session`. Only the session
 that asked a question can collect its reply or follow it up; `.mesh messaging follow-up <id>` on such an entry is refused with the
 session's name and the command to run there (for an ended session, resume it with `.session <session>` and `.mesh on`
@@ -819,7 +857,7 @@ A destination not in the peer table is asked of the mesh first, behind
 and when the answer is not a Coyote node's announce, with `<dest8> answered, but not as a Coyote node; check the hash.`
 A trusted peer that has not trusted this instance in turn refuses the message out loud, and the line says which side
 has to act (`<hash>` is this node's own destination, the one the peer's owner trusts; the peer's name stays in its quotes):
-`"<name>" (<dest8>) refused the request: it has not trusted this instance (<hash>). Its owner can run .mesh access trust <hash> (or .mesh access unblock <hash> if it blocked this instance). (This node does trust <dest8>.)`
+`"<user> / <session>" (<dest8>) refused the request: it has not trusted this instance (<hash>). Its owner can run .mesh access trust <hash> (or .mesh access unblock <hash> if it blocked this instance). (This node does trust <dest8>.)`
 `--yes` counts either directly before the destination or as the first word after it; anywhere else it is text to
 send. `--attach <path> [--force]` works as it does for `.mesh envoy answer`; the attaching line is printed before
 `Send it?`, and a reference's lend is taken back if the send fails.
@@ -831,18 +869,19 @@ TAB offers: the heard peers this node trusts and `--yes`; after the destination 
 
 `.mesh messaging broadcast "text"` previews
 `This sends a bulletin to every peer this node trusts that has a known path right now. Peers you have not trusted receive nothing.`,
-asks `Send the bulletin?` and prints one line per recipient followed by a tally:
+asks `Send the bulletin?` and prints one line per recipient, named `<user> / <session>` as in `.mesh people list`,
+followed by a tally:
 
 ```text
-  alice (1a2b3c4d): delivered
-  bob (5e6f7a8b): store-and-forward
-  (no name) (9c8d7e6f): unreachable: <reason>
+  Coworker A / review (1a2b3c4d): delivered
+  Bob / 5e6f7a8b (5e6f7a8b): store-and-forward
+  0a1b2c3d / 9c8d7e6f (9c8d7e6f): unreachable: <reason>
 Bulletin <id8>: 1 delivered, 1 store-and-forward, 1 unreachable, 0 refused.
 ```
 
 A recipient that has not trusted this instance is counted refused, and its line carries the peer's own refusal in
 place of a `refused: <reason>`, in the words `.mesh messaging send` prints for it:
-`  carol (0c1d2e3f): "carol" (0c1d2e3f) refused the request: it has not trusted this instance (<hash>). Its owner can run .mesh access trust <hash> (or .mesh access unblock <hash> if it blocked this instance). (This node does trust 0c1d2e3f.)`
+`  carol / 0c1d2e3f (0c1d2e3f): "carol / 0c1d2e3f" (0c1d2e3f) refused the request: it has not trusted this instance (<hash>). Its owner can run .mesh access trust <hash> (or .mesh access unblock <hash> if it blocked this instance). (This node does trust 0c1d2e3f.)`
 
 A recipient still busy with a message from this identity, and one whose wait ran out before the peer could have
 stayed silent (this node's own side was slow, or the answer was still in transfer), keep rows of their own, each with
@@ -951,7 +990,7 @@ and an unreachable peer with no propagation node heard is the error
 A peer that refuses a message or a status request from an instance it has not trusted names the command its owner
 runs, and ends on the fact that this node does trust it. Unless the peer blocked this instance or saw this identity's
 key change (the wire does not say), the refused request itself reached it as a knock:
-`"<name>" (<dest8>) refused the request: it has not trusted this instance (<hash>). Its owner can run .mesh access trust <hash> (or .mesh access unblock <hash> if it blocked this instance). (This node does trust <dest8>.)`
+`"<user> / <session>" (<dest8>) refused the request: it has not trusted this instance (<hash>). Its owner can run .mesh access trust <hash> (or .mesh access unblock <hash> if it blocked this instance). (This node does trust <dest8>.)`
 
 TAB offers: the heard peers, trusted or not, minus the blocked destinations and a blocked identity's instances (the
 verb refuses both), `--yes`, `--intro `.
@@ -995,7 +1034,6 @@ there is no mesh to ask, does `trust` answer with its generic error:
   `This is your own identity: your other sessions on this config dir can now message this one.` Run again once it is
   granted, it asks nothing and writes nothing, and prints
   `This is your own identity: your other sessions on this config dir can now message this one. It is already trusted for every instance, so nothing was changed; .mesh access revoke --identity <identity> takes the grant back.`
-  A run with a new `--label` still asks and updates the label.
   The node's own identity is normally granted already: the first `.mesh on` on a config dir writes that grant,
   labelled "this node", so this form is only needed after you withdrew it with `.mesh access revoke --identity`. A grant
   you made yourself before that first start keeps its label. Re-trusting your own identity is never done for you,
@@ -1010,7 +1048,9 @@ there is no mesh to ask, does `trust` answer with its generic error:
   `90m`. Blocked destinations and identities are never pruned and are not listed. `--prune --yes` is refused:
   `` `.mesh access revoke --stale` takes `--confirm prune-<N>` from a dry run, not `--yes`. ``
 
-`--label "text"` stores your own label on the record; the prune and untrust dry runs list records by it.
+`access trust` takes no name: give a user or a session the name you call it with
+[`.mesh people name`](#mesh-people-name), which the prune and untrust dry runs, like every other line, then show.
+A label an earlier Coyote stored with the retired `--label` flag became that user's or session's name.
 Trusting an instance or identity that is blocked is refused:
 `` `Identity <identity> is blocked. Run `.mesh access unblock --identity <identity>` first if you want to trust it.` ``
 
@@ -1024,9 +1064,9 @@ ones); `--prune` (then `--older-than `, `--dry-run`, `--confirm `).
   Preview
   `This untrusts instance <dest8>: its destination record goes; the identity <id8> stays known. It is served no longer; a knock from it will be filed again.`,
   question `Untrust <dest8>?`, result
-  `Untrusted <name> (<dest8>): its destination record is gone; the identity <id8> stays known. It is served no longer; a knock from it will be filed again.`
-  where `<name>` is the identity record's label, else the destination record's, else the peer table's display name,
-  else `<id8>`. A deny on the destination stays, and the preview and the result then end
+  `Untrusted <who> (<dest8>): its destination record is gone; the identity <id8> stays known. It is served no longer; a knock from it will be filed again.`
+  where `<who>` names the session as every other line does, user then session, under the identity its record is
+  bound to, never one a peer row now claims. A deny on the destination stays, and the preview and the result then end
   `It stays blocked, so it is refused without a knock; .mesh access unblock <destination> lifts that.` in place of the knock sentence.
   `--dry-run` prints the preview and `This was a dry run; nothing changed.` An instance of an identity trusted with `--identity` is refused, since the
   grant would serve it anyway, and nothing is written:
@@ -1440,7 +1480,7 @@ any sub-verb but `forget`
 TAB offers: `forget `, then the identities the stores remember, each labelled by the heard peer's display name when
 the node knows it, else its 8-hex short, with its count (`Bo . 2 conversations`, `1a2b3c4d . 1 conversation`); with
 the node on, the trust list's identities the stores hold nothing of follow, less the blocked, as
-`<label> . nothing remembered` (the record's trust label, else the 8-hex short); `all` (`every remembered
+`<label> . nothing remembered` (the user's name, else the 8-hex short); `all` (`every remembered
 conversation`) is last. After an identity, its threads; then `--yes` and `--dry-run` (each dropped once the other is
 present).
 

@@ -113,7 +113,8 @@ your envoy answers them from.
 .mesh on                             # preview, then confirm
 .mesh people list                          # lists nodes as their announces arrive
 .mesh access trust <destination>            # on BOTH sides, after verifying the hash out of band
-.mesh people status <destination>           # the peer's status card
+.mesh people name <user> "name"            # what you call them; shown everywhere as <user> / <session>
+.mesh people status <session>               # the peer's status card
 .mesh messaging send <destination> "text"   # your own words, no model involved
 .mesh off
 ```
@@ -392,7 +393,7 @@ conversations of how many identities are held. The records live owner-only under
 Two things describe this session to peers, and only one of them is ever sent:
 
 > **Status card**: structured facts with no model in the loop, served to trusted peers that ask on `/status`. It is
-> what a peer sees when it looks at you (`.mesh people status <destination>`, `mesh__peers` with `with_status`).
+> what a peer sees when it looks at you (`.mesh people status <session>`, `mesh__peers` with `with_status`).
 >
 > **Brief**: what your envoy may say on your behalf when it answers a peer. It is composed for the envoy from the
 > status card, the session digest, your note and the todo list, in that order, as `mesh.brief` picks; it is never the

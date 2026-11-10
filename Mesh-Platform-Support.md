@@ -139,9 +139,9 @@ machines through joining, trusting, messaging, a knock and a key rotation, and s
    Expect: `This sends your text to w1 (<dest8>, trust: trusted) over the mesh.`, then `Send it?` (or pass `--yes`),
    then `Sent <id8> to <dest8> (via direct).` W1's envoy answers (a model call on W1) with a reply carrying
    `in_reply_to`; W2 asked no question (only `mesh__ask` opens one), so it delivers the answer as a message: W2
-   prints `[mesh:message] w1 says: ...` and `.mesh messaging inbox` on W2 shows
-   `message . from w1 (<dest8>) . direct . HH:MM UTC . thread <id8>` over the indented text; `.mesh messaging inbox` on W1
-   shows the answer it sent headed `this node -> w2 (<dest8>)` and ending `answering <id8>`. `[mesh:reply]` and a
+   prints `[mesh:message] <W1's user> / <W1's session> says: ...` and `.mesh messaging inbox` on W2 shows
+   `message . from <W1's user> / <W1's session> (<dest8>) . direct . HH:MM UTC . thread <id8>` over the indented text; `.mesh messaging inbox` on W1
+   shows the answer it sent headed `you -> <W2's user> / <W2's session> (<dest8>)` and ending `answering <id8>`. `[mesh:reply]` and a
    `reply` header appear only for answers to `mesh__ask` questions. Hooks: `mesh.message.sent` on W2 with
    `COYOTE_MESH_VIA=direct`; `mesh.message.received` on W1 with `COYOTE_MESH_ROUTED=envoy`.
 10. Knock check. W2: `.mesh off`, `.mesh on --fresh` (a new destination under the same identity), then
@@ -159,7 +159,7 @@ machines through joining, trusting, messaging, a knock and a key rotation, and s
     request fail at the path request, and then within 5 s:
     `` `Destination <hash> could not be reached: this node asked the network for a route to it and got no answer within 5 s (a relay that restarted has no path to it until it announces again). The peer may be offline or on a network this node cannot reach. A status request is answered live or not at all, so nothing was queued; try again in a minute. `.mesh people list` shows when it was last heard.` ``
     Expect W2 to see
-    `"w1" (<W1 dest8>) refused the request: it has not trusted this instance (<new W2 destination>). Its owner can run .mesh access trust <new W2 destination> (or .mesh access unblock <new W2 destination> if it blocked this instance). (This node does trust <W1 dest8>.) A status request is answered live or not at all; nothing queues it for later.`
+    `"<W1's user> / <W1's session>" (<W1 dest8>) refused the request: it has not trusted this instance (<new W2 destination>). Its owner can run .mesh access trust <new W2 destination> (or .mesh access unblock <new W2 destination> if it blocked this instance). (This node does trust <W1 dest8>.) A status request is answered live or not at all; nothing queues it for later.`
     and W1 to print
     `"w2" (identity <hash>) knocks from instance <hash>` with the `trust: | who: | silence:` line, and `.mesh access requests`
     lists it: W2's identity is on W1's list through the step 7 grant, but the new instance is not, which is the one

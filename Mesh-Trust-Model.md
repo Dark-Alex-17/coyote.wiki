@@ -53,7 +53,7 @@ Precedence when a request arrives, in order:
 What a grant gives the peer: it can fetch your status card, send you messages, ask your envoy questions, fetch the
 files in your share set and ask you for others with an access request (see [Mesh File Sharing](Mesh-File-Sharing)).
 Your own outbound is gated too. `.mesh messaging send` and `mesh__send` refuse a destination you do not trust
-(`Nothing is sent to a destination this node does not trust.`), and `.mesh people status <destination>` only asks trusted
+(`Nothing is sent to a destination this node does not trust.`), and `.mesh people status <session>` only asks trusted
 destinations.
 
 ## Knocks
@@ -69,7 +69,7 @@ so its `.mesh people status` waits out the 30 s request timeout and prints
 `no answer from <dest8>: most likely it has not trusted this instance (<hash>). Its owner can run .mesh access trust <hash> (or .mesh access unblock <hash> if it blocked this instance). A status request is answered live or not at all; nothing queues it for later.`
 An identity that is on your list, at any tier, asking from an instance you have not trusted is refused out loud: the
 requester reads
-`"<name>" (<dest8>) refused the request: it has not trusted this instance (<hash>). Its owner can run .mesh access trust <hash> (or .mesh access unblock <hash> if it blocked this instance). (This node does trust <dest8>.)`
+`"<user> / <session>" (<dest8>) refused the request: it has not trusted this instance (<hash>). Its owner can run .mesh access trust <hash> (or .mesh access unblock <hash> if it blocked this instance). (This node does trust <dest8>.)`
 (naming you by your display name in quotes and your short hash, and itself by the full destination you would trust;
 a quote inside the name becomes an apostrophe so peer text cannot pose as the rest of the line) and your side prints
 the knock line below. An instance you blocked with `.mesh access block <destination>` reads the same line but registers no

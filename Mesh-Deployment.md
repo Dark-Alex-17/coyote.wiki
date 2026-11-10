@@ -308,11 +308,11 @@ Call the laptops A and B; every step runs on both unless it names one.
    on the second only after its next announce, up to an hour later, and nothing hurries it (see
    [Relay gotchas](#relay-gotchas)). Brand-new peers appear within an hour; known peers are reachable at once. Until
    then the answer is
-   `No peers heard yet. Nodes appear here as their announces arrive.`; after, a table with one row per node under
-   the columns `name`, `dest`, `identity`, `trust`, `hops`, `last seen` and `state`; a peer just heard reads
-   `(no name)`, `<dest8>`, `<id8>`, `untrusted`, `1`, `12s ago` and an empty `state` cell (`<dest8>` is the first
-   8 characters of the destination; `display_name`, when set, replaces `(no name)`). Wait until both tables show
-   the other.
+   `No users or sessions heard yet. Sessions appear here as their announces arrive.`; after, a table with one row per
+   session under the columns `user`, `session`, `trust`, `hops`, `last seen`, `state` and `hashes`; a peer just heard
+   reads `<id8>`, `<dest8>`, `untrusted`, `1`, `12s ago`, an empty `state` cell and `<id8> / <dest8>` (`<dest8>` is
+   the first 8 characters of the destination, `<id8>` of the identity; `.mesh people name <id8> "name"` gives the
+   user a name). Wait until both tables show the other.
 4. Trusting: the person at A reads A's `destination:` row from the block above (the `destination` row of `.mesh config show`
    is the same value) to the person at B, over a call or the chat you already use, and B compares it character for
    character. Once A is listed in B's `.mesh people list`, the 8 characters that table shows are enough to read aloud and
@@ -325,9 +325,9 @@ Call the laptops A and B; every step runs on both unless it names one.
    Once each side has trusted the other, `.mesh people list` on both shows the other with trust `trusted`.
 5. First exchange, on A: `.mesh messaging send <B-destination> "hello from A"`. It previews `This sends your text to ...`,
    asks `Send it?` and prints `Sent <id8> to <dest8> (via direct).` On B, between prompts:
-   `[mesh:message] <A's name or dest8> said: hello from A; envoy replied: ...` once B's envoy has answered (a model
+   `[mesh:message] <A's user> / <A's session> said: hello from A; envoy replied: ...` once B's envoy has answered (a model
    call on B), and `.mesh messaging inbox` on B lists the message as `message . from ... . direct . HH:MM UTC . thread <id8>`
-   over `  hello from A`, and the answer under it headed `this node -> <A's name or dest8> (<dest8>)` and ending
+   over `  hello from A`, and the answer under it headed `you -> <A's user> / <A's session> (<dest8>)` and ending
    `answering <id8>`. The answer reaches A as a
    `[mesh:message] ... says: ...` line, as step 6 of [Two sessions on one host](#two-sessions-on-one-host) describes.
    Every other verb is on [Mesh Commands](Mesh-Commands).
@@ -459,7 +459,7 @@ In each: `.session <name>`, then `.mesh on`. Then:
    out the 30 s request timeout and prints
    `no answer from <A dest8>: most likely it has not trusted this instance (<B destination>). Its owner can run .mesh access trust <B destination> (or .mesh access unblock <B destination> if it blocked this instance). A status request is answered live or not at all; nothing queues it for later.`
    A prints nothing and its `.mesh access requests` stays empty. The silence is deliberate: a stranger gets no answer at all,
-   while a refusal out loud (`"<name>" (<dest8>) refused the request: it has not trusted this instance (<hash>). ...`,
+   while a refusal out loud (`"<user> / <session>" (<dest8>) refused the request: it has not trusted this instance (<hash>). ...`,
    naming the command the refusing side's owner runs) is what a peer gets when its identity is already on the list
    but the requesting instance is not (see
    [Knocks](Mesh-Trust-Model#knocks)).
@@ -569,7 +569,7 @@ inside it runs under the host's identity and trust list; see [Sandboxes](Sandbox
 
 ## Success looks like
 
-Both nodes list each other in `.mesh people list` as `trusted`, `.mesh people status <destination>` renders the other side's card
+Both nodes list each other in `.mesh people list` as `trusted`, `.mesh people status <session>` renders the other side's card
 within a few seconds, and a `.mesh messaging send` produces a `mesh.message.received` hook event on the receiver and, once the
 receiver's envoy has answered, a `[mesh:message] <name> says: ...` line on the sender (the answer is a reply on the
 wire, but the sender asked no question, so it lands as a message). Containers are on [Mesh Containers](Mesh-Containers);
