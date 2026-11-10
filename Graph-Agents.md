@@ -1980,10 +1980,12 @@ extract_task:
 
 When `output_schema` is set:
 
-1. The node body runs normally.
+1. The node body runs normally. When the model supports it, the schema is
+   also sent to the provider as a native structured-output format (see
+   [Native structured output](#native-structured-output)).
 2. The raw text output is **tried as JSON first** (with light cleanup of
-   markdown code fences); the fast path. If parsing succeeds, that's the
-   structured output.
+   leading `<think>` blocks and markdown code fences); the fast path. If
+   parsing succeeds, that's the structured output.
 3. Otherwise Coyote invokes a built-in `__structured_output__` role
    (constructed inline; not visible in the user's role list) to extract a
    JSON object matching the schema. One repair retry on extractor failure.
@@ -1996,6 +1998,71 @@ When `output_schema` is set:
 
 After the example above, downstream nodes can use `{{action}}`, `{{items}}`,
 `{{items[0]}}`, `{{priority}}`, etc. directly.
+
+### Native structured output
+
+When the model has
+[`supports_structured_output: true`](Clients#structured-output-and-supports_structured_output)
+and its client has a native structured-output format (OpenAI, OpenAI-compatible,
+Azure OpenAI, Claude, Bedrock, Gemini, and Gemini or Claude models on Vertex AI),
+the schema is sent with the request and the provider constrains the reply to
+it. Without the flag, or on a client with no native format, requests are
+exactly as described above.
+
+The format goes on **every structured call**:
+
+- every call of an `llm` node with an `output_schema`, including each tool
+  round of a node that declares `tools:` or uses built-in functions (the
+  model used is the node's `model`, or the current model);
+- the extraction step (first attempt and repair retry); this is how `agent`
+  nodes get native mode, since the child agent's own run is unchanged;
+- the [session router](#routing), with its `{"decision": ...}` schema.
+
+What does not change: the node's tools and functions are sent exactly as
+without native mode, and the schema hint is still added to the prompt. An
+`llm` node's schema is sent under the node id as its name, with characters
+other than letters, digits, `_` and `-` replaced by `_` and cut to 64
+characters; the extraction step uses `structured_output` and the router
+`route_decision`.
+
+Coyote adapts the schema to each provider. For OpenAI-format providers every
+property becomes required, optional ones become nullable, objects are closed
+with `additionalProperties: false`, and keywords strict mode does not accept
+(such as `minLength`, `maximum` or `default`) are moved into the property's
+`description`. Claude and Bedrock get closed objects and the same treatment
+for keywords they do not accept. Gemini gets the schema as written. An
+`additionalProperties` value you write yourself is never replaced.
+
+Optional fields come back the way your schema describes them. OpenAI's strict
+mode makes the model send `null` for an optional property it has no value for;
+Coyote removes those nulls again for properties that are optional and do not
+allow `null` in your schema, so the key is simply absent. A property whose
+schema allows `null` (like `time_minutes` above) keeps its `null`.
+
+**When the provider rejects the format.** If a call that carries the format
+fails with HTTP 400, or with a response body Coyote cannot decode, Coyote logs
+a warning (`provider rejected the native structured-output format (<provider
+message>); retrying without it`) and sends the same call once more without the
+format. The rejection sticks for the rest of that node run, retries
+(`max_attempts`) and later tool rounds included, so a rejected combination
+costs one failed call per node run. The extraction step and the router keep
+their own rejection state per extraction and per routing call. Any other
+error is handled as it is without native mode.
+
+**Parsing the reply.** When the node's final turn (the one with no tool
+calls) ran with the format, that turn's text is parsed first. If it does not
+parse, or the format was not used, the node's output (every turn's text
+joined by newlines) goes through the usual chain: the JSON fast path, then the
+extractor, then its one repair retry.
+
+> [!NOTE]
+> An `output_schema` object with no declared `properties` (a free-form
+> `{type: object}`, or an empty `properties` map) is left open: Coyote does not
+> add `additionalProperties: false`, because that would force the reply to be
+> an empty object. Strict providers (OpenAI, Claude, Bedrock) reject such a
+> schema, so the node pays one rejected call per run and then runs exactly as
+> it would without native mode. Declare `properties` to benefit from native
+> mode.
 
 ### LLM nodes vs Agent nodes: schema-hint injection
 
