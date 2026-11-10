@@ -235,7 +235,7 @@ The 47 events, and the extra variables each one adds:
 | `mesh.stopped`           | The node left                                                                              | same as `mesh.started`                                                                                                                                                                                                                                         |
 | `mesh.peer.discovered`   | A peer's announce was filed (throttled; see below)                                         | `COYOTE_MESH_PEER_DESTINATION`, `COYOTE_MESH_PEER_IDENTITY`, `COYOTE_MESH_PEER_NAME` (omitted when absent), `COYOTE_MESH_HOPS`, `COYOTE_MESH_PEER_PROTOCOL_VERSION`, `COYOTE_MESH_PEER_COMPATIBLE`, `COYOTE_MESH_FIRST_SEEN`                                   |
 | `mesh.knock.received`    | An untrusted peer whose identity is on the trust list knocked                              | `COYOTE_MESH_PEER_IDENTITY`, `COYOTE_MESH_PEER_DESTINATION`, `COYOTE_MESH_PEER_NAME` (omitted when absent), `COYOTE_MESH_KNOCK_INTRO` (omitted when absent), `COYOTE_MESH_VIA`                                                                                 |
-| `mesh.trust.granted`     | `.mesh trust` added a new record; a re-trust that only updates one (label, note) is silent | `COYOTE_MESH_TRUST_TIER`, `COYOTE_MESH_PEER_IDENTITY`, `COYOTE_MESH_PEER_DESTINATION` (destination tier only)                                                                                                                                                  |
+| `mesh.trust.granted`     | `.mesh access trust` added a new record; a re-trust that only updates one (label, note) is silent | `COYOTE_MESH_TRUST_TIER`, `COYOTE_MESH_PEER_IDENTITY`, `COYOTE_MESH_PEER_DESTINATION` (destination tier only)                                                                                                                                                  |
 | `mesh.trust.revoked`     | A record was removed by untrust, block or prune                                            | `COYOTE_MESH_TRUST_TIER`, `COYOTE_MESH_PEER_IDENTITY` (omitted when absent), `COYOTE_MESH_PEER_DESTINATION` (omitted when absent), `COYOTE_MESH_TRUST_REASON`                                                                                                  |
 | `mesh.message.received`  | A peer message, ask or reply arrived                                                       | `COYOTE_MESH_MESSAGE_KIND`, `COYOTE_MESH_MESSAGE_ID`, `COYOTE_MESH_IN_REPLY_TO` (omitted when absent), `COYOTE_MESH_PEER_IDENTITY`, `COYOTE_MESH_PEER_DESTINATION`, `COYOTE_MESH_MESSAGE_TITLE` (omitted when absent), `COYOTE_MESH_VIA`, `COYOTE_MESH_ROUTED` |
 | `mesh.bulletin.received` | A peer bulletin arrived, or a peer's farewell                                              | `COYOTE_MESH_MESSAGE_KIND`, `COYOTE_MESH_MESSAGE_ID`, `COYOTE_MESH_PEER_IDENTITY`, `COYOTE_MESH_PEER_DESTINATION`, `COYOTE_MESH_MESSAGE_TITLE` (omitted when absent), `COYOTE_MESH_VIA`, `COYOTE_MESH_PRESENCE` (farewell only)                                |
@@ -245,7 +245,7 @@ The 47 events, and the extra variables each one adds:
 | `mesh.brief.updated`     | The brief served to peers changed                                                          | `COYOTE_MESH_BRIEF_SOURCE`, `COYOTE_MESH_BRIEF_CHARS`                                                                                                                                                                                                          |
 | `mesh.fetch.served`      | A peer fetched a file this node serves                                                     | `COYOTE_MESH_PEER_IDENTITY`, `COYOTE_MESH_PEER_DESTINATION`, `COYOTE_MESH_SIZE`, `COYOTE_MESH_HASH_PREFIX`                                                                                                                                                     |
 | `mesh.access.requested`  | A trusted peer asked for paths this node does not share                                    | `COYOTE_MESH_PEER_IDENTITY`, `COYOTE_MESH_PEER_DESTINATION`, `COYOTE_MESH_ACCESS_ID`, `COYOTE_MESH_PATH_COUNT`                                                                                                                                                 |
-| `mesh.access.decided`    | `.mesh grant` or `.mesh refuse` answered an access request                                 | `COYOTE_MESH_PEER_IDENTITY`, `COYOTE_MESH_PEER_DESTINATION`, `COYOTE_MESH_ACCESS_ID`, `COYOTE_MESH_DECISION`                                                                                                                                                   |
+| `mesh.access.decided`    | `.mesh files grant` or `.mesh files refuse` answered an access request                                 | `COYOTE_MESH_PEER_IDENTITY`, `COYOTE_MESH_PEER_DESTINATION`, `COYOTE_MESH_ACCESS_ID`, `COYOTE_MESH_DECISION`                                                                                                                                                   |
 
 \* A tool call that fails **before** its arguments are resolved (unknown tool, malformed arguments) fires `tool.failed`
 with `COYOTE_TOOL_NAME` and `COYOTE_TOOL_ERROR` but no payload file.
@@ -451,7 +451,7 @@ gets through. No mesh event writes a payload file.
 
 `mesh.trust.granted` / `mesh.trust.revoked`:
 
-- `mesh.trust.granted` fires only when `.mesh trust` adds a record. Trusting a destination or identity that is
+- `mesh.trust.granted` fires only when `.mesh access trust` adds a record. Trusting a destination or identity that is
   already trusted updates the record (a new label, a lifted refusal) and fires nothing. Trusting the new destination
   of a rotated instance is an `Added` grant that fires; clearing the old records' key-change marks rides along with it.
 - `mesh.trust.revoked` fires once per record that was actually granting trust: `untrust --identity` fires once, for
@@ -459,7 +459,7 @@ gets through. No mesh event writes a payload file.
   nothing); a block or forget of an identity fires for the identity tier only if that row granted identity-tier
   trust, plus once per destination record it removed. Removing an identity row that granted nothing fires nothing.
   Nor does a refusal: a deny `block <destination>` writes with no record to take (an instance served by its
-  identity's grant alone) fires nothing, as do a lift of that refusal by `.mesh trust`, `unblock` and every dry run.
+  identity's grant alone) fires nothing, as do a lift of that refusal by `.mesh access trust`, `unblock` and every dry run.
   A hook learns of a refusal only from `.mesh` output.
 - `COYOTE_MESH_TRUST_TIER`: `identity` or `destination`.
 - `COYOTE_MESH_PEER_IDENTITY`: always set on a grant; **omitted** on a revocation when the record carried none.
@@ -476,7 +476,7 @@ gets through. No mesh event writes a payload file.
 - `COYOTE_MESH_VIA`: `direct` or `store-and-forward`.
 - `COYOTE_MESH_ROUTED` (message only): `envoy` when the envoy took it, `inbox` when it went to the inbox.
 - `COYOTE_MESH_PRESENCE` (bulletin only): `leaving` when the bulletin is the peer's farewell: it is leaving the mesh
-  (`.mesh off`, the session or Coyote exiting), and `.mesh peers` reads `left <age>` for it until it announces again
+  (`.mesh off`, the session or Coyote exiting), and `.mesh people list` reads `left <age>` for it until it announces again
   or reaches this node over a link.
   A farewell is never filed in the inbox and only arrives over a link (`COYOTE_MESH_VIA` is `direct`). **Omitted** on
   every other bulletin.
@@ -510,7 +510,7 @@ gets through. No mesh event writes a payload file.
 `mesh.access.requested` / `mesh.access.decided`:
 
 - `COYOTE_MESH_PEER_IDENTITY`, `COYOTE_MESH_PEER_DESTINATION`: who asked.
-- `COYOTE_MESH_ACCESS_ID`: the request's id, the one `.mesh grant` and `.mesh refuse` take.
+- `COYOTE_MESH_ACCESS_ID`: the request's id, the one `.mesh files grant` and `.mesh files refuse` take.
 - `COYOTE_MESH_PATH_COUNT` (requested only): how many paths the request names; the paths themselves are not carried.
 - `COYOTE_MESH_DECISION` (decided only): `granted` or `denied`.
 

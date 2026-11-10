@@ -53,7 +53,7 @@ The default. `local` makes Coyote a shared-instance client of the host's own `rn
 the other Reticulum utilities are; the shipped `local rnsd at 127.0.0.1:37428` (on Linux and Android the abstract
 socket, `local rnsd at @rns/default`) is that daemon. Every session on the host dials it, the daemon's AutoInterface
 (Reticulum's automatic discovery of other machines on the same local network) reaches the other hosts on the LAN, and
-the `reach` row of `.mesh info` reads `via rnsd at 127.0.0.1:37428 - rnstatus shows what it reaches` (`@rns/default`
+the `reach` row of `.mesh config show` reads `via rnsd at 127.0.0.1:37428 - rnstatus shows what it reaches` (`@rns/default`
 in place of the address on Linux and Android). Setup is in [Setting up rnsd](#setting-up-rnsd). The daemon keeps its
 4242 listener on loopback for a `type: private` session on this host; sessions on this host do not need it. For other
 hosts to use this one as their relay, set its `listen_ip` to an address they can reach and firewall the port (see
@@ -232,7 +232,7 @@ daemon. It lists the daemon's interfaces, not Coyote sessions; the block to look
 ```
 
 `Peers` counts the other machines' daemons on the same network, so it reads `1 reachable` once a second machine's
-rnsd is up. That machine's Coyote session itself shows up in `.mesh peers`, after its announce.
+rnsd is up. That machine's Coyote session itself shows up in `.mesh people list`, after its announce.
 
 Before that, when it wrote the config (or would have, on a dry run) or found an existing one with an
 AutoInterface enabled, it prints the firewall sentence:
@@ -304,7 +304,7 @@ Call the laptops A and B; every step runs on both unless it names one.
    again), and `.exit session` leaves the mesh, which the next `.session` joins again. A `WARNING:` line after the
    block means an interface did not come up; see
    [Joining with some interfaces down](#joining-with-some-interfaces-down).
-3. Seeing each other: `.mesh peers`. The laptop that joined second is listed on the first at once; the first is listed
+3. Seeing each other: `.mesh people list`. The laptop that joined second is listed on the first at once; the first is listed
    on the second only after its next announce, up to an hour later, and nothing hurries it (see
    [Relay gotchas](#relay-gotchas)). Brand-new peers appear within an hour; known peers are reachable at once. Until
    then the answer is
@@ -313,20 +313,20 @@ Call the laptops A and B; every step runs on both unless it names one.
    `(no name)`, `<dest8>`, `<id8>`, `untrusted`, `1`, `12s ago` and an empty `state` cell (`<dest8>` is the first
    8 characters of the destination; `display_name`, when set, replaces `(no name)`). Wait until both tables show
    the other.
-4. Trusting: the person at A reads A's `destination:` row from the block above (the `destination` row of `.mesh info`
+4. Trusting: the person at A reads A's `destination:` row from the block above (the `destination` row of `.mesh config show`
    is the same value) to the person at B, over a call or the chat you already use, and B compares it character for
-   character. Once A is listed in B's `.mesh peers`, the 8 characters that table shows are enough to read aloud and
-   to type: `.mesh trust <A-dest8>`; the full hash is the out-of-band check and always works. On B:
-   `.mesh trust <A-destination>`. It previews
+   character. Once A is listed in B's `.mesh people list`, the 8 characters that table shows are enough to read aloud and
+   to type: `.mesh access trust <A-dest8>`; the full hash is the out-of-band check and always works. On B:
+   `.mesh access trust <A-destination>`. It previews
    `This trusts instance <dest8>: a peer you trust can message this node and ask it questions.`, asks
    `Trust <dest8>?` and prints
    `Trusted <dest8> (identity <id8>) - added. Its identity is now known - other instances of it may knock - but only this destination is trusted.`
    Then the mirror on A with B's destination.
-   Once each side has trusted the other, `.mesh peers` on both shows the other with trust `trusted`.
-5. First exchange, on A: `.mesh message <B-destination> "hello from A"`. It previews `This sends your text to ...`,
+   Once each side has trusted the other, `.mesh people list` on both shows the other with trust `trusted`.
+5. First exchange, on A: `.mesh messaging send <B-destination> "hello from A"`. It previews `This sends your text to ...`,
    asks `Send it?` and prints `Sent <id8> to <dest8> (via direct).` On B, between prompts:
    `[mesh:message] <A's name or dest8> said: hello from A; envoy replied: ...` once B's envoy has answered (a model
-   call on B), and `.mesh inbox` on B lists the message as `message . from ... . direct . HH:MM UTC . thread <id8>`
+   call on B), and `.mesh messaging inbox` on B lists the message as `message . from ... . direct . HH:MM UTC . thread <id8>`
    over `  hello from A`, and the answer under it headed `this node -> <A's name or dest8> (<dest8>)` and ending
    `answering <id8>`. The answer reaches A as a
    `[mesh:message] ... says: ...` line, as step 6 of [Two sessions on one host](#two-sessions-on-one-host) describes.
@@ -337,7 +337,7 @@ Call the laptops A and B; every step runs on both unless it names one.
      or the firewall ports above.
    - `.mesh on` fails with `Local rnsd at 127.0.0.1:37428 (type: local) is not reachable` (`@rns/default` on Linux
      and Android): rnsd is not running; the service commands in [Setting up rnsd](#setting-up-rnsd) start it.
-   - Peers listed but `.mesh trust` refused: the identity is denied or blocked; see
+   - Peers listed but `.mesh access trust` refused: the identity is denied or blocked; see
      [Mesh Trust Model](Mesh-Trust-Model#deny-block-untrust-prune).
 
 ## Joining with some interfaces down
@@ -351,10 +351,10 @@ WARNING: <label> is unreachable (<reason>); sessions on this machine cannot reac
 WARNING: lan is unreachable (<reason>); peers on this link-local segment are out of reach.
 WARNING: <label> is unreachable (<reason>); peers behind that relay are out of reach.
 WARNING: <label> is unreachable (<reason>); sessions on this machine cannot reach each other until that is fixed (start rnsd or fix mesh.interfaces) and the mesh is restarted with `.mesh off`, then `.mesh on`.
-WARNING: <label> is not reachable yet: <reason>; start the local rnsd (`rnsd`), and `.mesh info` shows when it connects
-WARNING: <label> is not reachable yet: <reason>; the transport keeps redialing it, and `.mesh info` shows when it connects
+WARNING: <label> is not reachable yet: <reason>; start the local rnsd (`rnsd`), and `.mesh config show` shows when it connects
+WARNING: <label> is not reachable yet: <reason>; the transport keeps redialing it, and `.mesh config show` shows when it connects
 WARNING: <label> has not finished connecting; mesh traffic through it waits until it does
-WARNING: <label> lost its connection: <reason>; the transport is redialing it, and `.mesh info` shows when it reconnects
+WARNING: <label> lost its connection: <reason>; the transport is redialing it, and `.mesh config show` shows when it reconnects
 ```
 
 The first is a loopback relay, the second `lan`, the third any other relay, the fourth a `local` rnsd the node could
@@ -365,7 +365,7 @@ rnsd whose client's last dial found no rnsd there (`nothing is listening at <end
 (`rnsd did not answer` or an I/O error; the client redials every 2 s), the seventh a `local` rnsd whose client has
 neither connected nor failed a dial yet; `.mesh on` prints those seven, and the eighth only when rnsd drops between
 the start and the warnings. The eighth is a `local` rnsd whose connection ended after the node attached, the state a
-lost rnsd leaves on the `.mesh info` row (`lost, retrying: <reason>`); `<label>` is
+lost rnsd leaves on the `.mesh config show` row (`lost, retrying: <reason>`); `<label>` is
 `local rnsd at 127.0.0.1:37428`, `lan` or `<type> <host>:<port>`; `<reason>` is the TCP client's last error as the
 transport words it (it names the endpoint), the client's last dial failure for a `local` rnsd
 (`nothing is listening at <endpoint>`, `no rnsd socket at <endpoint>`, `rnsd did not answer` or the I/O error the
@@ -401,7 +401,7 @@ A relay that failed keeps retrying every 5 s for as long as the node is on. When
 interfaces that were connected at the time, so nothing refires for it (`COYOTE_MESH_INTERFACES` on that event names
 those). The `lan` bind failure is not retried.
 
-`.mesh info` while the node is on lists one row per configured interface in the node block, in place of the config
+`.mesh config show` while the node is on lists one row per configured interface in the node block, in place of the config
 block's `interfaces[i]` rows: `interfaces[i]  <label>  connected`, `unreachable, retrying: <reason>` (a TCP relay),
 `unreachable: <reason>` (a `lan` bind failure, or a `local` rnsd the node could not attach to; neither is retried,
 and the `local` one attaches after `.mesh off`, then `.mesh on`),
@@ -419,7 +419,7 @@ Without a daemon, replace the `local` entry with a team relay (`private host:por
 [The ladder](#the-ladder) about reachability applies), or join the LAN directly with `lan`.
 
 `lan` is the Reticulum AutoInterface: IPv6 link-local multicast. It reaches the link-local segment your machine is on
-and nothing else; `.mesh info` reports `reach: this link-local segment only`. It does not cross `sbx` sandboxes,
+and nothing else; `.mesh config show` reports `reach: this link-local segment only`. It does not cross `sbx` sandboxes,
 WireGuard, Tailscale or OpenVPN, and there is no LoRa or I2P on it.
 
 Only one process per host can bind it. A second Coyote on the same host fails with an address-in-use error on the
@@ -449,39 +449,39 @@ digest and the envoy make model calls, so any `clients:` block that loads is eno
 
 In each: `.session <name>`, then `.mesh on`. Then:
 
-1. `.mesh peers` in B lists A once A's announce lands (and vice versa). The side that joined second is listed at once;
+1. `.mesh people list` in B lists A once A's announce lands (and vice versa). The side that joined second is listed at once;
    the side that joined first is listed only after its next heartbeat announce, up to an hour later (see
    [Relay gotchas](#relay-gotchas) below). Wait until both tables show the other before going on.
-2. `.mesh status <A-destination>` in B is refused locally until B trusts A:
+2. `.mesh people status <A-destination>` in B is refused locally until B trusts A:
    `... Status is only requested from trusted destinations.`
-3. `.mesh trust <A-destination>` in B. Now B's request reaches A, and A drops it without a word: B's identity is not
+3. `.mesh access trust <A-destination>` in B. Now B's request reaches A, and A drops it without a word: B's identity is not
    on A's list at any tier, so B is a stranger, and a stranger's request is neither answered nor recorded. B waits
    out the 30 s request timeout and prints
-   `no answer from <A dest8>: most likely it has not trusted this instance (<B destination>). Its owner can run .mesh trust <B destination> (or .mesh unblock <B destination> if it blocked this instance). A status request is answered live or not at all; nothing queues it for later.`
-   A prints nothing and its `.mesh knocks` stays empty. The silence is deliberate: a stranger gets no answer at all,
+   `no answer from <A dest8>: most likely it has not trusted this instance (<B destination>). Its owner can run .mesh access trust <B destination> (or .mesh access unblock <B destination> if it blocked this instance). A status request is answered live or not at all; nothing queues it for later.`
+   A prints nothing and its `.mesh access requests` stays empty. The silence is deliberate: a stranger gets no answer at all,
    while a refusal out loud (`"<name>" (<dest8>) refused the request: it has not trusted this instance (<hash>). ...`,
    naming the command the refusing side's owner runs) is what a peer gets when its identity is already on the list
    but the requesting instance is not (see
    [Knocks](Mesh-Trust-Model#knocks)).
-4. `.mesh trust <B-destination>` in A.
-5. `.mesh status <A-destination>` in B renders A's card.
-6. `.mesh message <A-destination> "text"` in B previews `This sends your text to ...` and asks `Send it?` (or pass
+4. `.mesh access trust <B-destination>` in A.
+5. `.mesh people status <A-destination>` in B renders A's card.
+6. `.mesh messaging send <A-destination> "text"` in B previews `This sends your text to ...` and asks `Send it?` (or pass
    `--yes`); after `Sent <id8> to <dest8> (via direct).` the answer comes back: A's envoy answers (a model call on
    A) with a reply that carries `in_reply_to`. B opened no question for it, since only `mesh__ask` does, so B
-   delivers the answer as a message: the idle line is `[mesh:message] <A's name> says: ...` and `.mesh inbox` on B
+   delivers the answer as a message: the idle line is `[mesh:message] <A's name> says: ...` and `.mesh messaging inbox` on B
    shows `message . from <A's name> (<dest8>) . direct . HH:MM UTC . thread <id8>` over the indented text.
    `[mesh:reply]` and a `reply` header are only ever printed for answers to `mesh__ask` questions.
 
 ## Relay gotchas
 
-- The relay does not replay cached announces to a late joiner, so a node lists a peer in `.mesh peers` only once it
+- The relay does not replay cached announces to a late joiner, so a node lists a peer in `.mesh people list` only once it
   hears that peer announce. Coyote announces at join and then hourly (plus a minute of slack, so the relay never
   counts a heartbeat as early): the node that joined last lists the earlier one only after the earlier one's next
   announce (at most an hour; `last seen` refreshes when it lands), while the earlier joiner lists the late one at
   once. First contact does not wait for that: a verb typed with a full destination hash the node has not heard
-  (`.mesh trust`, `info`, `knock`, `status`, `message`, `fetch`) asks the network for that destination's announce
+  (`.mesh access trust`, `info`, `knock`, `status`, `message`, `fetch`) asks the network for that destination's announce
   once and waits up to 5 s, so either side may join first. If nothing answers, the verb says so; check the hash, or
-  wait for the peer's announce in `.mesh peers`.
+  wait for the peer's announce in `.mesh people list`.
 - When the relay restarts (an rnsd upgrade, a host reboot) it forgets every path it held through the closed
   sockets, and it answers path requests only from its own table, so a node it lost is unreachable until that node
   announces again. Each Coyote session's client reconnects on its own, and the node announces again as soon as the
@@ -496,21 +496,21 @@ In each: `.session <name>`, then `.mesh on`. Then:
   with the cause in the log, and a node with `mesh.announce` off prints
   ``[mesh] <label> reconnected; this node does not announce, so nothing was sent over it. To announce, set `mesh.announce` to true in the config and restart Coyote.``
   No idle line is printed for a `local` rnsd: the transport redials its shared
-  instance and announces again on its own, and the `.mesh info` row goes from `lost, retrying: <reason>` back to
+  instance and announces again on its own, and the `.mesh config show` row goes from `lost, retrying: <reason>` back to
   `connected`.
 - A peer already in the table is another matter. The transport is built afresh on every `.mesh on`, so `.mesh off`
   followed by `.mesh on` forgets every route, but not the peer table: a request to a trusted peer the transport has
   no route to asks the network for a path and waits up to 5 s for the answer, which the relay gives from its own
-  path table (it keeps a path for days). So a request to one peer (`.mesh status`, `.mesh message`, a `mesh__ask`)
+  path table (it keeps a path for days). So a request to one peer (`.mesh status`, `.mesh messaging send`, a `mesh__ask`)
   from a restarted node reaches a peer it already knew at once, without waiting for a heartbeat. A bulletin
-  (`.mesh broadcast`) still goes only to peers the transport already has a route to, so right after a restart it
+  (`.mesh messaging broadcast`) still goes only to peers the transport already has a route to, so right after a restart it
   reaches none of the persisted peers until their next heartbeat. The answer to a path request is not a sighting:
   `last seen` does not move, and
   `mesh.peer.discovered` does not fire. Only when nothing on the network answers for the peer does the request
   fail, and then within those 5 s. A message to a peer whose key the table kept from its announce is then held on a
   propagation node instead; only a peer with no stored key gets this refusal:
-  `` `Destination <hash> could not be reached: this node asked the network for a route to it and got no answer within 5 s (a relay that restarted has no path to it until it announces again). The peer may be offline or on a network this node cannot reach. Nothing was queued for it: this node holds no key for the peer, and a message can be held on a propagation node only once the peer's announce has brought its key. Try again after it announces; `.mesh peers` shows when it was last heard.` ``
-  Listings never ask: `.mesh peers` reads the table, and `mesh__peers` with `with_status: true` reports such a
+  `` `Destination <hash> could not be reached: this node asked the network for a route to it and got no answer within 5 s (a relay that restarted has no path to it until it announces again). The peer may be offline or on a network this node cannot reach. Nothing was queued for it: this node holds no key for the peer, and a message can be held on a propagation node only once the peer's announce has brought its key. Try again after it announces; `.mesh people list` shows when it was last heard.` ``
+  Listings never ask: `.mesh people list` reads the table, and `mesh__peers` with `with_status: true` reports such a
   peer unreachable at once rather than waiting 5 s for each.
 - `ingress_control = No` on the relay's TCP server interface keeps Reticulum from holding back a burst of announces
   from new identities. It is a per-interface setting; under `[reticulum]` it is never read.
@@ -521,7 +521,7 @@ In each: `.session <name>`, then `.mesh on`. Then:
 LXMF, the messaging layer on top of Reticulum, has
 [propagation nodes](https://github.com/markqvist/LXMF#propagation-nodes): store-and-forward. A message that cannot be
 delivered over a direct link (a direct encrypted connection between two nodes) is posted to one, which holds it until
-the recipient fetches it. A `.mesh knock` whose peer is unreachable takes the same path. Coyote is never a propagation
+the recipient fetches it. A `.mesh access ask` whose peer is unreachable takes the same path. Coyote is never a propagation
 node itself; the
 [deployment/propagation-node](https://github.com/Dark-Alex-17/coyote/blob/main/deployment/propagation-node/README.md)
 directory builds one from the reference daemon, `lxmd`, for a private team network.
@@ -534,17 +534,17 @@ store-and-forward node, which each host's rnsd dials with `--relay`, and never t
 other. The shipped config sets `[propagation] enable_node = yes`, `auth_required = yes` and `autopeer = no`, so the
 node never replicates its store to another propagation node. `auth_required` reads `/data/lxmd/allowed`: one
 Reticulum identity hash per line, 32 hex characters and nothing else on the line, LF or CRLF, read once at start. The
-hash to list is a Coyote node's `identity:` line from `.mesh on` or `.mesh info`, not its destination. An empty list
+hash to list is a Coyote node's `identity:` line from `.mesh on` or `.mesh config show`, not its destination. An empty list
 fails closed: every fetch is answered no-access. `auth_required` gates fetching only; posting is stamp-gated and open
 to anyone who reaches 4242, and so is relaying, so the same rule as for the relay applies: the firewall or VPN in
 front of the port is the boundary, not Coyote's trust list.
 
-Today Coyote discovers propagation nodes from their announces (`.mesh info` lists them under `propagation_nodes`,
+Today Coyote discovers propagation nodes from their announces (`.mesh config show` lists them under `propagation_nodes`,
 nearest by hops first) and posts to one when a peer's direct link fails (the send reports `via: "store_and_forward"`
 in the tool result, `(via store-and-forward)` on the REPL line and `COYOTE_MESH_VIA=store-and-forward` to hooks). Held
 messages are fetched back automatically: once a propagation node is heard after the node joins and then every
-`mesh.propagation_sync_interval_secs` seconds (default 300; `0` and `announce: false` both leave only `.mesh sync`),
-and `.mesh sync` runs one now (see [Mesh Commands](Mesh-Commands#mesh-sync)). The node table keeps the nodes heard
+`mesh.propagation_sync_interval_secs` seconds (default 300; `0` and `announce: false` both leave only `.mesh messaging sync`),
+and `.mesh messaging sync` runs one now (see [Mesh Commands](Mesh-Commands#mesh-messaging-sync)). The node table keeps the nodes heard
 within the last day across restarts (`propagation-nodes.json`), so a restarted Coyote can fetch from the node it used
 before without waiting for an announce; one that has not heard the node within the last day waits for its next
 announce (up to `announce_interval`, 61 minutes with the shipped `lxmd.config`). Coyote uses the nearest by hops (an
@@ -569,8 +569,8 @@ inside it runs under the host's identity and trust list; see [Sandboxes](Sandbox
 
 ## Success looks like
 
-Both nodes list each other in `.mesh peers` as `trusted`, `.mesh status <destination>` renders the other side's card
-within a few seconds, and a `.mesh message` produces a `mesh.message.received` hook event on the receiver and, once the
+Both nodes list each other in `.mesh people list` as `trusted`, `.mesh people status <destination>` renders the other side's card
+within a few seconds, and a `.mesh messaging send` produces a `mesh.message.received` hook event on the receiver and, once the
 receiver's envoy has answered, a `[mesh:message] <name> says: ...` line on the sender (the answer is a reply on the
 wire, but the sender asked no question, so it lands as a message). Containers are on [Mesh Containers](Mesh-Containers);
 Windows machines on [Mesh Platform Support](Mesh-Platform-Support).

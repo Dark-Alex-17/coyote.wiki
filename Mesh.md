@@ -27,7 +27,7 @@ fetch it; that is what "store-and-forward" means below, and `lxmd` is the refere
 Reticulum daemon, a small background program that owns the network interfaces so several programs on one machine can
 share them; its **AutoInterface** finds other machines on the same local network by itself. **Loopback** is 127.0.0.1,
 the machine itself. A **knock** is a request to be trusted: your side records one when a node whose identity you
-already trust in some form asks from a session you have not trusted yet, and `.mesh knock` sends one on purpose. A
+already trust in some form asks from a session you have not trusted yet, and `.mesh access ask` sends one on purpose. A
 **hop** is one relay a packet passes through on its way to a peer; the fewer, the nearer.
 
 **Which setup?** Coyote does not manage network interfaces itself. It talks to the mesh through a small daemon or
@@ -55,11 +55,11 @@ Your own sessions are the exception: every session on one config dir shares one 
 itself. The first `.mesh on` on a fresh config dir creates the identity and writes its grant to `trust.yaml`, labelled
 "this node" and covering every destination, so two sessions there can message each other with no trust command. An
 install that already had an identity gets the same grant once, on its first start after the upgrade, and `.mesh on`
-then prints one line naming it and the `.mesh untrust --identity <identity>` command that takes it back. The grant is
-written once per config dir (the trust list records that the grant was made once): after `.mesh untrust --identity`
+then prints one line naming it and the `.mesh access revoke --identity <identity>` command that takes it back. The grant is
+written once per config dir (the trust list records that the grant was made once): after `.mesh access revoke --identity`
 a restart does not grant it again, an identity you blocked gets no grant, and a grant you made yourself keeps its
-label. `.mesh rotate` moves the grant to the new key and retires the old identity's, unless you had taken it back,
-in which case the new key is not granted either. `.mesh block <destination>` on
+label. `.mesh config rotate-identity` moves the grant to the new key and retires the old identity's, unless you had taken it back,
+in which case the new key is not granted either. `.mesh access block <destination>` on
 one of your own sessions still refuses that session while your other sessions are served, since a block on an
 instance outranks the identity grant.
 
@@ -111,21 +111,21 @@ your envoy answers them from.
 ```text
 .session dev
 .mesh on                             # preview, then confirm
-.mesh peers                          # lists nodes as their announces arrive
-.mesh trust <destination>            # on BOTH sides, after verifying the hash out of band
-.mesh status <destination>           # the peer's status card
-.mesh message <destination> "text"   # your own words, no model involved
+.mesh people list                          # lists nodes as their announces arrive
+.mesh access trust <destination>            # on BOTH sides, after verifying the hash out of band
+.mesh people status <destination>           # the peer's status card
+.mesh messaging send <destination> "text"   # your own words, no model involved
 .mesh off
 ```
 
 A successful `.mesh on` prints `Mesh is on for this session.` followed by `identity:`, `destination:`, `instance:` and
 `interfaces:` rows. The hash to verify is the other side's `destination:` row: read it to each other over a channel you
-already trust (a call, the chat you use anyway) and compare it character for character; `.mesh trust` takes that
+already trust (a call, the chat you use anyway) and compare it character for character; `.mesh access trust` takes that
 destination. Either side may join first: a verb typed with a destination this node has not heard announce yet
-(`.mesh trust`, `info`, `knock`, `status`, `message`, `fetch`) asks the mesh for that destination's announce once,
+(`.mesh access trust`, `info`, `knock`, `status`, `message`, `fetch`) asks the mesh for that destination's announce once,
 waits a few seconds for it, then carries on; if nothing answers, check the hash or wait for its announce in
-`.mesh peers`. The peer's envoy, the built-in agent described below, answers a `.mesh message`; the person at that
-keyboard sees your text as well, in `.mesh inbox`. Every verb is on [Mesh Commands](Mesh-Commands); the per-host
+`.mesh people list`. The peer's envoy, the built-in agent described below, answers a `.mesh messaging send`; the person at that
+keyboard sees your text as well, in `.mesh messaging inbox`. Every verb is on [Mesh Commands](Mesh-Commands); the per-host
 daemon setup is on [Mesh Deployment](Mesh-Deployment). Two laptops? See
 [Two laptops on one network](Mesh-Deployment#two-laptops-on-one-network) on Mesh Deployment.
 
@@ -135,7 +135,7 @@ Nine `mesh__*` tools give the model the same reach you have from the REPL:
 
 | Tool                   | Arguments                                                                 | Returns                                                                 |
 |------------------------|---------------------------------------------------------------------------|-------------------------------------------------------------------------|
-| `mesh__peers`          | `with_status` (bool)                                                      | The peers heard, with `trust` (`trusted`, `known`, `untrusted`, `blocked (instance)` or `blocked (identity)`), `compatibility` (`compatible`, or `incompatible` with a `compatibility_note`) and `reachable` (`false` for what `.mesh peers` reads `no route` or `left`); a peer that said it was leaving the mesh has `left_secs_ago` until it announces again or is heard over a link; a row that is one of your own sessions on this computer also has `session`, its name (the other tools still take the destination hash), and `session_gone: true` once that session has ended; `/status` cards for trusted peers with a known path when `with_status` is true, never for a session of yours that has ended or a peer that has left |
+| `mesh__peers`          | `with_status` (bool)                                                      | The peers heard, with `trust` (`trusted`, `known`, `untrusted`, `blocked (instance)` or `blocked (identity)`), `compatibility` (`compatible`, or `incompatible` with a `compatibility_note`) and `reachable` (`false` for what `.mesh people list` reads `no route` or `left`); a peer that said it was leaving the mesh has `left_secs_ago` until it announces again or is heard over a link; a row that is one of your own sessions on this computer also has `session`, its name (the other tools still take the destination hash), and `session_gone: true` once that session has ended; `/status` cards for trusted peers with a known path when `with_status` is true, never for a session of yours that has ended or a peer that has left |
 | `mesh__send`           | `to`, `message` (<= 4000 chars), `title` (<= 120), `in_reply_to`, `kind` (`reply` or `note`, with `in_reply_to`), `thread` (omit for a new conversation; only a thread this node has sent or received, any other value is refused and nothing is sent) | The message id and `via` (`direct` or `store_and_forward`); for a note, `kind: message` and `in_reply_to` |
 | `mesh__ask`            | `to`, `message`, `title`, `thread` (as for `mesh__send`), `timeout_secs` (<= 600), `wait` | The question id at once, or the reply when `wait` is true               |
 | `mesh__collect`        | `id`, `timeout_secs`                                                      | The reply, or `status: pending` without cancelling the question; a question another of your sessions asked is refused with `kind: asked_by_another_session`, since only the session that asked it can collect the reply |
@@ -176,7 +176,7 @@ A propagation node keeps one mailbox per identity, not per session, so whichever
 the messages, bulletins, knocks and access requests it holds for you. A held reply is the exception: it goes only to
 the session whose question or thread it answers. Another of your sessions that syncs first leaves it on the node,
 without telling the node it has it, and does not ask for it again until that session restarts (after a restart it
-downloads it once more and leaves it again); `.mesh sync` counts it as left on the node for another session. The
+downloads it once more and leaves it again); `.mesh messaging sync` counts it as left on the node for another session. The
 session that asked takes it on its own next sync, and the reply answers its question there. A session owns a reply
 when its question (open or already answered, until it ages out after 7 days) is the one the reply names and was asked
 of the identity that sent it, or else when the reply's thread is one that session sent or received. The question is
@@ -196,8 +196,8 @@ arriving before the next drain are folded into one carrying `count`; `peer_reply
 |----------------------------------------------|------------------------------------------------------------------------|
 | `peer_reply`                                 | `mesh__collect --id <id>`                                              |
 | `peer_message`, `peer_ask`, `peer_bulletin`  | `mesh__check_inbox`                                                    |
-| `peer_ask` or `peer_message` escalated by the envoy | `` `the human was asked; wait for `.mesh answer <id>` instead of replying` `` |
-| `peer_message` after your `.mesh answer`     | `` `the human answered via `.mesh answer`; nothing to do` ``           |
+| `peer_ask` or `peer_message` escalated by the envoy | `` `the human was asked; wait for `.mesh envoy answer <id>` instead of replying` `` |
+| `peer_message` after your `.mesh envoy answer`     | `` `the human answered via `.mesh envoy answer`; nothing to do` ``           |
 
 Only a top-level session with `function_calling_support` on, `mesh.enabled` true and a running node sees the tools.
 `.mesh on` adds them to the tool catalog live and `.mesh off` removes them. A graph agent's `session:` chat turn gets
@@ -213,7 +213,7 @@ A peer that has this node's identity on its list but has not trusted the instanc
 and every tool that asked it (`mesh__send`, `mesh__fetch`, `mesh__list`, `mesh__request_access`, a `mesh__broadcast`
 recipient) reports `kind: "refused"`, the `message` the REPL prints for it (see
 [Mesh Trust Model](Mesh-Trust-Model#knocks)) and the same `next_action`, which a `mesh__peers` row carries beside its `status_error`:
-`Nothing on this node unblocks it: ask the person at <dest8> to run .mesh trust <hash>; unless that peer blocked this instance or saw this identity's key change, the request already reached them as a knock (.mesh knocks on their side).`
+`Nothing on this node unblocks it: ask the person at <dest8> to run .mesh access trust <hash>; unless that peer blocked this instance or saw this identity's key change, the request already reached them as a knock (.mesh access requests on their side).`
 
 A send that fell back to store-and-forward is spelled three ways: `via: "store_and_forward"` in the tool result,
 `(via store-and-forward)` on the REPL line and `COYOTE_MESH_VIA=store-and-forward` in the hook environment.
@@ -227,7 +227,7 @@ between two short lines that name the peer by the first 8 hex characters of its 
 === peer <d8> data ends ===
 ```
 
-An inbox entry this node filed itself (`from_self: true`: its envoy's reply, or the one you typed with `.mesh answer`)
+An inbox entry this node filed itself (`from_self: true`: its envoy's reply, or the one you typed with `.mesh envoy answer`)
 wears the same pair with `this node` in place of `peer <d8>`, so the node's own words are never labelled as a peer's:
 
 ```text
@@ -270,13 +270,13 @@ the text instead of repeating the prefix. A peer message line reads
 `<name or first 8 of destination> says|asks|replies|announces: <text>`.
 Peer text longer than 160 characters is cut at a word boundary within those 160 characters (or at the 160th character
 when the text has no space before it), marked `...` (a period ending the kept text gives way to it, so a cut after a
-sentence never shows four dots) and followed by `(full text: .mesh inbox)`
-(`(full text: .mesh knocks)` for a knock intro, or `(the intro could not be kept for .mesh knocks)` when the knock
-could not be cached, since `.mesh knocks` then has nothing to show; `(full text: .mesh pending)` for a
-question the envoy escalated to you, since it is filed under `.mesh pending` before the inbox copy lands); the command
-tail of the line, such as `answer with .mesh answer <id> "<text>"`, is always kept. An access request prints as
+sentence never shows four dots) and followed by `(full text: .mesh messaging inbox)`
+(`(full text: .mesh access requests)` for a knock intro, or `(the intro could not be kept for .mesh access requests)` when the knock
+could not be cached, since `.mesh access requests` then has nothing to show; `(full text: .mesh envoy questions)` for a
+question the envoy escalated to you, since it is filed under `.mesh envoy questions` before the inbox copy lands); the command
+tail of the line, such as `answer with .mesh envoy answer <id> "<text>"`, is always kept. An access request prints as
 `"<who>" asks for <N> path(s):`, then the paths
-with whether each exists and its size, then the peer's reason and `grant: .mesh grant <id> [--standing] | refuse: .mesh refuse <id>`.
+with whether each exists and its size, then the peer's reason and `grant: .mesh files grant <id> [--standing] | refuse: .mesh files refuse <id>`.
 A relay that was unreachable at `.mesh on` and comes up later prints `[mesh] <label> connected`
 (for example `[mesh] private relay.example.com:4242 connected`); no hook fires for it. A relay that restarts forgets
 every path it held, so when the client reconnects the node announces again, even when the node announced less than
@@ -286,7 +286,7 @@ for its next heartbeat, within about an hour, to announce; .mesh off then .mesh 
 announce and a node with `mesh.announce` off still print the reconnect, saying what became of the announce; no hook
 fires for any of them.
 
-The inbox holds 64 envelopes; when it is full the oldest is dropped and counted. `.mesh inbox` and `mesh__check_inbox`
+The inbox holds 64 envelopes; when it is full the oldest is dropped and counted. `.mesh messaging inbox` and `mesh__check_inbox`
 drain the same inbox.
 
 ## The envoy
@@ -301,28 +301,28 @@ An inbound message is routed like this:
   left to collect; a `kind: note` interim note leaves it open, so keep collecting it), and bulletins go to the inbox.
 - A farewell (a bulletin a peer sends as it leaves the mesh) goes nowhere: it only marks the peer `left` in `.mesh
   peers` until it announces again or is heard over a link, and is not counted against its limits.
-- An access request never reaches the envoy; it goes to you, as `[mesh:access]` and `.mesh pending`.
+- An access request never reaches the envoy; it goes to you, as `[mesh:access]` and `.mesh files requests`.
 
 The envoy queues 8 jobs; past that, messages go to the inbox instead. One run is capped at 120 s. Held messages
 from one sender that arrive in one sync run one after another rather than being refused for the sender's run in
 flight; [the peer-spend budget](Mesh-Configuration#the-peer-spend-budget) has the details.
 
 Anything that asks the session to do, change, decide or commit something is escalated to you: the envoy files the
-question under `.mesh pending`, you see `` <who> asks: <text>; answer with `.mesh answer <id> "<text>"` `` (with
-`(full text: .mesh pending)` before the command when the text was cut), and the peer is told
+question under `.mesh envoy questions`, you see `` <who> asks: <text>; answer with `.mesh envoy answer <id> "<text>"` `` (with
+`(full text: .mesh envoy questions)` before the command when the text was cut), and the peer is told
 `escalated to the human; no answer yet (ref <id>)`. With `envoy_escalation_timeout: 0` (the default) the hand-off is
-immediate; otherwise the run is held up to that many seconds (never past the 120 s ceiling) for your `.mesh answer`.
-Escalations reach you only through the REPL, as that idle line, `.mesh pending` and `.mesh answer`; a headless or ACP
+immediate; otherwise the run is held up to that many seconds (never past the 120 s ceiling) for your `.mesh envoy answer`.
+Escalations reach you only through the REPL, as that idle line, `.mesh envoy questions` and `.mesh envoy answer`; a headless or ACP
 session has no way to see or answer them.
 An escalated question you never answer expires after 7 days; the node then prints one `[mesh:message]` line saying it
-expired unanswered, and the peer is told nothing. `.mesh dismiss <id>` closes one earlier and tells the peer you declined.
+expired unanswered, and the peer is told nothing. `.mesh envoy dismiss <id>` closes one earlier and tells the peer you declined.
 
 Every reply carries a `disposition` on the wire. What the peer hears, by what it sent:
 
 | The peer's message                                      | What happens                                                                                                                                                                                                                 | Disposition                        |
 |---------------------------------------------------------|------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|------------------------------------|
 | An informational question                               | The envoy answers from the brief and its read-only tools                                                                                                                                                                     | `answered`                         |
-| Asks this session to do, change, decide or commit       | The peer hears `a human has been asked; the answer will follow (ref <id>)` at once, then the hand-off `escalated to the human; no answer yet (ref <id>)` when the run ends; your `.mesh answer <id>` goes out as the reply   | `escalated`, then `answered`       |
+| Asks this session to do, change, decide or commit       | The peer hears `a human has been asked; the answer will follow (ref <id>)` at once, then the hand-off `escalated to the human; no answer yet (ref <id>)` when the run ends; your `.mesh envoy answer <id>` goes out as the reply   | `escalated`, then `answered`       |
 | A request the envoy will not handle, including any request for the contents of a file or a directory | The envoy writes one line starting `REFUSED:` and the text after it is the reply (`this node will not handle that request` when it wrote nothing); for files it tells the peer to ask via `/access`, the peer's `mesh__request_access`. Prompt-level, best effort | `refused`                          |
 | Any message, when the run times out, is interrupted, or the envoy is unavailable or fails | `no answer (timed out)`, `no answer (this node is shutting down)` or `this node cannot answer right now`                                                                                                                    | `refused`                          |
 | Any message, from a peer over `peer_max_tokens_per_hour` or `peer_max_cost_usd_per_hour` | The budget refusal text, with `retry_after`                                                                                                                                                                                 | `budget_exhausted`                 |
@@ -349,7 +349,7 @@ thread is answered as if it were the peer's first message, and nothing is create
 message and reply either way.
 
 With `mesh.envoy_memory.enabled: true` the envoy keeps, per conversation, the peer's fenced turns and what the node sent
-back: the answer, the decline, the hand-off line, the refusal line, and your late `.mesh answer` when it comes. A
+back: the answer, the decline, the hand-off line, the refusal line, and your late `.mesh envoy answer` when it comes. A
 follow-up `message` or `ask` whose `thread` names a conversation already held for the same identity at the same
 instance is run with those turns in the model's context; a Coyote sender names only a thread its own session sent or
 received, so your other sessions start their own conversations. Never stored: the brief, the per-run peer section
@@ -375,13 +375,13 @@ goes first), and 168 hours since the thread was last written. Remembered turns t
 context are left out of the run, oldest first, and stay remembered. The turns resumed into a run are charged to the
 sender's token budget with the rest of its prompt.
 
-Erasing an identity takes the memory with it: `.mesh block --identity` and `.mesh forget --identity`
+Erasing an identity takes the memory with it: `.mesh access block --identity` and `.mesh access forget --identity`
 forget every thread of the identity, whichever of its instances it was held for, in every instance store under the
 cache directory whose index can be read (a store whose index cannot be read is counted and named so you can empty it
-with `.mesh memory forget all`), while
-`.mesh untrust <destination>`, `.mesh untrust --identity` (the identity stays known through its instances) and
-`.mesh block <destination>` leave them. To wipe at will, `.mesh memory forget <identity|all> [thread]` ([Mesh Commands](Mesh-Commands#memory)); it works
-with the node off and the memory off. `.mesh status` and `.mesh info` show an `envoy memory` line: `off`, or how many
+with `.mesh envoy memory forget all`), while
+`.mesh access revoke <destination>`, `.mesh access revoke --identity` (the identity stays known through its instances) and
+`.mesh access block <destination>` leave them. To wipe at will, `.mesh envoy memory forget <identity|all> [thread]` ([Mesh Commands](Mesh-Commands#memory)); it works
+with the node off and the memory off. `.mesh status` and `.mesh config show` show an `envoy memory` line: `off`, or how many
 conversations of how many identities are held. The records live owner-only under
 `<COYOTE_CACHE_DIR>/mesh/envoy-sessions/<instance id>/`, one `<key>.yaml` per conversation beside an `index.json`; see
 [Mesh Configuration](Mesh-Configuration#envoy_memory) for the keys.
@@ -391,7 +391,7 @@ conversations of how many identities are held. The records live owner-only under
 Two things describe this session to peers, and only one of them is ever sent:
 
 > **Status card**: structured facts with no model in the loop, served to trusted peers that ask on `/status`. It is
-> what a peer sees when it looks at you (`.mesh status <destination>`, `mesh__peers` with `with_status`).
+> what a peer sees when it looks at you (`.mesh people status <destination>`, `mesh__peers` with `with_status`).
 >
 > **Brief**: what your envoy may say on your behalf when it answers a peer. It is composed for the envoy from the
 > status card, the session digest, your note and the todo list, in that order, as `mesh.brief` picks; it is never the
@@ -405,17 +405,17 @@ Two things describe this session to peers, and only one of them is ever sent:
 | `manual` | card + your note + todo                                 | none                        |
 | `off`    | no brief is assembled: the envoy answers with nothing about the session behind it; peers that ask still get the card | none |
 
-Caps: digest 2000 characters, note 2000, whole brief 6000, todo 40 items. Bare `.mesh brief` shows the brief as your
+Caps: digest 2000 characters, note 2000, whole brief 6000, todo 40 items. Bare `.mesh envoy brief` shows the brief as your
 envoy sees it, with a `sections:` line naming which of `card . digest (as of <time>) . your note . todo` are present
-under the mode; `.mesh brief note "text"` and `.mesh brief auto|manual|off` set the note and the mode for the session
-([Mesh Commands](Mesh-Commands#mesh-brief)).
+under the mode; `.mesh envoy brief note "text"` and `.mesh envoy brief auto|manual|off` set the note and the mode for the session
+([Mesh Commands](Mesh-Commands#mesh-envoy-brief)).
 
 The **digest** is a model-written summary of the whole session: every message so far is folded into it (never the
 transcript itself), and its heading carries its age, `Digest (as of <time>)`. It is regenerated at a turn boundary
 once at least 4 new messages have arrived since the last digest, or the todo list has changed, and at least 60 s have
 passed since the last attempt (`MESH_DIGEST_MIN_NEW_MESSAGES`, `MESH_DIGEST_MIN_INTERVAL`), with the prompt in
 `mesh.digest_prompt` on the model in `mesh.brief_model`; when that is unset the session's own model writes it, which
-costs your tokens. The **note** is deliberate: `.mesh brief note "text"` is what you want people told, and under
+costs your tokens. The **note** is deliberate: `.mesh envoy brief note "text"` is what you want people told, and under
 `manual` it is the only text beside the card. Digest = what is happening (automatic); note = what to tell people
 (deliberate).
 
@@ -446,7 +446,7 @@ Under `<COYOTE_CONFIG_DIR>/mesh/`, state you curate (keep it, back it up):
 |-------------------------------|------------------------------------------------------------|
 | `identity.key`                | The 64-byte private key, owner-only                        |
 | `identity.key.lock`           | Held by every running node on this config dir              |
-| `identity.predecessors.jsonl` | Hashes of identities retired by `.mesh rotate`             |
+| `identity.predecessors.jsonl` | Hashes of identities retired by `.mesh config rotate-identity`             |
 | `trust.yaml`                  | The trust list; created on the first `.mesh on`, with this node's own grant |
 | `trust.yaml.lock`             | Held by whichever session is writing the trust list        |
 | `shares.yaml`                 | The global share rules (`allow`, `deny`, `override`)       |
@@ -462,7 +462,7 @@ Under `<COYOTE_CACHE_DIR>/mesh/`, state that is safe to lose:
 | `<instance_id>.lock`          | One process per session node per cache dir                 |
 | `peers.json`                  | The peer table, with each peer's announced public key      |
 | `knocks.jsonl` (+ `.lock`)    | The knock cache                                            |
-| `pending-<instance_id>.jsonl` | Questions this node asked; `.mesh pending` lists every session's |
+| `pending-<instance_id>.jsonl` | Questions this node asked; `.mesh messaging sent` lists every session's |
 | `inbound-<instance_id>.jsonl` | Questions peers escalated to you and their access requests |
 | `grants-<instance_id>.jsonl`  | One-off grants lent to peers                               |
 | `sent-threads-<instance_id>.json` | The threads this session sent or received, which its `mesh__send` and `mesh__ask` accept as `thread`; another session's are refused, a resumed session keeps its own and a fork starts with none; owner-only. At most 1024 in all, and the oldest received thread goes first, so a peer cannot push out a thread you started. A shared `sent-threads.json` (and its `.lock`) left by an earlier Coyote is deleted unread |

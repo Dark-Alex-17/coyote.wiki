@@ -647,7 +647,7 @@ network that needs no central server. It works inside a sandbox with three thing
   `.mesh on` refuses a key with the `is readable by other users` error otherwise.
 
 Whether the sandbox egress proxy passes Reticulum's raw TCP end to end is not yet confirmed; when a relay never
-appears in `.mesh peers`, suspect that first. The mesh state (identity, trust list, peer table, locks) lives under the
+appears in `.mesh people list`, suspect that first. The mesh state (identity, trust list, peer table, locks) lives under the
 sandbox's config and cache directories like everything else Coyote keeps there. Running the published image outside
 `sbx` is on [Mesh Containers](Mesh-Containers).
 

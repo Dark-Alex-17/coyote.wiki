@@ -18,7 +18,7 @@ mesh:
                                  # .mesh off keeps it off for the rest of the run; one-shot runs (--macro, a prompt on the command line) never join. Nothing
                                  # leaves the machine while this is false
   announce: true                 # Announce this node so peers can see it (default: true); false = outbound-only, see peers without being seen; also turns the
-                                 # automatic propagation sync off (`.mesh sync` still works)
+                                 # automatic propagation sync off (`.mesh messaging sync` still works)
   display_name: null             # Opt-in plaintext label carried in the announce (default: null = nothing but the protocol version is announced)
   display_name_on_public: false  # Also carry display_name when any interface is type public (default: false; public presence is world-visible)
   about: null                    # One human-written line (up to 200 characters) on what this node's envoy can help with; carried on the status card to trusted
@@ -46,7 +46,7 @@ mesh:
                                  # Behaviour varies by model: a cautious one escalates more; if the default refuses or over-escalates, point this at
                                  # a cheaper model or one from another provider
   envoy_escalation_timeout: 0    # Seconds the envoy holds a peer's question open for the human before handing it off (default: 0 = hand off at once; the
-                                 # question stays open for `.mesh answer`; a hold longer than the 120 s run ceiling is cut to it)
+                                 # question stays open for `.mesh envoy answer`; a hold longer than the 120 s run ceiling is cut to it)
   knock_retention_hours: 24      # How long unanswered knocks from known identities are kept (default: 24; 1 or more)
   collision_protection: false    # Whether an identity trusted for all destinations is refused when it announces or claims an instance id recorded under another
                                  # identity, or heard in the peer table under one trusted for all destinations (default: false = served, with a warning to you;
@@ -59,7 +59,7 @@ mesh:
   request_timeout_secs: null     # Seconds to wait for a peer's answer on /message, /knock, /list, /access and /status; raises a path's built-in deadline (15 s; 30 s for /status) and never lowers one, so under 15 is refused; /fetch keeps its own 120 s and the mesh__peers status sweep its 5 s (default: null = each path's built-in deadline; 15 to 31536000)
   link_timeout_secs: null        # Seconds to wait for the link to open and identify before a request on the same five paths; raises the built-in 10 s and never lowers it, so under 10 is refused (default: null = 10; 10 to 31536000)
   propagation_sync_interval_secs: 300 # Seconds between automatic fetches of the messages a propagation node holds for this node; the first fetch runs once a
-                                      # propagation node is heard after the node joins (default: 300; 0 = fetch only on `.mesh sync`; at most 31536000); off
+                                      # propagation node is heard after the node joins (default: 300; 0 = fetch only on `.mesh messaging sync`; at most 31536000); off
                                       # while `announce` is false
   fetch:                         # File sharing between trusted peers
     inline_max_bytes: 65536      # Largest file a peer may attach inline to a message; larger files are dropped by the receiver (default: 65536; must be 1 to
@@ -95,7 +95,7 @@ mesh:
 | `digest_prompt`              | string or null           | `null`           | Prompt for the session digest; null or blank uses the built-in prompt                                          | -                           |
 | `brief_model`                | string or null           | `null`           | Model for the digest; null = the session's current model                                                       | -                           |
 | `envoy_model`                | string or null           | `null`           | Model the envoy answers with; null = the configured model. Never follows `.model`                              | -                           |
-| `envoy_escalation_timeout`   | seconds                  | `0`              | How long the envoy holds a peer's question for your `.mesh answer` before handing off; cut to the 120 s run ceiling | -                      |
+| `envoy_escalation_timeout`   | seconds                  | `0`              | How long the envoy holds a peer's question for your `.mesh envoy answer` before handing off; cut to the 120 s run ceiling | -                      |
 | `knock_retention_hours`      | hours                    | `24`             | How long knocks are kept                                                                                       | >= 1 when enabled           |
 | `collision_protection`       | bool                     | `false`          | Refuse an identity trusted for all destinations when it claims an instance recorded under another identity, or heard in the peer table under one trusted for all destinations; `false` = serve it with a warning. See [collision_protection](#collision_protection) | -                 |
 | `peer_max_concurrent`        | count                    | `1`              | Envoy runs one identity can have queued or running at once; `0` = unlimited                                    | -                           |
@@ -104,7 +104,7 @@ mesh:
 | `peer_max_cost_usd_per_hour` | number                   | `0`              | USD one identity can cost per hour; `0` = no ceiling                                                           | finite and >= 0 when enabled |
 | `request_timeout_secs`       | seconds or null          | `null`           | How long to wait for a peer's answer on `/message`, `/knock`, `/list`, `/access` and `/status`; raises a path's built-in deadline (15 s; 30 s for `/status`) and never lowers one; `null` = each path's own; `/fetch` and the `mesh__peers` status sweep keep theirs. See [Timers](#timers) | 15 to 31536000 when enabled |
 | `link_timeout_secs`          | seconds or null          | `null`           | How long to wait for the link to open and identify before a request on the same five paths; raises the built-in 10 s and never lowers it; `null` = 10. See [Timers](#timers) | 10 to 31536000 when enabled |
-| `propagation_sync_interval_secs` | seconds              | `300`            | Seconds between automatic fetches from a propagation node; the first runs once a node is heard after the join; `0` = only on `.mesh sync`; off while `announce` is false | <= 31536000 when enabled |
+| `propagation_sync_interval_secs` | seconds              | `300`            | Seconds between automatic fetches from a propagation node; the first runs once a node is heard after the join; `0` = only on `.mesh messaging sync`; off while `announce` is false | <= 31536000 when enabled |
 | `fetch.inline_max_bytes`     | bytes                    | `65536`          | Largest file a peer may attach inline to a message; larger files are dropped by the receiver                   | 1 to 98304 when enabled     |
 | `fetch.max_bytes`            | bytes                    | `4194304`        | Largest file this node serves to a peer that fetches it; a larger one is refused                                | 1 to 4194304 when enabled |
 | `fetch.inbox_dir`            | absolute path or null    | `null`           | Where files peers send inline and files this node fetches are staged, under `<inbox_dir>/<instance id>`; `null` = `<cache dir>/mesh/inbox/<instance id>` | absolute when set and enabled |
@@ -115,7 +115,7 @@ mesh:
 | `envoy_memory.max_bytes`     | bytes                    | `65536`          | Most bytes of turn text kept per thread; the oldest exchange goes first. Kept turns that do not fit the envoy model's context are left out of the run, oldest first, and stay remembered | >= 1 when enabled |
 | `envoy_memory.ttl_hours`     | hours                    | `168`            | Hours a thread is remembered after its last written exchange                                                   | >= 1 when enabled           |
 
-`.mesh info` prints every key as a row of one `key` / `value` table, `about`, `fetch.inline_max_bytes`, `fetch.max_bytes`, `fetch.inbox_dir` and
+`.mesh config show` prints every key as a row of one `key` / `value` table, `about`, `fetch.inline_max_bytes`, `fetch.max_bytes`, `fetch.inbox_dir` and
 the six `envoy_memory.*` keys included; `digest_prompt` shows `default` or `custom` (the prompt body is never printed) and a zero cost ceiling shows
 `0 (off)`; a zero sync interval shows `0 (manual)`, and one made inert by `announce: false` shows
 `300 (off: announce is false)`. With the node on, an `envoy memory` row follows the node facts: `off`, or how many
@@ -190,38 +190,38 @@ joins again.
 
 ## `propagation_sync_interval_secs`
 
-How often the node fetches what a propagation node holds for it; see [`.mesh sync`](Mesh-Commands#mesh-sync) for
+How often the node fetches what a propagation node holds for it; see [`.mesh messaging sync`](Mesh-Commands#mesh-messaging-sync) for
 what each sync prints. Sideband and NomadNet, the reference clients for LXMF (the messaging layer the mesh runs over),
 sync every 12 and 6 hours; a REPL that is being talked to waits 5 minutes. `0` turns the automatic fetch off, including
-the one at join; `.mesh sync` still works. Each automatic fetch identifies this node to the nearest propagation node
+the one at join; `.mesh messaging sync` still works. Each automatic fetch identifies this node to the nearest propagation node
 heard (the node picks itself; you cannot pick one by hand yet), so a node with `announce: false`, which is meant to be
-unseen, never fetches on its own: only `.mesh sync`, which is you contacting a node, does. The `.mesh on` preview says
+unseen, never fetches on its own: only `.mesh messaging sync`, which is you contacting a node, does. The `.mesh on` preview says
 which of the three applies.
 
 Every session on one config dir shares the identity, and the propagation node keeps one mailbox for it, so the
 session whose sync runs first takes what the node holds, except a reply to another session's question or thread,
 which it leaves on the node for that session (see [Mesh](Mesh)). With this set to `0`, a session's held replies
-therefore reach it only when it runs `.mesh sync`, however often your other sessions sync.
+therefore reach it only when it runs `.mesh messaging sync`, however often your other sessions sync.
 
 ## `collision_protection`
 
-What happens when an identity you trusted with `.mesh trust --identity` announces or claims an instance id whose
+What happens when an identity you trusted with `.mesh access trust --identity` announces or claims an instance id whose
 record is bound to another identity, or that the peer table holds under another identity you trusted the same way;
 see [Key changes](Mesh-Trust-Model#key-changes). A colliding record is marked either way; when the collision is found
 only in the peer table nothing is marked in either mode. With `false`, the default, the identity is served and you get a
 `warning:` line. With `true` the collision is judged before the identity grant, so the identity is refused and you
-get an `error:` line until you run `.mesh trust <new destination>`; only in this mode, and only for an identity
+get an `error:` line until you run `.mesh access trust <new destination>`; only in this mode, and only for an identity
 grant, does the verdict consult the peer table. A refusal found there is
 remembered for as long as the node runs from the refusal itself, whether or not its `error:` line reached you, so
 the old key's row ageing out of the table does not lift it. The memory names the key first heard holding the instance,
 which it never refuses, whichever key presents first, and refuses the other key only while the key first heard stays
-trusted for all destinations: `.mesh trust <new destination>` admits the new key and clears the memory,
-`.mesh block` of either key clears it too (`.mesh block --identity <key>`), and `.mesh untrust --identity <old key>` admits the new key for as long
+trusted for all destinations: `.mesh access trust <new destination>` admits the new key and clears the memory,
+`.mesh access block` of either key clears it too (`.mesh access block --identity <key>`), and `.mesh access revoke --identity <old key>` admits the new key for as long
 as the old one's grant stays withdrawn. The memory is in-process only (`peers.json` survives a restart, the memory does
 not), so after a restart the refusal stands only while the old key's row is still in the table.
 A destination you trusted explicitly is served in either mode, and an identity with no grant of its own is refused
-in either mode. It decides what this node serves; what it sends, and the trust column of `.mesh peers`, is
-unchanged. The setting is read at `.mesh on` and shown by `.mesh info`.
+in either mode. It decides what this node serves; what it sends, and the trust column of `.mesh people list`, is
+unchanged. The setting is read at `.mesh on` and shown by `.mesh config show`.
 
 ## `fetch`
 
@@ -229,7 +229,7 @@ The three `fetch.*` keys bound file sharing; the share set, grants and the verbs
 [Mesh File Sharing](Mesh-File-Sharing).
 
 `max_bytes` is the limit a request is held to. A larger file is refused as `too_large` with that limit, and a
-pre-flight on `.mesh grant` says `it is <size> and this node serves at most <limit> bytes`. A file above one Resource
+pre-flight on `.mesh files grant` says `it is <size> and this node serves at most <limit> bytes`. A file above one Resource
 segment, about 1 MiB, travels as a split Resource; nothing under `max_bytes` caps it.
 
 `inline_max_bytes` is the other direction: the largest file a peer may attach inline to a message this node receives.
@@ -238,7 +238,7 @@ The per-message inline total is 98304 bytes, which is why the key cannot exceed 
 `inbox_dir` moves the staging inbox. Files peers send inline and files this node fetches land under
 `<inbox_dir>/<instance id>/<peer's full destination hash, lowercase>/<path>`; nothing is ever served from the inbox,
 but keep it outside any workspace you share all the same, and outside any tree you would rather not have peer-written
-files appear in. Nothing sweeps it: staged files stay until `.mesh inbox --purge-files` or you remove them.
+files appear in. Nothing sweeps it: staged files stay until `.mesh messaging inbox --purge-files` or you remove them.
 
 ## `envoy_memory`
 
@@ -261,10 +261,10 @@ thread's last write. Size `max_bytes` to the envoy model's context window: remem
 left out of the run, oldest first, and stay remembered, so a record larger than the window is never read in full.
 
 The store is per instance: a fork (`.mesh on --fresh`, or a re-key) binds its own `<instance id>` directory and
-remembers its own threads, and the `envoy memory` row of `.mesh info` and `.mesh status` counts the running
-instance's store alone; `.mesh memory forget all --dry-run` shows the total across every instance store.
-`.mesh memory forget <identity|all> [thread]` wipes conversations at will, and
-`.mesh block --identity` and `.mesh forget --identity` sweep the identity's threads from every instance store under the cache
+remembers its own threads, and the `envoy memory` row of `.mesh config show` and `.mesh status` counts the running
+instance's store alone; `.mesh envoy memory forget all --dry-run` shows the total across every instance store.
+`.mesh envoy memory forget <identity|all> [thread]` wipes conversations at will, and
+`.mesh access block --identity` and `.mesh access forget --identity` sweep the identity's threads from every instance store under the cache
 directory, whether or not the memory is on; see [Mesh Commands](Mesh-Commands#memory).
 
 ## Function calling
@@ -336,7 +336,7 @@ Every peer request has a built-in deadline for the answer and another for the li
 link or a peer whose envoy takes its time; neither ever lowers one, so a value under the shortest built-in
 deadline (15 for the request, 10 for the link) is refused at load, as is one over one year (31536000), the same
 cap as `propagation_sync_interval_secs`. `/fetch` and the status sweep behind `mesh__peers` with
-`with_status: true` (5 s / 5 s) keep their own deadlines whatever the two keys say. `.mesh info` shows both keys,
+`with_status: true` (5 s / 5 s) keep their own deadlines whatever the two keys say. `.mesh config show` shows both keys,
 `null` while unset. Before any of those deadlines runs, a request to a trusted peer the transport holds no route to
 (one known only from the saved peer table, after a restart) waits up to 5 s for the network to answer a path
 request; that wait is fixed, and the status sweep skips it, reporting such a peer unreachable at once instead of

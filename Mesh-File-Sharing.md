@@ -1,6 +1,6 @@
 File sharing lets your session on the [Coyote Mesh](Mesh) serve files under its workspace root to the peers you
 trust, and fetch the files a trusted peer serves. You decide which files travel by writing the share set with
-`.mesh allow` and `.mesh deny`; the exceptions to it are grants, which you write by hand (`.mesh grant`) or by
+`.mesh files allow` and `.mesh files deny`; the exceptions to it are grants, which you write by hand (`.mesh files grant`) or by
 attaching a file to a message. The model reads a peer's files through `mesh__list` and `mesh__fetch` and asks for
 ones it is not offered with `mesh__request_access`. This page is what you see at the keyboard: the share rules, the
 verbs, where fetched files land, and what a peer can learn. The verbs are also listed with every other `.mesh` verb on
@@ -73,21 +73,21 @@ under `**/` so it holds at any depth, plus the workspace config dir under each n
 built-in deny are judged on the name the peer sent and on the path it resolved to, so no alias dodges one.
 
 **The protected set**, which nothing lifts, `--force` included: any path with a `.git` component, the workspace
-config dir (both names), the global config dir, the mesh cache dir and the staging inbox. `.mesh allow .git/**`
+config dir (both names), the global config dir, the mesh cache dir and the staging inbox. `.mesh files allow .git/**`
 answers `` `.git/` is never shared, not even with `--force`; nothing was written.``
 
-**Overrides.** `.mesh allow <file> --force` writes an `allow` and an `override` for one exact file; the override
+**Overrides.** `.mesh files allow <file> --force` writes an `allow` and an `override` for one exact file; the override
 lifts only a name-based built-in deny on that file. It is honoured from the global file only, so under the
 workspace layer it is refused:
 `` `Overrides are honoured from the global share file only, so `--force` cannot be written to <workspace file>; pass `--global`.` ``
-A workspace file that arrives with a clone may carry `override` entries; they are parsed, shown by `.mesh shares`
+A workspace file that arrives with a clone may carry `override` entries; they are parsed, shown by `.mesh files list`
 with the note `ignored: overrides are honoured from the global file only`, and never applied. `--force` cannot be
 scoped to one peer:
 `` `--force` lifts the built-in deny for every peer whose allow names `<pattern>`, so it cannot be scoped with `--peer`; drop `--peer` (every trusted peer with a matching allow will see the file).``
 
 > **Note:** a file under the built-in deny with an allow but no override is served to nobody; the verb says so
 > rather than write a dead rule:
-> `` `<pattern>` is under the built-in deny, so an allow alone would share nothing; `.mesh allow <pattern> --force --global` lifts it for this one file.``
+> `` `<pattern>` is under the built-in deny, so an allow alone would share nothing; `.mesh files allow <pattern> --force --global` lifts it for this one file.``
 
 ## Grants
 
@@ -97,9 +97,9 @@ shapes exist, each the human's doing:
 
 | Shape      | Written by                                          | Scope                                                    | Consent                                   |
 |------------|-----------------------------------------------------|----------------------------------------------------------|-------------------------------------------|
-| lend       | `--attach <path>` on `.mesh message` / `.mesh answer` when the file is over `mesh.fetch.inline_max_bytes` | the recipient; the referenced path; 15 minutes, one fetch; revoked if the send fails | the send itself (`.mesh message` asks `Send it?`; `.mesh answer` sends at once) |
-| one-off    | `.mesh grant <id>`                                  | the requesting instance; each requested path; 15 minutes (or `--for`, capped at 30d), one fetch per path | the verb |
-| standing   | `.mesh grant <id> --standing`, or a plain `.mesh allow` | an `allow` per requested path scoped to the requesting identity, in the share file | the verb; `.mesh unshare` takes it back |
+| lend       | `--attach <path>` on `.mesh messaging send` / `.mesh envoy answer` when the file is over `mesh.fetch.inline_max_bytes` | the recipient; the referenced path; 15 minutes, one fetch; revoked if the send fails | the send itself (`.mesh messaging send` asks `Send it?`; `.mesh envoy answer` sends at once) |
+| one-off    | `.mesh files grant <id>`                                  | the requesting instance; each requested path; 15 minutes (or `--for`, capped at 30d), one fetch per path | the verb |
+| standing   | `.mesh files grant <id> --standing`, or a plain `.mesh files allow` | an `allow` per requested path scoped to the requesting identity, in the share file | the verb; `.mesh files unshare` takes it back |
 
 One-off grants live in `<cache_dir>/mesh/grants-<instance_id>.jsonl`; expired ones are dropped whenever the store
 is opened. A grant never appears in a `/list`: the peer has to know the path, from the message that lent it or the
@@ -114,14 +114,14 @@ request it made.
 Every verb that writes a share file previews what it will write, confirms a broad pattern, and prints
 `Nothing was changed.` when declined or `This was a dry run; nothing changed.` under `--dry-run`. The mutations
 (`allow`, `deny`, `unshare`) and the peer verbs (`grant`, `refuse`, `request`, `fetch`) need the node on and answer
-`` `Mesh is off. Run `.mesh on` first.` `` otherwise; `.mesh shares` works either way. Before the first turn of a
+`` `Mesh is off. Run `.mesh on` first.` `` otherwise; `.mesh files list` works either way. Before the first turn of a
 session completes the share root is not known:
 `The share root is unknown until a turn completes in this session; run one, then try again.`
 
-### `.mesh allow`
+### `.mesh files allow`
 
 ```text
-Usage: .mesh allow docs/** [--peer <identity|destination>] [--force] [--global|--workspace] [--yes|--dry-run]
+Usage: .mesh files allow docs/** [--peer <identity|destination>] [--force] [--global|--workspace] [--yes|--dry-run]
   Share files matching a pattern with every trusted peer, or with one peer
 ```
 
@@ -135,7 +135,7 @@ On success: `` Allowed `docs/**` for every trusted peer; written to <path>. `` a
 `` `docs/**` is already allowed for every trusted peer in <path>; nothing was changed.``
 
 A hash in the pattern's place is the old peer verb's spelling and is redirected:
-`` `.mesh allow` takes a file pattern, not a peer; to trust the instance <id8> run `.mesh trust <destination>`, or scope a share to it with `--peer <destination>`.``
+`` `.mesh files allow` takes a file pattern, not a peer; to trust the instance <id8> run `.mesh access trust <destination>`, or scope a share to it with `--peer <destination>`.``
 A symlink in the pattern is refused with the resolved path to name instead:
 `` `<prefix>` is a link to `<resolved>`; name the path through it as `<resolved><rest>`.``
 
@@ -145,10 +145,10 @@ TAB offers: paths under the share root while the mesh is on (directories with a 
 glob pattern; `--global`/`--workspace` and `--yes`/`--dry-run` drop once their partner is typed. `--peer <TAB>`
 offers trusted destinations, then trusted identities.
 
-### `.mesh deny`
+### `.mesh files deny`
 
 ```text
-Usage: .mesh deny "src/vault/*" [--global|--workspace] [--yes|--dry-run]
+Usage: .mesh files deny "src/vault/*" [--global|--workspace] [--yes|--dry-run]
   Never share files matching a pattern, whatever `allow` says; a share rule, not a peer refusal (that is `block`)
 ```
 
@@ -156,14 +156,14 @@ Same shape as `allow` without an audience: `` Will write to <path>: deny `src/va
 question `` Deny 240 files matching `src/vault/*` to every peer? ``, and `` Denied `src/vault/*` to every peer; written to <path>. ``
 A deny on a protected directory is refused as pointless: `` `.git/` is never shared, so no deny is needed; nothing was written.``
 A hash in the pattern's place is redirected to the trust verb:
-`` `.mesh deny` takes a file pattern, not a peer; to refuse the instance <dest8> run `.mesh block <destination>`.``
+`` `.mesh files deny` takes a file pattern, not a peer; to refuse the instance <dest8> run `.mesh access block <destination>`.``
 
 TAB offers: share-root paths, then `--global`, `--workspace`, `--yes`, `--dry-run`.
 
-### `.mesh unshare`
+### `.mesh files unshare`
 
 ```text
-Usage: .mesh unshare docs/** [--global|--workspace] [--yes|--dry-run]
+Usage: .mesh files unshare docs/** [--global|--workspace] [--yes|--dry-run]
   Remove the allow or deny share rule that holds a pattern
 ```
 
@@ -172,15 +172,15 @@ Removes every rule whose text is exactly the pattern, allow, deny or override al
 read `allow and override` or `allow, deny and override` when several match). A pattern held by the file the write
 rule does not reach is refused with the flag that reaches it; one held by both files lists each holder
 (`` `docs/**` is held by: ``) and asks `` Remove all 2 rules for `docs/**`? `` before either is edited. Nothing to
-remove: `` No share rule has the pattern `docs/**` in <global> or <workspace>; `.mesh shares` lists them.``
+remove: `` No share rule has the pattern `docs/**` in <global> or <workspace>; `.mesh files list` lists them.``
 
 TAB offers: the existing patterns of both files, each labelled `allow . global`, `deny . workspace` and so on
 (this works while the mesh is off), then `--global`, `--workspace`, `--yes`, `--dry-run`.
 
-### `.mesh shares`
+### `.mesh files list`
 
 ```text
-Usage: .mesh shares [--peer <identity|destination>] [--effective [--all]]
+Usage: .mesh files list [--peer <identity|destination>] [--effective [--all]]
   List the share rules and the file each came from, or the files a peer can fetch
 ```
 
@@ -203,8 +203,8 @@ Share rules (global <config_dir>/mesh/shares.yaml; workspace <root>/.coyote/mesh
 
 A workspace override carries `ignored: overrides are honoured from the global file only`; an allow whose `peer`
 is not a hash carries `` scoped to no peer (`<text>` is not a peer hash) ``. With no rules:
-`` No share rules in <global> or <workspace>. `.mesh allow docs/**` shares docs/ with every trusted peer.`` `--peer`
-drops the allows that do not apply to that peer (`` No share rule applies to peer <id8>; `.mesh shares` lists every rule. ``
+`` No share rules in <global> or <workspace>. `.mesh files allow docs/**` shares docs/ with every trusted peer.`` `--peer`
+drops the allows that do not apply to that peer (`` No share rule applies to peer <id8>; `.mesh files list` lists every rule. ``
 when none is left). `--effective` resolves the rules against the disk and prints what a fetch of each file would get:
 
 ```text
@@ -228,7 +228,7 @@ load is quoted and followed by `Nothing is shared until it is fixed.`
 
 TAB offers: `--peer `, `--effective`, and `--all` once `--effective` is typed.
 
-### `.mesh shares --effective --all`
+### `.mesh files list --effective --all`
 
 `--all` widens `--effective` to every file under the share root, whether an allow names it or not, so the owner can
 see what is held back and why. It is the owner's view only; nothing it lists reaches a peer. The output opens with
@@ -247,19 +247,19 @@ The table stops at 200 rows. Past that a line counts the rest:
 When the walk also hit its bound the count reads `... and at least N more`, and
 `The walk stopped at its bound, so files may be missing.` follows it.
 
-`--all` works only with `--effective`; `.mesh shares --all` is refused with
-`` `--all` works with `--effective`: run `.mesh shares --effective --all`. ``
+`--all` works only with `--effective`; `.mesh files list --all` is refused with
+`` `--all` works with `--effective`: run `.mesh files list --effective --all`. ``
 
-### `.mesh grant` and `.mesh refuse`
+### `.mesh files grant` and `.mesh files refuse`
 
 ```text
-Usage: .mesh grant <id> [--standing [--global|--workspace]] [--for 30m|2h|1d]
+Usage: .mesh files grant <id> [--standing [--global|--workspace]] [--for 30m|2h|1d]
   Grant a peer's access request: once for a while, or standing in the share list
-Usage: .mesh refuse <id>
+Usage: .mesh files refuse <id>
   Refuse a peer's access request
 ```
 
-An access request arrives as a `[mesh:access]` notification (below) and sits in `.mesh pending` under
+An access request arrives as a `[mesh:access]` notification (below) and sits in `.mesh files requests` under
 `Access requests` until one of these verbs answers it. The bare grant is one-off:
 it prints `` Paths asked for: `src/x.rs`, `docs/y.md`. ``, `Sending your answer to <dest8> over the mesh...`, then an empty line,
 then `Granted <id8>: 2 paths for <dest8> until <rfc3339>, each fetchable once (via direct|store-and-forward).`
@@ -270,54 +270,54 @@ and reporting `Granted <id8>: 2 paths for <dest8>, standing; written to <path> (
 exclude each other, and `--global`/`--workspace` need `--standing`.
 
 A grant that would deliver nothing is refused before anything is written or sent:
-`` `src/vault/keys.yaml` would not be served even once granted (a deny rule names it); refuse the request with `.mesh refuse <id>`, or lift the rule first.``
+`` `src/vault/keys.yaml` would not be served even once granted (a deny rule names it); refuse the request with `.mesh files refuse <id>`, or lift the rule first.``
 The reasons are `it is under a directory that is never shared`, `a deny rule names it`, `the built-in deny names it`,
 `it is not a regular file` and `it is <size> and this node serves at most <limit> bytes`.
 
-`.mesh refuse <id>` prints `Refused <id8>: 2 paths for <dest8> (via ...).` and writes nothing. The peer hears the
+`.mesh files refuse <id>` prints `Refused <id8>: 2 paths for <dest8> (via ...).` and writes nothing. The peer hears the
 decision as a message whose content is `access granted: N path(s) until <rfc3339>`,
 `access granted: N path(s), standing` or `access denied: N path(s)`.
 
 An id of the wrong kind is redirected both ways:
-`` `<id>` is a question, not an access request; answer it with `.mesh answer <id>` `` from `grant`/`refuse`, and
-`` `<id>` is an access request, not a question; decide it with `.mesh grant <id>` or `.mesh refuse <id>` `` from
-`.mesh answer`. An unknown id: `` No open access request has id <id>. `.mesh pending` lists the ones this node knows about.``
+`` `<id>` is a question, not an access request; answer it with `.mesh envoy answer <id>` `` from `grant`/`refuse`, and
+`` `<id>` is an access request, not a question; decide it with `.mesh files grant <id>` or `.mesh files refuse <id>` `` from
+`.mesh envoy answer`. An unknown id: `` No open access request has id <id>. `.mesh files requests` lists the ones this node knows about.``
 
 TAB offers: the pending access-request ids, labelled `<peer short> . <N paths> . <age>` (never the paths or the
 reason); after the id, `grant` offers `--standing` and `--for `, and after `--standing` `--global` and `--workspace`.
 
-### `.mesh request`
+### `.mesh files request`
 
 ```text
-Usage: .mesh request <destination> <path>... [--reason "text"] [--yes]
+Usage: .mesh files request <destination> <path>... [--reason "text"] [--yes]
   Ask a trusted peer's human for access to files it does not share yet
 ```
 
 The human side of `mesh__request_access`: it asks a trusted peer's human to let this node read files the peer does
-not share yet, and the peer decides with its own `.mesh grant` or `.mesh refuse`. The request is held to the rules
+not share yet, and the peer decides with its own `.mesh files grant` or `.mesh files refuse`. The request is held to the rules
 the peer would refuse it by before anything is asked: at most 16 paths, a reason of at most 500 characters (quote it
 when it has spaces), and paths spelled the way the peer's tree spells them: relative to its share root, as
-`mesh__list` shows them or the peer's own `.mesh shares --effective --all` prints them (`.mesh shares` on this node
+`mesh__list` shows them or the peer's own `.mesh files list --effective --all` prints them (`.mesh files list` on this node
 lists this node's files, not the peer's). After the
 confirmation (`--yes` skips it) the verb prints `Asking <dest8> for <n> path(s); Ctrl-C cancels...`, then an empty
 line, then the request's id and what became of it: `pending` (the decision arrives later as a `[mesh:reply]` idle
-line and `.mesh inbox` lists it), `granted until <rfc3339>` with the `.mesh fetch` command that collects the file,
+line and `.mesh messaging inbox` lists it), `granted until <rfc3339>` with the `.mesh files fetch` command that collects the file,
 or `refused` when the same request is already waiting or the peer holds as many of this node's requests as it
-allows. The lines are quoted on [Mesh Commands](Mesh-Commands#mesh-request).
+allows. The lines are quoted on [Mesh Commands](Mesh-Commands#mesh-files-request).
 
-### `.mesh fetch`
+### `.mesh files fetch`
 
 ```text
-Usage: .mesh fetch <destination> <path> [--if-sha256 <hex>]
+Usage: .mesh files fetch <destination> <path> [--if-sha256 <hex>]
   Fetch one file a trusted peer shares into this node's staging inbox
 ```
 
-The destination has to be trusted (`` <dest8> is untrusted in this node's trust list; `.mesh peers` shows the standing. Nothing is fetched from a destination this node does not trust.``)
+The destination has to be trusted (`` <dest8> is untrusted in this node's trust list; `.mesh people list` shows the standing. Nothing is fetched from a destination this node does not trust.``)
 and in the peer table. A peer the transport holds no route to (heard before a restart, say) is asked for over the
 network first, behind `No route to <dest8> yet; asking the network for one (up to 5 s); Ctrl-C cancels...`, then an
 empty line, then the `Fetching ...` line below once a route arrives; a peer nothing on the network answers for is
 refused with
-`` `Destination <hash> could not be reached: this node asked the network for a route to it and got no answer within 5 s (a relay that restarted has no path to it until it announces again). The peer may be offline or on a network this node cannot reach. A fetch runs live or not at all, so nothing was queued; try again in a minute. `.mesh peers` shows when it was last heard.` ``
+`` `Destination <hash> could not be reached: this node asked the network for a route to it and got no answer within 5 s (a relay that restarted has no path to it until it announces again). The peer may be offline or on a network this node cannot reach. A fetch runs live or not at all, so nothing was queued; try again in a minute. `.mesh people list` shows when it was last heard.` ``
 The verb prints `` Fetching `docs/guide.md` from <dest8> over the mesh (up to 120 s)... ``, then an empty line,
 then one of:
 
@@ -325,11 +325,11 @@ then one of:
 |----------------|-----------------------------------------------------------------------------------------------------------|
 | staged         | `` Staged `docs/guide.md` from <dest8>: 4213 bytes, sha256 <hex>, at <inbox path>. `` then `The file is the peer's; move it into the tree yourself if you want it there.` |
 | not modified   | `` The peer's copy of `docs/guide.md` still has the sha256 you hold; nothing was fetched. `` (with `--if-sha256`) |
-| not shared     | `` <dest8> did not serve `docs/guide.md`: either it is not shared with this node or it does not exist there - a peer never says which. To get it, ask the person at that node to run .mesh allow docs/guide.md, or let the model request access with mesh__request_access. `` |
-| not shared, attachment already fetched | `` `docs/guide.md` was a one-time attachment from <dest8> and this node already fetched it (staged at <inbox path>). Ask for it again with .mesh message <dest8> if you need a fresh copy. ``; ` That copy is no longer at that path.` follows when the staged copy is gone |
-| not shared, grant expired | `` The grant for `docs/guide.md` from <dest8> expired at <time>; ask again with mesh__request_access, or ask the person at that node to run .mesh allow docs/guide.md. `` |
+| not shared     | `` <dest8> did not serve `docs/guide.md`: either it is not shared with this node or it does not exist there - a peer never says which. To get it, ask the person at that node to run .mesh files allow docs/guide.md, or let the model request access with mesh__request_access. `` |
+| not shared, attachment already fetched | `` `docs/guide.md` was a one-time attachment from <dest8> and this node already fetched it (staged at <inbox path>). Ask for it again with .mesh messaging send <dest8> if you need a fresh copy. ``; ` That copy is no longer at that path.` follows when the staged copy is gone |
+| not shared, grant expired | `` The grant for `docs/guide.md` from <dest8> expired at <time>; ask again with mesh__request_access, or ask the person at that node to run .mesh files allow docs/guide.md. `` |
 | too large      | `` <dest8> serves files of at most <limit> bytes and `docs/guide.md` is larger. Ask <dest8>'s human for a smaller copy, or for the file another way. `` |
-| no file service | `<dest8> does not share files; it may run an older Coyote or have sharing off. .mesh info <dest8> shows what its last status card advertises; ask the person at that node to upgrade or turn sharing on, then try again.` |
+| no file service | `<dest8> does not share files; it may run an older Coyote or have sharing off. .mesh people info <dest8> shows what its last status card advertises; ask the person at that node to upgrade or turn sharing on, then try again.` |
 
 Only the `not shared, grant expired` row is checked once the peer has answered `not_shared`, from what this node
 remembers about the peer: a grant it was given that has run out. The peer's answer is the same `not_shared` either
@@ -345,7 +345,7 @@ first.
 The `no file service` row is a different answer: the peer serves no `/fetch` at all.
 
 A path the mesh does not carry is refused before the request:
-`` `<path>` is not a path the mesh carries (rule `<rule>`); pass the path exactly as `.mesh shares --peer <dest8>` or mesh__list shows it.``
+`` `<path>` is not a path the mesh carries (rule `<rule>`); pass the path exactly as `.mesh files list --peer <dest8>` or mesh__list shows it.``
 `--if-sha256` takes the 64-hex sha256 a previous fetch printed. Ctrl-C prints `` Fetch of `<path>` interrupted; nothing was staged. ``
 The bytes are never printed.
 
@@ -355,11 +355,11 @@ unfetched attachment references (`attachment from <msg id8>, not fetched`), unex
 or `granted, standing`), then the last `mesh__list` listing (`<size> B . listed <age>`), each path once - then
 `--if-sha256 `.
 
-### `--attach` on `.mesh message` and `.mesh answer`
+### `--attach` on `.mesh messaging send` and `.mesh envoy answer`
 
 ```text
-Usage: .mesh message <destination> [--yes] "text" [--attach <path> [--force]]
-Usage: .mesh answer <id> ["text"] [--attach <path> [--force]]
+Usage: .mesh messaging send <destination> [--yes] "text" [--attach <path> [--force]]
+Usage: .mesh envoy answer <id> ["text"] [--attach <path> [--force]]
 ```
 
 `--attach <path>` sends one file under the share root with the message. Up to `mesh.fetch.inline_max_bytes`
@@ -371,22 +371,22 @@ still refuses (`` `<path>` is under `.git/`, which is never shared, not even wit
 and the built-in deny refuses until `--force` says the name was meant. By reference the peer's fetch delivers
 the file, so anything the serving side would refuse (a deny, the built-in deny, a file over the serving limit) is
 refused here rather than sent as a dead reference. The path is relative to the share root:
-`` `--attach` takes a path relative to <root>, as `.mesh allow` does; '/etc/passwd' is not one.`` `--force` alone:
+`` `--attach` takes a path relative to <root>, as `.mesh files allow` does; '/etc/passwd' is not one.`` `--force` alone:
 `` `--force` only lifts the built-in deny for an attached file; pass `--attach <path>` or drop it.``
 
-`.mesh answer` with an access-request id is redirected to `grant`/`refuse` (above).
+`.mesh envoy answer` with an access-request id is redirected to `grant`/`refuse` (above).
 
 TAB offers: after the destination or id, `--attach `, then share-root paths, then `--force`; `message` also offers
 `--yes`.
 
-### `.mesh inbox --purge-files`
+### `.mesh messaging inbox --purge-files`
 
 ```text
-Usage: .mesh inbox [--purge-files [--yes|--dry-run]]
+Usage: .mesh messaging inbox [--purge-files [--yes|--dry-run]]
   Drain the peer messages waiting for this node
 ```
 
-Bare `.mesh inbox` drains messages (see [Mesh Commands](Mesh-Commands#mesh-inbox)); a message with a file part adds
+Bare `.mesh messaging inbox` drains messages (see [Mesh Commands](Mesh-Commands#mesh-messaging-inbox)); a message with a file part adds
 `  file: <name> (<size> B) -> <path>` (the staged copy, `~/...` under your home directory), `fetchable as <path>`
 (a reference the peer lent) or `not kept`.
 `--purge-files` needs the node on and removes this instance's staging directory after
@@ -400,7 +400,7 @@ TAB offers: `--purge-files`, then `--yes` and `--dry-run` (each dropped once the
 
 ## The staging inbox
 
-Every file that arrives, inline with a message or by `.mesh fetch`/`mesh__fetch`, lands under
+Every file that arrives, inline with a message or by `.mesh files fetch`/`mesh__fetch`, lands under
 `<cache_dir>/mesh/inbox/<instance_id>/<peer-dest32>/<path>`, where `<peer-dest32>` is the peer's full destination
 hash, 32 lowercase hex characters, and `<path>` is the path as the peer named it. `mesh.fetch.inbox_dir` moves the
 root to `<inbox_dir>/<instance_id>/...`; keep it outside any workspace you share (see
@@ -409,7 +409,7 @@ under the same name get a `<stem>-<first 8 hex of its sha256><ext>` sibling, and
 dropped. Writes go through a `.tmp-<uuid>` sibling and a hard link, so nothing already there is overwritten.
 
 Staged files are never swept automatically: they stay until a person removes them, and the only removal Coyote
-offers is `.mesh inbox --purge-files`, which takes exactly this instance's directory. The inbox directory itself is
+offers is `.mesh messaging inbox --purge-files`, which takes exactly this instance's directory. The inbox directory itself is
 protected from serving.
 
 ## What a peer can and cannot learn
@@ -464,17 +464,17 @@ are peer-chosen data to pass back to `mesh__fetch` and nowhere else.
 | `mesh.fetch.max_bytes`         | default 4194304 (1 to 4194304)  | the largest file this node serves to a peer                             |
 | `mesh.fetch.inline_max_bytes`  | default 65536 (1 to 98304)      | the largest file a peer may attach inline to a message; larger ones are dropped by the receiver |
 | inline fetch text              | 32768 bytes                     | the largest fetched file whose UTF-8 text `mesh__fetch` also returns inline |
-| fetch timeout                  | 120 s                           | per `.mesh fetch` / `mesh__fetch` request                               |
+| fetch timeout                  | 120 s                           | per `.mesh files fetch` / `mesh__fetch` request                               |
 | list page                      | 1000 entries                    | per `/list` page; the walk stops at 100000 entries                       |
 | access request                 | 16 paths, 500-character reason  | per request; 5 pending per identity                                     |
 | lend                           | 15 minutes, 1 fetch per path    | a reference attached to a message                                       |
 | `--for`                        | at most 30d                     | a one-off grant's life; longer is `--standing`                           |
 
-> A size refusal names the limit of the node that holds it. From `.mesh fetch` it is the peer's `max_bytes`:
+> A size refusal names the limit of the node that holds it. From `.mesh files fetch` it is the peer's `max_bytes`:
 > `` <dest8> serves files of at most <limit> bytes and `docs/guide.md` is larger. Ask <dest8>'s human for a smaller copy, or for the file another way. ``
-> From `.mesh grant`, judging a requested file against this node's own `mesh.fetch.max_bytes` before anything is
+> From `.mesh files grant`, judging a requested file against this node's own `mesh.fetch.max_bytes` before anything is
 > granted:
-> `` `docs/big.bin` would not be served even once granted (it is <size> and this node serves at most <limit> bytes); refuse the request with `.mesh refuse <id>`, or lift the rule first. ``
+> `` `docs/big.bin` would not be served even once granted (it is <size> and this node serves at most <limit> bytes); refuse the request with `.mesh files refuse <id>`, or lift the rule first. ``
 
 ## Notifications and hooks
 
@@ -486,7 +486,7 @@ An access request reaches you as a `[mesh:access]` notification, never folded in
 ```
 
 followed by the reason in quotes, when the peer gave one, and the decision line
-`grant: .mesh grant <id> [--standing] | refuse: .mesh refuse <id>`. Before the first turn completes a path's state
+`grant: .mesh files grant <id> [--standing] | refuse: .mesh files refuse <id>`. Before the first turn completes a path's state
 reads `unknown until a turn completes`. The name, the paths and the reason are peer-supplied text; quotes and
 backticks inside them are made apostrophes so they cannot pose as the frame.
 
@@ -496,4 +496,4 @@ Three hooks cover the file side; the variables and the rest of the mesh events a
 |-------------------------|---------------------------------------------------------|
 | `mesh.fetch.served`     | a peer fetched a file this node serves (size and the first 8 hex of the sha256; never the path) |
 | `mesh.access.requested` | a trusted peer asked for paths this node does not share |
-| `mesh.access.decided`   | `.mesh grant` or `.mesh refuse` answered one (`granted` or `denied`) |
+| `mesh.access.decided`   | `.mesh files grant` or `.mesh files refuse` answered one (`granted` or `denied`) |
