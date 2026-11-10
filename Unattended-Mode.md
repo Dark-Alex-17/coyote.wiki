@@ -94,9 +94,10 @@ RAG build and URL crawl progress) go to stderr. You can pipe stdout straight int
 `--json` needs a prompt: an argument, `-f`, or text piped on stdin. There is no REPL with `--json`; without a prompt
 it fails with `--json requires a prompt (argument, -f, or stdin)`.
 
-It works with `-S`/`--no-stream`, `--headless`, `--session`, `--agent`, `--role`, `--model` and `-f`. A single
-`--skill <name>` naming a skill that does not exist fails with `Skill '<name>' is not installed` instead of creating
-the skill in your editor.
+It works with `-S`/`--no-stream`, `--headless`, `--session`, `--agent`, `--role`, `--model` and `-f`. `--json` does
+not answer interactive prompts by itself; add `--headless` when nobody is there to answer confirmations or other
+prompts from tools and agents. A single `--skill <name>` naming a skill that does not exist fails with
+`Skill '<name>' is not installed` instead of creating the skill in your editor.
 
 It cannot be combined with flags that produce some other output or no single reply. Argument parsing rejects these:
 
