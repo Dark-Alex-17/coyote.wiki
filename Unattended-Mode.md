@@ -38,7 +38,7 @@ calls, token usage, cost and duration. It works for plain prompts, roles, agents
 ```shell
 coyote --json "Summarize this project in one sentence"
 echo "What is 2 + 2?" | coyote --json
-coyote --json --headless --agent my-agent -f task.md | jq -r .result
+coyote --json --headless --agent my-agent -f prompt.md | jq -r .result
 ```
 
 The object is printed on one line; here it is pretty-printed:
@@ -86,7 +86,7 @@ servers.
 ## Stdout carries only the object
 
 With `--json`, stdout holds exactly one line: the object. Markdown rendering, the spinner and tool-call log lines are
-turned off, and the other messages a run can print (the graph routing line, tool subprocess output, loop warnings,
+turned off, and the other messages a run can print (such as the graph routing line, tool subprocess output, loop warnings,
 RAG build and URL crawl progress) go to stderr. You can pipe stdout straight into `jq` or a JSON parser.
 
 ## Prompt and flags

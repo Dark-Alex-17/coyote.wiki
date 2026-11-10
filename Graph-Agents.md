@@ -2015,15 +2015,17 @@ The format goes on **every structured call**:
   round of a node that declares `tools:` or uses built-in functions (the
   model used is the node's `model`, or the current model);
 - the extraction step (first attempt and repair retry); this is how `agent`
-  nodes get native mode, since the child agent's own run is unchanged;
+  nodes get native mode, since the child agent's own run is unchanged. The
+  extraction step runs on the current model, not the node's `model`, so
+  whether it goes native follows the current model's flag and client;
 - the [session router](#routing), with its `{"decision": ...}` schema.
 
 What does not change: the node's tools and functions are sent exactly as
-without native mode, and the schema hint is still added to the prompt. An
-`llm` node's schema is sent under the node id as its name, with characters
-other than letters, digits, `_` and `-` replaced by `_` and cut to 64
-characters; the extraction step uses `structured_output` and the router
-`route_decision`.
+without native mode, and the schema hint is still added to the prompt. Where
+the format carries a name (OpenAI-format providers and Bedrock), an `llm`
+node's schema is named after the node id, with characters other than
+letters, digits, `_` and `-` replaced by `_` and cut to 64 characters; the
+extraction step uses `structured_output` and the router `route_decision`.
 
 Coyote adapts the schema to each provider. For OpenAI-format providers every
 property becomes required, optional ones become nullable, objects are closed
@@ -2041,9 +2043,10 @@ schema allows `null` (like `time_minutes` above) keeps its `null`.
 
 **When the provider rejects the format.** If a call that carries the format
 fails with HTTP 400, or with a response body Coyote cannot decode, Coyote logs
-a warning (`provider rejected the native structured-output format (<provider
-message>); retrying without it`) and sends the same call once more without the
-format. The rejection sticks for the rest of that node run, retries
+a warning (`provider rejected the native structured-output format (<reason>);
+retrying without it`, where the reason is the provider's message or the decode
+error) and sends the same call once more without the format. The rejection
+sticks for the rest of that node run, retries
 (`max_attempts`) and later tool rounds included, so a rejected combination
 costs one failed call per node run. The extraction step and the router keep
 their own rejection state per extraction and per routing call. Any other
@@ -2056,13 +2059,13 @@ joined by newlines) goes through the usual chain: the JSON fast path, then the
 extractor, then its one repair retry.
 
 > [!NOTE]
-> An `output_schema` object with no declared `properties` (a free-form
-> `{type: object}`, or an empty `properties` map) is left open: Coyote does not
-> add `additionalProperties: false`, because that would force the reply to be
-> an empty object. Strict providers (OpenAI, Claude, Bedrock) reject such a
-> schema, so the node pays one rejected call per run and then runs exactly as
-> it would without native mode. Declare `properties` to benefit from native
-> mode.
+> Any object in an `output_schema`, top level or nested, that declares no
+> `properties` (a free-form `{type: object}`, or an empty `properties` map) is
+> left open: Coyote does not add `additionalProperties: false`, because that
+> would force that part of the reply to be an empty object. Strict providers
+> (OpenAI, Claude, Bedrock) reject such a schema, so the node pays one rejected
+> call per run and then runs exactly as it would without native mode. Declare
+> `properties` on every object to benefit from native mode.
 
 ### LLM nodes vs Agent nodes: schema-hint injection
 

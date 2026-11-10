@@ -156,8 +156,9 @@ clients:
 To add the flag to a catalog model that lacks it while keeping the rest of the catalog, list just that model with
 `supports_structured_output: true` under [`extend_models: true`](#extending-vs-replacing-the-catalog). Like the other
 boolean capabilities it can only be turned on there: `supports_structured_output: false` on a catalog model that has
-the flag is ignored. If a provider rejects the format for one model, you rarely need to turn it off: Coyote retries
-the call without the format (see [Native structured output](Graph-Agents#native-structured-output)).
+the flag is ignored. To turn it off, list the model in a client without `extend_models` (which replaces the catalog)
+and leave the flag unset. If a provider rejects the format for one model, you rarely need to: Coyote retries the call
+without the format (see [Native structured output](Graph-Agents#native-structured-output)).
 
 ## Extending vs. replacing the catalog
 
