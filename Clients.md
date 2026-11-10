@@ -137,7 +137,9 @@ Where the flag comes from:
   or when OpenRouter lists `structured_outputs` in its `supported_parameters`. Either source is enough.
 * **`quirks.yaml`.** A [rule](Model-Catalog#quirksyaml-the-hand-owned-overlay) may set
   `supports_structured_output: true` or `false` on the API-sourced models it matches, which corrects a catalog
-  source in either direction.
+  source in either direction. The bundled rules turn the flag off for DeepSeek models on every provider: with the
+  native strict format they stop calling the tools a node declares and answer without them. To turn it back on
+  for one DeepSeek model, list it in your config as shown below.
 * **Your config.** For a custom model, or a model served through an `openai-compatible` client, set it yourself
   when the server supports JSON Schema output:
 
