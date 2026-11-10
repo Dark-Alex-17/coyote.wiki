@@ -15,6 +15,7 @@
   - [Session Compression](Session-Compression)
 - [Unattended Mode](Unattended-Mode)
   - [--headless](Unattended-Mode#--headless)
+  - [--json](Unattended-Mode#--json)
   - [ACP Agent Server](Unattended-Mode#acp-agent-server---acp-server)
 
 ## Model Providers

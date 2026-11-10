@@ -4,6 +4,9 @@ Coyote supports two unattended operation modes for scripting and programmatic us
 - **`--acp-server`** exposes a full agent server over stdio using JSON-RPC 2.0, suitable for host-side orchestration. 
   It implies `--headless`.
 
+For scripts that need the reply as data, [`--json`](#--json) prints the reply and the run's usage as a single JSON
+object on stdout. It combines with `--headless`.
+
 ---
 
 # `--headless`
@@ -24,6 +27,99 @@ coyote --headless "Summarize this project for me"
 
 User-interaction tool calls (e.g. `user__confirm`, `user__select`) return a structured JSON object instead of prompting.
 The response shape matches the tool's normal output, so agents handle it transparently.
+
+---
+
+# `--json`
+
+The `--json` flag runs one prompt and prints a single JSON object on stdout: the final reply plus the run's model
+calls, token usage, cost and duration. It works for plain prompts, roles, agents, graph agents and sessions.
+
+```shell
+coyote --json "Summarize this project in one sentence"
+echo "What is 2 + 2?" | coyote --json
+coyote --json --headless --agent my-agent -f task.md | jq -r .result
+```
+
+The object is printed on one line; here it is pretty-printed:
+
+```json
+{
+  "result": "4",
+  "is_error": false,
+  "error": null,
+  "model": "openai:gpt-4o",
+  "session_id": null,
+  "num_turns": 1,
+  "duration_ms": 812,
+  "usage": {
+    "input_tokens": 14,
+    "output_tokens": 2,
+    "cache_read_input_tokens": 0,
+    "cache_creation_input_tokens": null
+  },
+  "total_cost_usd": 0.000055
+}
+```
+
+Every key is always present; a value that does not apply is `null`.
+
+| Field                               | Meaning                                                                                                                                                                                                                     |
+|-------------------------------------|-----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| `result`                            | The final reply text, without markdown rendering. Every `<think>...</think>` block is removed, wherever it appears, and surrounding whitespace is trimmed. For a graph agent, the graph's output. `null` when the run failed |
+| `is_error`                          | `true` when the run failed after it started (see [Errors and exit codes](#errors-and-exit-codes))                                                                                                                          |
+| `error`                             | The error message, with its causes, when `is_error` is `true`; otherwise `null`                                                                                                                                             |
+| `model`                             | The model the run used, as `client:model`                                                                                                                                                                                   |
+| `session_id`                        | The name of the session the run used (e.g. with `--session`), or `null`                                                                                                                                                     |
+| `num_turns`                         | Every model call the run made: tool-call rounds, structured-output extraction calls, child agents, `map` branches and parallel steps. Failed calls count too, such as a call the provider rejected before a retry         |
+| `duration_ms`                       | Wall-clock time of the run in milliseconds                                                                                                                                                                                  |
+| `usage.input_tokens`                | Input tokens summed over every call that reported them, not counting cached tokens; `null` when no call reported them                                                                                                      |
+| `usage.output_tokens`               | Output tokens summed over every call that reported them; `null` when no call reported them                                                                                                                                  |
+| `usage.cache_read_input_tokens`     | Prompt-cache read tokens summed over every call that reported them; `null` when no call reported them                                                                                                                       |
+| `usage.cache_creation_input_tokens` | Prompt-cache write tokens summed over every call that reported them; `null` when no call reported them                                                                                                                      |
+| `total_cost_usd`                    | The run's cost in USD from the [model catalog](Model-Catalog) prices. `null` when any successful call reported no usage or its model has no price. Failed calls add nothing and never make it `null`                       |
+
+Whether a call reports usage depends on the provider; see
+[Token usage on the chat wire](Clients#token-usage-on-the-chat-wire-stream_options) for streaming Chat Completions
+servers.
+
+## Stdout carries only the object
+
+With `--json`, stdout holds exactly one line: the object. Markdown rendering, the spinner and tool-call log lines are
+turned off, and the other messages a run can print (the graph routing line, tool subprocess output, loop warnings,
+RAG build and URL crawl progress) go to stderr. You can pipe stdout straight into `jq` or a JSON parser.
+
+## Prompt and flags
+
+`--json` needs a prompt: an argument, `-f`, or text piped on stdin. There is no REPL with `--json`; without a prompt
+it fails with `--json requires a prompt (argument, -f, or stdin)`.
+
+It works with `-S`/`--no-stream`, `--headless`, `--session`, `--agent`, `--role`, `--model` and `-f`. A single
+`--skill <name>` naming a skill that does not exist fails with `Skill '<name>' is not installed` instead of creating
+the skill in your editor.
+
+It cannot be combined with flags that produce some other output or no single reply. Argument parsing rejects these:
+
+* `-e`/`--execute`, `-c`/`--code`, `--dry-run`, `--raw-markdown`, `--macro`, `--acp-server`, `--memory-migrate`,
+  `--rebuild-rag`;
+* the listing and inspection flags: `--info`, `--list-models`, `--list-roles`, `--list-agents`, `--list-rags`,
+  `--list-macros`, `--list-skills`, `--list-sessions`, `--list-bundles`, `--list-secrets`;
+* the maintenance flags: `--sync-models`, `--build-tools`, `--init-memory`, `--init-instructions`, `--update`,
+  `--completions`, `--tail-logs`, `--authenticate`, `--auth-mcp`, `--install`, `--install-builtins`,
+  `--update-bundle`, `--uninstall`, `--mcp-add`, `--mcp-remove`, `--mcp-list`, `--mcp-get`, `--add-secret`,
+  `--get-secret`, `--update-secret`, `--delete-secret`.
+
+## Errors and exit codes
+
+| When                                                                                           | stdout                                                         | stderr                 | Exit code |
+|------------------------------------------------------------------------------------------------|----------------------------------------------------------------|------------------------|-----------|
+| The run succeeds                                                                               | The object, `is_error: false`                                  | Diagnostics only       | `0`       |
+| The run fails after it started (reading `-f` files, a model or tool call, a graph failure)    | The object, `is_error: true`, `result: null`, `error` set      | The usual error line   | `1`       |
+| A conflicting flag or other argument error                                                     | Nothing                                                        | The argument error     | `2`       |
+| Any other error before the run starts (missing prompt, config, role, agent or session setup)   | Nothing                                                        | The error              | `1`       |
+
+On a failed run the object still reports the calls made, the usage and the duration up to the failure. A graph node
+that fails into its `fallback` route is not a failed run; the graph continues and `result` is its output.
 
 ---
 
