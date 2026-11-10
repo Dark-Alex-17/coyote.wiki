@@ -77,7 +77,7 @@ Every key is always present; a value that does not apply is `null`.
 | `usage.output_tokens`               | Output tokens summed over every call that reported them; `null` when no call reported them                                                                                                                                  |
 | `usage.cache_read_input_tokens`     | Prompt-cache read tokens summed over every call that reported them; `null` when no call reported them                                                                                                                       |
 | `usage.cache_creation_input_tokens` | Prompt-cache write tokens summed over every call that reported them; `null` when no call reported them                                                                                                                      |
-| `total_cost_usd`                    | The run's cost in USD from the [model catalog](Model-Catalog) prices. `null` when any successful call reported no usage or its model has no price. Failed calls add nothing and never make it `null`                       |
+| `total_cost_usd`                    | The run's cost in USD from the [model catalog](Model-Catalog) prices. `null` when any successful call reported no usage, or used a kind of token (input, output, cache read or cache write) that its model has no price for. Failed calls add nothing and never make it `null` |
 
 Whether a call reports usage depends on the provider; see
 [Token usage on the chat wire](Clients#token-usage-on-the-chat-wire-stream_options) for streaming Chat Completions
@@ -92,7 +92,8 @@ RAG build and URL crawl progress) go to stderr. You can pipe stdout straight int
 ## Prompt and flags
 
 `--json` needs a prompt: an argument, `-f`, or text piped on stdin. There is no REPL with `--json`; without a prompt
-it fails with `--json requires a prompt (argument, -f, or stdin)`.
+it fails with `--json requires a prompt (argument, -f, or stdin)` (with `--headless`, that flag's own missing-prompt
+error comes first).
 
 It works with `-S`/`--no-stream`, `--headless`, `--session`, `--agent`, `--role`, `--model` and `-f`. `--json` does
 not answer interactive prompts by itself; add `--headless` when nobody is there to answer confirmations or other

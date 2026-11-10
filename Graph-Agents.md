@@ -2063,10 +2063,11 @@ extractor, then its one repair retry.
 > `properties` (a free-form `{type: object}`, or an empty `properties` map) is
 > left open: Coyote does not add `additionalProperties: false`, because that
 > would force that part of the reply to be an empty object. Strict providers
-> (OpenAI, Claude, Bedrock) reject such a schema, so the node pays one rejected
-> call per run, plus one more each time its reply needs the extraction step,
-> and otherwise runs as it would without native mode. Declare `properties` on
-> every object to benefit from native mode.
+> (OpenAI, Claude, Bedrock) reject such a schema, so an `llm` node pays one
+> rejected call per run, plus one more each time its reply needs the extraction
+> step (an `agent` node pays only the extraction step's), and otherwise runs as
+> it would without native mode. Declare `properties` on every object to benefit
+> from native mode.
 
 ### LLM nodes vs Agent nodes: schema-hint injection
 
