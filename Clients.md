@@ -325,9 +325,10 @@ configuration error (remove it or configure an `api_base`).
 
 ## Token usage on the chat wire (`stream_options`)
 
-Coyote reads token usage from Chat Completions replies (the `chat` wire, Azure OpenAI and compatible servers) and
-from Gemini replies (`gemini`, and Gemini models on `vertexai`). The numbers feed cost tracking, `.info session`,
-and the `usage` and `total_cost_usd` fields of [`--json`](Unattended-Mode#--json). Input tokens are counted without
+On the Chat Completions wire (the `chat` wire, Azure OpenAI and compatible servers) and for Gemini (`gemini`, and
+Gemini models on `vertexai`), Coyote reads token usage from each reply, as it does for the other clients. The numbers
+feed cost tracking, `.info session`, and the `usage` and `total_cost_usd` fields of
+[`--json`](Unattended-Mode#--json). Input tokens are counted without
 cached tokens, which are reported separately as cache reads (and as cache writes where the provider reports them).
 For Gemini, input also counts tool-use prompt tokens and output also counts thinking tokens.
 
