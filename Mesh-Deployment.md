@@ -287,19 +287,15 @@ Call the laptops A and B; every step runs on both unless it names one.
    default. This walkthrough is stage 1 of the mesh test plan; re-run it after changing `mesh.interfaces`. Both
    sessions attach to their host's rnsd over its shared instance, so no `private` entry pointing at the daemon's 4242
    listener is needed. Start `coyote --session a` on A (`--session b` on B). With `enabled: true` the REPL joins by
-   itself, printing `mesh.enabled is true in config.yaml: joining the mesh for this session.` and then:
+   itself and prints one line:
 
    ```text
-   Mesh is on for this session.
-     identity: <32 hex>
-     destination: <32 hex>
-     instance: <32 hex>
-     interfaces: local rnsd at 127.0.0.1:37428
-   Turn it off with `.mesh off`.
+   Joined the mesh as you / <session> (<dest8>); .mesh help shows the commands and what they mean.
    ```
 
-   On Linux and Android the `interfaces:` row reads `local rnsd at @rns/default`, the abstract socket, in place of the
-   address. Started without `--session`, it prints `Mesh needs a session: ...` instead; `.session a` then joins by
+   `.mesh config show` lists the whole identity, destination and instance hashes and the interfaces that came up
+   (`local rnsd at 127.0.0.1:37428  connected`; on Linux and Android `local rnsd at @rns/default`, the abstract socket,
+   in place of the address). Started without `--session`, it prints `Mesh needs a session: ...` instead; `.session a` then joins by
    itself with the same notice and block. `.mesh off` keeps the mesh off for the rest of the run (`.mesh on` joins
    again), and `.exit session` leaves the mesh, which the next `.session` joins again. A `WARNING:` line after the
    block means an interface did not come up; see
@@ -510,7 +506,7 @@ In each: `.session <name>`, then `.mesh on`. Then:
   `mesh.peer.discovered` does not fire. Only when nothing on the network answers for the peer does the request
   fail, and then within those 5 s. A message to a peer whose key the table kept from its announce is then held on a
   propagation node instead; only a peer with no stored key gets this refusal:
-  `` `Destination <hash> could not be reached: this node asked the network for a route to it and got no answer within 5 s (a relay that restarted has no path to it until it announces again). The peer may be offline or on a network this node cannot reach. Nothing was queued for it: this node holds no key for the peer, and a message can be held on a propagation node only once the peer's announce has brought its key. Try again after it announces; `.mesh people list` shows when it was last heard.` ``
+  `` `Session <hash> could not be reached: you asked the network for a route to it and got no answer within 5 s (a relay that restarted has no path to it until it announces again). It may be offline or on a network you cannot reach. Nothing was queued for it: you hold no key for that session yet, and a propagation node can hold a message for it only once its announce has brought the key. Try again after it announces; `.mesh people list` shows when it was last heard.` ``
   Listings never ask: `.mesh people list` reads the table, and `mesh__peers` with `with_status: true` reports such a
   peer unreachable at once rather than waiting 5 s for each.
 - `ingress_control = No` on the relay's TCP server interface keeps Reticulum from holding back a burst of announces

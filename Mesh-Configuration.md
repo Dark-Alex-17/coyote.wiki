@@ -180,9 +180,10 @@ The rest is checked only when `enabled` is true: at load, at `.mesh on`, and at 
 `enabled: true` does three things: the whole block is validated when the config loads, the function-calling guard
 below is armed, and the REPL joins the mesh whenever it has a session, in any context: before its first prompt when
 started with `--session`, and when you enter one later with `.session <name>` or `.agent <name> <session>` (an
-agent's default session included). The join is the `.mesh on --yes` path: it prints
-`mesh.enabled is true in config.yaml: joining the mesh for this session.`, then the same
-disclosure of what leaves the machine, and asks nothing. A precondition that `.mesh on` would refuse (no session, for
+agent's default session included). The join is the `.mesh on --yes` path without the preview: it asks nothing and
+prints one line, `Joined the mesh as you / <session> (<dest8>); .mesh help shows the commands and what they mean.`,
+plus any warning on stderr (a working directory that is your home or a filesystem root, an interface that did not
+come up). A precondition that `.mesh on` would refuse (no session, for
 example) is printed as the same error and the mesh stays off; the REPL goes on. Only the REPL joins: `coyote --macro`
 and a prompt given on the command line never start a node, so nothing outlives the command. The mesh needs a session:
 started without `--session` the REPL prints `Mesh needs a session: ...` and joins as soon as `.session <name>` or

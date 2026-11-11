@@ -137,7 +137,7 @@ name, its user's name and its own joined by a slash, and `<user>` the user's nam
 A block with no trust behind it is left by `block session` of a session that had none (one known only from the peer
 table, or never heard), by `revoke session` of a blocked session, and by `block user` of a user one of whose sessions
 was blocked (the block takes the trust and leaves the session's block). `.mesh people list` lists such a session as
-`blocked (instance)`, with `never` for its age while no peer announces from it. `revoke session` on it says
+`blocked (session)`, with `never` for its age while no peer announces from it. `revoke session` on it says
 `` `<who> is blocked and not trusted, so there is nothing to revoke; .mesh access unblock session <destination> lifts the block.` ``
 and a session the list holds nothing of at all gets
 `` `<who> is not trusted, so there is nothing to revoke; .mesh access block session <destination> blocks it, .mesh access trust session <destination> trusts it.` ``
@@ -167,17 +167,20 @@ When a trusted session is announced (or asks to be trusted, or requests, or its 
 propagation node) under a different key than the one its trust is bound to, the record is marked. The grant stays
 with the old key and the new key is a stranger; nothing is trusted on your behalf. Every record the session collides
 with is marked, a blocked one included; only a blocked user, or one that already holds its own trust for the session,
-marks nothing. The lines below speak the words under the hood, since a key change is about keys: the session is an
-instance, the key an identity. The mark is surfaced once as an idle line:
+marks nothing. The lines below name the session as every other line does, `<user> / <session>`, and the users by the
+full hash of their key, since a key change is about keys. The mark is surfaced once as an idle line:
 
 ```text
-error: instance <label or dest8> is bound to identity <old> but was presented under identity <new> and is refused when it asks; its grant stays with the old key and the new key is a stranger. Confirm with the identity's holder out of band before granting anything: if the peer rotated, run .mesh access trust session <new destination> to trust the new key and clear the mark; otherwise .mesh access block user <new> blocks it
+error: session <user> / <session> (<dest8>) is bound to the key of user <old> but was presented under the key of user <new> and is refused when it asks; its grant stays with the old key and the new key is a stranger. Confirm with the key's holder out of band before granting anything: if they changed their key, run .mesh access trust session <new destination> to trust the new key and clear the mark; otherwise .mesh access block user <new> blocks it
 
-warning: instance <label or dest8> is bound to identity <old> but was presented under identity <new>, which is trusted for all destinations and is served while it asks; the record is marked and its grant stays with the old key. If the peer rotated, confirm with its holder out of band and run .mesh access trust session <new destination> to clear the mark; otherwise .mesh access block user <new>
+warning: session <user> / <session> (<dest8>) is bound to the key of user <old> but was presented under the key of user <new>, whom you trust for every session, and is served while it asks; the record is marked and its grant stays with the old key. If they changed their key, confirm with its holder out of band and run .mesh access trust session <new destination> to clear the mark; otherwise .mesh access block user <new>
 ```
 
+The `<session>` is the label you gave the session when you set one; `(<dest8>)` is left out when the session part is
+already the short hash.
+
 (`the old key stays refused` in place of `its grant stays with the old key` when the marked session is blocked) and
-stays visible under the row in `.mesh people list` (`key changed: announced under identity ...`) and in the
+stays visible under the row in `.mesh people list` (`key changed: announced under the key of user ...`) and in the
 `key changes` row of `.mesh config show`. It says "presented under", not "rotated": anyone who has heard an instance id
 can announce or claim it under their own key, so verify out of band before trusting the new session. The same line
 serves a collision found by an announce, a link request, a request to be trusted or a stored message, so it names no
@@ -221,9 +224,9 @@ trusted on its own is served either way.
 > own when you want the mark; the `.mesh access trust user` preview says so. The two lines read:
 >
 > ```text
-> warning: instance <dest8> was heard under identity <old>, trusted for all destinations, and is now presented under identity <new>, which is also trusted for all destinations and is served while it asks because collision_protection is off; no record carries the instance, so nothing is marked. If the peer rotated, confirm with its holder out of band; otherwise .mesh access block user <new>
+> warning: session <user> / <session> (<dest8>) was heard under the key of user <old>, whom you trust for every session, and is now presented under the key of user <new>, also trusted for every session, and is served while it asks because collision_protection is off; no record carries the session, so nothing is marked. If they changed their key, confirm with its holder out of band; otherwise .mesh access block user <new>
 >
-> error: instance <dest8> was heard under identity <old>, trusted for all destinations, and is now presented under identity <new>, which is refused when it asks; no record carries the instance, so nothing is marked. Confirm with the identity's holder out of band before granting anything: if the peer rotated, run .mesh access trust session <new destination>; otherwise .mesh access block user <new>
+> error: session <user> / <session> (<dest8>) was heard under the key of user <old>, whom you trust for every session, and is now presented under the key of user <new>, which is refused when it asks; no record carries the session, so nothing is marked. Confirm with the key's holder out of band before granting anything: if they changed their key, run .mesh access trust session <new destination>; otherwise .mesh access block user <new>
 > ```
 
 ## Rotation

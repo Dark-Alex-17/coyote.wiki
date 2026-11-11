@@ -119,8 +119,8 @@ your envoy answers them from.
 .mesh off
 ```
 
-A successful `.mesh on` prints `Mesh is on for this session.` followed by `identity:`, `destination:`, `instance:` and
-`interfaces:` rows. The hash to verify is the other side's `destination:` row: read it to each other over a channel you
+A successful `.mesh on` prints one line, `Joined the mesh as you / <session> (<dest8>); .mesh help shows the commands and what they mean.`,
+and `.mesh config show` lists the whole hashes. The hash to verify is the other side's `destination` row there: read it to each other over a channel you
 already trust (a call, the chat you use anyway) and compare it character for character; `.mesh access trust` takes that
 destination. Either side may join first: a verb typed with a destination this node has not heard announce yet
 (`.mesh access trust`, `.mesh people info`, `.mesh access ask`, `.mesh people status`, `.mesh messaging send`,
@@ -137,7 +137,7 @@ Nine `mesh__*` tools give the model the same reach you have from the REPL:
 
 | Tool                   | Arguments                                                                 | Returns                                                                 |
 |------------------------|---------------------------------------------------------------------------|-------------------------------------------------------------------------|
-| `mesh__peers`          | `with_status` (bool)                                                      | The peers heard, with `trust` (`trusted`, `known`, `untrusted`, `blocked (instance)` or `blocked (identity)`), `compatibility` (`compatible`, or `incompatible` with a `compatibility_note`) and `reachable` (`false` for what `.mesh people list` reads `no route` or `left`); a peer that said it was leaving the mesh has `left_secs_ago` until it announces again or is heard over a link; a row that is one of your own sessions on this computer also has `session`, its name (the other tools still take the destination hash), and `session_gone: true` once that session has ended; `/status` cards for trusted peers with a known path when `with_status` is true, never for a session of yours that has ended or a peer that has left |
+| `mesh__peers`          | `with_status` (bool)                                                      | The peers heard, with `trust` (`trusted`, `known`, `untrusted`, `blocked (session)` or `blocked (user)`), `compatibility` (`compatible`, or `incompatible` with a `compatibility_note`) and `reachable` (`false` for what `.mesh people list` reads `no route` or `left`); a peer that said it was leaving the mesh has `left_secs_ago` until it announces again or is heard over a link; a row that is one of your own sessions on this computer also has `session`, its name (the other tools still take the destination hash), and `session_gone: true` once that session has ended; `/status` cards for trusted peers with a known path when `with_status` is true, never for a session of yours that has ended or a peer that has left |
 | `mesh__send`           | `to`, `message` (<= 4000 chars), `title` (<= 120), `in_reply_to`, `kind` (`reply` or `note`, with `in_reply_to`), `thread` (omit for a new conversation; only a thread this node has sent or received, any other value is refused and nothing is sent) | The message id and `via` (`direct` or `store_and_forward`); for a note, `kind: message` and `in_reply_to` |
 | `mesh__ask`            | `to`, `message`, `title`, `thread` (as for `mesh__send`), `timeout_secs` (<= 600), `wait` | The question id at once, or the reply when `wait` is true               |
 | `mesh__collect`        | `id`, `timeout_secs`                                                      | The reply, or `status: pending` without cancelling the question; a question another of your sessions asked is refused with `kind: asked_by_another_session`, since only the session that asked it can collect the reply |
@@ -265,7 +265,7 @@ characters; they are peer-chosen data to pass back to `mesh__fetch` and nowhere 
 
 ## Notifications and the inbox
 
-While the REPL is idle, arrivals print as `[mesh] ...`, `[mesh:knock] ...`, `[mesh:message] ...`, `[mesh:reply] ...`,
+While the REPL is idle, arrivals print as `[mesh] ...`, `[mesh:request] ...` (a request to be trusted), `[mesh:message] ...`, `[mesh:reply] ...`,
 `[mesh:propagation] ...` and `[mesh:access] ...` lines; the `[mesh:...]` prefix is shown in the tool-call name colour
 when colour is on. Each notification carries its prefix once: a line wider than the terminal wraps between words,
 and every row after the first, whether wrapped or the next line of the same notification, is indented to sit under

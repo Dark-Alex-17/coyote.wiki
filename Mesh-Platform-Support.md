@@ -108,7 +108,8 @@ machines through joining, trusting, messaging, a knock and a key rotation, and s
    `Coyote Sessions`.
 2. W1: `coyote`, `.session w1`, `.mesh on`.
    Expect: the preview names `local rnsd at 127.0.0.1:37428: every node reachable through this host's rnsd`; after confirming,
-   `Mesh is on for this session.` with `identity:`, `destination:`, `instance:` and `interfaces:` rows.
+   `Joined the mesh as you / w1 (<dest8>); .mesh help shows the commands and what they mean.`, and `.mesh config show`
+   lists the `identity`, `destination`, `instance` and interface rows.
    `%APPDATA%\coyote\mesh\identity.key` exists and `icacls` on it shows a single entry for your user with `(F)` and
    nothing inherited. No FAT32/exFAT warning on NTFS. Hook log: `mesh.started` with
    `COYOTE_MESH_INTERFACES=local`.
@@ -157,7 +158,7 @@ machines through joining, trusting, messaging, a knock and a key rotation, and s
     That failed link also marks `w1` `no route` in W2's `.mesh people list` until a link to it comes up or it announces.
     Only when nothing on the network holds a path for W1 (its `rnsd` gone too, or the path expired) would the
     request fail at the path request, and then within 5 s:
-    `` `Destination <hash> could not be reached: this node asked the network for a route to it and got no answer within 5 s (a relay that restarted has no path to it until it announces again). The peer may be offline or on a network this node cannot reach. A status request is answered live or not at all, so nothing was queued; try again in a minute. `.mesh people list` shows when it was last heard.` ``
+    `` `Session <hash> could not be reached: you asked the network for a route to it and got no answer within 5 s (a relay that restarted has no path to it until it announces again). It may be offline or on a network you cannot reach. A status request is answered live or not at all, so nothing was queued; try again in a minute. `.mesh people list` shows when it was last heard.` ``
     Expect W2 to see
     `"<W1's user> / <W1's session>" (<W1 dest8>) refused the request: it has not trusted this session (<new W2 destination>). Its owner can run .mesh access trust session <new W2 destination> (or .mesh access unblock session <new W2 destination> if they blocked this session). (You do trust them.) A status request is answered live or not at all; nothing queues it for later.`
     and W1 to print
