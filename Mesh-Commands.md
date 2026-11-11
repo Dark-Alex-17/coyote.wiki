@@ -676,11 +676,12 @@ make room, a warning follows on stderr, once: `WARNING: N peer message(s) were d
 the inbox was full.` The messages you and the model have both read go first.
 
 `.mesh messaging inbox clear` empties the list after
-`Clear N messages from your inbox? This cannot be undone.` (`--yes` skips the question). Messages you and the model
-have both read leave the inbox; the ones the model has not read yet stay for it, out of your view, and the question
-and the result say so: `Cleared N messages from your inbox. The model has not read 1 message yet; it stays for the
-model, out of your view.` With nothing to clear: `Inbox is empty; nothing to clear.` Messages that arrive afterwards
-show as usual.
+`Clear N messages from your inbox? This cannot be undone.` (`--yes` skips the question); when you have not been shown
+some of them the question adds `You have not seen N of them yet.` Messages you and the model have both read leave
+the inbox; the ones the model has not read yet stay for it, out of your view, and the question and the result say so:
+`Cleared N messages from your inbox. The model has not read 1 message yet; it stays for the model, out of your view.`
+With nothing to clear: `Inbox is empty; nothing to clear.` The clear takes exactly the messages the question counted:
+one that arrives while the question is open stays, new, as do the ones that arrive afterwards.
 
 `.mesh messaging inbox --purge-files` (node on) removes every file staged under this instance's inbox directory after
 `Remove N files (<size>) staged under <inbox root>? They are the peers' copies; this cannot be undone.` and prints
@@ -855,8 +856,7 @@ TAB offers: the open escalated questions, one row each: `<id8> . <name> (<dest8>
 
 ### `.mesh messaging send`
 
-`--help` says what comes back: the session's envoy may reply on your behalf, and the reply lands in your inbox
-(`.mesh messaging inbox`).
+`--help` says what comes back: `The receiving session's envoy may answer for its user; the reply lands in your inbox (.mesh messaging inbox).`
 
 `.mesh messaging send <destination> "text"` previews `This sends your text to <name> (<dest8>, trust: trusted) over the mesh.`,
 asks `Send it?` (declining prints `Nothing was sent.`) and reports `Sent <id8> to <dest8> (via direct|store-and-forward).`
