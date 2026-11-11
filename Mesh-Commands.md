@@ -540,7 +540,8 @@ aside; that user then reads as their short hash.
 Your own sessions go by their session names and you are always `you`, so naming yourself is refused. Trust is not
 touched: a name is only how a peer reads to you.
 
-TAB offers: nothing; type the user or session as `.mesh people list` names it.
+TAB offers: the users heard in the peer table (minus the blocked ones), then the users your trust list holds, each
+labelled as the people view names them; after the user, `--clear`. A session is typed as `<user>/<session>`.
 
 ## The status card and the brief
 
@@ -592,7 +593,7 @@ A peer that knows you but has not trusted this session refuses the request, and 
 which side has to act (`<name>` is the peer's announced display name, in quotes with any quote inside it turned into
 an apostrophe, and a peer without one is named by `<dest8>` alone; `<hash>` is this node's own destination, the one
 the peer's owner trusts):
-`"<user> / <session>" (<dest8>) refused the request: it has not trusted this session (<hash>). Its owner can run .mesh access trust session <hash> (or .mesh access unblock session <hash> if they blocked this session). (You do trust <dest8>.) A status request is answered live or not at all; nothing queues it for later.`
+`"<user> / <session>" (<dest8>) refused the request: it has not trusted this session (<hash>). Its owner can run .mesh access trust session <hash> (or .mesh access unblock session <hash> if they blocked this session). (You do trust them.) A status request is answered live or not at all; nothing queues it for later.`
 A peer that has never trusted you or any session of yours drops the request without a reply, and after 30 s you read
 `no answer from <dest8>: most likely it has not trusted this session (<hash>). Its owner can run .mesh access trust session <hash> (or .mesh access unblock session <hash> if they blocked this session). A status request is answered live or not at all; nothing queues it for later.`
 (see [Knocks](Mesh-Trust-Model#knocks)).
@@ -860,7 +861,7 @@ A destination not in the peer table is asked of the mesh first, behind
 and when the answer is not a Coyote node's announce, with `<dest8> answered, but not as a Coyote node; check the hash.`
 A trusted peer that has not trusted this session in turn refuses the message out loud, and the line says which side
 has to act (`<hash>` is this node's own destination, the one the peer's owner trusts; the peer's name stays in its quotes):
-`"<user> / <session>" (<dest8>) refused the request: it has not trusted this session (<hash>). Its owner can run .mesh access trust session <hash> (or .mesh access unblock session <hash> if they blocked this session). (You do trust <dest8>.)`
+`"<user> / <session>" (<dest8>) refused the request: it has not trusted this session (<hash>). Its owner can run .mesh access trust session <hash> (or .mesh access unblock session <hash> if they blocked this session). (You do trust them.)`
 `--yes` counts either directly before the destination or as the first word after it; anywhere else it is text to
 send. `--attach <path> [--force]` works as it does for `.mesh envoy answer`; the attaching line is printed before
 `Send it?`, and a reference's lend is taken back if the send fails.
@@ -884,7 +885,7 @@ Bulletin <id8>: 1 delivered, 1 store-and-forward, 1 unreachable, 0 refused.
 
 A recipient that has not trusted this session is counted refused, and its line carries the peer's own refusal in
 place of a `refused: <reason>`, in the words `.mesh messaging send` prints for it:
-`  carol / 0c1d2e3f (0c1d2e3f): "carol / 0c1d2e3f" (0c1d2e3f) refused the request: it has not trusted this session (<hash>). Its owner can run .mesh access trust session <hash> (or .mesh access unblock session <hash> if they blocked this session). (You do trust 0c1d2e3f.)`
+`  carol / 0c1d2e3f (0c1d2e3f): "carol / 0c1d2e3f" (0c1d2e3f) refused the request: it has not trusted this session (<hash>). Its owner can run .mesh access trust session <hash> (or .mesh access unblock session <hash> if they blocked this session). (You do trust them.)`
 
 A recipient still busy with a message from this identity, and one whose wait ran out before the peer could have
 stayed silent (this node's own side was slow, or the answer was still in transfer), keep rows of their own, each with
@@ -987,14 +988,14 @@ One in the table that the transport holds no route to is asked for first, behind
 is refused with
 `` `Destination <hash> could not be reached: this node asked the network for a route to it and got no answer within 5 s (a relay that restarted has no path to it until it announces again). The peer may be offline or on a network this node cannot reach. Try again in a minute; nothing was queued for it, because a request to be trusted can be held on a propagation node only after the session's announce has been heard. `.mesh people list` shows when it was last heard.` ``
 With no propagation node heard, a silent session is an error that says what a request to be trusted is for:
-`` `Asked <dest8> to trust you; no answer. A request to be trusted is heard only by a session whose owner already knows you (they trusted you, or another session of yours, before); for first contact, exchange session hashes and run `.mesh access trust session <who>` on both sides. No propagation node is known yet to hold the request for it.` ``
+`` `Asked <who> to trust you; no answer. A request to be trusted is heard only by a session whose owner already knows you (they trusted you, or another session of yours, before); for first contact, exchange session hashes and run `.mesh access trust session <who>` on both sides. No propagation node is known yet to hold the request for it.` ``
 and an unreachable session with no propagation node heard is the error
 `` `The session is unreachable and no propagation node is known yet to hold the request for it. Run `.mesh people list` to see which sessions you have heard from.` ``
 
 A peer that refuses a message or a status request from a session it has not trusted names the command its owner
 runs, and ends on the fact that you do trust it. Unless the peer blocked this session or saw this identity's
 key change (the wire does not say), the refused request itself reached it as a request to be trusted:
-`"<user> / <session>" (<dest8>) refused the request: it has not trusted this session (<hash>). Its owner can run .mesh access trust session <hash> (or .mesh access unblock session <hash> if they blocked this session). (You do trust <dest8>.)`
+`"<user> / <session>" (<dest8>) refused the request: it has not trusted this session (<hash>). Its owner can run .mesh access trust session <hash> (or .mesh access unblock session <hash> if they blocked this session). (You do trust them.)`
 
 TAB offers: the heard sessions, trusted or not, minus the blocked sessions and a blocked user's sessions (the
 verb refuses both), `--yes`, `--intro `.
@@ -1090,7 +1091,7 @@ there is no mesh to ask, does `trust` answer with its generic error:
 [`.mesh people name`](#mesh-people-name), which the `--stale` and `revoke user` dry runs, like every other line, then show.
 A label an earlier Coyote stored with the retired `--label` flag became that user's or session's name.
 Trusting a user that is blocked, or a session of theirs, is refused:
-`` `User <id8> is blocked. Run `.mesh access unblock user <identity>` first if you want to trust them.` ``
+`` `<user> is blocked. Run `.mesh access unblock user <identity>` first if you want to trust them.` ``
 
 TAB offers: `user ` and `session `. After `session `, the heard sessions, then the ones that asked to be trusted,
 each with a verifiable name hash and minus a blocked user's (a blocked session stays, since `trust` lifts the block);
@@ -1108,13 +1109,13 @@ after `user `, the users in the peer table minus the blocked ones.
   `It stays blocked, so its requests to be trusted are ignored; .mesh access unblock session <destination> lifts that.` in place of the request sentence.
   `--dry-run` prints the preview and `This was a dry run; nothing changed.` A session of a user you trust for every
   session is refused, since that trust would cover it anyway, and nothing is written:
-  `` `Session <dest8> belongs to user <id8>, whom you trust for every session, so revoking this session alone would change nothing. To refuse just this session, run .mesh access block session <destination>. To take back the trust in the user and every session of theirs, run .mesh access revoke user <identity>.` ``
+  `` `<who> belongs to <user>, whom you trust for every session, so revoking this session alone would change nothing. To refuse just this session, run .mesh access block session <destination>. To take back the trust in the user and every session of theirs, run .mesh access revoke user <identity>.` ``
   A session you do not trust is refused with the verbs that act on one:
-  `` `Session <dest8> is not trusted, so there is nothing to revoke; .mesh access block session <destination> blocks it, .mesh access trust session <destination> trusts it.` ``
+  `` `<who> is not trusted, so there is nothing to revoke; .mesh access block session <destination> blocks it, .mesh access trust session <destination> trusts it.` ``
   or, when it is blocked,
-  `` `Session <dest8> is blocked and not trusted, so there is nothing to revoke; .mesh access unblock session <destination> lifts the block.` ``
+  `` `<who> is blocked and not trusted, so there is nothing to revoke; .mesh access unblock session <destination> lifts the block.` ``
   or, when its user is blocked,
-  `` `Session <dest8> is not trusted, so there is nothing to revoke; its user <id8> is blocked: .mesh access unblock user <identity> first, then .mesh access trust session <destination> trusts it.` ``
+  `` `<who> is not trusted, so there is nothing to revoke; its user <user> is blocked: .mesh access unblock user <identity> first, then .mesh access trust session <destination> trusts it.` ``
 - `.mesh access revoke user <who>` takes back every grant the user holds: the trust in every session of theirs, now
   and later, and the trust in each session of theirs you trusted on its own. The user stays known but not trusted:
   they cannot message you or use anything you share, and when they ask to be trusted again, `.mesh access requests`
@@ -1130,14 +1131,16 @@ after `user `, the users in the peer table minus the blocked ones.
   `Revoked <user>: the trust in every session of theirs and in N sessions on their own is gone. <user> stays known but not trusted: they cannot message you or use anything you share, and when they ask to be trusted again, .mesh access requests lists it. Their name and what your envoy remembers of them stay; .mesh access forget user <identity> erases those too. .mesh access trust user <identity> trusts them again.`
   where the part before the first full stop reads `the trust in every session of theirs is gone` when no session was
   trusted on its own, and `the trust in N sessions of theirs is gone` when there was no trust in every session.
+  On your own user the lines speak to you: `you` stands where `<user>` does, and `yours` where `theirs` does, as in
+  `every session of yours`; `trust user` and `block user` word their lines the same way.
   A token for another user is refused:
   `` `'<token>' is not the token for <user>; run .mesh access revoke user <identity> --confirm revoke-<id8>` ``
   A user who is known but trusted in nothing is refused:
-  `` `User <id8> is known but not trusted already: no grant and no trusted session is recorded for them, so there is nothing to revoke. .mesh access trust user <identity> trusts them, .mesh access forget user <identity> erases them.` ``
+  `` `<user> is known but not trusted already: no grant and no trusted session is recorded for them, so there is nothing to revoke. .mesh access trust user <identity> trusts them, .mesh access forget user <identity> erases them.` ``
   A user you know nothing of is refused:
-  `` `User <id8> is not trusted, so there is nothing to revoke; .mesh access trust user <identity> trusts every session of theirs, .mesh access block user <identity> blocks them.` ``
+  `` `<user> is not trusted, so there is nothing to revoke; .mesh access trust user <identity> trusts every session of theirs, .mesh access block user <identity> blocks them.` ``
   or, when they are blocked,
-  `` `User <id8> is blocked and not trusted, so there is nothing to revoke; .mesh access unblock user <identity> lifts the block.` ``
+  `` `<user> is blocked and not trusted, so there is nothing to revoke; .mesh access unblock user <identity> lifts the block.` ``
   `user` with `--yes`:
   `` `.mesh access revoke user` takes `--confirm revoke-<user-short>` from a dry run, not `--yes`. ``
   On yourself it takes back the grant labelled "this node" that the first `.mesh on` wrote, and that
@@ -1219,16 +1222,16 @@ announced since) gets
 `its user is not known yet; once it is heard or asks to be trusted, trusting every session of that user covers it, otherwise .mesh access trust session <destination> does.`
 since standing trust in every session of the user may cover it the moment it announces.
 A session that is not blocked is refused:
-`Session <dest8> is not blocked, so there is nothing to unblock; .mesh access block session <destination> blocks it, .mesh access trust session <destination> trusts it.`
+`<who> is not blocked, so there is nothing to unblock; .mesh access block session <destination> blocks it, .mesh access trust session <destination> trusts it.`
 or, for a session of a blocked user,
-`Session <dest8> is not blocked, so there is nothing to unblock; its user <id8> is blocked: .mesh access unblock user <identity> first, then .mesh access trust session <destination> trusts it.`
+`<who> is not blocked, so there is nothing to unblock; its user <user> is blocked: .mesh access unblock user <identity> first, then .mesh access trust session <destination> trusts it.`
 
 `.mesh access unblock user <who>` previews
 `This lifts the block on <user>, so they may ask to be trusted again; trust is not restored.`, asks `Unblock <user>?` and
 prints
 `Unblocked <user>; nothing is trusted: .mesh access trust user <identity> trusts every session of theirs, .mesh access trust session <who> one of them.`
 A user that is not blocked is refused:
-`User <id8> is not blocked, so there is nothing to unblock; .mesh access block user <identity> blocks them, .mesh access trust user <identity> trusts every session of theirs.`
+`<user> is not blocked, so there is nothing to unblock; .mesh access block user <identity> blocks them, .mesh access trust user <identity> trusts every session of theirs.`
 Unblocking a user does not lift a block on one of their sessions; `.mesh access unblock session <who>` does.
 
 TAB offers: `user` and `session`. For `block session`, the heard sessions and the ones that asked to be trusted, minus

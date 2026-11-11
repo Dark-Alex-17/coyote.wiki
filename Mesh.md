@@ -215,7 +215,8 @@ A peer that knows you but has not trusted the session asking refuses the request
 and every tool that asked it (`mesh__send`, `mesh__fetch`, `mesh__list`, `mesh__request_access`, a `mesh__broadcast`
 recipient) reports `kind: "refused"`, the `message` the REPL prints for it (see
 [Mesh Trust Model](Mesh-Trust-Model#knocks)) and the same `next_action`, which a `mesh__peers` row carries beside its `status_error`:
-`Nothing on this node unblocks it: ask the person at <dest8> to run .mesh access trust session <hash>; unless that peer blocked this session or saw this identity's key change, the request already reached them as a request to be trusted (.mesh access requests on their side).`
+`Nothing on your side unblocks it: ask the person at "<user> / <session>" (<dest8>) to run .mesh access trust session <hash>; unless that peer blocked this session or saw your key change, the request already reached them as a request to be trusted (.mesh access requests on their side).`
+When no name is known for the peer, the bare `<dest8>` stands in for `"<user> / <session>" (<dest8>)`.
 
 A send that fell back to store-and-forward is spelled three ways: `via: "store_and_forward"` in the tool result,
 `(via store-and-forward)` on the REPL line and `COYOTE_MESH_VIA=store-and-forward` in the hook environment.

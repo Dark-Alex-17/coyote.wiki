@@ -159,7 +159,7 @@ machines through joining, trusting, messaging, a knock and a key rotation, and s
     request fail at the path request, and then within 5 s:
     `` `Destination <hash> could not be reached: this node asked the network for a route to it and got no answer within 5 s (a relay that restarted has no path to it until it announces again). The peer may be offline or on a network this node cannot reach. A status request is answered live or not at all, so nothing was queued; try again in a minute. `.mesh people list` shows when it was last heard.` ``
     Expect W2 to see
-    `"<W1's user> / <W1's session>" (<W1 dest8>) refused the request: it has not trusted this session (<new W2 destination>). Its owner can run .mesh access trust session <new W2 destination> (or .mesh access unblock session <new W2 destination> if they blocked this session). (You do trust <W1 dest8>.) A status request is answered live or not at all; nothing queues it for later.`
+    `"<W1's user> / <W1's session>" (<W1 dest8>) refused the request: it has not trusted this session (<new W2 destination>). Its owner can run .mesh access trust session <new W2 destination> (or .mesh access unblock session <new W2 destination> if they blocked this session). (You do trust them.) A status request is answered live or not at all; nothing queues it for later.`
     and W1 to print
     `<W2's user> / <W2's session> ("w2") asks you to trust them` with the `trust: | who: | block:` line, and `.mesh access requests`
     lists it: W1 knows W2's user through the step 7 grant, but the new session is not trusted, which is the one
