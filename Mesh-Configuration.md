@@ -23,6 +23,10 @@ mesh:
   display_name_on_public: false  # Also carry display_name when any interface is type public (default: false; public presence is world-visible)
   about: null                    # One human-written line (up to 200 characters) on what this node's envoy can help with; carried on the status card to trusted
                                  # peers only, never in the announce (default: null = nothing)
+  share_session_name: true       # Carry this session's name on the status card to trusted peers only; never in an announce, knock or message, never logged
+                                 # (default: true in Coyote; the SCOPE spec's default is off, since a session name may be a project or customer codename)
+  person_name: null              # The name you prefer to be called (up to 64 characters), carried on the status card to trusted peers only; never in an
+                                 # announce, knock or message, never logged (default: null = no name is sent; display_name is never used in its place)
   interfaces:                    # Interfaces the node joins. Exactly what is listed here and nothing else; there is no auto-detection and no fallback between
                                  # types (default: a single local entry, the shared instance of the local rnsd)
     - type: local                # local = shared-instance client of the host rnsd (Linux/Android: abstract socket @rns/<instance>, default instance `default`;
@@ -90,6 +94,8 @@ mesh:
 | `display_name`               | string or null           | `null`           | Plaintext label in the announce and the status card. At most 64 bytes, no control or invisible characters      | at `.mesh on`               |
 | `display_name_on_public`     | bool                     | `false`          | Carry `display_name` in announces even when a `public` interface is configured                                 | -                           |
 | `about`                      | string or null           | `null`           | One human-written line on what this node's envoy can help with; carried on the status card to trusted peers only, never in the announce | <= 200 characters when enabled |
+| `share_session_name`         | bool                     | `true`           | Carry this session's name on the status card to trusted peers only; never in an announce, knock or message, never logged. Coyote shares the session name by default; the SCOPE spec's default is off. See [share_session_name and person_name](#share_session_name-and-person_name) | - |
+| `person_name`                | string or null           | `null`           | The name you prefer to be called, carried on the status card to trusted peers only; `null` = no name is sent (`display_name` is never used in its place) | <= 64 characters when enabled |
 | `interfaces`                 | list                     | `[{type: local}]` | `{type: local, port?, instance?}` (the default: the host rnsd's shared instance, `@rns/<instance>` on Linux and Android, `127.0.0.1:<port>` elsewhere; no host), `{type: private\|public, host, port}` with port 1-65535, or `{type: lan}` (no host or port; the no-daemon fallback) | at parse; count when enabled |
 | `brief`                      | `auto`, `manual`, `off`  | `auto`           | What the envoy serves; see [The brief](Mesh#the-brief)                                                         | at parse                    |
 | `digest_prompt`              | string or null           | `null`           | Prompt for the session digest; null or blank uses the built-in prompt                                          | -                           |
@@ -155,6 +161,7 @@ The rest is checked only when `enabled` is true: at load, at `.mesh on`, and at 
 | `link_timeout_secs` under 10 or over 31536000 | `mesh.link_timeout_secs is <value>, which is out of range; use 10 (the shortest built-in deadline, which this key raises but never lowers) to 31536000 (one year), or null to keep each path's built-in deadline` |
 | a sync interval over one year            | `mesh.propagation_sync_interval_secs is <value>, which is out of range; use 0 (manual) or up to 31536000 (one year)`         |
 | `about` over 200 characters              | `mesh.about is <n> characters, which is over the cap; use 200 or fewer`                                                     |
+| `person_name` over 64 characters         | `mesh.person_name is <n> characters, which is over the cap; use 64 or fewer`                                                |
 | `fetch.inline_max_bytes` out of range    | `mesh.fetch.inline_max_bytes is <value>, which is out of range; use 1 to 98304`                                             |
 | `fetch.max_bytes` out of range           | `mesh.fetch.max_bytes is <value>, which is out of range; use 1 to 4194304`                                                  |
 | a relative `fetch.inbox_dir`             | `mesh.fetch.inbox_dir is '<value>', which is not absolute; use an absolute path`                                            |
@@ -347,6 +354,30 @@ waiting for each.
 The gate is announce-only and all-or-nothing across interfaces: when any entry is `public`, the display name is
 withheld from every announce, `lan` and `private` included, unless `display_name_on_public` is true. The status card
 still carries the name to trusted peers either way, because it reaches trusted destinations and nobody else.
+
+## `share_session_name` and `person_name`
+
+The status card may carry two names: `session`, the name of the session serving it, and `person_name`, the name you
+prefer to be called. Coyote shares the session name by default; the SCOPE spec's default is off, since a session name
+is often a project or customer codename. Set `share_session_name: false` where that matters. `person_name` is sent only
+when you configure it; nothing else, `display_name` included, is ever sent in its place.
+
+Both names go only to trusted peers, on the status card (which is served to trusted sessions alone); they are never put
+in an announce, a knock or a message, never logged, and never used on the wire to address or decide anything: the
+identity and destination hashes do that. Each is cleaned and cut to 64 characters on both sides. The session name is
+captured into the snapshot the card is built from, like every other served datum; before the first snapshot the card
+reads both from configuration.
+
+A peer's card that this node trusts (both its user and its session proven) is remembered in `trust.yaml`'s `people:`
+section: its `person_name` as that user's advertised name and its `session` as that session's advertised name, a later
+card replacing an earlier one. A name you set with `.mesh people name` always wins over an advertised one. Shown to a
+model, an advertised name is peer-supplied text and arrives fenced.
+
+The node also fetches a trusted session's card in the background: once after you trust it, once when it is first
+heard in a run, and at most once per session every 10 minutes; only from a session that served this node a card or a
+message in this run or the previous one; at most four at a time. After the peer refuses one, the background fetch stops
+for that session until the trust on either side changes (you trust it again, or it sends you a message) or you run
+`.mesh people status` for it. Background fetches never knock and say nothing above the debug log.
 
 ## Directories
 
