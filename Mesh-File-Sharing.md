@@ -309,7 +309,7 @@ allows. The lines are quoted on [Mesh Commands](Mesh-Commands#mesh-files-request
 
 ```text
 Usage: .mesh files fetch <destination> <path> [--if-sha256 <hex>]
-  Fetch one file a trusted peer shares into this node's staging inbox
+  Fetch one file a trusted peer shares into your session's staging inbox
 ```
 
 The destination has to be trusted (`` <who> is untrusted in your trust list; `.mesh people list` shows the standing. Nothing is fetched from a destination this node does not trust.``)
@@ -382,11 +382,12 @@ TAB offers: after the destination or id, `--attach `, then share-root paths, the
 ### `.mesh messaging inbox --purge-files`
 
 ```text
-Usage: .mesh messaging inbox [--purge-files [--yes|--dry-run]]
-  Drain the peer messages waiting for this node
+Usage: .mesh messaging inbox [clear [--yes] | --purge-files [--yes|--dry-run]]
+  Show the messages peers sent this session, the new ones marked; `clear` empties the list
+  Reading takes nothing away: the model reads the same messages with mesh__check_inbox and keeps its own place. `clear` removes what you and the model have both read and hides the rest from you; the model still gets them. The inbox lasts for this session only.
 ```
 
-Bare `.mesh messaging inbox` drains messages (see [Mesh Commands](Mesh-Commands#mesh-messaging-inbox)); a message with a file part adds
+Bare `.mesh messaging inbox` lists the messages (see [Mesh Commands](Mesh-Commands#mesh-messaging-inbox)); a message with a file part adds
 `  file: <name> (<size> B) -> <path>` (the staged copy, `~/...` under your home directory), `fetchable as <path>`
 (a reference the peer lent) or `not kept`.
 `--purge-files` needs the node on and removes this instance's staging directory after
@@ -394,9 +395,10 @@ Bare `.mesh messaging inbox` drains messages (see [Mesh Commands](Mesh-Commands#
 `Removed 3 files (1.2 MB) from <inbox root>.`; `--dry-run` prints `Would remove 3 files (1.2 MB) staged under <inbox root>:`
 and up to 20 paths. With nothing there: `Nothing is staged under <inbox root>.` A symlinked inbox is refused:
 `'<path>' is a symlink; the inbox is only purged under a real directory.` `--yes` or `--dry-run` without
-`--purge-files`: `` `--yes` and `--dry-run` go with `--purge-files`; pass it or drop them.``
+`clear` or `--purge-files`: `` `--yes` goes with `clear` or `--purge-files`, and `--dry-run` with `--purge-files`; pass one or drop them.``
 
-TAB offers: `--purge-files`, then `--yes` and `--dry-run` (each dropped once the other is present).
+TAB offers: `clear` and `--purge-files`; after `clear`, `--yes`; after `--purge-files`, `--yes` and `--dry-run` (each
+dropped once the other is present).
 
 ## The staging inbox
 

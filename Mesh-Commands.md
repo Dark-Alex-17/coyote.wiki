@@ -42,7 +42,7 @@ Wherever a verb takes a destination or identity, the first 8 characters are enou
 |---------|-------|--------------|------|
 | `on` | `.mesh on [--yes] [--fresh]` | Join the mesh for this session only; config.yaml is not changed | off, and a named session |
 | `off` | `.mesh off [--yes]` | Leave the mesh and drop the mesh__* tools | either |
-| `status` | `.mesh status ["objective"\|clear]` | Show this node's status card or set its objective | own card on; set and clear work off |
+| `status` | `.mesh status ["objective"\|clear]` | Show your session's status card or set its objective | own card on; set and clear work off |
 | `help` | `.mesh help` | List the mesh commands by group | either |
 | `people list` | `.mesh people list` | List the users and sessions you have heard, you first | on |
 | `people name` | `.mesh people name <user>[/<session>] "name" \| <user>[/<session>] --clear` | Give a user or one of their sessions the name you call them, or clear it | on |
@@ -55,12 +55,12 @@ Wherever a verb takes a destination or identity, the first 8 characters are enou
 | `access forget` | `.mesh access forget user <who> [--dry-run\|--confirm forget-<user-short>]` | Erase everything you know about them, blocks included; they become a stranger | on |
 | `access requests` | `.mesh access requests` | People asking you to trust them | on |
 | `access ask` | `.mesh access ask <session> [--yes] [--intro "text"]` | Ask a session to trust you, with an optional intro | on, heard session only |
-| `messaging send` | `.mesh messaging send <destination> [--yes] "text" [--attach <path> [--force]]` | Send your own text to one peer, bypassing the model | on, trusted destination only |
+| `messaging send` | `.mesh messaging send <destination> [--yes] "text" [--attach <path> [--force]]` | Send your own text to one session, bypassing the model | on, trusted destination only |
 | `messaging broadcast` | `.mesh messaging broadcast [--yes] "text"` | Send a bulletin to every trusted peer with a known path | on |
-| `messaging inbox` | `.mesh messaging inbox [--purge-files [--yes\|--dry-run]]` | Drain the peer messages waiting for this node | drain works either; `--purge-files` on |
-| `messaging sync` | `.mesh messaging sync` | Sync the messages a propagation node holds for this node now | on |
-| `messaging sent` | `.mesh messaging sent` | List the questions this node asked that are still open | on |
-| `messaging follow-up` | `.mesh messaging follow-up <id> ["text"] [--attach <path> [--force]]` | Follow up on a question this node asked | on |
+| `messaging inbox` | `.mesh messaging inbox [clear [--yes] \| --purge-files [--yes\|--dry-run]]` | Show the messages peers sent this session, the new ones marked; `clear` empties the list | reading and `clear` work either; `--purge-files` on |
+| `messaging sync` | `.mesh messaging sync` | Fetch now the messages a propagation node holds for this session | on |
+| `messaging sent` | `.mesh messaging sent` | List the questions your sessions asked, open or answered | on |
+| `messaging follow-up` | `.mesh messaging follow-up <id> ["text"] [--attach <path> [--force]]` | Follow up on a question you asked | on |
 | `envoy brief` | `.mesh envoy brief [note "text"\|note clear\|auto\|manual\|off]` | Show the brief your envoy answers peers with, or set its note or mode | either |
 | `envoy memory` | `.mesh envoy memory forget <identity\|all> [thread] [--yes\|--dry-run]` | Forget what the envoy remembers of a peer's threads: one identity, one of its threads, or everything | works either |
 | `envoy questions` | `.mesh envoy questions` | List the questions peers escalated to you | on |
@@ -74,8 +74,8 @@ Wherever a verb takes a destination or identity, the first 8 characters are enou
 | `files grant` | `.mesh files grant <id> [--standing [--global\|--workspace]] [--for 30m\|2h\|1d]` | Grant a peer's access request: once for a while, or standing in the share list | on |
 | `files refuse` | `.mesh files refuse <id>` | Refuse a peer's access request | on |
 | `files request` | `.mesh files request <destination> <path>... [--reason "text"] [--yes]` | Ask a trusted peer's human for access to files it does not share yet | on, trusted destination only |
-| `files fetch` | `.mesh files fetch <destination> <path> [--if-sha256 <hex>]` | Fetch one file a trusted peer shares into this node's staging inbox | on, trusted destination only |
-| `config show` | `.mesh config show` | Show the mesh settings and this node | either |
+| `files fetch` | `.mesh files fetch <destination> <path> [--if-sha256 <hex>]` | Fetch one file a trusted peer shares into your session's staging inbox | on, trusted destination only |
+| `config show` | `.mesh config show` | Show the mesh settings and this session's place on the mesh | either |
 | `config rotate-identity` | `.mesh config rotate-identity [--dry-run\|--confirm rotate-<identity-short>]` | Mint a new mesh identity while the node is off; peers must re-trust the new one | off |
 
 The "Node" column says whether this session's node has to be on. A verb that needs it answers
@@ -627,21 +627,28 @@ TAB offers: `note `, `auto`, `manual`, `off`; after `note`: `clear`.
 
 ### `.mesh messaging inbox`
 
-One block per waiting message, a blank line between blocks, then the inbox is empty:
+The messages peers sent this session, oldest first, one block per message and a blank line between blocks. Reading
+removes nothing: the same messages show the next time, and a message you had not been shown before ends its header
+with ` . new`:
 
 ```text
-message . from Bob / 5e6f7a8b (5e6f7a8b) . direct . 14:02 UTC . thread 3f4a5b6c
+message . from Bob / 5e6f7a8b (5e6f7a8b) . direct . 14:02 UTC . thread 3f4a5b6c . new
   build status
   the CI run is green; the log is attached
   file: ci.log (2048 B) -> ~/.cache/coyote/mesh/inbox/<instance id>/5e6f7a8b9c0d1e2f5e6f7a8b9c0d1e2f/ci.log
 
 reply . from Coworker A / review (1a2b3c4d) . store-and-forward . 14:05 UTC . thread 7c9d2e1f
   yes, merged
-  answered, awaiting collect
+  answered, awaiting the model
 
 you -> Bob / 5e6f7a8b (5e6f7a8b) . direct . 14:06 UTC . answering 3f4a5b6c
   Read it; the run is green on my side too.
 ```
+
+The model reads the same inbox with `mesh__check_inbox`, which returns only the messages the model has not read yet.
+You and the model each keep your own place, so neither takes a message from the other. The inbox holds the newest 64
+messages and lives in memory for this session only: it stays readable after `.mesh off`, and quitting Coyote
+empties it.
 
 The header line is painted in the tool-call colour (plain under `NO_COLOR`) and reads, dot-separated: the kind
 (`message`, `ask`, `reply` or `bulletin`), `from <user> / <session> (<dest8>)` (named as in `.mesh people list`;
@@ -662,10 +669,18 @@ label. Parts follow, each indented: `text: <text>`, `data: N bytes`, or `file: <
 see [Mesh File Sharing](Mesh-File-Sharing#grants)) / `not kept`; `(N parts dropped)` counts the parts that did not
 survive admission. A reply that says more than its text adds `disposition: <word> (<what it means>)` with the word
 `answered`, `escalated`, `refused` or `budget_exhausted`, and `retry after: N s` when the peer named a wait. A reply
-that answered one of this node's open `mesh__ask` questions ends its block with `answered, awaiting collect`; an
-answered question whose reply is no longer in the inbox is listed after the blocks as `answered, awaiting collect:
-<id8>, ...`. With nothing waiting: `Inbox is empty.` If the inbox overflowed since the last drain, a warning follows
-on stderr: `WARNING: N peer message(s) were dropped because the inbox was full.`
+that answered one of the model's open `mesh__ask` questions ends its block with `answered, awaiting the model`; an
+answered question whose reply is no longer in the inbox is listed after the blocks as `answered, awaiting the model:
+<id8>, ...`. With nothing there: `Inbox is empty.` If the inbox was full and messages you had not seen left it to
+make room, a warning follows on stderr, once: `WARNING: N peer message(s) were dropped before you read them because
+the inbox was full.` The messages you and the model have both read go first.
+
+`.mesh messaging inbox clear` empties the list after
+`Clear N messages from your inbox? This cannot be undone.` (`--yes` skips the question). Messages you and the model
+have both read leave the inbox; the ones the model has not read yet stay for it, out of your view, and the question
+and the result say so: `Cleared N messages from your inbox. The model has not read 1 message yet; it stays for the
+model, out of your view.` With nothing to clear: `Inbox is empty; nothing to clear.` Messages that arrive afterwards
+show as usual.
 
 `.mesh messaging inbox --purge-files` (node on) removes every file staged under this instance's inbox directory after
 `Remove N files (<size>) staged under <inbox root>? They are the peers' copies; this cannot be undone.` and prints
@@ -673,7 +688,8 @@ on stderr: `WARNING: N peer message(s) were dropped because the inbox was full.`
 `Would remove N files (<size>) staged under <inbox root>:`. With nothing there: `Nothing is staged under <inbox root>.`
 Staged files are never removed any other way; see [Mesh File Sharing](Mesh-File-Sharing#the-staging-inbox).
 
-TAB offers: `--purge-files`, then `--yes` and `--dry-run` (each dropped once the other is present).
+TAB offers: `clear` and `--purge-files`; after `clear`, `--yes`; after `--purge-files`, `--yes` and `--dry-run` (each
+dropped once the other is present).
 
 ### `.mesh envoy questions`, `.mesh files requests` and `.mesh messaging sent`
 
@@ -838,6 +854,9 @@ when questions were both held and stayed, the two clauses chain in that order, h
 TAB offers: the open escalated questions, one row each: `<id8> . <name> (<dest8>) . <age> . "<question>"`.
 
 ### `.mesh messaging send`
+
+`--help` says what comes back: the session's envoy may reply on your behalf, and the reply lands in your inbox
+(`.mesh messaging inbox`).
 
 `.mesh messaging send <destination> "text"` previews `This sends your text to <name> (<dest8>, trust: trusted) over the mesh.`,
 asks `Send it?` (declining prints `Nothing was sent.`) and reports `Sent <id8> to <dest8> (via direct|store-and-forward).`

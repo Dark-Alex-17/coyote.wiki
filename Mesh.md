@@ -141,7 +141,7 @@ Nine `mesh__*` tools give the model the same reach you have from the REPL:
 | `mesh__send`           | `to`, `message` (<= 4000 chars), `title` (<= 120), `in_reply_to`, `kind` (`reply` or `note`, with `in_reply_to`), `thread` (omit for a new conversation; only a thread this node has sent or received, any other value is refused and nothing is sent) | The message id and `via` (`direct` or `store_and_forward`); for a note, `kind: message` and `in_reply_to` |
 | `mesh__ask`            | `to`, `message`, `title`, `thread` (as for `mesh__send`), `timeout_secs` (<= 600), `wait` | The question id at once, or the reply when `wait` is true               |
 | `mesh__collect`        | `id`, `timeout_secs`                                                      | The reply, or `status: pending` without cancelling the question; a question another of your sessions asked is refused with `kind: asked_by_another_session`, since only the session that asked it can collect the reply |
-| `mesh__check_inbox`    | none                                                                      | The waiting messages and bulletins, oldest first, grouped under `threads` by sender and thread, plus answered questions still to collect |
+| `mesh__check_inbox`    | none                                                                      | The messages and bulletins the model has not read yet, oldest first, grouped under `threads` by sender and thread, plus answered questions still to collect |
 | `mesh__broadcast`      | `message`, `title`                                                        | One outcome per trusted peer with a known path: delivered, store_and_forward, unreachable, refused, not_trusted_by_peer, no_answer, throttled or retry_later (not_trusted_by_peer and no_answer carry `message` and `next_action`; throttled and retry_later were not stored and their `reason` says to try again) |
 | `mesh__list`           | `peer`, `prefix`, `cursor`                                                | One page of the files the peer shares with this node: each entry's `path`, `size`, `sha256` and `mtime`, with `next` as the cursor for the page after it |
 | `mesh__fetch`          | `peer`, `path`, `if_sha256`                                               | The file staged under this instance's mesh inbox: `staged_path`, `size` and `sha256`, never the bytes; `text` inline for a file of at most 32768 bytes of valid UTF-8; `not_modified` when `if_sha256` matches; `not_shared` with `reason` (`already_fetched` with `already_staged_at` + `message_id` and `already_staged_present` saying whether that copy is still there, `grant_expired` with `expired_at`, or `unknown`) and a `next_action` naming the `mesh__request_access` call; an `already_fetched` answered from this node's claims before the peer is asked carries `answered_from: local_claims` and a `next_action` naming the `mesh__list` call instead |
@@ -289,8 +289,10 @@ for its next heartbeat, within about an hour, to announce; .mesh off then .mesh 
 announce and a node with `mesh.announce` off still print the reconnect, saying what became of the announce; no hook
 fires for any of them.
 
-The inbox holds 64 envelopes; when it is full the oldest is dropped and counted. `.mesh messaging inbox` and `mesh__check_inbox`
-drain the same inbox.
+The inbox holds 64 messages and two readers that never take from each other: you (`.mesh messaging inbox`, which
+marks what you have not seen as new and removes nothing) and the model (`mesh__check_inbox`, which returns only what
+the model has not read). When it is full the oldest goes, and each reader that had not seen it is told how many it
+missed. `.mesh messaging inbox clear` empties your view; what the model has not read stays for it.
 
 ## The envoy
 
