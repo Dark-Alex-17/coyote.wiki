@@ -425,10 +425,14 @@ costs your tokens. The **note** is deliberate: `.mesh envoy brief note "text"` i
 (deliberate).
 
 The status card carries `name`, `objective`, `state` (`idle`, `working` or `unknown`), `since`, `repo` (name and
-branch), `todo` (the todo goal string plus done/total), snapshot age and `served`. It never carries a full path or the
-working directory; `repo` is the repository directory's basename. Nor does it carry the session name, the model, the
-role, todo items or brief text. `display_name_on_public` gates announces only; the card carries `display_name` to
-trusted peers regardless.
+branch), `todo` (the todo goal string plus done/total), snapshot age and `served`, and two optional names: `session`,
+this session's name (on by default; `mesh.share_session_name: false` leaves it out), and `person`, the name you prefer
+to be called (only when `mesh.person_name` is set). It never carries a full path or the working directory; `repo` is
+the repository directory's basename. Nor does it carry the model, the role, todo items or brief text, and the two
+names stay out of the brief, so your envoy never repeats them. `display_name_on_public` gates announces only; the card
+carries `display_name` to trusted peers regardless. A trusted peer's card is remembered: its `person` as that user's
+advertised name and its `session` as that session's advertised name, shown wherever no name of yours stands for them.
+See [share_session_name and person_name](Mesh-Configuration#share_session_name-and-person_name).
 
 **What peers see mid-turn.** A long turn does not leave the card frozen at its start. After each batch of tool calls
 (which is where todo changes, `agent__collect` and `job__collect` happen) the card and the brief are refreshed from

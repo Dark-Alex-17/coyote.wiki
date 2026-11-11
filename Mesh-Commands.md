@@ -555,6 +555,8 @@ Bare `.mesh status` (node on) prints this node's own card:
 
 ```text
 name: alice
+session: mesh-docs
+person: Alice
 objective: ship the mesh docs
 state: working
 since: 14m ago
@@ -563,6 +565,9 @@ todo: 3/7 (write the wiki pages)
 snapshot: 2s old when served
 served: 0s ago
 ```
+
+`session` is there while `mesh.share_session_name` is on (the default) and `person` only when `mesh.person_name` is
+set; either line is left out otherwise.
 
 The card is followed by one line, `envoy memory: off` or `envoy memory: N conversations, M identities`, the same
 text as the `.mesh config show` row, counting this instance's store alone.
