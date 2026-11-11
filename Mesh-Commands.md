@@ -1121,8 +1121,8 @@ after `user `, the users in the peer table minus the blocked ones.
   lists it. Their names and what your envoy remembers of them stay until `.mesh access forget user`, and a block on
   one of their sessions stays. It is a dry run:
   `Revoking <user> takes back:` with `  the trust in every session of <user>, now and later` when that grant stands and
-  one row per trusted session (`  <who>  last seen <age>  <hash>`, ending `  blocked, and stays blocked` when a block
-  stands on it), then
+  one row per trusted session (`  <who>  last seen <age>  <hash>`); a blocked session of theirs is not taken back
+  (the block keeps it refused) and is counted instead, as `  (1 session of theirs is blocked, and stays so)`; then
   `<user> stays known but not trusted: they cannot message you or use anything you share, and when they ask to be trusted again, .mesh access requests lists it. Their name and what your envoy remembers of them stay; .mesh access forget user <identity> erases those too.`
   and
   `This was a dry run; nothing changed. To revoke, run: .mesh access revoke user <identity> --confirm revoke-<id8>`
