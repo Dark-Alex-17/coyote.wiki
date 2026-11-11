@@ -119,19 +119,19 @@ machines through joining, trusting, messaging, a knock and a key rotation, and s
    `w1` only when that heartbeat lands (up to an hour). Wait until both `.mesh people list` show the other before step 4.
    Hook on each: `mesh.peer.discovered` with `COYOTE_MESH_FIRST_SEEN=true`.
 4. W2: `.mesh people status <W1-destination>`.
-   Expect: refused locally with `... Status is only requested from trusted destinations.`
-5. W2: `.mesh access trust <W1-destination>`.
-   Expect: `Trust <short>?`, then
-   `Trusted <dest-short> (identity <id-short>) - added. Its identity is now known - other instances of it may knock - but only this destination is trusted.`
+   Expect: refused locally with `... Status is only requested from sessions you trust.`
+5. W2: `.mesh access trust session <W1-destination>`.
+   Expect: `Trust <who>?`, then
+   `Trusted <who> - added. <user> is now known - their other sessions may ask to be trusted - but only this session is trusted.`
    Hook: `mesh.trust.granted` with `COYOTE_MESH_TRUST_TIER=destination`.
 6. W2: `.mesh people status <W1-destination>` again.
    Expect: `Asking <short> for its status card; Ctrl-C cancels...`, then after the 30 s request timeout
-   `no answer from <W1 dest8>: most likely it has not trusted this instance (<W2 destination>). Its owner can run .mesh access trust <W2 destination> (or .mesh access unblock <W2 destination> if it blocked this instance). A status request is answered live or not at all; nothing queues it for later.`
-   W1 drops the request silently because W2's identity is not on its list at any tier: nothing is printed there,
-   no hook fires, and `.mesh access requests` shows `No knocks. An untrusted node that wants in appears here.`
-7. W1: `.mesh access trust <W2-destination>`.
-   Expect: `Trust <short>?`, then
-   `Trusted <dest-short> (identity <id-short>) - added. Its identity is now known - other instances of it may knock - but only this destination is trusted.`
+   `no answer from <W1 dest8>: most likely it has not trusted this session (<W2 destination>). Its owner can run .mesh access trust session <W2 destination> (or .mesh access unblock session <W2 destination> if they blocked this session). A status request is answered live or not at all; nothing queues it for later.`
+   W1 drops the request silently because W1 has never trusted W2 or any session of W2's: nothing is printed there,
+   no hook fires, and `.mesh access requests` shows `No requests to be trusted. A session that asks you to trust it appears here.`
+7. W1: `.mesh access trust session <W2-destination>`.
+   Expect: `Trust <who>?`, then
+   `Trusted <who> - added. <user> is now known - their other sessions may ask to be trusted - but only this session is trusted.`
    Hook: `mesh.trust.granted` with `COYOTE_MESH_TRUST_TIER=destination`.
 8. W2: `.mesh people status <W1-destination>`.
    Expect: the card (`name:`, `objective:`, `state:`, ..., `served:`).
@@ -159,19 +159,19 @@ machines through joining, trusting, messaging, a knock and a key rotation, and s
     request fail at the path request, and then within 5 s:
     `` `Destination <hash> could not be reached: this node asked the network for a route to it and got no answer within 5 s (a relay that restarted has no path to it until it announces again). The peer may be offline or on a network this node cannot reach. A status request is answered live or not at all, so nothing was queued; try again in a minute. `.mesh people list` shows when it was last heard.` ``
     Expect W2 to see
-    `"<W1's user> / <W1's session>" (<W1 dest8>) refused the request: it has not trusted this instance (<new W2 destination>). Its owner can run .mesh access trust <new W2 destination> (or .mesh access unblock <new W2 destination> if it blocked this instance). (This node does trust <W1 dest8>.) A status request is answered live or not at all; nothing queues it for later.`
+    `"<W1's user> / <W1's session>" (<W1 dest8>) refused the request: it has not trusted this session (<new W2 destination>). Its owner can run .mesh access trust session <new W2 destination> (or .mesh access unblock session <new W2 destination> if they blocked this session). (You do trust <W1 dest8>.) A status request is answered live or not at all; nothing queues it for later.`
     and W1 to print
-    `"w2" (identity <hash>) knocks from instance <hash>` with the `trust: | who: | silence:` line, and `.mesh access requests`
-    lists it: W2's identity is on W1's list through the step 7 grant, but the new instance is not, which is the one
-    case that is refused out loud and registers a knock. Hook: `mesh.knock.received` with `COYOTE_MESH_VIA=direct`.
-    W1: `.mesh access trust <new W2 destination>` clears it.
+    `<W2's user> / <W2's session> ("w2") asks you to trust them` with the `trust: | who: | block:` line, and `.mesh access requests`
+    lists it: W1 knows W2's user through the step 7 grant, but the new session is not trusted, which is the one
+    case that is refused out loud and files a request to be trusted. Hook: `mesh.knock.received` with `COYOTE_MESH_VIA=direct`.
+    W1: `.mesh access trust session <new W2 destination>` clears it.
 11. Rotation check. W2: `.mesh off`, `.mesh config rotate-identity` (the dry run prints its block), `.mesh config rotate-identity --confirm rotate-<short>`,
     `.mesh on`.
     Expect on W1, once W2's announce lands (W1 hears it at once; W2 can contact W1 right away, through the same path
     request as in step 10): `.mesh people list` shows W2's trusted instance with the `key changed: announced under identity ...`
     marker and the `key changes` row of `.mesh config show` reads
     `1 instance(s) announced under another identity; see .mesh people list`.
-    W1: `.mesh access trust <W2's post-rotation destination>` clears the mark (`... key-change mark is cleared.`); read it
+    W1: `.mesh access trust session <W2's post-rotation destination>` clears the mark (`... key-change mark is cleared.`); read it
     from `.mesh people list` on W1 or the `destination:` row of `.mesh on` on W2.
 12. Both: `.mesh off`.
     Expect: `` `Mesh is off for this session (it stays off for the rest of this run); `.mesh on` joins again.` `` Hook: `mesh.stopped`.

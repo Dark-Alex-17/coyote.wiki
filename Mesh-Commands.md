@@ -18,16 +18,17 @@ A few words come up throughout. This session's **node** is its presence on the m
 `.mesh off` stops it. The mesh runs over [Reticulum](https://reticulum.network/), a networking stack that gives every
 node a cryptographic identity. An **identity** is the key pair a node signs with. A **destination** is the address
 peers send to; both are 32-hex hashes, and `<dest8>` or `<id8>` in the samples below stands for the first 8
-characters of one. One identity can run several sessions; each is an **instance** with its own destination, so the
-trust verbs can trust one instance or every instance of an identity. An **announce** is the periodic "I am here"
+characters of one. The commands call an identity a **user** and the destination of one running session a
+**session**: one user can run several sessions, each an **instance** with its own destination, so the access verbs
+act on one session (`session <who>`) or on every session of a user (`user <who>`). An **announce** is the periodic "I am here"
 broadcast by which nodes learn of each other; a node whose announce has arrived is "heard" and sits in the peer
 table. A **relay** is a node that forwards traffic between others. **rnsd** is the Reticulum daemon, a background
 program that owns the network interfaces; the default configuration attaches to the one on this machine as a
 shared-instance client (`local rnsd at 127.0.0.1:37428`, or the abstract socket `@rns/default` on Linux and
 Android). A **propagation node** holds a message for a recipient who is offline until they
 fetch it; that is what "store-and-forward" means below. A **knock** is a request to be trusted; your side records one
-when a node whose identity you already trust in some form asks from an instance you have not trusted, and `.mesh access ask`
-sends one on purpose. A **trusted** peer is one you have let message this node; the trust verbs manage that list. The **envoy** is the
+when a user you know asks from a session you have not trusted, and `.mesh access ask`
+sends one on purpose. A **trusted** peer is one you have let message this node; the access verbs manage that list. The **envoy** is the
 built-in agent that answers trusted peers for you. The **status card** is the summary of what this session is doing
 (its name, objective, state, repo and todo) that trusted peers can ask for, and the **brief** is what the envoy
 answers from: the card, the session digest, your own note and the todo list.
@@ -47,13 +48,13 @@ Wherever a verb takes a destination or identity, the first 8 characters are enou
 | `people name` | `.mesh people name <user>[/<session>] "name" \| <user>[/<session>] --clear` | Give a user or one of their sessions the name you call them, or clear it | on |
 | `people info` | `.mesh people info <who>` | Show what you know of one user or session, with its hashes | on |
 | `people status` | `.mesh people status <session>` | Fetch a trusted session's status card | on |
-| `access trust` | `.mesh access trust <destination> [--yes] \| --identity <identity> [--yes]` | Trust one instance, or every instance of an identity | on |
-| `access revoke` | `.mesh access revoke <destination> [--yes\|--dry-run] \| --identity <identity> [--dry-run\|--confirm untrust-<identity-short>] \| --stale [--older-than 30d] [--dry-run\|--confirm prune-<N>]` | Stop serving one trusted instance (its identity stays known), or withdraw an identity grant; its instances stay trusted on their own. `--stale` prunes the trusted instances not heard from lately | on |
-| `access block` | `.mesh access block <destination> [--yes] [--note "text"] \| --identity <identity> [--yes] [--note "text"]` | Refuse one instance without a knock, or silence a whole identity; `access block` remembers where `access revoke` only stops serving | on |
-| `access unblock` | `.mesh access unblock <destination> [--yes] \| --identity <identity> [--yes]` | Lift a block on an instance or an identity; it grants nothing, so only trust the list still holds serves it afterwards | on |
-| `access forget` | `.mesh access forget --identity <identity> [--dry-run\|--confirm forget-<identity-short>]` | Erase everything this node knows of an identity: grants, blocks, knocks and envoy memory; it becomes a stranger | on |
-| `access requests` | `.mesh access requests` | List the untrusted nodes that knocked | on |
-| `access ask` | `.mesh access ask <destination> [--yes] [--intro "text"]` | Ask an untrusted peer to trust this instance, with an optional intro | on, heard destination only |
+| `access trust` | `.mesh access trust user <who> [--yes] \| session <who> [--yes]` | Let them message you, ask your envoy and fetch your shared files: every session of a user, or one session | on |
+| `access revoke` | `.mesh access revoke user <who> [--dry-run\|--confirm revoke-<user-short>] \| session <who> [--yes\|--dry-run] \| --stale [--older-than 30d] [--dry-run\|--confirm prune-<N>]` | Take that back; they can ask again and you will see the request. `--stale` drops the trusted sessions not heard from lately | on |
+| `access block` | `.mesh access block user <who> [--yes] [--note "text"] \| session <who> [--yes] [--note "text"]` | Refuse them and ignore their requests to be trusted; works before you have heard from them | on |
+| `access unblock` | `.mesh access unblock user <who> [--yes] \| session <who> [--yes]` | Lift a block; it grants nothing | on |
+| `access forget` | `.mesh access forget user <who> [--dry-run\|--confirm forget-<user-short>]` | Erase everything you know about them, blocks included; they become a stranger | on |
+| `access requests` | `.mesh access requests` | People asking you to trust them | on |
+| `access ask` | `.mesh access ask <session> [--yes] [--intro "text"]` | Ask a session to trust you, with an optional intro | on, heard session only |
 | `messaging send` | `.mesh messaging send <destination> [--yes] "text" [--attach <path> [--force]]` | Send your own text to one peer, bypassing the model | on, trusted destination only |
 | `messaging broadcast` | `.mesh messaging broadcast [--yes] "text"` | Send a bulletin to every trusted peer with a known path | on |
 | `messaging inbox` | `.mesh messaging inbox [--purge-files [--yes\|--dry-run]]` | Drain the peer messages waiting for this node | drain works either; `--purge-files` on |
@@ -90,9 +91,9 @@ what each prints.
   the identity previews the change and asks; session-only settings (the objective override, the brief text and
   mode) apply at once. Without a terminal on stdin there is no prompt; the verb fails with
   `... Standard input is not a terminal, so there is no prompt to answer; pass --yes to confirm.` so pass `--yes`.
-- **Tokens instead of `--yes`.** `rotate`, `trust --prune` and `untrust --identity` (or `forget --identity`) are
-  dry runs by default and print a token (`rotate-<short>`, `prune-<N>`, `untrust-<short>`) that you pass back with
-  `--confirm`. They reject `--yes`:
+- **Tokens instead of `--yes`.** `rotate-identity`, `access revoke --stale`, `access revoke user` and
+  `access forget user` are dry runs by default and print a token (`rotate-<short>`, `prune-<N>`, `revoke-<short>`,
+  `forget-<short>`) that you pass back with `--confirm`. They reject `--yes`:
   `` `.mesh config rotate-identity` takes `--confirm rotate-<identity-short>` from a dry run, not `--yes`. ``
 - **`--dry-run`**, where a verb takes it, prints what would happen and then `This was a dry run; nothing changed.`
 - **Hashes are 32 hex characters**, as `.mesh people list` lists them, or a unique prefix of at least 8 of one this node
@@ -103,7 +104,7 @@ what each prints.
   `` `Session <prefix> has not been heard from: no session you know starts with it. Give the whole hash, or check what `.mesh people list` lists.` ``;
   anything shorter or not hex, when you have no names to offer either, is refused:
   `` `'<token>' is not a session hash: expected a session hash or a unique prefix of one `.mesh people list` lists (8 or more characters).` ``
-  A verb that wants a user (`--identity`, `.mesh envoy memory forget`) says `user` where these say `session`.
+  A verb that wants a user (`user <who>` of the access verbs, `.mesh envoy memory forget`) says `user` where these say `session`.
   The `mesh__*` tools the model calls take the full hash only, as `mesh__peers` returns it.
 - **Names instead of hashes.** Every line names a peer as `<user> / <session>`: the user is `you` for your own
   sessions, else the name you gave with `.mesh people name`, else the one the peer advertised, else the short user
@@ -113,7 +114,7 @@ what each prints.
   (`.mesh people status maki/laptop`), where each half is a name or a hash prefix. A whole hash is always taken as
   given; an exact name comes before the prefix rule. A user's name stands for their session when you have heard
   exactly one; with none or several the verb says so and lists the `<user>/<session>` paths to type instead. A user
-  argument (`--identity`, `.mesh envoy memory forget`) takes a user's name; a session's name there is refused naming its user. A
+  argument (`user <who>` of the access verbs, `.mesh envoy memory forget`) takes a user's name; a session's name there is refused naming its user. A
   name two users or sessions share is refused with each candidate and its hash; a word that is neither a hash nor one
   of your names is refused with the names listed and the closest one offered:
   `` `Did you mean `<name>`? Type it in its place.` `` The `mesh__*` tools take none of these names.
@@ -207,7 +208,7 @@ On the first start after an upgrade, an install whose identity existed before it
 (see [Mesh](Mesh)) and the summary is followed by one line, printed once per config dir:
 
 ```text
-Trusted your own identity <id8> as "this node", so your other sessions on this config dir can message this one; .mesh access revoke --identity <identity> takes the grant back.
+Trusted your own identity <id8> as "this node", so your other sessions on this config dir can message this one; .mesh access revoke user <identity> takes the grant back.
 ```
 
 A fresh config dir gets the grant with its first key and prints nothing about it.
@@ -316,20 +317,20 @@ TAB offers: `--yes`.
 ├╌╌╌╌╌╌╌╌╌╌╌╌┼╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌┼╌╌╌╌╌╌╌╌╌╌╌┼╌╌╌╌╌╌┼╌╌╌╌╌╌╌╌╌╌╌┼╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌┼╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌┤
 │ 0c1d2e3f   ┆ 5e6f7a8b       ┆ untrusted ┆    2 ┆ 2h ago    ┆ (stale: no announce for 2 heartbeats; forgotten after about 3 h)                                                                                                                ┆ 0c1d2e3f / 5e6f7a8b │
 └────────────┴────────────────┴───────────┴──────┴───────────┴─────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────┴─────────────────────┘
-1a2b3c4d key changed: announced under identity 2b3c4d5e 5m ago; the grant stays with 9f8e7d6c. If the peer rotated, verify out of band, then .mesh access trust 6d7e8f9a6d7e8f9a6d7e8f9a6d7e8f9a; otherwise .mesh access block --identity 2b3c4d5e2b3c4d5e2b3c4d5e2b3c4d5e; .mesh access revoke 1a2b3c4d1a2b3c4d1a2b3c4d1a2b3c4d stops serving the old key
+1a2b3c4d key changed: announced under identity 2b3c4d5e 5m ago; the grant stays with 9f8e7d6c. If the peer rotated, verify out of band, then .mesh access trust session 6d7e8f9a6d7e8f9a6d7e8f9a6d7e8f9a; otherwise .mesh access block user 2b3c4d5e2b3c4d5e2b3c4d5e2b3c4d5e; .mesh access revoke session 1a2b3c4d1a2b3c4d1a2b3c4d1a2b3c4d stops serving the old key
 5 users and 7 sessions. A name a peer advertised is its own text; hashes reads <user hash> / <session hash>, and `.mesh people info <who>` shows them whole.
 Type a user, a session or <user>/<session> in place of a hash, as in `.mesh people status <user>/<session>` or `.mesh messaging send <session> <text>`; `.mesh people name <user> "name"` names a user and `.mesh people name <user>/<session> "name"` one of their sessions.
-trust: trusted = this instance is served; known = its identity is known, this instance is not trusted; untrusted = nothing known; blocked (instance) = .mesh access block <destination>; blocked (identity) = .mesh access block --identity <identity>
+trust: trusted = this instance is served; known = its identity is known, this instance is not trusted; untrusted = nothing known; blocked (instance) = .mesh access block session <who>; blocked (identity) = .mesh access block user <who>
 stale = silent for 2+ hourly heartbeats, dropped after about 3 h; superseded = this user moved to the session named; left = the session said it was leaving the mesh, until it announces again or is heard over a link; no route = you have no path to it (a relay that restarted has none until the peer announces again), its last link failed, or the session has ended, and it may have left the mesh, so wait for its next announce and run .mesh people list again; you = your own sessions on this config dir, by session name when it runs on this computer, (ended) once it has stopped; a user or session shows the name you gave it, else the one it advertised, else its short hash; user = a person or an installation, which can run several sessions
 ```
 
-Trust is one of `trusted`, `known`, `untrusted`, `blocked (instance)`, `blocked (identity)`; `trusted` is an instance
-this node serves, `known` an instance of an identity the list knows (it or another of its instances was trusted) that
-has no record of its own and no all-destinations grant, `untrusted` one the list knows nothing of, `blocked (instance)`
-one `.mesh access block <destination>` refused, whatever its identity's standing, and `blocked (identity)` one whose identity
-`.mesh access block --identity <identity>` refused. The trust legend repeats this on the second-to-last line: `trust: trusted =
-this instance is served; known = its identity is known, this instance is not trusted; untrusted = nothing known;
-blocked (instance) = .mesh access block <destination>; blocked (identity) = .mesh access block --identity <identity>`. The `last
+Trust is one of `trusted`, `known`, `untrusted`, `blocked (instance)`, `blocked (identity)`; `trusted` is a session
+you trust, `known` a session of a user you know (you trusted them, or another session of theirs, and have not
+forgotten them) that is not trusted itself and not covered by trust in every session of the user, `untrusted` one you
+know nothing of, `blocked (instance)` one `.mesh access block session <who>` refused, whatever its user's standing, and
+`blocked (identity)` one whose user `.mesh access block user <who>` refused. The trust legend repeats this on the
+second-to-last line: `trust: trusted = this instance is served; known = its identity is known, this instance is not trusted;
+untrusted = nothing known; blocked (instance) = .mesh access block session <who>; blocked (identity) = .mesh access block user <who>`. The `last
 seen` column keeps the age; the `state` column says why a row is not current, and the last line is the legend: `stale =
 silent for 2+ hourly heartbeats, dropped after about 3 h; superseded = this user moved to the session named; left =
 the session said it was leaving the mesh, until it announces again or is heard over a link; no route = you have
@@ -387,17 +388,17 @@ line, led by the session's short hash; one line per marked row, in the order of 
 hashes in it are never split across lines and stay copyable:
 
 ```text
-<dest8> key changed: announced under identity <new8> <age>; the grant stays with <old8>. If the peer rotated, verify out of band, then .mesh access trust <new destination>; otherwise .mesh access block --identity <new identity>; .mesh access revoke <old destination> stops serving the old key
+<dest8> key changed: announced under identity <new8> <age>; the grant stays with <old8>. If the peer rotated, verify out of band, then .mesh access trust session <new destination>; otherwise .mesh access block user <new identity>; .mesh access revoke session <old destination> stops serving the old key
 ```
 
-When the old key's identity is trusted for all destinations, `.mesh access revoke <old destination>` would be refused, so
-the text ends `.mesh access block <old destination> refuses the old key, .mesh access revoke --identity <old identity> withdraws the grant`
+When the old key's user is trusted for every session, `.mesh access revoke session <old destination>` would be refused, so
+the text ends `.mesh access block session <old destination> refuses the old key, .mesh access revoke user <old identity> withdraws the grant`
 instead.
-On a destination `.mesh access block <destination>` refused, the text says `the old key stays refused under <old8>` and ends
-`.mesh access unblock <old destination> lifts the block, .mesh access forget --identity <old identity> erases the old key, the block on it included`
+On a session `.mesh access block session <who>` refused, the text says `the old key stays refused under <old8>` and ends
+`.mesh access unblock session <old destination> lifts the block, .mesh access forget user <old identity> erases the old key, the block on it included`
 instead.
 When no heard peer announces from the new destination, the middle reads
-`then .mesh access trust its new destination once heard`.
+`then .mesh access trust session <its new session once heard>`.
 
 With nothing heard yet: `No users or sessions heard yet. Sessions appear here as their announces arrive.`
 
@@ -406,24 +407,26 @@ TAB offers: nothing; the verb takes no arguments.
 ### `.mesh access requests`
 
 ```text
-┌───────┬──────────┬──────────┬─────────┬────────────────┐
-│ name  ┆ identity ┆ dest     ┆ age     ┆ intro          │
-╞═══════╪══════════╪══════════╪═════════╪════════════════╡
-│ bob   ┆ 0c1d2e3f ┆ 5e6f7a8b ┆ 4m ago  ┆ hello from bob │
-├╌╌╌╌╌╌╌┼╌╌╌╌╌╌╌╌╌╌┼╌╌╌╌╌╌╌╌╌╌┼╌╌╌╌╌╌╌╌╌┼╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌┤
-│ carol ┆ 9a8b7c6d ┆ 1e2f3a4b ┆ 12m ago ┆ (no intro)     │
-└───────┴──────────┴──────────┴─────────┴────────────────┘
-2 knock(s). Names and intros are peer-supplied text.
-2 knock(s) from 0c1d2e3f dropped in the last 10 min (rate limit; next accepted in 6m); its earlier knocks are listed above, .mesh access trust 5e6f7a8b5e6f7a8b5e6f7a8b5e6f7a8b on one of them serves it
+┌─────────────────────┬───────┬─────────┬────────────────┬──────────┬──────────┐
+│ who                 ┆ name  ┆ age     ┆ intro          ┆ user     ┆ session  │
+╞═════════════════════╪═══════╪═════════╪════════════════╪══════════╪══════════╡
+│ 0c1d2e3f / 5e6f7a8b ┆ bob   ┆ 4m ago  ┆ hello from bob ┆ 0c1d2e3f ┆ 5e6f7a8b │
+├╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌┼╌╌╌╌╌╌╌┼╌╌╌╌╌╌╌╌╌┼╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌┼╌╌╌╌╌╌╌╌╌╌┼╌╌╌╌╌╌╌╌╌╌┤
+│ 9a8b7c6d / 1e2f3a4b ┆ carol ┆ 12m ago ┆ (no intro)     ┆ 9a8b7c6d ┆ 1e2f3a4b │
+└─────────────────────┴───────┴─────────┴────────────────┴──────────┴──────────┘
+2 requests. Names and intros are peer-supplied text; .mesh access trust session <who> trusts one.
+2 request(s) from 0c1d2e3f dropped in the last 10 min (rate limit; next accepted in 6m); their earlier requests are listed above, .mesh access trust session 5e6f7a8b5e6f7a8b5e6f7a8b5e6f7a8b on one of them trusts it
 ```
 
-Or `No knocks. An untrusted node that wants in appears here.`. What registers a knock is on
-[Mesh Trust Model](Mesh-Trust-Model); `.mesh access ask` sends one. Knocks the rate limit dropped (3 per identity back
-to back, then one per 10 minutes) are counted per identity and listed after the footer with when the next one is
-accepted. The line ends with what serves the identity: `.mesh access trust` on its newest listed knock (the full
-destination, ready to paste), or `none of its knocks is on file` when every knock of it was dropped, in which case
-the line sits under the `No knocks` sentence. The gate remembers 16 drops per identity, so a count at that cap
-reads `16+`.
+Or `No requests to be trusted. A session that asks you to trust it appears here.`. Each row names the session that
+asks as `<user> / <session>`, with the name it sent, how long ago it asked, its intro and the short user and session
+hashes. What files a request is on [Mesh Trust Model](Mesh-Trust-Model); `.mesh access ask` sends one. A user you
+revoked stays known, so their requests are listed here too. Requests the rate limit dropped (3 per user back
+to back, then one per 10 minutes) are counted per user and listed after the footer with when the next one is
+accepted. The line ends with what trusts the user: `.mesh access trust session` on their newest listed request (the
+full session hash, ready to paste), or `none of their requests is on file` when every request of theirs was dropped, in
+which case the line sits under the `No requests to be trusted` sentence. The gate remembers 16 drops per user, so a
+count at that cap reads `16+`.
 
 TAB offers: nothing.
 
@@ -568,8 +571,8 @@ text as the `.mesh config show` row, counting this instance's store alone.
 `.mesh status clear` prints `Objective override cleared; the card shows the session's own objective.`
 
 `.mesh people status <session>` asks a trusted peer for its card: it prints `Asking <dest8> for its status card; Ctrl-C cancels...`,
-then an empty line, then the card in the same shape. Only trusted destinations are asked:
-`` `<dest8> is untrusted in this node's trust list; `.mesh people list` shows the standing. Status is only requested from trusted destinations.` ``
+then an empty line, then the card in the same shape. Only trusted sessions are asked:
+`` `<who> is untrusted in your trust list; `.mesh people list` shows the standing. Status is only requested from sessions you trust.` ``
 A trusted peer this node's transport holds no route to (its announce was heard before a restart, say, and it has not
 announced since) is not refused out of hand: the verb prints
 `No route to <dest8> yet; asking the network for one (up to 5 s); Ctrl-C cancels...`, then an empty line, then the
@@ -585,13 +588,13 @@ answer within 5 s" refusal does the same: `.mesh access ask`, `.mesh files reque
 That peer then reads `no route` in `.mesh people list` until a link to it comes up or it announces again, and the next
 request to it does not wait on a path request.
 The answer to a path request is not a sighting: `last seen` in `.mesh people list` moves only on an announce the peer sent on its own.
-A peer that has your identity on its list but has not trusted this instance refuses the request, and the line says
+A peer that knows you but has not trusted this session refuses the request, and the line says
 which side has to act (`<name>` is the peer's announced display name, in quotes with any quote inside it turned into
 an apostrophe, and a peer without one is named by `<dest8>` alone; `<hash>` is this node's own destination, the one
 the peer's owner trusts):
-`"<user> / <session>" (<dest8>) refused the request: it has not trusted this instance (<hash>). Its owner can run .mesh access trust <hash> (or .mesh access unblock <hash> if it blocked this instance). (This node does trust <dest8>.) A status request is answered live or not at all; nothing queues it for later.`
-A peer that has never trusted anything of your identity drops the request without a reply, and after 30 s you read
-`no answer from <dest8>: most likely it has not trusted this instance (<hash>). Its owner can run .mesh access trust <hash> (or .mesh access unblock <hash> if it blocked this instance). A status request is answered live or not at all; nothing queues it for later.`
+`"<user> / <session>" (<dest8>) refused the request: it has not trusted this session (<hash>). Its owner can run .mesh access trust session <hash> (or .mesh access unblock session <hash> if they blocked this session). (You do trust <dest8>.) A status request is answered live or not at all; nothing queues it for later.`
+A peer that has never trusted you or any session of yours drops the request without a reply, and after 30 s you read
+`no answer from <dest8>: most likely it has not trusted this session (<hash>). Its owner can run .mesh access trust session <hash> (or .mesh access unblock session <hash> if they blocked this session). A status request is answered live or not at all; nothing queues it for later.`
 (see [Knocks](Mesh-Trust-Model#knocks)).
 
 TAB offers: the heard peers this node trusts (the ones the verb would send to) and `clear`.
@@ -849,15 +852,15 @@ With no propagation node known the send is refused at once with
 `` `The peer is unreachable and no propagation node is known yet to hold the message for it. Run `.mesh people list` to see which nodes this Coyote has heard from.` ``
 A message is fire-and-forget: it opens no question, so a reply, if the peer's envoy or human sends one, lands in your
 inbox (`.mesh messaging inbox`) rather than being waited for; a question that expects exactly one reply is `mesh__ask` from a session.
-Only trusted destinations are contacted:
-`` `<dest8> is untrusted in this node's trust list; `.mesh people list` shows the standing. Nothing is sent to a destination this node does not trust.` ``
+Only trusted sessions are contacted:
+`` `<who> is untrusted in your trust list; `.mesh people list` shows the standing. Nothing is sent to a session you do not trust.` ``
 A destination not in the peer table is asked of the mesh first, behind
 `Asking the mesh for <dest8>'s announce; Ctrl-C cancels...`; when nothing answers, the message is refused with
 `` `<dest8> did not answer a path request within 5 s: it is not on any interface this node joined, or it is not announcing (a relay that restarted has no path to it until it announces again). Check the hash, or wait for its announce (`.mesh people list`).` ``
 and when the answer is not a Coyote node's announce, with `<dest8> answered, but not as a Coyote node; check the hash.`
-A trusted peer that has not trusted this instance in turn refuses the message out loud, and the line says which side
+A trusted peer that has not trusted this session in turn refuses the message out loud, and the line says which side
 has to act (`<hash>` is this node's own destination, the one the peer's owner trusts; the peer's name stays in its quotes):
-`"<user> / <session>" (<dest8>) refused the request: it has not trusted this instance (<hash>). Its owner can run .mesh access trust <hash> (or .mesh access unblock <hash> if it blocked this instance). (This node does trust <dest8>.)`
+`"<user> / <session>" (<dest8>) refused the request: it has not trusted this session (<hash>). Its owner can run .mesh access trust session <hash> (or .mesh access unblock session <hash> if they blocked this session). (You do trust <dest8>.)`
 `--yes` counts either directly before the destination or as the first word after it; anywhere else it is text to
 send. `--attach <path> [--force]` works as it does for `.mesh envoy answer`; the attaching line is printed before
 `Send it?`, and a reference's lend is taken back if the send fails.
@@ -879,9 +882,9 @@ followed by a tally:
 Bulletin <id8>: 1 delivered, 1 store-and-forward, 1 unreachable, 0 refused.
 ```
 
-A recipient that has not trusted this instance is counted refused, and its line carries the peer's own refusal in
+A recipient that has not trusted this session is counted refused, and its line carries the peer's own refusal in
 place of a `refused: <reason>`, in the words `.mesh messaging send` prints for it:
-`  carol / 0c1d2e3f (0c1d2e3f): "carol / 0c1d2e3f" (0c1d2e3f) refused the request: it has not trusted this instance (<hash>). Its owner can run .mesh access trust <hash> (or .mesh access unblock <hash> if it blocked this instance). (This node does trust 0c1d2e3f.)`
+`  carol / 0c1d2e3f (0c1d2e3f): "carol / 0c1d2e3f" (0c1d2e3f) refused the request: it has not trusted this session (<hash>). Its owner can run .mesh access trust session <hash> (or .mesh access unblock session <hash> if they blocked this session). (You do trust 0c1d2e3f.)`
 
 A recipient still busy with a message from this identity, and one whose wait ran out before the peer could have
 stayed silent (this node's own side was slow, or the answer was still in transfer), keep rows of their own, each with
@@ -953,46 +956,47 @@ TAB offers: nothing; the verb takes no arguments.
 
 ### `.mesh access ask`
 
-`.mesh access ask <destination> [--intro "text"]` asks a peer that has not trusted this instance to do so (what the peer
-sees is on [Mesh Trust Model](Mesh-Trust-Model#knocks)). A knock is not first contact: it is heard only by a peer that
-already trusts this identity (a new instance of a known identity), and a peer that has never trusted you drops it in
-silence. For first contact, exchange destination hashes and run `.mesh access trust <destination>` on both sides, as the
-[two laptops walkthrough](Mesh-Deployment#two-laptops-on-one-network) does. The destination has to be in the peer
-table; an untrusted destination is fine (a knock is for a peer that has not trusted us), but one you have refused with
-`.mesh access block <destination>`, or whose identity you have blocked, is refused with the trust refusal and the tail
-`` `A knock is not sent to a destination this node has blocked or an identity it has blocked; `.mesh access unblock <destination>` or `.mesh access trust <destination>` lifts the one, `.mesh access unblock --identity <identity>` the other.` ``
+`.mesh access ask <session> [--intro "text"]` asks a session that has not trusted you to do so (what its owner
+sees is on [Mesh Trust Model](Mesh-Trust-Model#knocks)). A request to be trusted is not first contact: it is heard
+only by a session whose owner already knows you (they trusted you, or another session of yours, before), and a
+session whose owner has never trusted you drops it in silence. For first contact, exchange session hashes and run
+`.mesh access trust session <who>` on both sides, as the
+[two laptops walkthrough](Mesh-Deployment#two-laptops-on-one-network) does. The session has to be in the peer
+table; an untrusted session is fine (asking is for a session that has not trusted you), but one you have refused with
+`.mesh access block session <who>`, or whose user you have blocked, is refused with the trust refusal and the tail
+`` `No request to be trusted is sent to a session you blocked or to a user you blocked; `.mesh access unblock session <who>` or `.mesh access trust session <who>` lifts the one, `.mesh access unblock user <who>` the other.` ``
 It previews
-`` `This knocks on <name> (<dest8>, trust: untrusted) so it can trust this instance, with intro "text"; if the peer is unreachable the knock is stored with a propagation node. A knock is heard only by a peer that already trusts this identity; for first contact use `.mesh access trust` on both sides.` ``
-(or `without an intro`), asks `Knock?` (declining prints `Nothing was sent.`), prints
-`Knocking on <dest8>; Ctrl-C cancels...`, then an empty line, then reports
-`Knocked on <dest8> directly; the peer decides whether to trust this instance.` when the peer answered (a refusal
-counts: it means the knock was filed). A link that came up but drew no reply within the request timeout is a peer
-that does not trust this identity; with a propagation node heard the knock is stored anyway and the report reads
-`` `Knocked on <dest8>; no answer over the link, so a propagation node holds the knock until the peer fetches it. A knock is heard only by a peer that already trusts this identity (a new instance of a known identity); for first contact, exchange destination hashes and run `.mesh access trust <destination>` on both sides.` ``
-A link that never came up is the peer being out of reach; with a propagation node heard the report reads
-`Knocked on <dest8> via store-and-forward; a propagation node holds the knock until the peer fetches it.`
+`` `This asks <who> (<dest8>, trust: untrusted) to trust this session of yours, with intro "text"; if the session is unreachable the request is held on a propagation node. Only a session whose owner already knows you hears it (they trusted you, or another session of yours, before); for first contact use `.mesh access trust` on both sides.` ``
+(or `without an intro`), asks `Ask to be trusted?` (declining prints `Nothing was sent.`), prints
+`Asking <who> to trust you; Ctrl-C cancels...`, then an empty line, then reports
+`Asked <who> to trust you directly; its owner decides whether to trust you.` when the session answered (a refusal
+counts: it means the request was filed). A link that came up but drew no reply within the request timeout is a
+session whose owner does not know you; with a propagation node heard the request is stored anyway and the report reads
+`` `Asked <who> to trust you; no answer over the link, so a propagation node holds the request until the session fetches it. A request to be trusted is heard only by a session whose owner already knows you (they trusted you, or another session of yours, before); for first contact, exchange session hashes and run `.mesh access trust session <who>` on both sides.` ``
+A link that never came up is the session being out of reach; with a propagation node heard the report reads
+`Asked <who> to trust you via store-and-forward; a propagation node holds the request until the session fetches it.`
 The intro is capped at 200 characters:
-`` `The knock intro is N characters, above the 200-character limit; shorten it and knock again` ``.
+`` `The intro is N characters, above the 200-character limit; shorten it and ask again` ``.
 A destination not in the peer table is asked of the mesh first, behind
-`Asking the mesh for <dest8>'s announce; Ctrl-C cancels...`; when nothing answers, the knock is refused with
+`Asking the mesh for <dest8>'s announce; Ctrl-C cancels...`; when nothing answers, the request is refused with
 `` `<dest8> did not answer a path request within 5 s: it is not on any interface this node joined, or it is not announcing (a relay that restarted has no path to it until it announces again). Check the hash, or wait for its announce (`.mesh people list`).` ``
 and when the answer is not a Coyote node's announce, with `<dest8> answered, but not as a Coyote node; check the hash.`
 One in the table that the transport holds no route to is asked for first, behind
 `No route to <dest8> yet; asking the network for one (up to 5 s); Ctrl-C cancels...`, then an empty line, then the
-`Knocking on <dest8> ...` line once a route arrives; when that path request of up to 5 s goes unanswered the knock
+`Asking <who> ...` line once a route arrives; when that path request of up to 5 s goes unanswered the request
 is refused with
-`` `Destination <hash> could not be reached: this node asked the network for a route to it and got no answer within 5 s (a relay that restarted has no path to it until it announces again). The peer may be offline or on a network this node cannot reach. Try again in a minute; nothing was queued for it, because a knock can be held on a propagation node only after the peer's announce has been heard. `.mesh people list` shows when it was last heard.` ``
-With no propagation node heard, a silent peer is an error that says what a knock is for:
-`` `Knocked on <dest8>; no answer. A knock is heard only by a peer that already trusts this identity (a new instance of a known identity). For first contact, exchange destination hashes and run `.mesh access trust <destination>` on both sides. No propagation node is known yet to hold the knock for it.` ``
-and an unreachable peer with no propagation node heard is the error
-`` `The peer is unreachable and no propagation node is known yet to hold the knock for it. Run `.mesh people list` to see which nodes this Coyote has heard from.` ``
+`` `Destination <hash> could not be reached: this node asked the network for a route to it and got no answer within 5 s (a relay that restarted has no path to it until it announces again). The peer may be offline or on a network this node cannot reach. Try again in a minute; nothing was queued for it, because a request to be trusted can be held on a propagation node only after the session's announce has been heard. `.mesh people list` shows when it was last heard.` ``
+With no propagation node heard, a silent session is an error that says what a request to be trusted is for:
+`` `Asked <dest8> to trust you; no answer. A request to be trusted is heard only by a session whose owner already knows you (they trusted you, or another session of yours, before); for first contact, exchange session hashes and run `.mesh access trust session <who>` on both sides. No propagation node is known yet to hold the request for it.` ``
+and an unreachable session with no propagation node heard is the error
+`` `The session is unreachable and no propagation node is known yet to hold the request for it. Run `.mesh people list` to see which sessions you have heard from.` ``
 
-A peer that refuses a message or a status request from an instance it has not trusted names the command its owner
-runs, and ends on the fact that this node does trust it. Unless the peer blocked this instance or saw this identity's
-key change (the wire does not say), the refused request itself reached it as a knock:
-`"<user> / <session>" (<dest8>) refused the request: it has not trusted this instance (<hash>). Its owner can run .mesh access trust <hash> (or .mesh access unblock <hash> if it blocked this instance). (This node does trust <dest8>.)`
+A peer that refuses a message or a status request from a session it has not trusted names the command its owner
+runs, and ends on the fact that you do trust it. Unless the peer blocked this session or saw this identity's
+key change (the wire does not say), the refused request itself reached it as a request to be trusted:
+`"<user> / <session>" (<dest8>) refused the request: it has not trusted this session (<hash>). Its owner can run .mesh access trust session <hash> (or .mesh access unblock session <hash> if they blocked this session). (You do trust <dest8>.)`
 
-TAB offers: the heard peers, trusted or not, minus the blocked destinations and a blocked identity's instances (the
+TAB offers: the heard sessions, trusted or not, minus the blocked sessions and a blocked user's sessions (the
 verb refuses both), `--yes`, `--intro `.
 
 ## Trust
@@ -1000,199 +1004,237 @@ verb refuses both), `--yes`, `--intro `.
 The semantics are on [Mesh Trust Model](Mesh-Trust-Model); the messages are here. Every mutation previews, asks, and
 prints `Nothing was changed.` when declined.
 
+`.mesh access` on its own, or with `help` after it, and `.mesh help access` open with the guide to picking a verb,
+the "which one do I want?" table, then list the verbs, then say
+what the words stand for under the hood:
+
+```text
+Which one do I want?
+  You want                                             Run
+  them to message you, ask your envoy, fetch files     .mesh access trust user <who>  (every session of theirs, now and later)
+                                                       .mesh access trust session <who>  (that one session)
+  them to stop, but still be able to ask again         .mesh access revoke user <who>  or  .mesh access revoke session <who>
+  them to stop, with their requests ignored too        .mesh access block user <who>  or  .mesh access block session <who>
+  them able to ask again after a block                 .mesh access unblock user <who>  or  .mesh access unblock session <who>
+  them a stranger: no names, blocks or memory left     .mesh access forget user <who>
+  to see who asks you to trust them                    .mesh access requests
+  a session to trust you                               .mesh access ask <session>
+
+stranger -trust-> trusted -revoke-> known -block-> blocked; forget -> stranger
+```
+
+The state line is the path a person takes: a **stranger** you trust is **trusted**; revoking them leaves them
+**known**, so they can ask to be trusted again; blocking them makes them **blocked**; and forgetting them, from any
+of those, makes them a stranger again.
+
+Every access verb but `requests` and `ask` says whom it acts on with a word before the address: `user <who>` acts on
+a user, every session of theirs, now and later; `session <who>` acts on that one session. `<who>` is a name,
+`<user>/<session>`, a session's name, or 8 or more characters of a hash; a session named after `user` stands for its
+user, and the confirmation then opens `` `<who> is a session of <user>, so this acts on <user> and every session of theirs.` ``
+An address with no word in front is refused:
+`` `Say whom this acts on: `.mesh access trust user <who>` covers every session of that user, now and later; `.mesh access trust session <who>` that one session.` ``
+(`access forget` takes `user` only and says
+`` `Say `user` before the address: `.mesh access forget user <who>` erases everything you know about that user.` ``).
+Result lines name a session `<user> / <session>`, written `<who>` below, and a user by their name, else their short
+user hash, written `<user>`.
+
 There is no peer-level `deny` verb: `.mesh files deny` is a share rule (a pattern of files never served, see
-[Files](#files)), and refusing one instance is `.mesh access block <destination>`, which `.mesh access unblock <destination>` lifts;
-`.mesh access trust <destination>` lifts it too, and after a restart that leaves the destination out of the peer table it
-asks the mesh for the destination's announce first, as every verb that names one does. Only with the node off, when
+[Files](#files)), and refusing one session is `.mesh access block session <who>`, which `.mesh access unblock session <who>` lifts;
+`.mesh access trust session <who>` lifts it too, and after a restart that leaves the session out of the peer table it
+asks the mesh for the session's announce first, as every verb that names one does. Only with the node off, when
 there is no mesh to ask, does `trust` answer with its generic error:
-`` `Destination <hash> is not in the peer table and has not knocked. Run `.mesh people list` to see the nodes that have announced or `.mesh access requests` to see who asked to be trusted, and trust one of those.` ``
+`` `Session <hash> has not been heard and has not asked to be trusted. Run `.mesh people list` to see the sessions you have heard or `.mesh access requests` to see who asked to be trusted, and trust one of those.` ``
 
 ### `.mesh access trust`
 
-- `.mesh access trust <destination>` previews
-  `This trusts instance <dest8>: a peer you trust can message this node and ask it questions.`, asks `Trust <dest8>?`
+- `.mesh access trust session <who>` previews
+  `This trusts <who>: that session can message you, ask your envoy and fetch the files you share.`, asks `Trust <who>?`
   and prints
-  `Trusted <dest8> (identity <id8>) - added. Its identity is now known - other instances of it may knock - but only this destination is trusted.`
-  A repeat grant on an instance already trusted prints
-  `Trusted <dest8> (identity <id8>) - updated. Its identity is known - other instances of it may knock - but only this destination is trusted.`
-  and when the identity is trusted for all destinations the line ends
-  `Its identity is trusted for all destinations, so every instance of it is served.` instead, since it was serving
-  every instance before and still is. When the same instance was trusted before under another identity, a second
+  `Trusted <who> - added. <user> is now known - their other sessions may ask to be trusted - but only this session is trusted.`
+  A repeat grant on a session already trusted prints
+  `Trusted <who> - updated. <user> is known - their other sessions may ask to be trusted - but only this session is trusted.`
+  and when the user is trusted for every session the line ends
+  `<user> is trusted for every session, so all of theirs are trusted.` instead, since every session of theirs was
+  trusted before and still is. When the same session was trusted before under another key, a second
   line follows:
-  `This instance was trusted before as <old destination> under another identity; that record's key-change mark is cleared. The old record stays trusted for the old key; .mesh access revoke <old destination> stops serving the old key.`
-  When the old key's identity is trusted for all destinations, that untrust would be refused, so the line ends
-  `.mesh access block <old destination> refuses the old key, .mesh access revoke --identity <old identity> withdraws the grant.` instead.
-  When that old record is on the deny list the line says `The old key stays refused there; .mesh access unblock <old destination> lifts the block, .mesh access forget --identity <old identity> erases the old key, the block on it included.` instead.
-  On an instance `.mesh access block <destination>` refused, the preview ends ` This also lifts the refusal on it.` and the result adds
-  `The refusal on this instance is lifted.`
-- `.mesh access trust --identity <identity>` previews
-  `This trusts identity <id8> and every instance it announces, now or later: each of them can message this node and ask it questions. A rotation of this identity is surfaced from the peer table when heard, never marked; .mesh access trust <destination> is the grant that carries a mark.`,
-  asks `Trust every instance of <id8>?` and prints `Trusted identity <id8>, all destinations - added.` Instances of
-  it you blocked stay blocked; the preview says so:
-  `N instance(s) of this identity stay blocked; .mesh access unblock <destination> lifts each.`
-  When `<identity>` is this node's own identity, the result adds the line
-  `This is your own identity: your other sessions on this config dir can now message this one.` Run again once it is
-  granted, it asks nothing and writes nothing, and prints
-  `This is your own identity: your other sessions on this config dir can now message this one. It is already trusted for every instance, so nothing was changed; .mesh access revoke --identity <identity> takes the grant back.`
-  The node's own identity is normally granted already: the first `.mesh on` on a config dir writes that grant,
-  labelled "this node", so this form is only needed after you withdrew it with `.mesh access revoke --identity`. A grant
-  you made yourself before that first start keeps its label. Re-trusting your own identity is never done for you,
-  and neither is a grant to it while it is blocked.
+  `This instance was trusted before as <old destination> under another identity; that record's key-change mark is cleared. The old record stays trusted for the old key; .mesh access revoke session <old destination> stops serving the old key.`
+  When the old key's user is trusted for every session, that revoke would be refused, so the line ends
+  `.mesh access block session <old destination> refuses the old key, .mesh access revoke user <old identity> withdraws the grant.` instead.
+  When that old session is blocked the line says `The old key stays refused there; .mesh access unblock session <old destination> lifts the block, .mesh access forget user <old identity> erases the old key, the block on it included.` instead.
+  On a session `.mesh access block session <who>` refused, the preview ends ` This also lifts the block on it.` and the result adds
+  `The block on this session is lifted.`
+- `.mesh access trust user <who>` previews
+  `This trusts <user>, covering every session of <user>, now and later: each can message you, ask your envoy and fetch the files you share. Should <user> ever change keys, you are told when a session is heard under the new one, but nothing is marked; .mesh access trust session <who> is the grant that keeps a mark.`,
+  asks `Trust every session of <user>, now and later?` and prints `Trusted <user>, every session of theirs, now and later - added.`
+  Sessions of theirs you blocked stay blocked; the preview says so:
+  `N sessions of theirs stay blocked; .mesh access unblock session <who> lifts each.`
+  When `<who>` is you, the result adds the line
+  `This is you: your other sessions on this config dir can now message this one.` Run again once every session of
+  yours is trusted, it asks nothing and writes nothing, and prints
+  `This is you: your other sessions on this config dir can now message this one. Every session of yours is trusted already, so nothing was changed; .mesh access revoke user <identity> takes that back.`
+  Your own user is normally trusted already: the first `.mesh on` on a config dir writes that grant,
+  labelled "this node", so this form is only needed after you took it back with `.mesh access revoke user`. A grant
+  you made yourself before that first start keeps its label. Re-trusting yourself is never done for you,
+  and neither is a grant to you while you are blocked.
 - `.mesh access revoke --stale [--older-than 30d]` is a dry run listing
-  `Trusted instances not heard from in the last 30d:` with one line per stale instance, then
-  `This was a dry run; nothing changed. To remove these N instance(s), run: .mesh access revoke --stale --confirm prune-N`.
-  With the token it prints `Removed N trusted instance(s):` and the hashes, and
-  `Dropped N expired knock(s) from the cache.` when any were. If the stale list moved since the dry run:
+  `Trusted sessions not heard from in the last 30d:` with one line per stale session, then
+  `This was a dry run; nothing changed. To revoke these N sessions, run: .mesh access revoke --stale --confirm prune-N`.
+  With the token it prints `Revoked N trusted sessions:` and the hashes, and
+  `Dropped N requests to be trusted that had expired.` when any were. If the stale list moved since the dry run:
   `The stale list has changed since the dry run (now M, token names N); run .mesh access revoke --stale again for a fresh token.`
-  With nothing stale: `No trusted instance is older than 30d; nothing to prune.` `--older-than` takes `30d`, `12h` or
-  `90m`. Blocked destinations and identities are never pruned and are not listed. `--prune --yes` is refused:
+  With nothing stale: `No trusted session has gone unheard for 30d; nothing to drop.` `--older-than` takes `30d`, `12h` or
+  `90m`. Blocked sessions and users are never dropped and are not listed. `--stale --yes` is refused:
   `` `.mesh access revoke --stale` takes `--confirm prune-<N>` from a dry run, not `--yes`. ``
 
 `access trust` takes no name: give a user or a session the name you call it with
-[`.mesh people name`](#mesh-people-name), which the prune and untrust dry runs, like every other line, then show.
+[`.mesh people name`](#mesh-people-name), which the `--stale` and `revoke user` dry runs, like every other line, then show.
 A label an earlier Coyote stored with the retired `--label` flag became that user's or session's name.
-Trusting an instance or identity that is blocked is refused:
-`` `Identity <identity> is blocked. Run `.mesh access unblock --identity <identity>` first if you want to trust it.` ``
+Trusting a user that is blocked, or a session of theirs, is refused:
+`` `User <id8> is blocked. Run `.mesh access unblock user <identity>` first if you want to trust them.` ``
 
-TAB offers: the heard peers, then the knockers, each with a verifiable name hash and minus a blocked identity's (a
-blocked instance stays, since `trust` lifts the block); `--identity ` (then the peer-table identities minus blocked
-ones); `--prune` (then `--older-than `, `--dry-run`, `--confirm `).
+TAB offers: `user ` and `session `. After `session `, the heard sessions, then the ones that asked to be trusted,
+each with a verifiable name hash and minus a blocked user's (a blocked session stays, since `trust` lifts the block);
+after `user `, the users in the peer table minus the blocked ones.
 
 ### `.mesh access revoke`
 
-- `.mesh access revoke <destination>` stops serving one trusted instance: its record goes and its identity stays known.
-  Preview
-  `This untrusts instance <dest8>: its destination record goes; the identity <id8> stays known. It is served no longer; a knock from it will be filed again.`,
-  question `Untrust <dest8>?`, result
-  `Untrusted <who> (<dest8>): its destination record is gone; the identity <id8> stays known. It is served no longer; a knock from it will be filed again.`
-  where `<who>` names the session as every other line does, user then session, under the identity its record is
-  bound to, never one a peer row now claims. A deny on the destination stays, and the preview and the result then end
-  `It stays blocked, so it is refused without a knock; .mesh access unblock <destination> lifts that.` in place of the knock sentence.
-  `--dry-run` prints the preview and `This was a dry run; nothing changed.` An instance of an identity trusted with `--identity` is refused, since the
-  grant would serve it anyway, and nothing is written:
-  `` `Destination <dest8> belongs to identity <id8>, which this node trusts fully, so untrusting the destination alone would change nothing. To stop serving just this instance, run .mesh access block <destination>. To stop trusting the whole identity, run .mesh access revoke --identity <identity>.` ``
-  A destination with no record is refused with the verbs that act on one:
-  `` `Destination <destination> is not in the trust list, so there is nothing to untrust; .mesh access block <destination> refuses it, .mesh access trust <destination> serves it.` ``
-  or, when a deny stands on it,
-  `` `Destination <destination> is blocked and has no trust record, so there is nothing to untrust; .mesh access unblock <destination> lifts the block.` ``
-  or, when the identity it resolves to is blocked,
-  `` `Destination <destination> is not in the trust list, so there is nothing to untrust; its identity <id8> is blocked: .mesh access unblock --identity <identity> first, then .mesh access trust <destination> serves it.` ``
-- `.mesh access revoke --identity <identity>` withdraws the identity's grant for all destinations and nothing else: the
-  records of its instances stay trusted on their own, the denies on them stay, and while any record is bound the
-  envoy's memory of it stays (`forget --identity` is the sweep); with none bound the identity is a stranger again
-  and its memory goes too. It is a dry run:
-  `Untrusting identity <identity> withdraws its grant for all destinations:` with the identity record, then, when
-  instances are bound to it, `  N instance(s) stay trusted on their own:` and each of them indented under it (a
-  denied one marked `refused`), then
-  `This was a dry run; nothing changed. To withdraw the grant, run: .mesh access revoke --identity <identity> --confirm untrust-<id8>. To erase the identity with its instances, denies and knocks, run .mesh access forget --identity <identity>.`
-  With the token:
-  `Untrusted identity <id8>: its grant for all destinations is withdrawn; N instance(s) stay trusted on their own. .mesh access forget --identity <identity> erases them too.`
-  or, with none bound,
-  `Untrusted identity <id8>: its grant for all destinations is withdrawn; no instance of it is trusted. .mesh access trust --identity <identity> grants it again.`
-  followed by `Forgot the N envoy conversations remembered of it.` when there were any.
-  An identity record that holds no grant and names no instance any more (the binding-only entry `untrust
-  <destination>` leaves once the last instance goes) is worded as an entry, not a grant: the dry run opens
-  `Untrusting identity <identity> removes its entry from the trust list, which holds no grant and names no instance of it:`
-  and offers `To remove the entry, run: ...`; with the token:
-  `Untrusted identity <id8>: the trust list no longer names it; no instance of it is trusted. .mesh access trust --identity <identity> grants it again.`
-  followed by `Forgot the N envoy conversations remembered of it.` when there were any.
-  An identity on the list without a grant, whose instances are trusted on their own, is refused with the verbs that act on them:
-  `` `Identity <identity> holds no grant for all destinations, so there is no grant to withdraw; its N instance(s) are trusted on their own. .mesh access revoke <destination> stops serving one, .mesh access forget --identity <identity> erases them all.` ``
-  An identity not on the list is refused:
-  `Identity <identity> is not in the trust list, so there is nothing to untrust; .mesh access trust --identity <identity> grants it, .mesh access block --identity <identity> silences it.`
+- `.mesh access revoke session <who>` takes back the trust in one session: it can no longer message you, ask your
+  envoy or fetch your files, and its user stays known. Preview
+  `This revokes <who>: it can no longer message you, ask your envoy or fetch your files; <user> stays known, so they can ask again and you will see the request. A request from it to be trusted is listed by .mesh access requests again.`,
+  question `Revoke <who>?`, result
+  `Revoked <who>: <user> stays known and can ask again. A request from it to be trusted is listed by .mesh access requests again.`
+  where `<who>` names the session under the user its trust is bound to, never one a peer row now claims. A block on
+  the session stays, and the preview and the result then end
+  `It stays blocked, so its requests to be trusted are ignored; .mesh access unblock session <destination> lifts that.` in place of the request sentence.
+  `--dry-run` prints the preview and `This was a dry run; nothing changed.` A session of a user you trust for every
+  session is refused, since that trust would cover it anyway, and nothing is written:
+  `` `Session <dest8> belongs to user <id8>, whom you trust for every session, so revoking this session alone would change nothing. To refuse just this session, run .mesh access block session <destination>. To take back the trust in the user and every session of theirs, run .mesh access revoke user <identity>.` ``
+  A session you do not trust is refused with the verbs that act on one:
+  `` `Session <dest8> is not trusted, so there is nothing to revoke; .mesh access block session <destination> blocks it, .mesh access trust session <destination> trusts it.` ``
   or, when it is blocked,
-  `` `Identity <id8> is blocked and holds no trust record, so there is nothing to untrust; .mesh access unblock --identity <identity> lifts the block.` ``
-  `--identity` with `--yes`:
-  `` `.mesh access revoke --identity` takes `--confirm untrust-<identity-short>` from a dry run, not `--yes`. ``
-  On this node's own identity it withdraws the grant labelled "this node" that the first `.mesh on` wrote, and that
+  `` `Session <dest8> is blocked and not trusted, so there is nothing to revoke; .mesh access unblock session <destination> lifts the block.` ``
+  or, when its user is blocked,
+  `` `Session <dest8> is not trusted, so there is nothing to revoke; its user <id8> is blocked: .mesh access unblock user <identity> first, then .mesh access trust session <destination> trusts it.` ``
+- `.mesh access revoke user <who>` takes back every grant the user holds: the trust in every session of theirs, now
+  and later, and the trust in each session of theirs you trusted on its own. The user stays known but not trusted:
+  they cannot message you or use anything you share, and when they ask to be trusted again, `.mesh access requests`
+  lists it. Their names and what your envoy remembers of them stay until `.mesh access forget user`, and a block on
+  one of their sessions stays. It is a dry run:
+  `Revoking <user> takes back:` with `  the trust in every session of <user>, now and later` when that grant stands and
+  one row per trusted session (`  <who>  last seen <age>  <hash>`, ending `  blocked, and stays blocked` when a block
+  stands on it), then
+  `<user> stays known but not trusted: they cannot message you or use anything you share, and when they ask to be trusted again, .mesh access requests lists it. Their name and what your envoy remembers of them stay; .mesh access forget user <identity> erases those too.`
+  and
+  `This was a dry run; nothing changed. To revoke, run: .mesh access revoke user <identity> --confirm revoke-<id8>`
+  With the token:
+  `Revoked <user>: the trust in every session of theirs and in N sessions on their own is gone. <user> stays known but not trusted: they cannot message you or use anything you share, and when they ask to be trusted again, .mesh access requests lists it. Their name and what your envoy remembers of them stay; .mesh access forget user <identity> erases those too. .mesh access trust user <identity> trusts them again.`
+  where the part before the first full stop reads `the trust in every session of theirs is gone` when no session was
+  trusted on its own, and `the trust in N sessions of theirs is gone` when there was no trust in every session.
+  A token for another user is refused:
+  `` `'<token>' is not the token for <user>; run .mesh access revoke user <identity> --confirm revoke-<id8>` ``
+  A user who is known but trusted in nothing is refused:
+  `` `User <id8> is known but not trusted already: no grant and no trusted session is recorded for them, so there is nothing to revoke. .mesh access trust user <identity> trusts them, .mesh access forget user <identity> erases them.` ``
+  A user you know nothing of is refused:
+  `` `User <id8> is not trusted, so there is nothing to revoke; .mesh access trust user <identity> trusts every session of theirs, .mesh access block user <identity> blocks them.` ``
+  or, when they are blocked,
+  `` `User <id8> is blocked and not trusted, so there is nothing to revoke; .mesh access unblock user <identity> lifts the block.` ``
+  `user` with `--yes`:
+  `` `.mesh access revoke user` takes `--confirm revoke-<user-short>` from a dry run, not `--yes`. ``
+  On yourself it takes back the grant labelled "this node" that the first `.mesh on` wrote, and that
   sticks: a restart does not grant it again (the trust list records that the grant was made once),
-  so your other sessions on this config dir are refused until you run `.mesh access trust --identity <identity>`. To refuse
-  one of your own sessions and keep serving the rest, run `.mesh access block <destination>` on its destination instead.
+  so your other sessions on this config dir are refused until you run `.mesh access trust user <identity>`. To refuse
+  one of your own sessions and keep trusting the rest, run `.mesh access block session <who>` on it instead.
 
-`untrust` stops serving; `block` remembers: an instance `block <destination>` refused does not knock, and a blocked
-identity's knocks are dropped.
+`revoke` takes trust back and the person can ask again; `block` also ignores their requests to be trusted: a session
+`block session` refused is not listed when it asks, and a blocked user's requests are dropped.
 
-TAB offers: the destination records, heard or not (an instance covered by an identity grant alone has no record and
-is not offered; a record whose identity is trusted for all destinations is left out, since `untrust` refuses it and
-points at `--identity`; a blocked destination is offered under `unblock`); `--identity ` (then the identities the verb takes,
-labelled `<label> . <short hash> . trusted <since>`: those holding
-a grant for all destinations, or an entry no instance names; one without a grant whose instances stand is refused and left out); `--dry-run`.
+TAB offers: `user`, `session` and `--stale`. After `session`, the sessions you trust on their own, heard or not (a
+session covered only by trust in every session of its user has no record and is not offered; a session whose user
+is trusted for every session is left out, since `revoke session` refuses it and points at `revoke user`; a blocked
+session is offered under `unblock`); after `user`, the users the verb takes,
+labelled `<label> . <short hash> . trusted <since>`; after `--stale`, `--older-than `, `--dry-run` and `--confirm `.
 
 ### `.mesh access forget`
 
-`.mesh access forget --identity <identity>` erases everything this node knows of an identity, so it is a stranger again: its
-grant, the records of its instances, every deny on one of them, its block, its knocks, the attachment references,
-grants and access requests remembered from its instances and the envoy's memory of it. It
-takes `--identity` only and is a dry run: `Forgetting identity <identity> erases:` with one row per item
-(`  identity <id8>`; `  instance <hash>  <label>  last seen <age>`, ending `  blocked` when a deny stands on it;
-`  block on instance <hash>` for a deny with no record; `  block on identity <id8>`; `  N knocks`;
-`  N remembered attachments, grants and access requests from its instances`, worded in the singular for one, counting the
-attachment references, grants and pending access requests the node holds in memory from the identity's instances; `  N remembered envoy conversations`), then
-`This was a dry run; nothing changed. To erase everything this node knows of this identity, run: .mesh access forget --identity <identity> --confirm forget-<id8>`.
-With the token: `Forgot identity <id8>: grants, blocks, knocks, remembered attachments and envoy memory erased; it is a stranger again.`, the
-same rows, then `Forgot the N envoy conversations remembered of it.` when there were any. An identity nothing is
-recorded of is refused; memory the envoy still holds of an identity the trust list and the knock cache know nothing of
-is reason enough to run it, and the dry run lists that memory alone. When the knock cache cannot be rewritten the rows
-are still printed and an error line follows:
-`The knock cache could not be rewritten, so its knocks may still be listed: <error>; .mesh access forget --identity <identity> again rewrites it.`
+`.mesh access forget user <who>` erases everything you know about a user, so they are a stranger again: the trust in
+every session of theirs, the trust in each session you trusted on its own, every block on one of their sessions,
+the block on them, their requests to be trusted, the names you and they gave them and their sessions, the attachment
+references, grants and access requests remembered from their sessions and the envoy's memory of them. It is the one
+verb that erases names: `revoke` and `block` keep them. It
+takes `user` only and is a dry run: `Forgetting <user> erases:` with one row per item
+(`  the record of <user>  <identity>`; `  <who>  last seen <age>  <hash>` per session, with `  blocked` before the
+hash when a block stands on it; `  the block on <who>  <hash>` for a block on a session that holds no trust;
+`  the block on <user>`; `  the names of this person and their sessions`; `  N requests to be trusted`;
+`  N remembered attachments, grants and access requests from their sessions`, worded in the singular for one, counting the
+attachment references, grants and pending access requests the node holds in memory from their sessions; `  N remembered envoy conversations`), then
+`This was a dry run; nothing changed. To erase everything you know of <user>, run: .mesh access forget user <identity> --confirm forget-<id8>`.
+With the token: `Forgot <user>: trust, blocks, requests to be trusted, names, remembered attachments and envoy memory erased; they are a stranger again.`, the
+same rows, then `Forgot the N envoy conversations remembered of it.` when there were any. A user nothing is
+recorded of is refused; memory the envoy still holds of a user your trust list and the list of requests to be trusted
+hold nothing of is reason enough to run it, and the dry run lists that memory alone. When the list of requests to be
+trusted cannot be rewritten the rows are still printed and an error line follows:
+`The list of requests to be trusted could not be rewritten, so theirs may still be listed: <error>; .mesh access forget user <identity> again rewrites it.`
 The refusal for a stranger reads:
-`Identity <identity> is a stranger already: no grant, block, knock, remembered attachment or envoy memory is recorded for it, so there is nothing to forget. .mesh envoy memory forget <identity> --dry-run lists what the envoy memory on disk holds of it.`
-A destination is refused with the verbs that act on one:
-`.mesh access forget takes --identity <id>: a destination is untrusted with .mesh access revoke <destination> or refused with .mesh access block <destination>.`
-`--identity` with `--yes`:
-`` `.mesh access forget --identity` takes `--confirm forget-<identity-short>` from a dry run, not `--yes`. ``
+`<user> is a stranger already: no trust, block, request to be trusted, name, remembered attachment or envoy memory is recorded for them, so there is nothing to forget. .mesh envoy memory forget <identity> --dry-run lists what the envoy memory on disk holds of them.`
+A session is refused with the verbs that act on one:
+`` `.mesh access forget acts on a user: `.mesh access forget user <who>` erases everything you know about the user of that session, while `.mesh access revoke session <who>` takes back the trust in the session and `.mesh access block session <who>` refuses it.` ``
+`user` with `--yes`:
+`` `.mesh access forget user` takes `--confirm forget-<user-short>` from a dry run, not `--yes`. ``
 
-TAB offers: `--identity ` (then the trusted identities, then the blocked ones, labelled `blocked . <age>`); `--dry-run`.
+TAB offers: `user` (then the trusted users, then the blocked ones, labelled `blocked . <age>`); `--dry-run`.
 
 ### `.mesh access block` and `.mesh access unblock`
 
-`.mesh access block <destination>` refuses one instance without a knock, whatever its identity's standing; it is the way to
-stop serving one instance of an identity trusted with `--identity`. Preview
-`This blocks instance <dest8>: it is refused without a knock and its trust record, if any, is removed; identity <id8> is otherwise unchanged.`
-(the identity clause is left out when the node cannot tell the identity), question `Block <dest8>?`, result
-`Blocked <dest8>: it is refused without a knock (identity <id8> otherwise unchanged). .mesh access unblock <destination> lifts it.`
-followed by `Removed its trust record.` when there was one. `.mesh people list` then shows it as `blocked (instance)`. A destination
-already blocked with no record left to remove says `<dest8> is already blocked.` and `Nothing was changed.`, unless
+`.mesh access block session <who>` refuses one session and ignores its requests to be trusted, whatever its user's
+standing; it is the way to refuse one session of a user you trust for every session. Preview
+`This blocks <who>: it is refused and its requests to be trusted are ignored, and any trust you gave it goes; <user> is otherwise unchanged.`
+(the user clause is left out when the node cannot tell the user), question `Block <who>?`, result
+`Blocked <who>: it is refused and its requests to be trusted are ignored (<user> otherwise unchanged). .mesh access unblock session <destination> lifts it.`
+followed by `The trust you gave it is gone.` when there was some. `.mesh people list` then shows it as `blocked (instance)`. A session
+already blocked with no trust left to take says `<who> is already blocked.` and `Nothing was changed.`, unless
 `--note` is given, which rewrites the note. It works on a hash the trust list and the peer table have never seen.
 
-`.mesh access block --identity <identity>` previews
-`This blocks identity <id8>: its knocks are dropped without a word, and every trust record for it, identity and instances alike, is removed.`,
+`.mesh access block user <who>` previews
+`This blocks <user>: every session of theirs, now and later, is refused, their requests to be trusted are dropped without a word, and any trust you gave them or their sessions goes.`
 (ending `, and the N envoy conversations remembered of it are forgotten.` instead when the envoy remembers any of
-its threads),
-asks `Block <id8>?` and prints `Blocked <id8>.` followed by `Removed N trust record(s) for its instance(s):` and the
-hashes when any were, then `Forgot the N envoy conversations remembered of it.` when there were any; the sweep
-reaches every instance store, an identity never trusted included. A deny on one of its instances is left in place.
-An identity already blocked says `identity <id8> is already blocked.` and `Nothing was changed.` before any
+their threads),
+asks `Block <user> and every session of theirs, now and later?` and prints
+`Blocked <user>: every session of theirs is refused. .mesh access unblock user <identity> lifts it.` followed by
+`Took back the trust in N sessions of theirs:` and one `  <who>  <hash>` row each when there was any, then
+`Forgot the N envoy conversations remembered of it.` when there were any; the sweep reaches every envoy memory
+store, a user never trusted included. A block on one of their sessions is left in place. A block keeps the names you
+and they gave the person and their sessions; only `.mesh access forget user` erases those.
+A user already blocked says `<user> is already blocked.` and `Nothing was changed.` before any
 prompt, unless `--note` is given. `--note "text"` records why, in either form.
 
-`.mesh access unblock <destination>` grants nothing: what serves the instance afterwards is whatever trust the list still
-holds for it, and the preview and the result say which. The preview is `This lifts the block on instance <dest8>; afterwards <standing>`,
-the question `Unblock <dest8>?` and the result `Unblocked <dest8>; <standing>`, where `<standing>` is one of
-`it is served again under identity <id8>'s grant.`, `it is served again on its own trust record.` or
-`nothing is trusted: .mesh access trust <destination> serves it again.` An instance of a blocked identity, whatever record
-it keeps, gets
-`nothing is trusted and its identity <id8> is blocked: .mesh access unblock --identity <identity> first, then .mesh access trust <destination> serves it.`
-and a hash no record and no peer row binds to an identity (the record went with the block and the peer has not
+`.mesh access unblock session <who>` grants nothing: what trusts the session afterwards is whatever trust the list still
+holds for it, and the preview and the result say which. The preview is `This lifts the block on <who>; afterwards <standing>`,
+the question `Unblock <who>?` and the result `Unblocked <who>; <standing>`, where `<standing>` is one of
+`it is trusted again, as every session of <user> is.`, `it is trusted again on its own.` or
+`nothing is trusted: .mesh access trust session <destination> trusts it again.` A session of a blocked user, whatever
+trust it keeps, gets
+`nothing is trusted and <user> is blocked: .mesh access unblock user <identity> first, then .mesh access trust session <destination> trusts it.`
+and a hash no record and no peer row binds to a user (the record went with the block and the session has not
 announced since) gets
-`no trust record names its identity; once it announces or knocks, an identity trusted for all destinations serves it, otherwise .mesh access trust <destination> does.`
-since a standing identity grant may serve it the moment it announces.
-A destination that is not blocked is refused:
-`Destination <destination> is not blocked, so there is nothing to unblock; .mesh access block <destination> refuses it, .mesh access trust <destination> serves it.`
-or, for an instance of a blocked identity,
-`Destination <destination> is not blocked, so there is nothing to unblock; its identity <id8> is blocked: .mesh access unblock --identity <identity> first, then .mesh access trust <destination> serves it.`
+`its user is not known yet; once it is heard or asks to be trusted, trusting every session of that user covers it, otherwise .mesh access trust session <destination> does.`
+since standing trust in every session of the user may cover it the moment it announces.
+A session that is not blocked is refused:
+`Session <dest8> is not blocked, so there is nothing to unblock; .mesh access block session <destination> blocks it, .mesh access trust session <destination> trusts it.`
+or, for a session of a blocked user,
+`Session <dest8> is not blocked, so there is nothing to unblock; its user <id8> is blocked: .mesh access unblock user <identity> first, then .mesh access trust session <destination> trusts it.`
 
-`.mesh access unblock --identity <identity>` previews
-`This lifts the block on identity <id8>, so it may knock again; trust is not restored.`, asks `Unblock <id8>?` and
+`.mesh access unblock user <who>` previews
+`This lifts the block on <user>, so they may ask to be trusted again; trust is not restored.`, asks `Unblock <user>?` and
 prints
-`Unblocked identity <id8>; nothing is trusted: .mesh access trust --identity <identity> serves every instance again, .mesh access trust <destination> one of them.`
-An identity that is not blocked is refused:
-`Identity <identity> is not blocked, so there is nothing to unblock; .mesh access block --identity <identity> silences it, .mesh access trust --identity <identity> serves every instance.`
-Unblocking an identity does not lift a deny on one of its instances; `.mesh access unblock <destination>` does.
+`Unblocked <user>; nothing is trusted: .mesh access trust user <identity> trusts every session of theirs, .mesh access trust session <who> one of them.`
+A user that is not blocked is refused:
+`User <id8> is not blocked, so there is nothing to unblock; .mesh access block user <identity> blocks them, .mesh access trust user <identity> trusts every session of theirs.`
+Unblocking a user does not lift a block on one of their sessions; `.mesh access unblock session <who>` does.
 
-TAB offers: for `block`, the heard peers and the knockers minus the blocked destinations and a blocked identity's
-instances (an instance covered by an identity grant included), then `--identity ` (then the known identities,
-knockers first, minus the blocked ones); for `unblock`, the blocked destinations, heard or not, then `--identity `
-(then the blocked identities, labelled `blocked . <age>`).
+TAB offers: `user` and `session`. For `block session`, the heard sessions and the ones that asked to be trusted, minus
+the blocked sessions and a blocked user's sessions (a session covered by trust in every session of its user
+included); for `block user`, the known users, the ones that asked first, minus the blocked ones; for
+`unblock session`, the blocked sessions, heard or not; for `unblock user`, the blocked users, labelled `blocked . <age>`.
 
 ### `.mesh config rotate-identity`
 
@@ -1211,14 +1253,14 @@ Rotating the mesh identity replaces <identity hash>:
 This was a dry run; nothing changed. To rotate, run: .mesh config rotate-identity --confirm rotate-<id8>
 ```
 
-If you took the own grant back with `.mesh access revoke --identity <own>`, the last line says the new identity is not
+If you took the own grant back with `.mesh access revoke user <own>`, the last line says the new identity is not
 trusted instead, and rotating keeps it that way:
-`your own trust list keeps its entries and does not trust the new identity, because the old identity holds no "this node" grant; to let your sessions on this config dir message each other after rotating, run .mesh on, then .mesh access trust --identity <the new hash the rotation prints>`.
+`your own trust list keeps its entries and does not trust the new identity, because the old identity holds no "this node" grant; to let your sessions on this config dir message each other after rotating, run .mesh on, then .mesh access trust user <the new hash the rotation prints>`.
 When the old identity is blocked the line says so: `because the old identity is blocked on it and so holds no
 "this node" grant to move`.
 
 A trust list that cannot be read does not stop the dry run; the last line names the file and the way out instead:
-`the trust list could not be read (<why>), so rotating will not move the "this node" grant; fix or move <config dir>/mesh/trust.yaml, and after rotating run .mesh on, then .mesh access trust --identity <the new hash the rotation prints>`.
+`the trust list could not be read (<why>), so rotating will not move the "this node" grant; fix or move <config dir>/mesh/trust.yaml, and after rotating run .mesh on, then .mesh access trust user <the new hash the rotation prints>`.
 
 With the token:
 
@@ -1230,11 +1272,11 @@ Retired the old identity's "this node" grant and trusted the new identity <id8> 
 
 The grant moves in one write to `trust.yaml`, so the `mesh.trust` hooks see the old identity's grant revoked and the
 new one granted. After an opt-out the last line is
-`The new identity <id8> is not trusted, because the old identity held no "this node" grant. To let your sessions on this config dir message each other, run .mesh on, then .mesh access trust --identity <new hash>.`
+`The new identity <id8> is not trusted, because the old identity held no "this node" grant. To let your sessions on this config dir message each other, run .mesh on, then .mesh access trust user <new hash>.`
 If the new identity is blocked on your trust list it is not trusted either, and the last line says
-`... the new identity <id8> is blocked on your trust list, so it was not trusted. To let your sessions on this config dir message each other, run .mesh on, then .mesh access unblock --identity <new hash> --yes and .mesh access trust --identity <new hash>.`
+`... the new identity <id8> is blocked on your trust list, so it was not trusted. To let your sessions on this config dir message each other, run .mesh on, then .mesh access unblock user <new hash> --yes and .mesh access trust user <new hash>.`
 If the trust list cannot be read or written, the rotation still happens and the command fails naming the trust file
-to fix or move first, then `.mesh on`, `.mesh access trust --identity <new hash>` and `.mesh access revoke --identity <old hash>`.
+to fix or move first, then `.mesh on`, `.mesh access trust user <new hash>` and `.mesh access revoke user <old hash>`.
 
 A node running in another process on the same config dir refuses both the dry run and the rotation:
 `` `A mesh node on this config dir is running in a Coyote process ...; the identity is rotated only while no session's node on this config dir is running. Run `.mesh off` in every Coyote session that shares this config dir (the holder may be another process), then rotate again.` ``
@@ -1271,7 +1313,7 @@ the destination records, then the trusted identities.
 `.mesh files deny <pattern>` reports the reach, then `` Will write to <path>: deny `src/vault/*` to every peer. ``, asks
 `` Deny N files matching `src/vault/*` to every peer? `` for a broad pattern, and prints
 `` Denied `src/vault/*` to every peer; written to <path>. `` A hash in the pattern's place is redirected:
-`` `.mesh files deny` takes a file pattern, not a peer; to refuse the instance <dest8> run `.mesh access block <destination>`. ``
+`` `.mesh files deny` takes a file pattern, not a peer; to refuse the session <dest8> run `.mesh access block session <destination>`. ``
 
 TAB offers: share-root paths, then `--global`, `--workspace`, `--yes`, `--dry-run`.
 
@@ -1357,10 +1399,10 @@ Repeated paths are asked for once. The verb confirms first (`Ask <dest8> for 2 p
 A decision the peer's human takes later arrives as a `[mesh:reply]` idle line and is filed in the inbox. Ctrl-C while
 the verb waits for a route prints `Request interrupted; nothing was sent.`; after the `Asking` line it prints
 `Request interrupted; it may still reach <dest8>. If it does, the decision arrives as an idle line; .mesh messaging inbox lists it.`
-An untrusted destination is refused with the trust refusal and the tail
-``Nothing is asked of a destination this node does not trust; `.mesh access trust <destination>` trusts it.``
-(for a destination whose identity is blocked:
-``Nothing is asked of a destination this node does not trust; `.mesh access unblock --identity <identity>` and then `.mesh access trust <destination>` trust it.``).
+An untrusted session is refused with the trust refusal and the tail
+``Nothing is asked of a session you do not trust; `.mesh access trust session <destination>` trusts it.``
+(for a session whose user is blocked:
+``Nothing is asked of a session you do not trust; `.mesh access unblock user <identity>` and then `.mesh access trust session <destination>` trust it.``).
 
 TAB offers: the heard peers this node trusts, then the paths of the last `mesh__list` listing from that peer
 (`<size> B . listed <age>`), each path once and none already typed, then `--reason ` and `--yes`, each once; nothing
@@ -1403,8 +1445,8 @@ or `granted, standing`), then the last `mesh__list` listing (`<size> B . listed 
 ## Memory
 
 What the envoy remembers of a trusted peer's threads, and why it is off by default, is on
-[Mesh](Mesh#conversation-memory); here is the one verb that touches it at will. `.mesh access forget --identity` is the trust
-verb that erases an identity, memory included; see [`.mesh access forget`](#mesh-access-forget).
+[Mesh](Mesh#conversation-memory); here is the one verb that touches it at will. `.mesh access forget user` is the trust
+verb that erases a user, memory included; see [`.mesh access forget`](#mesh-access-forget).
 
 ### `.mesh envoy memory forget`
 

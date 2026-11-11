@@ -26,8 +26,8 @@ address peers send to. An **announce** is the periodic "I am here" broadcast by 
 fetch it; that is what "store-and-forward" means below, and `lxmd` is the reference program for it. **rnsd** is the
 Reticulum daemon, a small background program that owns the network interfaces so several programs on one machine can
 share them; its **AutoInterface** finds other machines on the same local network by itself. **Loopback** is 127.0.0.1,
-the machine itself. A **knock** is a request to be trusted: your side records one when a node whose identity you
-already trust in some form asks from a session you have not trusted yet, and `.mesh access ask` sends one on purpose. A
+the machine itself. A **knock** is a request to be trusted: your side records one when a user you know (you trusted
+them, or another session of theirs, before) asks from a session you have not trusted yet, and `.mesh access ask` sends one on purpose. A
 **hop** is one relay a packet passes through on its way to a peer; the fewer, the nearer.
 
 **Which setup?** Coyote does not manage network interfaces itself. It talks to the mesh through a small daemon or
@@ -55,11 +55,11 @@ Your own sessions are the exception: every session on one config dir shares one 
 itself. The first `.mesh on` on a fresh config dir creates the identity and writes its grant to `trust.yaml`, labelled
 "this node" and covering every destination, so two sessions there can message each other with no trust command. An
 install that already had an identity gets the same grant once, on its first start after the upgrade, and `.mesh on`
-then prints one line naming it and the `.mesh access revoke --identity <identity>` command that takes it back. The grant is
-written once per config dir (the trust list records that the grant was made once): after `.mesh access revoke --identity`
+then prints one line naming it and the `.mesh access revoke user <identity>` command that takes it back. The grant is
+written once per config dir (the trust list records that the grant was made once): after `.mesh access revoke user`
 a restart does not grant it again, an identity you blocked gets no grant, and a grant you made yourself keeps its
 label. `.mesh config rotate-identity` moves the grant to the new key and retires the old identity's, unless you had taken it back,
-in which case the new key is not granted either. `.mesh access block <destination>` on
+in which case the new key is not granted either. `.mesh access block session <who>` on
 one of your own sessions still refuses that session while your other sessions are served, since a block on an
 instance outranks the identity grant.
 
@@ -112,7 +112,7 @@ your envoy answers them from.
 .session dev
 .mesh on                             # preview, then confirm
 .mesh people list                          # lists nodes as their announces arrive
-.mesh access trust <destination>            # on BOTH sides, after verifying the hash out of band
+.mesh access trust session <who>            # on BOTH sides, after verifying the hash out of band
 .mesh people name <user> "name"            # what you call them; shown everywhere as <user> / <session>
 .mesh people status <session>               # the peer's status card
 .mesh messaging send <destination> "text"   # your own words, no model involved
@@ -211,11 +211,11 @@ A failed send comes back as `status: error` with one of these kinds: `not_truste
 `not_running`, `content_too_long`, `title_too_long`, `invalid_fields`, `invalid_parts`, `refused`, `direct`,
 `incompatible_version`, `no_propagation_node`, `no_answer`, `propagation`, `not_acknowledged`.
 
-A peer that has this node's identity on its list but has not trusted the instance asking refuses the request itself,
+A peer that knows you but has not trusted the session asking refuses the request itself,
 and every tool that asked it (`mesh__send`, `mesh__fetch`, `mesh__list`, `mesh__request_access`, a `mesh__broadcast`
 recipient) reports `kind: "refused"`, the `message` the REPL prints for it (see
 [Mesh Trust Model](Mesh-Trust-Model#knocks)) and the same `next_action`, which a `mesh__peers` row carries beside its `status_error`:
-`Nothing on this node unblocks it: ask the person at <dest8> to run .mesh access trust <hash>; unless that peer blocked this instance or saw this identity's key change, the request already reached them as a knock (.mesh access requests on their side).`
+`Nothing on this node unblocks it: ask the person at <dest8> to run .mesh access trust session <hash>; unless that peer blocked this session or saw this identity's key change, the request already reached them as a request to be trusted (.mesh access requests on their side).`
 
 A send that fell back to store-and-forward is spelled three ways: `via: "store_and_forward"` in the tool result,
 `(via store-and-forward)` on the REPL line and `COYOTE_MESH_VIA=store-and-forward` in the hook environment.
@@ -377,12 +377,12 @@ goes first), and 168 hours since the thread was last written. Remembered turns t
 context are left out of the run, oldest first, and stay remembered. The turns resumed into a run are charged to the
 sender's token budget with the rest of its prompt.
 
-Erasing an identity takes the memory with it: `.mesh access block --identity` and `.mesh access forget --identity`
-forget every thread of the identity, whichever of its instances it was held for, in every instance store under the
+Erasing a user takes the memory with it: `.mesh access block user` and `.mesh access forget user`
+forget every thread of the user, whichever of their sessions it was held for, in every instance store under the
 cache directory whose index can be read (a store whose index cannot be read is counted and named so you can empty it
 with `.mesh envoy memory forget all`), while
-`.mesh access revoke <destination>`, `.mesh access revoke --identity` (the identity stays known through its instances) and
-`.mesh access block <destination>` leave them. To wipe at will, `.mesh envoy memory forget <identity|all> [thread]` ([Mesh Commands](Mesh-Commands#memory)); it works
+`.mesh access revoke session`, `.mesh access revoke user` (the user stays known but not trusted) and
+`.mesh access block session` leave them. To wipe at will, `.mesh envoy memory forget <identity|all> [thread]` ([Mesh Commands](Mesh-Commands#memory)); it works
 with the node off and the memory off. `.mesh status` and `.mesh config show` show an `envoy memory` line: `off`, or how many
 conversations of how many identities are held. The records live owner-only under
 `<COYOTE_CACHE_DIR>/mesh/envoy-sessions/<instance id>/`, one `<key>.yaml` per conversation beside an `index.json`; see

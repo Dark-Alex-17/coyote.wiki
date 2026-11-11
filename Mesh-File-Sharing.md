@@ -135,7 +135,7 @@ On success: `` Allowed `docs/**` for every trusted peer; written to <path>. `` a
 `` `docs/**` is already allowed for every trusted peer in <path>; nothing was changed.``
 
 A hash in the pattern's place is the old peer verb's spelling and is redirected:
-`` `.mesh files allow` takes a file pattern, not a peer; to trust the instance <id8> run `.mesh access trust <destination>`, or scope a share to it with `--peer <destination>`.``
+`` `.mesh files allow` takes a file pattern, not a peer; to trust the session <dest8> run `.mesh access trust session <destination>`, or scope a share to it with `--peer <destination>`.``
 A symlink in the pattern is refused with the resolved path to name instead:
 `` `<prefix>` is a link to `<resolved>`; name the path through it as `<resolved><rest>`.``
 
@@ -156,7 +156,7 @@ Same shape as `allow` without an audience: `` Will write to <path>: deny `src/va
 question `` Deny 240 files matching `src/vault/*` to every peer? ``, and `` Denied `src/vault/*` to every peer; written to <path>. ``
 A deny on a protected directory is refused as pointless: `` `.git/` is never shared, so no deny is needed; nothing was written.``
 A hash in the pattern's place is redirected to the trust verb:
-`` `.mesh files deny` takes a file pattern, not a peer; to refuse the instance <dest8> run `.mesh access block <destination>`.``
+`` `.mesh files deny` takes a file pattern, not a peer; to refuse the session <dest8> run `.mesh access block session <destination>`.``
 
 TAB offers: share-root paths, then `--global`, `--workspace`, `--yes`, `--dry-run`.
 
@@ -312,7 +312,7 @@ Usage: .mesh files fetch <destination> <path> [--if-sha256 <hex>]
   Fetch one file a trusted peer shares into this node's staging inbox
 ```
 
-The destination has to be trusted (`` <dest8> is untrusted in this node's trust list; `.mesh people list` shows the standing. Nothing is fetched from a destination this node does not trust.``)
+The destination has to be trusted (`` <who> is untrusted in your trust list; `.mesh people list` shows the standing. Nothing is fetched from a destination this node does not trust.``)
 and in the peer table. A peer the transport holds no route to (heard before a restart, say) is asked for over the
 network first, behind `No route to <dest8> yet; asking the network for one (up to 5 s); Ctrl-C cancels...`, then an
 empty line, then the `Fetching ...` line below once a route arrives; a peer nothing on the network answers for is

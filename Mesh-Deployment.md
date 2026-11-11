@@ -316,11 +316,12 @@ Call the laptops A and B; every step runs on both unless it names one.
 4. Trusting: the person at A reads A's `destination:` row from the block above (the `destination` row of `.mesh config show`
    is the same value) to the person at B, over a call or the chat you already use, and B compares it character for
    character. Once A is listed in B's `.mesh people list`, the 8 characters that table shows are enough to read aloud and
-   to type: `.mesh access trust <A-dest8>`; the full hash is the out-of-band check and always works. On B:
-   `.mesh access trust <A-destination>`. It previews
-   `This trusts instance <dest8>: a peer you trust can message this node and ask it questions.`, asks
-   `Trust <dest8>?` and prints
-   `Trusted <dest8> (identity <id8>) - added. Its identity is now known - other instances of it may knock - but only this destination is trusted.`
+   to type: `.mesh access trust session <A-dest8>`; the full hash is the out-of-band check and always works. On B:
+   `.mesh access trust session <A-destination>`. It previews
+   `This trusts <who>: that session can message you, ask your envoy and fetch the files you share.`, asks
+   `Trust <who>?` and prints
+   `Trusted <who> - added. <user> is now known - their other sessions may ask to be trusted - but only this session is trusted.`
+   (`<who>` is the session as `<user> / <session>`).
    Then the mirror on A with B's destination.
    Once each side has trusted the other, `.mesh people list` on both shows the other with trust `trusted`.
 5. First exchange, on A: `.mesh messaging send <B-destination> "hello from A"`. It previews `This sends your text to ...`,
@@ -337,8 +338,8 @@ Call the laptops A and B; every step runs on both unless it names one.
      or the firewall ports above.
    - `.mesh on` fails with `Local rnsd at 127.0.0.1:37428 (type: local) is not reachable` (`@rns/default` on Linux
      and Android): rnsd is not running; the service commands in [Setting up rnsd](#setting-up-rnsd) start it.
-   - Peers listed but `.mesh access trust` refused: the identity is denied or blocked; see
-     [Mesh Trust Model](Mesh-Trust-Model#deny-block-untrust-prune).
+   - Peers listed but `.mesh access trust` refused: the user or the session is blocked; see
+     [Mesh Trust Model](Mesh-Trust-Model#revoke-block-unblock-forget).
 
 ## Joining with some interfaces down
 
@@ -432,7 +433,7 @@ session on the same host dials the local rnsd instead.
 Two REPLs on one host both attach to the local rnsd's shared instance. With the same config dir, `.session a` in one
 and `.session b` in the other share the identity and the cache (`peers.json` is last-writer-wins between them, which is
 harmless) and get their own instance ids and destinations; nothing needs splitting to run. `mesh/trust.yaml` is shared
-live: a trust, untrust or block made in one REPL is seen by the other before its next decision, and two REPLs never
+live: a trust, revoke or block made in one REPL is seen by the other before its next decision, and two REPLs never
 overwrite each other's records; the write is serialised through `mesh/trust.yaml.lock`. To exercise trust from both
 sides, two identities are needed, and then both directories are split, so that each identity keeps its own trust,
 knock cache and propagation store:
@@ -453,17 +454,17 @@ In each: `.session <name>`, then `.mesh on`. Then:
    the side that joined first is listed only after its next heartbeat announce, up to an hour later (see
    [Relay gotchas](#relay-gotchas) below). Wait until both tables show the other before going on.
 2. `.mesh people status <A-destination>` in B is refused locally until B trusts A:
-   `... Status is only requested from trusted destinations.`
-3. `.mesh access trust <A-destination>` in B. Now B's request reaches A, and A drops it without a word: B's identity is not
-   on A's list at any tier, so B is a stranger, and a stranger's request is neither answered nor recorded. B waits
+   `... Status is only requested from sessions you trust.`
+3. `.mesh access trust session <A-destination>` in B. Now B's request reaches A, and A drops it without a word: A has
+   never trusted B or any session of B's, so B is a stranger, and a stranger's request is neither answered nor recorded. B waits
    out the 30 s request timeout and prints
-   `no answer from <A dest8>: most likely it has not trusted this instance (<B destination>). Its owner can run .mesh access trust <B destination> (or .mesh access unblock <B destination> if it blocked this instance). A status request is answered live or not at all; nothing queues it for later.`
+   `no answer from <A dest8>: most likely it has not trusted this session (<B destination>). Its owner can run .mesh access trust session <B destination> (or .mesh access unblock session <B destination> if they blocked this session). A status request is answered live or not at all; nothing queues it for later.`
    A prints nothing and its `.mesh access requests` stays empty. The silence is deliberate: a stranger gets no answer at all,
-   while a refusal out loud (`"<user> / <session>" (<dest8>) refused the request: it has not trusted this instance (<hash>). ...`,
-   naming the command the refusing side's owner runs) is what a peer gets when its identity is already on the list
-   but the requesting instance is not (see
+   while a refusal out loud (`"<user> / <session>" (<dest8>) refused the request: it has not trusted this session (<hash>). ...`,
+   naming the command the refusing side's owner runs) is what a peer gets when its user is already known
+   but the requesting session is not trusted (see
    [Knocks](Mesh-Trust-Model#knocks)).
-4. `.mesh access trust <B-destination>` in A.
+4. `.mesh access trust session <B-destination>` in A.
 5. `.mesh people status <A-destination>` in B renders A's card.
 6. `.mesh messaging send <A-destination> "text"` in B previews `This sends your text to ...` and asks `Send it?` (or pass
    `--yes`); after `Sent <id8> to <dest8> (via direct).` the answer comes back: A's envoy answers (a model call on

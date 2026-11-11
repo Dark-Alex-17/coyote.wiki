@@ -451,15 +451,16 @@ gets through. No mesh event writes a payload file.
 
 `mesh.trust.granted` / `mesh.trust.revoked`:
 
-- `mesh.trust.granted` fires only when `.mesh access trust` adds a record. Trusting a destination or identity that is
+- `mesh.trust.granted` fires only when `.mesh access trust` adds a record. Trusting a session or user that is
   already trusted updates the record (a new label, a lifted refusal) and fires nothing. Trusting the new destination
   of a rotated instance is an `Added` grant that fires; clearing the old records' key-change marks rides along with it.
-- `mesh.trust.revoked` fires once per record that was actually granting trust: `untrust --identity` fires once, for
-  the identity tier, when that row granted identity-tier trust (the destination records bound to it stay and fire
-  nothing); a block or forget of an identity fires for the identity tier only if that row granted identity-tier
-  trust, plus once per destination record it removed. Removing an identity row that granted nothing fires nothing.
-  Nor does a refusal: a deny `block <destination>` writes with no record to take (an instance served by its
-  identity's grant alone) fires nothing, as do a lift of that refusal by `.mesh access trust`, `unblock` and every dry run.
+- `mesh.trust.revoked` fires once per record that was actually granting trust: `.mesh access revoke user` fires once
+  for the identity tier when the user was trusted for every session, plus once per destination record of theirs it
+  removed (the identity row itself stays, granting nothing, so the user stays known); a block or forget of a user
+  fires for the identity tier only if that row granted identity-tier trust, plus once per destination record it
+  removed. Removing an identity row that granted nothing fires nothing.
+  Nor does a refusal: a deny `.mesh access block session` writes with no record to take (a session covered only by
+  trust in every session of its user) fires nothing, as do a lift of that refusal by `.mesh access trust`, `unblock` and every dry run.
   A hook learns of a refusal only from `.mesh` output.
 - `COYOTE_MESH_TRUST_TIER`: `identity` or `destination`.
 - `COYOTE_MESH_PEER_IDENTITY`: always set on a grant; **omitted** on a revocation when the record carried none.

@@ -205,19 +205,19 @@ therefore reach it only when it runs `.mesh messaging sync`, however often your 
 
 ## `collision_protection`
 
-What happens when an identity you trusted with `.mesh access trust --identity` announces or claims an instance id whose
+What happens when a user you trusted with `.mesh access trust user` announces or claims an instance id whose
 record is bound to another identity, or that the peer table holds under another identity you trusted the same way;
 see [Key changes](Mesh-Trust-Model#key-changes). A colliding record is marked either way; when the collision is found
 only in the peer table nothing is marked in either mode. With `false`, the default, the identity is served and you get a
 `warning:` line. With `true` the collision is judged before the identity grant, so the identity is refused and you
-get an `error:` line until you run `.mesh access trust <new destination>`; only in this mode, and only for an identity
+get an `error:` line until you run `.mesh access trust session <new destination>`; only in this mode, and only for an identity
 grant, does the verdict consult the peer table. A refusal found there is
 remembered for as long as the node runs from the refusal itself, whether or not its `error:` line reached you, so
 the old key's row ageing out of the table does not lift it. The memory names the key first heard holding the instance,
 which it never refuses, whichever key presents first, and refuses the other key only while the key first heard stays
-trusted for all destinations: `.mesh access trust <new destination>` admits the new key and clears the memory,
-`.mesh access block` of either key clears it too (`.mesh access block --identity <key>`), and `.mesh access revoke --identity <old key>` admits the new key for as long
-as the old one's grant stays withdrawn. The memory is in-process only (`peers.json` survives a restart, the memory does
+trusted for all destinations: `.mesh access trust session <new destination>` admits the new key and clears the memory,
+`.mesh access block` of either key clears it too (`.mesh access block user <key>`), and `.mesh access revoke user <old key>` admits the new key for as long
+as the old one's trust stays taken back. The memory is in-process only (`peers.json` survives a restart, the memory does
 not), so after a restart the refusal stands only while the old key's row is still in the table.
 A destination you trusted explicitly is served in either mode, and an identity with no grant of its own is refused
 in either mode. It decides what this node serves; what it sends, and the trust column of `.mesh people list`, is
@@ -264,7 +264,7 @@ The store is per instance: a fork (`.mesh on --fresh`, or a re-key) binds its ow
 remembers its own threads, and the `envoy memory` row of `.mesh config show` and `.mesh status` counts the running
 instance's store alone; `.mesh envoy memory forget all --dry-run` shows the total across every instance store.
 `.mesh envoy memory forget <identity|all> [thread]` wipes conversations at will, and
-`.mesh access block --identity` and `.mesh access forget --identity` sweep the identity's threads from every instance store under the cache
+`.mesh access block user` and `.mesh access forget user` sweep the user's threads from every instance store under the cache
 directory, whether or not the memory is on; see [Mesh Commands](Mesh-Commands#memory).
 
 ## Function calling
@@ -361,7 +361,7 @@ The workspace share rules are in neither: `<workspace root>/.coyote/mesh-shares.
 There is no `--config-dir` flag; the directories are chosen by these environment variables (or `XDG_CONFIG_HOME` /
 `XDG_CACHE_HOME`). Two sessions on one machine need nothing split to run: with one config dir they share the identity
 and the cache (`peers.json` is last-writer-wins between them, which is harmless), each gets its own instance id and
-destination, and all of them dial the local rnsd. `mesh/trust.yaml` is shared live: a trust, untrust or block made in
+destination, and all of them dial the local rnsd. `mesh/trust.yaml` is shared live: a trust, revoke or block made in
 one REPL is seen by the other before its next decision, and two REPLs never overwrite each other's records; the write
 is serialised through `mesh/trust.yaml.lock`. Two separate identities on one machine, to exercise trust from both
 sides, need both directories split, so that each identity keeps its own trust, knock cache and propagation store; the
