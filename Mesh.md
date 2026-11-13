@@ -51,10 +51,11 @@ Alice lists who she has heard:
 ```
 
 Bea shows as short hashes, since Alice has no name for her yet. Alice compares the session hash with the one Bea gave
-her, character for character, and trusts that session with the whole hash; Bea does the same with Alice's:
+her, character for character, and trusts that session with the whole hash; Bea does the same with Alice's. Without
+`--yes` the command shows the first line and asks before it trusts anyone:
 
 ```text
-> .mesh access trust session 5ab7189b<the other 24 characters>
+> .mesh access trust session 5ab7189b<the other 24 characters> --yes
 This trusts 5ad7e82c / 5ab7189b: that session can message you, ask your envoy and fetch the files you share.
 Trusted 5ad7e82c / 5ab7189b - added. 5ad7e82c is now known - their other sessions may ask to be trusted - but only this session is trusted.
 ```

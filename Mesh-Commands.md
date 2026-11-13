@@ -209,15 +209,15 @@ section below gives what each prints.
   `peers` or `trust`, get the same answer. A manual fetch from the propagation node is `.mesh messaging sync`;
   `.mesh files fetch` is the file verb, so a bare `.mesh files fetch` prints that verb's usage. A command given a token
   it does not take answers `Unexpected '<token>'.` followed by its usage.
-- **TAB completion** knows every verb name and, per verb, the flags and the data rows it takes (peers, knocks,
+- **TAB completion** knows every command name and, per command, the flags and the data rows it takes (sessions, requests to be trusted,
   trust records, share patterns, pending ids); each section below says what it offers. Every verb that takes a
   destination completes it from the same row, `<user> / <session> . <dest8> . <trust> . <hops> hops . heard <age>`:
   the session named as in `.mesh people list` (a row whose destination does not re-derive from the identity it
-  claims, or a knock, borrows no name and reads its short hashes, `unnamed` for the user when no identity is
+  claims, or a request to be trusted, borrows no name and reads its short hashes, `unnamed` for the user when no user is
   known); the destination's short hash; the trust column's word (`trusted`, `known`,
   `untrusted`, `blocked (session)`, `blocked (user)`); then how far and how long ago it was heard, or
-  `heard never` for a record no cache has heard from. A destination with several cached knocks is offered once,
-  with its newest knock's age. A knocker's row ends with its intro, when it sent one; a destination the peer table
+  `heard never` for a record no cache has heard from. A session with several cached requests is offered once,
+  with its newest request's age. The row of a session asking to be trusted ends with its intro, when it sent one; a session the peer table
   also holds reads from the peer table and carries no intro. Your own sessions come first, offered by session name
   (`temp . (you) . <dest8> . ...`), then your labelled peers, offered by label, then peers that announce a name, then
   the rest; the last two are offered by hash. The verbs differ only in which rows they keep; the
@@ -351,7 +351,7 @@ Failed to bind the mesh lan interface: <err>. Another process may hold the disco
 
 A relay that comes up later prints the idle line `[mesh] <label> connected`; one that reconnects after a restart
 prints `[mesh] <label> reconnected; announced`, even when the node announced less than five minutes earlier: the
-restarted relay has no path to this node until it announces again. After more than four reconnects within an hour
+restarted relay has no path to your session until it announces again. After more than four reconnects within an hour
 the line is
 `[mesh] <label> reconnected again (more than 4 times this hour), so this node waits for its next heartbeat, within about an hour, to announce; .mesh off then .mesh on announces now`
 and nothing is sent. When that announce fails the line is
@@ -413,7 +413,7 @@ text as the `.mesh config show` row, counting this instance's store alone.
 `.mesh people status <session>` asks a trusted peer for its card: it prints `Asking <dest8> for its status card; Ctrl-C cancels...`,
 then an empty line, then the card in the same shape. Only trusted sessions are asked:
 `` `<who> is untrusted in your trust list; `.mesh people list` shows the standing. Status is only requested from sessions you trust.` ``
-A trusted peer this node's transport holds no route to (its announce was heard before a restart, say, and it has not
+A trusted session you hold no route to (its announce was heard before a restart, say, and it has not
 announced since) is not refused out of hand: the verb prints
 `No route to <dest8> yet; asking the network for one (up to 5 s); Ctrl-C cancels...`, then an empty line, then the
 `Asking <dest8> ...` line once a route arrives; it waits up to 5 s for the answer a relay gives from its path table,
@@ -430,7 +430,7 @@ request to it does not wait on a path request.
 The answer to a path request is not a sighting: `last seen` in `.mesh people list` moves only on an announce the peer sent on its own.
 A peer that knows you but has not trusted this session refuses the request, and the line says
 which side has to act (`<name>` is the peer's announced display name, in quotes with any quote inside it turned into
-an apostrophe, and a peer without one is named by `<dest8>` alone; `<hash>` is this node's own destination, the one
+an apostrophe, and a peer without one is named by `<dest8>` alone; `<hash>` is your own session hash, the one
 the peer's owner trusts):
 `"<user> / <session>" (<dest8>) refused the request: it has not trusted this session (<hash>). Its owner can run .mesh access trust session <hash> (or .mesh access unblock session <hash> if they blocked this session). (You do trust them.) A status request is answered live or not at all; nothing queues it for later.`
 A peer that has never trusted you or any session of yours drops the request without a reply, and after 30 s you read
@@ -490,11 +490,11 @@ as early). A stale row is one that has not announced for two heartbeats and is d
 superseded row is a stale row whose user has since announced from another session (as after `.mesh on
 --fresh`) under the same announced name; the marker names the new session and the old row still ages out on its own.
 Two live sessions of one user (two sessions on one host) are never marked: a row still announcing is current.
-A row reads `no route` when this node's transport holds no path to its destination right now, when the last link this
-node tried to open to it never came up, or when it is a session of yours on this computer that has ended. The listing
+A row reads `no route` when you hold no path to that session right now, when the last link your session
+tried to open to it never came up, or when it is a session of yours on this computer that has ended. The listing
 only reads the paths the transport already holds and never asks the network, so it costs nothing; a session that
 crashes or loses its network sends no goodbye, and a missing path or a failed link is usually the first sign it has
-gone. A failed link is remembered only while this node runs: the next link that comes up, or the peer's next announce,
+gone. A failed link is remembered only while your session stays on the mesh: the next link that comes up, or the peer's next announce,
 clears it. Until then a request to that peer still goes straight to it when the transport holds a path, but never
 waits on a path request for it. `no route` takes the place of `stale` on a row that is both, and `superseded` takes
 the place of both.
@@ -503,7 +503,7 @@ A row reads `left <age>` when that instance said goodbye: a node that leaves the
 it holds a path to, over a link only and for at most 2 s in all, and each of those peers marks its row `left` with the
 time the farewell arrived. The mark is advisory: the row, its trust, the questions open with it and the grants it holds
 all stay, nothing lands in the inbox, the envoy never sees it and it counts against no limit. The instance's next
-announce lifts it, and so does any other request it makes over a link (a message, an access request, a knock), since
+announce lifts it, and so does any other request it makes over a link (a message, an access request, a request to be trusted), since
 a link is live proof it is back; a message from it held at a propagation node does not, since it can be older than the
 farewell, and a farewell that arrives after a newer announce is ignored. A farewell that cannot go over a link is
 dropped, never held at a propagation node, since it would arrive after the peer is back. `left` takes the place of
@@ -512,8 +512,8 @@ Nothing is tried over a link to a `left` peer: `.mesh messaging send` and `.mesh
 `mesh__ask` and `mesh__request_access`) hand what you send straight to a propagation node, without waiting on a path,
 and say so (see [`.mesh messaging send`](#mesh-messaging-send)); with no propagation node known they report the peer unreachable at
 once. A question still open with it reads `peer left <age>` in [`.mesh messaging sent`](#mesh-envoy-questions-mesh-files-requests-and-mesh-messaging-sent), and when it announces
-again or reaches this node over a link you get one idle line saying it is back.
-A row announcing this node's own identity (another session of yours on this config dir) reads `you` in the `user`
+again or reaches you over a link you get one idle line saying it is back.
+A row announcing your own user (another session of yours on this config dir) reads `you` in the `user`
 column. When that session runs on this computer, the `session` column names it by its session name; once it has ended,
 the name carries ` (ended)` and the row reads `no route`, and its name no longer stands in for a hash. A session of
 yours that never ran on this computer reads its short hash. Each node files its destination and session in `<cache>/mesh/instances.json` when
@@ -860,7 +860,7 @@ The intro is capped at 200 characters:
 A destination not in the peer table is asked of the mesh first, behind
 `Asking the mesh for <dest8>'s announce; Ctrl-C cancels...`; when nothing answers, the request is refused with
 `` `Session <dest8> did not answer within 5 s: it may not be running, it may be on a network you have not joined, or it may not have announced itself yet (after a relay restart nothing can reach it until it does). Check the hash, or wait until it shows in `.mesh people list`.` ``
-and when the answer does not come from a Coyote session, with `Session <dest8> answered, but it is not a Coyote session; check the hash.`
+and when the answer does not come from a Coyote session, with `<dest8> answered, but not as a Coyote session; check the hash.`
 One in the table that the transport holds no route to is asked for first, behind
 `No route to <dest8> yet; asking the network for one (up to 5 s); Ctrl-C cancels...`, then an empty line, then the
 `Asking <who> ...` line once a route arrives; when that path request of up to 5 s goes unanswered the request
@@ -895,7 +895,7 @@ shares one with `.mesh envoy answer` under [envoy](#envoy).
 `.mesh messaging send <destination> "text"` previews `This sends your text to <name> (<dest8>, trust: trusted) over the mesh.`,
 asks `Send it?` (declining prints `Nothing was sent.`) and reports `Sent <id8> to <dest8> (via direct|store-and-forward).`
 A peer that said it was leaving the mesh (`left` in `.mesh people list`) is not tried over a link, and a peer whose last link
-failed (`no route`) is tried only over a path this node still holds; neither is waited on for a path. When the
+failed (`no route`) is tried only over a path you still hold; neither is waited on for a path. When the
 propagation node holds the message for such a peer, the report says why and who gets it:
 `Sent <id8> to <dest8>: <name> left 2h ago; held at the propagation node, delivered to any of <name>'s sessions when one syncs. .mesh people list shows when it announces again.`,
 or `<name> has no route (its last link failed and it has not announced since, and a relay that restarted has no path to it until it announces again; last heard <age>)` in place of
@@ -911,9 +911,9 @@ Only trusted sessions are contacted:
 A destination not in the peer table is asked of the mesh first, behind
 `Asking the mesh for <dest8>'s announce; Ctrl-C cancels...`; when nothing answers, the message is refused with
 `` `Session <dest8> did not answer within 5 s: it may not be running, it may be on a network you have not joined, or it may not have announced itself yet (after a relay restart nothing can reach it until it does). Check the hash, or wait until it shows in `.mesh people list`.` ``
-and when the answer does not come from a Coyote session, with `Session <dest8> answered, but it is not a Coyote session; check the hash.`
+and when the answer does not come from a Coyote session, with `<dest8> answered, but not as a Coyote session; check the hash.`
 A trusted peer that has not trusted this session in turn refuses the message out loud, and the line says which side
-has to act (`<hash>` is this node's own destination, the one the peer's owner trusts; the peer's name stays in its quotes):
+has to act (`<hash>` is your own session hash, the one the peer's owner trusts; the peer's name stays in its quotes):
 `"<user> / <session>" (<dest8>) refused the request: it has not trusted this session (<hash>). Its owner can run .mesh access trust session <hash> (or .mesh access unblock session <hash> if they blocked this session). (You do trust them.)`
 `--yes` counts either directly before the destination or as the first word after it; anywhere else it is text to
 send. `--attach <path> [--force]` works as it does for `.mesh envoy answer`; the attaching line is printed before
@@ -986,11 +986,11 @@ The header line is painted in the tool-call colour (plain under `NO_COLOR`) and 
 `from unknown ()` for a message that names no source), the route (`direct` or `store-and-forward`), the arrival
 time, and `thread <id8>`, the conversation the
 message belongs to (its own id when it opened one). A reply to something other than the thread's root adds
-`reply to <id8>`. A reply this node itself sent, whether its envoy answered the peer, you typed the answer with
+`reply to <id8>`. A reply your session itself sent, whether its envoy answered the peer, you typed the answer with
 `.mesh envoy answer` or you declined it with `.mesh envoy dismiss` (the inbox cannot tell the envoy's answer from yours; the id
 answered is the same), heads `you -> <user> / <session> (<dest8>)`
 instead, naming the peer it answered, and ends `answering <id8>`, the id it answered; `mesh__check_inbox` marks those
-entries `from_self: true`, marked when this node files them, so they stay marked after `.mesh off`. Its disposition
+entries `from_self: true`, marked when your session files them, so they stay marked after `.mesh off`. Its disposition
 line reads `disposition: answered (you answered; the question is closed)` or `disposition: refused (you declined to answer)`.
 
 The body is indented two spaces and word-wrapped to the terminal width: the title, when any, first, then
@@ -1132,7 +1132,7 @@ or, when the link to it closes first (the usual end for a node that stopped answ
 `` `The link to propagation node <node8> closed before it answered the request for its message list, so the node stopped answering or the way to it broke; .mesh messaging sync tries again, and .mesh config show shows when it last announced` ``.
 The automatic sync prints any of these three lines once per run of failures, as above, and writes it to the log at
 most once an hour per node.
-Synced peer messages land in the inbox like any other; a message whose sender has not announced since this node
+Synced peer messages land in the inbox like any other; a message whose sender has not announced since your session
 started is kept on the propagation node until it has been seen on three syncs and at least an hour (one peer
 heartbeat) has passed since the first; then it is dropped. While a body is waiting like that the node syncs again
 after 15 seconds, then 30, 60 and so on up to the interval. With more than 64 messages held, the next page is fetched
@@ -1184,7 +1184,7 @@ TAB offers: `note `, `auto`, `manual`, `off`; after `note`: `clear`.
 
 `<id>` is the whole id or any 8 or more of its first characters, as long as they begin only one pending id (a question
 or access request a peer sent, or a question you asked), in either case; `.mesh envoy dismiss`, `.mesh files grant` and
-`.mesh files refuse` take it the same way, and everything the verb prints or sends uses the whole id as this node holds it.
+`.mesh files refuse` take it the same way, and everything the command prints or sends uses the whole id as you hold it.
 Peers choose their own ids, so an id need not be hex, and its first 8 characters pick it all the same. Fewer than 8
 characters that are not a whole pending id are refused when they are hex or begin a pending id:
 `` '<token>' is too short to pick a pending id: give the whole id or 8 or more of its first characters; `.mesh envoy questions`, `.mesh messaging sent` and `.mesh files requests` list them. ``
@@ -1202,8 +1202,8 @@ is named as such and takes away the advice to act on it first.
 
 `.mesh envoy answer <id>` first prints the question's block (who asked, when, the text and the envoy's framing), so you read
 what you are answering. The block's header is painted in the tool-call colour (plain under `NO_COLOR`) and reads,
-dot-separated: the state (`awaiting your answer` for a peer's question, the `.mesh messaging sent` state for one this node
-asked), `<name> (<dest8>)`, `asked <age>` for a peer's question or `sent <age>` for one this node asked, `id <id8>`,
+dot-separated: the state (`awaiting your answer` for a peer's question, the `.mesh messaging sent` state for one you
+asked), `<name> (<dest8>)`, `asked <age>` for a peer's question or `sent <age>` for one you asked, `id <id8>`,
 and for a peer's question `expires in <span>`. The question, then `envoy asks: <what the envoy wanted decided>`, then
 the next command with the whole id, `answer: .mesh envoy answer <id> "<text>"`, follow indented two spaces. With `"text"` on
 the line it then prints
@@ -1488,7 +1488,7 @@ right after `--reason`.
 tree. It prints `` Fetching `<path>` from <dest8> over the mesh (up to 120 s)... ``, then an empty line, then
 `` Staged `<path>` from <dest8>: N bytes, sha256 <hex>, at <inbox path>. `` with
 `The file is the peer's; move it into the tree yourself if you want it there.` A path the peer does not share:
-`` <dest8> did not serve `<path>`: either it is not shared with you or it does not exist there - a peer never says which. To get it, ask the user of <dest8> to run .mesh files allow <path>, or let the model request access with mesh__request_access. ``
+`` <dest8> did not serve `<path>`: either it is not shared with you or it does not exist there - a session never says which. To get it, ask the user of <dest8> to run .mesh files allow <path>, or let the model request access with mesh__request_access. ``
 Before that generic sentence, what you remember about that session is checked, nothing on the wire changing: an
 attachment reference it already fetched answers
 `` `<path>` was a one-time attachment from <dest8> and you already fetched it (staged at <inbox path>). Ask for it again with .mesh messaging send <dest8> if you need a fresh copy. ``
@@ -1507,8 +1507,8 @@ Too large: `` <dest8> serves files of at most <limit> bytes and `<path>` is larg
 A peer without file service: `<dest8> does not share files; it may run an older Coyote or have sharing off. .mesh people info <dest8> shows what its last status card advertises; ask the user of <dest8> to upgrade or turn sharing on, then try again.`
 `--if-sha256 <hex>` with
 the hash of the copy you hold answers `` The peer's copy of `<path>` still has the sha256 you hold; nothing was fetched. ``
-when nothing changed. An untrusted destination is refused with the trust refusal and the tail
-`Nothing is fetched from a destination this node does not trust.`
+when nothing changed. A session you do not trust is refused with the trust refusal and the tail
+`Nothing is fetched from a session you do not trust.`
 
 TAB offers: the heard sessions you trust, the ones whose last status card lists the `fetch` capability tagged
 `... . fetch` and none hidden for a card not heard yet, then the paths you have a claim on from that session -
@@ -1573,7 +1573,7 @@ and it redials every 2 s; `<reason>` is `nothing is listening at <endpoint>`, `n
 With the node off the config rows are shown instead: `interfaces[i]  local rnsd at 127.0.0.1:37428` (on Linux and
 Android the abstract socket, `local rnsd at @rns/default`), `private host:port`, `lan` or `public host:port (world-visible)`.
 
-`joined` is how long ago the node joined (`12m ago`). `last announce` is how long ago this node last sent an
+`joined` is how long ago your session joined (`12m ago`). `last announce` is how long ago your session last sent an
 announce of any kind (the start announce, a connect or reconnect, or the hourly heartbeat) and how long until the
 heartbeat's next tick, as `<age> (next in <span>)`: the heartbeat ticks every 61 minutes from the moment the node
 joined, and an announce between ticks does not move it. With `announce: false` the row reads `never (announce is off)`.
@@ -1599,16 +1599,16 @@ text; .mesh people info <user>/<session> shows one session in full.` Given a ses
 `name:` (the name the session announces), `trust:`, `protocol:`,
 `hops:`, `last seen:` (followed, as in `.mesh people list`, by `(left <age>: it said it was leaving the mesh)`, a
 `superseded` or a `stale` note when one applies), then `asked to be trusted: no` or `asked to be trusted: <age>, intro: <text>`, and the footer
-`Names and intros are peer-supplied text.` A destination in neither the peer table nor the knock cache is asked of
+`Names and intros are peer-supplied text.` A session neither heard nor asking to be trusted is asked of
 the mesh first, behind `Asking the mesh for <dest8>'s announce; Ctrl-C cancels...`; when nothing answers, the verb
 is refused with
 `` `Session <dest8> did not answer within 5 s: it may not be running, it may be on a network you have not joined, or it may not have announced itself yet (after a relay restart nothing can reach it until it does). Check the hash, or wait until it shows in `.mesh people list`.` ``
-and when the answer does not come from a Coyote session, with `Session <dest8> answered, but it is not a Coyote session; check the hash.`
-A peer this node already holds is asked for the same way once its route has expired: the link to it sends one path
+and when the answer does not come from a Coyote session, with `<dest8> answered, but not as a Coyote session; check the hash.`
+A session you already hold is asked for the same way once its route has expired: the link to it sends one path
 request and waits up to 5 s for a route, and a `message`, `knock` or `request` that hears no answer then falls back
 to store-and-forward on a propagation node.
 
-TAB offers: the heard peers, then the knockers (one row per destination).
+TAB offers: the heard sessions, then the ones asking to be trusted (one row per session).
 
 ### `.mesh config rotate-identity`
 

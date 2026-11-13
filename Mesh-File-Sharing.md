@@ -313,7 +313,7 @@ Usage: .mesh files fetch <destination> <path> [--if-sha256 <hex>]
   Fetch one file a trusted peer shares into your session's staging inbox
 ```
 
-The destination has to be trusted (`` <who> is untrusted in your trust list; `.mesh people list` shows the standing. Nothing is fetched from a destination this node does not trust.``)
+The session has to be trusted (`` <who> is untrusted in your trust list; `.mesh people list` shows the standing. Nothing is fetched from a session you do not trust.``)
 and in the peer table. A peer the transport holds no route to (heard before a restart, say) is asked for over the
 network first, behind `No route to <dest8> yet; asking the network for one (up to 5 s); Ctrl-C cancels...`, then an
 empty line, then the `Fetching ...` line below once a route arrives; a peer nothing on the network answers for is
@@ -326,7 +326,7 @@ then one of:
 |----------------|-----------------------------------------------------------------------------------------------------------|
 | staged         | `` Staged `docs/guide.md` from <dest8>: 4213 bytes, sha256 <hex>, at <inbox path>. `` then `The file is the peer's; move it into the tree yourself if you want it there.` |
 | not modified   | `` The peer's copy of `docs/guide.md` still has the sha256 you hold; nothing was fetched. `` (with `--if-sha256`) |
-| not shared     | `` <dest8> did not serve `docs/guide.md`: either it is not shared with you or it does not exist there - a peer never says which. To get it, ask the user of <dest8> to run .mesh files allow docs/guide.md, or let the model request access with mesh__request_access. `` |
+| not shared     | `` <dest8> did not serve `docs/guide.md`: either it is not shared with you or it does not exist there - a session never says which. To get it, ask the user of <dest8> to run .mesh files allow docs/guide.md, or let the model request access with mesh__request_access. `` |
 | not shared, attachment already fetched | `` `docs/guide.md` was a one-time attachment from <dest8> and you already fetched it (staged at <inbox path>). Ask for it again with .mesh messaging send <dest8> if you need a fresh copy. ``; ` That copy is no longer at that path.` follows when the staged copy is gone |
 | not shared, grant expired | `` The grant for `docs/guide.md` from <dest8> expired at <time>; ask again with mesh__request_access, or ask the user of <dest8> to run .mesh files allow docs/guide.md. `` |
 | too large      | `` <dest8> serves files of at most <limit> bytes and `docs/guide.md` is larger. Ask <dest8>'s human for a smaller copy, or for the file another way. `` |

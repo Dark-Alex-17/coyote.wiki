@@ -235,8 +235,8 @@ still holds the old key until others trust you again), the old user hash is appe
 `mesh/identity.predecessors.jsonl`, and the session id is unchanged, so each session announces a new session hash
 under the new key. Everyone who trusted you now sees a stranger (or a key-change mark, if they trusted a session of
 yours on its own) and has to `.mesh access trust` again after verifying the new hash out of band. Your own trust list
-keeps its entries but one: the old key's "this node" grant, which nothing can use once the old private key is gone,
-is retired and the new key is trusted as "this node" in its place, in the same write. If you had taken that grant back
+keeps its entries but one: the grant to your own old key (stored with the label "this node"), which nothing can use
+once the old private key is gone, is retired and your new key gets that grant in its place, in the same write. If you had taken that grant back
 with `.mesh access revoke user`, or the old key is blocked, the new key is not trusted either, and the rotation says to run
 `.mesh access trust user <new>` when you want it.
 `.mesh config show` shows the retired keys under `earlier user hashes`. The command's output is on
