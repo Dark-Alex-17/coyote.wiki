@@ -880,7 +880,7 @@ or `<name> has no route (its last link failed and it has not announced since, an
 `<dest8>`, except that a reply goes only to the session that asked:
 `Sent <id8> to <dest8> as a reply to <id8> (via store-and-forward). <dest8> left 2h ago; held at the propagation node, delivered to the session that asked when it syncs. .mesh people list shows when it announces again.`
 With no propagation node known the send is refused at once with
-`` `The peer is unreachable and no propagation node is known yet to hold the message for it. Run `.mesh people list` to see which nodes this Coyote has heard from.` ``
+`` `The peer is unreachable and no propagation node is known yet to hold the message for it. Run `.mesh people list` to see the sessions you have heard.` ``
 A message is fire-and-forget: it opens no question, so a reply, if the peer's envoy or human sends one, lands in your
 inbox (`.mesh messaging inbox`) rather than being waited for; a question that expects exactly one reply is `mesh__ask` from a session.
 Only trusted sessions are contacted:
