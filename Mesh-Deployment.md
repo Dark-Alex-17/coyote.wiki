@@ -322,12 +322,13 @@ Call the laptops A and B; every step runs on both unless it names one.
    Once each side has trusted the other, `.mesh people list` on both shows the other with trust `trusted`, and
    `.mesh people status <dest8>` shows the other's status card with its session name.
 5. First exchange, on A: `.mesh messaging send <B-dest8> "hello from A"`. It previews `This sends your text to ...`,
-   asks `Send it?` and prints `Sent <id8> to <dest8> (via direct).` On B, between prompts:
+   asks `Send it?` and prints `Sent <id8> to <B's user> / <B's session> (<dest8>, via direct).` On B, between prompts:
    `[mesh:message] <A's user> / <A's session> said: hello from A; envoy replied: ...` once B's envoy has answered (a model
    call on B), and `.mesh messaging inbox` on B lists the message as `message . from ... . direct . HH:MM UTC . thread <id8>`
    over `  hello from A`, and the answer under it headed `you -> <A's user> / <A's session> (<dest8>)` and ending
    `answering <id8>`. The answer reaches A as a
-   `[mesh:message] ... says: ...` line, as step 6 of [Two sessions on one host](#two-sessions-on-one-host) describes.
+   `[mesh:reply] ... replies: ...` line in the message's thread, as step 6 of
+   [Two sessions on one host](#two-sessions-on-one-host) describes.
    Every other verb is on [Mesh Commands](Mesh-Commands).
 6. When it does not work:
    - No peers after an hour: `rnstatus` on both; the `AutoInterface[Coyote Local]` block quoted in
@@ -455,7 +456,7 @@ In each: `.session <name>`, then `.mesh on`. Then:
 3. `.mesh access trust session <A-session-hash>` in B. Now B's request reaches A, and A drops it without a word: A has
    never trusted B or any session of B's, so B is a stranger, and a stranger's request is neither answered nor recorded. B waits
    out the 30 s request timeout and prints
-   `no answer from "<A user> / <A session>" (<A dest8>): most likely it has not trusted this session (<B destination>). Its owner can run .mesh access trust session <B destination> (or .mesh access unblock session <B destination> if they blocked this session). A status request is answered live or not at all; nothing queues it for later.`
+   `no answer from "<A user> / <A session>" (<A dest8>): most likely it has not trusted this session (<B destination>). Its user can run .mesh access trust session <B destination> (or .mesh access unblock session <B destination> if they blocked this session). A status request is answered live or not at all; nothing queues it for later.`
    A prints nothing and its `.mesh access requests` stays empty. The silence is deliberate: a stranger gets no answer at all,
    while a refusal out loud (`"<user> / <session>" (<dest8>) refused the request: it has not trusted this session (<hash>). ...`,
    naming the command the refusing side's owner runs) is what a peer gets when its user is already known
@@ -464,11 +465,12 @@ In each: `.session <name>`, then `.mesh on`. Then:
 4. `.mesh access trust session <B-session-hash>` in A.
 5. `.mesh people status <A-session-hash>` in B renders A's card.
 6. `.mesh messaging send <A-session-hash> "text"` in B previews `This sends your text to ...` and asks `Send it?` (or pass
-   `--yes`); after `Sent <id8> to <dest8> (via direct).` the answer comes back: A's envoy answers (a model call on
-   A) with a reply that carries `in_reply_to`. B opened no question for it, since only `mesh__ask` does, so B
-   delivers the answer as a message: the idle line is `[mesh:message] <A's name> says: ...` and `.mesh messaging inbox` on B
-   shows `message . from <A's name> (<dest8>) . direct . HH:MM UTC . thread <id8>` over the indented text.
-   `[mesh:reply]` and a `reply` header are only ever printed for answers to `mesh__ask` questions.
+   `--yes`); after `Sent <id8> to <A's user> / <A's session> (<dest8>, via direct).` the answer comes back: A's envoy answers (a model call on
+   A) with a reply that carries `in_reply_to`. B's send opened a correlation under the message's id, so B delivers the
+   answer as a reply in the message's thread: the idle line is `[mesh:reply] <A's name> replies: ...` and
+   `.mesh messaging inbox` on B shows `reply . from <A's name> (<dest8>) . direct . HH:MM UTC . thread <id8>` over the
+   indented text, `<id8>` being the id the `Sent` line named. The reply closes the correlation, so `.mesh messaging sent`
+   on B no longer lists the message and the model has nothing to collect.
 
 ## Relay gotchas
 
@@ -539,7 +541,7 @@ front of the port is the boundary, not Coyote's trust list.
 
 Today Coyote discovers propagation nodes from their announces (`.mesh config show` lists them under `propagation_nodes`,
 nearest by hops first) and posts to one when a peer's direct link fails (the send reports `via: "store_and_forward"`
-in the tool result, `(via store-and-forward)` on the REPL line and `COYOTE_MESH_VIA=store-and-forward` to hooks). Held
+in the tool result, `via store-and-forward` on the REPL line and `COYOTE_MESH_VIA=store-and-forward` to hooks). Held
 messages are fetched back automatically: once a propagation node is heard after the node joins and then every
 `mesh.propagation_sync_interval_secs` seconds (default 300; `0` and `announce: false` both leave only `.mesh messaging sync`),
 and `.mesh messaging sync` runs one now (see [Mesh Commands](Mesh-Commands#mesh-messaging-sync)). The node table keeps the nodes heard
@@ -569,6 +571,6 @@ inside it runs under the host's identity and trust list; see [Sandboxes](Sandbox
 
 Both nodes list each other in `.mesh people list` as `trusted`, `.mesh people status <session>` renders the other side's card
 within a few seconds, and a `.mesh messaging send` produces a `mesh.message.received` hook event on the receiver and, once the
-receiver's envoy has answered, a `[mesh:message] <name> says: ...` line on the sender (the answer is a reply on the
-wire, but the sender asked no question, so it lands as a message). Containers are on [Mesh Containers](Mesh-Containers);
+receiver's envoy has answered, a `[mesh:reply] <name> replies: ...` line on the sender (the answer is a reply in the
+message's thread). Containers are on [Mesh Containers](Mesh-Containers);
 Windows machines on [Mesh Platform Support](Mesh-Platform-Support).

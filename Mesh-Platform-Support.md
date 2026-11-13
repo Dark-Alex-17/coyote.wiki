@@ -127,7 +127,7 @@ machines through joining, trusting, messaging, a knock and a key rotation, and s
    Hook: `mesh.trust.granted` with `COYOTE_MESH_TRUST_TIER=destination`.
 6. W2: `.mesh people status <W1-destination>` again.
    Expect: `Asking <short> for its status card; Ctrl-C cancels...`, then after the 30 s request timeout
-   `no answer from "<W1's user> / <W1's session>" (<W1 dest8>): most likely it has not trusted this session (<W2 destination>). Its owner can run .mesh access trust session <W2 destination> (or .mesh access unblock session <W2 destination> if they blocked this session). A status request is answered live or not at all; nothing queues it for later.`
+   `no answer from "<W1's user> / <W1's session>" (<W1 dest8>): most likely it has not trusted this session (<W2 destination>). Its user can run .mesh access trust session <W2 destination> (or .mesh access unblock session <W2 destination> if they blocked this session). A status request is answered live or not at all; nothing queues it for later.`
    W1 drops the request silently because W1 has never trusted W2 or any session of W2's: nothing is printed there,
    no hook fires, and `.mesh access requests` shows `No requests to be trusted. A session that asks you to trust it appears here.`
 7. W1: `.mesh access trust session <W2-destination>`.
@@ -138,12 +138,12 @@ machines through joining, trusting, messaging, a knock and a key rotation, and s
    Expect: the card (`name:`, `objective:`, `state:`, ..., `served:`).
 9. W2: `.mesh messaging send <W1-destination> "hello from w2"`.
    Expect: `This sends your text to w1 (<dest8>, trust: trusted) over the mesh.`, then `Send it?` (or pass `--yes`),
-   then `Sent <id8> to <dest8> (via direct).` W1's envoy answers (a model call on W1) with a reply carrying
-   `in_reply_to`; W2 asked no question (only `mesh__ask` opens one), so it delivers the answer as a message: W2
-   prints `[mesh:message] <W1's user> / <W1's session> says: ...` and `.mesh messaging inbox` on W2 shows
-   `message . from <W1's user> / <W1's session> (<dest8>) . direct . HH:MM UTC . thread <id8>` over the indented text; `.mesh messaging inbox` on W1
-   shows the answer it sent headed `you -> <W2's user> / <W2's session> (<dest8>)` and ending `answering <id8>`. `[mesh:reply]` and a
-   `reply` header appear only for answers to `mesh__ask` questions. Hooks: `mesh.message.sent` on W2 with
+   then `Sent <id8> to w1 (<dest8>, via direct).` W1's envoy answers (a model call on W1) with a reply carrying
+   `in_reply_to`; W2's send opened a correlation under the message's id, so it delivers the answer as a reply in the
+   message's thread: W2 prints `[mesh:reply] <W1's user> / <W1's session> replies: ...` and `.mesh messaging inbox` on W2 shows
+   `reply . from <W1's user> / <W1's session> (<dest8>) . direct . HH:MM UTC . thread <id8>` over the indented text; `.mesh messaging inbox` on W1
+   shows the answer it sent headed `you -> <W2's user> / <W2's session> (<dest8>)` and ending `answering <id8>`.
+   Hooks: `mesh.message.sent` on W2 with
    `COYOTE_MESH_VIA=direct`; `mesh.message.received` on W1 with `COYOTE_MESH_ROUTED=envoy`.
 10. Knock check. W2: `.mesh off`, `.mesh on --fresh` (a new destination under the same identity), then
     `.mesh people status <W1-destination>`.
@@ -160,7 +160,7 @@ machines through joining, trusting, messaging, a knock and a key rotation, and s
     request fail at the path request, and then within 5 s:
     `` `Session <hash> could not be reached: you asked the network for a route to it and got no answer within 5 s (a relay that restarted has no path to it until it announces again). It may be offline or on a network you cannot reach. A status request is answered live or not at all, so nothing was queued; try again in a minute. `.mesh people list` shows when it was last heard.` ``
     Expect W2 to see
-    `"<W1's user> / <W1's session>" (<W1 dest8>) refused the request: it has not trusted this session (<new W2 destination>). Its owner can run .mesh access trust session <new W2 destination> (or .mesh access unblock session <new W2 destination> if they blocked this session). (You do trust them.) A status request is answered live or not at all; nothing queues it for later.`
+    `"<W1's user> / <W1's session>" (<W1 dest8>) refused the request: it has not trusted this session (<new W2 destination>). Its user can run .mesh access trust session <new W2 destination> (or .mesh access unblock session <new W2 destination> if they blocked this session). (You do trust them.) A status request is answered live or not at all; nothing queues it for later.`
     and W1 to print
     `<W2's user> / <W2's session> ("w2") asks you to trust them` with the `trust: | who: | block:` line, and `.mesh access requests`
     lists it: W1 knows W2's user through the step 7 grant, but the new session is not trusted, which is the one

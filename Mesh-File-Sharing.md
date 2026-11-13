@@ -262,7 +262,7 @@ Usage: .mesh files refuse <id>
 
 An access request arrives as a `[mesh:access]` notification (below) and sits in `.mesh files requests` under
 `Access requests` until one of these verbs answers it. The bare grant is one-off:
-it prints `` Paths asked for: `src/x.rs`, `docs/y.md`. ``, `Sending your answer to <dest8> over the mesh...`, then an empty line,
+it prints `` Paths asked for: `src/x.rs`, `docs/y.md`. ``, `Sending your answer to <user> / <session> (<dest8>) over the mesh...`, then an empty line,
 then `Granted <id8>: 2 paths for <dest8> until <rfc3339>, each fetchable once (via direct|store-and-forward).`
 `--for` takes whole days, hours or minutes; past 30 days it is refused:
 `` `--for` is capped at 30d; a longer grant is `--standing`.`` `--standing` writes an allow per requested path
@@ -319,18 +319,18 @@ network first, behind `No route to <dest8> yet; asking the network for one (up t
 empty line, then the `Fetching ...` line below once a route arrives; a peer nothing on the network answers for is
 refused with
 `` `Session <hash> could not be reached: you asked the network for a route to it and got no answer within 5 s (a relay that restarted has no path to it until it announces again). It may be offline or on a network you cannot reach. A fetch runs live or not at all, so nothing was queued; try again in a minute. `.mesh people list` shows when it was last heard.` ``
-The verb prints `` Fetching `docs/guide.md` from <dest8> over the mesh (up to 120 s)... ``, then an empty line,
+The verb prints `` Fetching `docs/guide.md` from <user> / <session> (<dest8>) over the mesh (up to 120 s)... ``, then an empty line,
 then one of:
 
 | Outcome        | Printed                                                                                                   |
 |----------------|-----------------------------------------------------------------------------------------------------------|
-| staged         | `` Staged `docs/guide.md` from <dest8>: 4213 bytes, sha256 <hex>, at <inbox path>. `` then `The file is the peer's; move it into the tree yourself if you want it there.` |
+| staged         | `` Staged `docs/guide.md` from <user> / <session> (<dest8>): 4213 bytes, sha256 <hex>, at <inbox path>. `` then `The file is that session's; move it into the tree yourself if you want it there.` |
 | not modified   | `` The peer's copy of `docs/guide.md` still has the sha256 you hold; nothing was fetched. `` (with `--if-sha256`) |
-| not shared     | `` <dest8> did not serve `docs/guide.md`: either it is not shared with you or it does not exist there - a session never says which. To get it, ask the user of <dest8> to run .mesh files allow docs/guide.md, or let the model request access with mesh__request_access. `` |
-| not shared, attachment already fetched | `` `docs/guide.md` was a one-time attachment from <dest8> and you already fetched it (staged at <inbox path>). Ask for it again with .mesh messaging send <dest8> if you need a fresh copy. ``; ` That copy is no longer at that path.` follows when the staged copy is gone |
-| not shared, grant expired | `` The grant for `docs/guide.md` from <dest8> expired at <time>; ask again with mesh__request_access, or ask the user of <dest8> to run .mesh files allow docs/guide.md. `` |
+| not shared     | `` <user> / <session> (<dest8>) did not serve `docs/guide.md`: either it is not shared with you or it does not exist there - a session never says which. To get it, ask the user of <user> / <session> (<dest8>) to run .mesh files allow docs/guide.md, or let the model request access with mesh__request_access. `` |
+| not shared, attachment already fetched | `` `docs/guide.md` was a one-time attachment from <user> / <session> (<dest8>) and you already fetched it (staged at <inbox path>). Ask for it again with .mesh messaging send <dest8> if you need a fresh copy. ``; ` That copy is no longer at that path.` follows when the staged copy is gone |
+| not shared, grant expired | `` The grant for `docs/guide.md` from <user> / <session> (<dest8>) expired at <time>; ask again with mesh__request_access, or ask the user of <user> / <session> (<dest8>) to run .mesh files allow docs/guide.md. `` |
 | too large      | `` <dest8> serves files of at most <limit> bytes and `docs/guide.md` is larger. Ask <dest8>'s human for a smaller copy, or for the file another way. `` |
-| no file service | `<dest8> does not share files; it may run an older Coyote or have sharing off. .mesh people info <dest8> shows what its last status card advertises; ask the user of <dest8> to upgrade or turn sharing on, then try again.` |
+| no file service | `<user> / <session> (<dest8>) does not share files; it may run an older Coyote or have sharing off. .mesh people info <dest8> shows what its last status card advertises; ask the user of <user> / <session> (<dest8>) to upgrade or turn sharing on, then try again.` |
 
 Only the `not shared, grant expired` row is checked once the peer has answered `not_shared`, from what you
 remember about the peer: a grant you were given that has run out. The peer's answer is the same `not_shared` either
@@ -339,7 +339,7 @@ one-time attachment you already fetched is answered from your own records before
 and without asking the peer, unless a grant on the path is still running, the path was on a `mesh__list` page heard
 since the peer's last unprefixed first page, or the peer attached it again and that attachment is not fetched yet.
 That answer is the `attachment already fetched` row followed by
-`` This was answered from your own records without asking <dest8>; if <dest8> now shares it some other way, a mesh__list call from the model that lists the path (following its cursor if needed) lets the next fetch ask <dest8>. ``
+`` This was answered from your own records without asking <user> / <session> (<dest8>); if <user> / <session> (<dest8>) now shares it some other way, a mesh__list call from the model that lists the path (following its cursor if needed) lets the next fetch ask <user> / <session> (<dest8>). ``
 The paths heard across `mesh__list` pages are kept until the next unprefixed first page with no cursor, which starts
 them again, so a path the peer stopped sharing drops out; at most 512 paths are kept per peer, the oldest heard going
 first.

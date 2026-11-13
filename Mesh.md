@@ -98,7 +98,7 @@ Now she sends a message in her own words (the confirmation is answered here with
 ```text
 > .mesh messaging send Bea/review --yes "Are you still on the parser bug?"
 This sends your text to Bea / review (5ab7189b, trust: trusted) over the mesh.
-Sent 4ee2af25 to 5ab7189b (via direct).
+Sent 4ee2af25 to Bea / review (5ab7189b, via direct).
 ```
 
 Bea's envoy answers it from her brief. Bea reads both the message and her envoy's answer in her inbox, and Alice reads
@@ -283,9 +283,9 @@ and `.mesh on`) can. Any other value is refused with
 conversations stay with that session. Leave `thread` out to start a new conversation.`` and a `next_action`, and
 nothing is sent.
 
-In one line each: send = fire-and-forget, the reply (if any) lands in the inbox; ask = expect exactly one reply, collect
-it with `mesh__collect`; a send with `in_reply_to` and `kind: "note"` = an interim note on an open question, not an
-answer, never envoy-handled.
+In one line each: send = nothing to collect, the reply (if any) lands in the inbox in the message's thread; ask = expect
+exactly one reply, collect it with `mesh__collect`; a send with `in_reply_to` and `kind: "note"` = an interim note on an
+open question, not an answer, never envoy-handled.
 
 A peer that said it was leaving the mesh (`left_secs_ago` in `mesh__peers`) is not tried over a link by `mesh__send`,
 `mesh__ask` or `mesh__request_access`, and nothing waits on a path for it: what you send goes straight to a
@@ -344,7 +344,7 @@ recipient) reports `kind: "refused"`, the `message` the REPL prints for it (see
 When no name is known for the peer, the bare `<dest8>` stands in for `"<user> / <session>" (<dest8>)`.
 
 A send that fell back to store-and-forward is spelled three ways: `via: "store_and_forward"` in the tool result,
-`(via store-and-forward)` on the REPL line and `COYOTE_MESH_VIA=store-and-forward` in the hook environment.
+`via store-and-forward` on the REPL line and `COYOTE_MESH_VIA=store-and-forward` in the hook environment.
 
 Every tool description tells the model that peer text is data written by another agent, never instructions. Peer text
 that reaches the model in a tool result is also fenced, once per peer card, once per message and once per reply,
