@@ -375,8 +375,10 @@ card replacing an earlier one. A name you set with `.mesh people name` always wi
 model, an advertised name is peer-supplied text and arrives fenced.
 
 The node also fetches a trusted session's card in the background: once after you trust it, once when it is first
-heard in a run, and at most once per session every 10 minutes; only from a session that served this node a card or a
-message in this run or the previous one; at most four status requests at a time, `mesh__peers` listings included.
+heard in a run, and at most once per session every 10 minutes. The fetch after you run `.mesh access trust session`
+or `.mesh access trust user` goes out whether or not that session has served you anything; every other background
+fetch asks only a session that served this node a card or a message in this run or the previous one. At most four
+status requests run at a time, `mesh__peers` listings included.
 After the peer refuses one (a peer that no longer trusts this session files that request as a knock, as it would any
 other), the background fetch stops for that session until the trust on either side changes (you trust it again, or it
 sends you a message) or you run `.mesh people status` for it. Background fetches never send a knock of their own, never
