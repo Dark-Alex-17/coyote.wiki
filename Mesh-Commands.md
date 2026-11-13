@@ -86,7 +86,7 @@ Wherever a verb takes a destination or identity, the first 8 characters are enou
 | `files request` | `.mesh files request <session> <path>... [--reason "text"] [--yes]` | Ask a trusted peer's human for access to files it does not share yet | on, trusted session only |
 | `files fetch` | `.mesh files fetch <session> <path> [--if-sha256 <hex>]` | Fetch one file a trusted peer shares into your session's staging inbox | on, trusted session only |
 | `config show` | `.mesh config show` | Show the mesh settings and this session's place on the mesh | either |
-| `config rotate-identity` | `.mesh config rotate-identity [--dry-run\|--confirm rotate-<identity-short>]` | Mint a new mesh key while the mesh is off; everyone who trusted you must trust the new one | off |
+| `config rotate-identity` | `.mesh config rotate-identity [--dry-run\|--confirm rotate-<key-short>]` | Mint a new mesh key while the mesh is off; everyone who trusted you must trust the new one | off |
 
 The "Node" column says whether this session's node has to be on. A verb that needs it answers
 `` `Mesh is off. Run `.mesh on` first.` `` while it is off; the trust verbs say
@@ -104,7 +104,7 @@ what each prints.
 - **Tokens instead of `--yes`.** `rotate-identity`, `access revoke --stale`, `access revoke user` and
   `access forget user` are dry runs by default and print a token (`rotate-<short>`, `prune-<N>`, `revoke-<short>`,
   `forget-<short>`) that you pass back with `--confirm`. They reject `--yes`:
-  `` `.mesh config rotate-identity` takes `--confirm rotate-<identity-short>` from a dry run, not `--yes`. ``
+  `` `.mesh config rotate-identity` takes `--confirm rotate-<key-short>` from a dry run, not `--yes`. ``
 - **`--dry-run`**, where a verb takes it, prints what would happen and then `This was a dry run; nothing changed.`
 - **Hashes are 32 hex characters**, as `.mesh people list` lists them, or a unique prefix of at least 8 of one this node
   already knows (peer table, knocks, trust list, inbox senders). The whole hash is what gets sent or looked up, so a
@@ -209,7 +209,7 @@ Declining prints `Mesh stays off.`. On success one line follows the preview:
 Joined the mesh as you / <session> (<dest8>); .mesh help shows the commands and what they mean.
 ```
 
-`.mesh config show` lists the whole identity, destination and instance hashes and the interfaces that came up. The
+`.mesh config show` lists your whole user hash, session hash and session id and the interfaces that came up. The
 join that `mesh.enabled: true` starts on its own prints the same line and no preview.
 
 On the first start after an upgrade, an install whose identity existed before it trusted itself gets its own grant

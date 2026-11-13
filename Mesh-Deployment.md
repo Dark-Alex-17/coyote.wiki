@@ -293,7 +293,7 @@ Call the laptops A and B; every step runs on both unless it names one.
    Joined the mesh as you / <session> (<dest8>); .mesh help shows the commands and what they mean.
    ```
 
-   `.mesh config show` lists the whole identity, destination and instance hashes and the interfaces that came up
+   `.mesh config show` lists your whole user hash, session hash and session id and the interfaces that came up
    (`local rnsd at 127.0.0.1:37428  connected`; on Linux and Android `local rnsd at @rns/default`, the abstract socket,
    in place of the address). Started without `--session`, it prints `Mesh needs a session: ...` instead; `.session a` then joins by
    itself with the same notice and block. `.mesh off` keeps the mesh off for the rest of the run (`.mesh on` joins
