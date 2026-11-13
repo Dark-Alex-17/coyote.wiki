@@ -1,19 +1,17 @@
-Trust is how you decide which peers on the [Coyote Mesh](Mesh) your session answers. The mesh is closed by default:
-a fresh trust list trusts nobody, nothing removes a record on its own, and every request a peer makes passes the
-trust gate before anything else looks at it. This page covers the two kinds of grant, how someone you do not trust yet
-asks for one, how you take a grant back, and what happens when a peer you trust shows up under a new key.
+Trust is how you decide which users and sessions on the [Coyote Mesh](Mesh) your session answers. The mesh is closed
+by default: a fresh trust list trusts nobody, nothing removes a record on its own, and every request another session
+makes passes the trust gate before anything else looks at it. This page covers the two kinds of grant, how someone you
+do not trust yet asks for one, how you take a grant back, and what happens when a session you trust shows up under a
+new key.
 
 A few words come up throughout. A **user** is a person or an installation, and a **session** is one running Coyote
-session of theirs; one user can run several sessions. An **announce** is the periodic "I am here" broadcast by which
+session of theirs; one user can run several sessions, and every line names one as `<user> / <session>`. A user's
+**key** is what every session of theirs signs with. An **announce** is the periodic "I am here" broadcast by which
 sessions learn of each other. A **request to be trusted** is a session asking you to trust it: one sent on purpose with
 `.mesh access ask`, or one a refused request files on your side. A **propagation node** holds a message for a
-recipient who is offline until they fetch it; that is what "store-and-forward" means below. A **link** is a direct
-encrypted connection between two nodes. The **envoy** is the built-in agent that answers trusted peers for you.
-
-Under the hood a user is an **identity**, the key pair their sessions sign with (its hash is the user hash), and a
-session is a **destination**, the address one running session announces (its hash is the session hash; the running
-session behind it is an instance). A request to be trusted is a **knock**. The trust file, the hooks and the protocol
-use these words.
+session that is away until it fetches it; that is what "store-and-forward" means below. The **envoy** is the
+built-in agent that answers trusted sessions for you. The protocol's own words for these are under
+[Under the hood](#under-the-hood) at the end of the page.
 
 Four more words say where a person stands with you. A **stranger** is a user you have no record of; their requests
 are refused silently and leave no trace. A **known** user has a record that trusts nothing by itself, because you
@@ -30,20 +28,16 @@ The trust list lives in one file, `<COYOTE_CONFIG_DIR>/mesh/trust.yaml`, written
 first change to it (a refusal or a block counts as much as a grant). Every write holds the sibling
 `mesh/trust.yaml.lock` for its read-modify-write, so two sessions on one config dir never overwrite each other's
 records, and each session reloads the file before every decision when another one wrote it: a trust, revoke or block
-made in one REPL holds in the other at once.
-
-The file opens with a comment header that explains its sections, so it reads on its own. It speaks the words under
-the hood: `identities` are the users you know, each saying whether every session of theirs is trusted or only that
-their other sessions may ask; `destinations` are the sessions trusted on their own; `denied_destinations` are sessions
-refused by `.mesh access block session <who>`; `blocked_identities` are users refused by `.mesh access block user <who>`; and
-`version` is the file format. A hand edit is read on the next look, the same as a write by another session.
+made in one REPL holds in the other at once. The file opens with a comment header that explains its sections, so it
+reads on its own (see [Under the hood](#under-the-hood) for their names). A hand edit is read on the next look, the
+same as a write by another session.
 
 ## Two tiers
 
-| Tier                      | Command                             | What it means                                                                                   |
-|---------------------------|-------------------------------------|-------------------------------------------------------------------------------------------------|
-| **session** (destination) | `.mesh access trust session <who>`  | Trusts one session, bound to the user that proved it announced that session                     |
-| **user** (identity)       | `.mesh access trust user <who>`     | Trusts every session of that user, now or later (the record carries `all destinations`)         |
+| Tier        | Command                             | What it means                                                                                   |
+|-------------|-------------------------------------|-------------------------------------------------------------------------------------------------|
+| **session** | `.mesh access trust session <who>`  | Trusts one session, bound to the user that proved it announced that session                     |
+| **user**    | `.mesh access trust user <who>`     | Trusts every session of that user, now or later                                                 |
 
 The user behind a session grant comes from the session's own announce (or its request to be trusted), never from what
 you type. Trust in a session holds only for the user it was bound to; the same session announced under another key is
@@ -57,12 +51,12 @@ Precedence when a request arrives, in order:
 4. user trusted for every session -> allow
 5. otherwise -> refuse (default closed)
 
-What a grant gives the peer: it can fetch your status card, send you messages, ask your envoy questions, fetch the
+What a grant gives the other side: it can fetch your status card, send you messages, ask your envoy questions, fetch the
 files in your share set and ask you for others with an access request (see [Mesh File Sharing](Mesh-File-Sharing)).
 Your own outbound is gated too. `.mesh messaging send` and `mesh__send` refuse a session you do not trust
 (`Nothing is sent to a session you do not trust.`), and `.mesh people status <session>` only asks sessions you trust.
 
-## Knocks
+## Requests to be trusted
 
 A request to be trusted is usually not something a session sends on purpose (`.mesh access ask`, below, is the
 exception). It is what a refused request from an untrusted session files on your side, and only when you already know
@@ -82,8 +76,7 @@ nothing, and so does a session whose key change you saw (its record is marked in
 `.mesh access trust session <who>` on the new session clears the mark); the refusal on the wire does not say whether a
 trust is missing, a block stands or a key changed, hence the `.mesh access unblock session` aside. A request to be
 trusted is filed by a refused direct request, by one sent with `.mesh access ask`, or by the store-and-forward form of
-that request fetched from a propagation node when the asking session could not reach you. Under the hood each of these
-is a knock, and the one `.mesh access ask` sends is a `/knock` request.
+that request fetched from a propagation node when the asking session could not reach you.
 
 A request to be trusted is not first contact. It is heard only by a session whose owner already knows you, typically
 because you are asking from a new session of yours; a session whose owner has never trusted you drops it in silence,
@@ -151,7 +144,7 @@ or, for a session of a blocked user,
 it too, once the session is in the peer table (the table is saved and survives a restart) or has asked to be trusted.
 
 None of this changes the precedence list above: a blocked session is refused before its user's standing is looked at.
-The preview and result strings are on [Mesh Commands](Mesh-Commands#trust).
+The preview and result strings are on [Mesh Commands](Mesh-Commands#access).
 
 Hook silence: `mesh.trust.granted` fires for new trust in a session or a user, and `mesh.trust.revoked` once per
 grant or trust a verb removes, `COYOTE_MESH_TRUST_REASON` saying which verb: `untrust` for the trust `revoke session`
@@ -181,8 +174,8 @@ already the short hash.
 
 (`the old key stays refused` in place of `its grant stays with the old key` when the marked session is blocked) and
 stays visible under the row in `.mesh people list` (`key changed: announced under the key of user ...`) and in the
-`key changes` row of `.mesh config show`. It says "presented under", not "rotated": anyone who has heard an instance id
-can announce or claim it under their own key, so verify out of band before trusting the new session. The same line
+`key changes` row of `.mesh config show`. It says "presented under", not "rotated": anyone who has heard a session's
+id can announce that session or claim it under their own key, so verify out of band before trusting the new session. The same line
 serves a collision found by an announce, a link request, a request to be trusted or a stored message, so it names no
 path.
 
@@ -197,26 +190,26 @@ and you get the `error:` line above. One you trusted with `.mesh access trust us
 `collision_protection: true` they are refused with the `error:` line until you trust the new session. A session you
 trusted on its own is served either way.
 
-> **Note:** An identity-tier grant (`.mesh access trust user`) carries no instance binding, so a rotation of that user's key is
-> noticed against the peer table, while it still holds the instance under the old key: you are told once per
-> instance and identity it was heard under while the node runs (the dedupe lives in memory and starts over with
-> the node),
-> plus once per user you trusted with `.mesh access trust user` that presents the instance and is refused, so a stranger
-> announcing the instance first cannot spend the line that names the refused key; nothing is marked. With
+> **Note:** A user-tier grant (`.mesh access trust user`) is bound to no session, so a change of that user's key is
+> noticed against the peer table, while it still holds the session under the old key: you are told once per
+> session and key it was heard under while your session is on the mesh (the dedupe lives in memory and starts over
+> with `.mesh on`),
+> plus once per user you trusted with `.mesh access trust user` that presents the session and is refused, so a stranger
+> announcing the session first cannot spend the line that names the refused key; nothing is marked. With
 > `collision_protection` off the new key is served and the line is a `warning:` that
 > says the setting is off. With `collision_protection: true` it is refused with the `error:` line, and once that
-> refusal is remembered for as long as the node runs from the refusal itself, whether or not the line reached a
+> refusal is remembered for as long as your session stays on the mesh from the refusal itself, whether or not the line reached a
 > screen, so the old key's row ageing out of the table does not lift it; a line that was dropped or reached no
 > screen is offered again while the refusal stands. This refusal memory (not the envoy's
-> [conversation memory](Mesh#conversation-memory)) names the key first heard holding the instance, the earliest row
+> [conversation memory](Mesh#conversation-memory)) names the key first heard holding the session, the earliest row
 > in the peer table under a key you trusted with `.mesh access trust user`, the presenting key's own row counted, and never
 > refuses that key: presenting order cannot swap the roles, so a key you trusted with
-> `.mesh access trust user` that announces an instance the table first heard under another such key is the one refused,
+> `.mesh access trust user` that announces a session the table first heard under another such key is the one refused,
 > whichever of the two presents first. `.mesh access trust session <new destination>` admits the new key and clears the memory;
 > `.mesh access block` of either key clears it too (`.mesh access block user <key>`), so a new key you blocked and later unblocked and trusted again is
 > judged against the table afresh; `.mesh access revoke user <old key>` admits the new key for as long as the old
 > key's trust stays taken back, since the memory refuses only
-> while the key it names is trusted for all destinations. A key you trust with `.mesh access trust user` that the memory alone
+> while the key it names is trusted for every session. A key you trust with `.mesh access trust user` that the memory alone
 > refuses, the old row gone, is still told once itself. The
 > memory is in-process only (`peers.json` survives a restart, the memory does not), so after a restart the refusal
 > stands only while the old key's row is still in the table. `.mesh people list`
@@ -231,27 +224,27 @@ trusted on its own is served either way.
 
 ## Rotation
 
-`.mesh config rotate-identity` mints a new identity for this config dir. It is a dry run by default and takes
+`.mesh config rotate-identity` mints a new key for you, the user of this config dir. It is a dry run by default and takes
 `--confirm rotate-<short>` from that dry run (see [Mesh Commands](Mesh-Commands#mesh-config-rotate-identity) for the block it
-prints). It runs only while no node on this config dir is running in any process: each running node holds
+prints). It runs only while no session on this config dir is on the mesh in any process: each one holds
 `mesh/identity.key.lock`, and a holder in another process is refused with
 `A mesh node on this config dir is running in a Coyote process ...`.
 
 What happens: the old private key is replaced (the new key is renamed over the old file, so a backup you made earlier
-still holds the old identity until peers re-trust), the old hash is appended to `mesh/identity.predecessors.jsonl`,
-and the instance id is unchanged, so the node announces a new session hash under the new identity. Every peer that
-trusted you now sees a stranger (or a key-change mark, if they trusted a session of yours on its own) and has to
-`.mesh access trust` again after verifying the new hash out of band. Your own trust list keeps its entries but one: the
-old identity's "this node" grant, which nothing can use once the old private key is gone, is retired and the new
-identity is trusted as "this node" in its place, in the same write. If you had taken that grant back with
-`.mesh access revoke user`, or the old identity is blocked, the new identity is not trusted either, and the rotation says to run
+still holds the old key until others trust you again), the old user hash is appended to
+`mesh/identity.predecessors.jsonl`, and the session id is unchanged, so each session announces a new session hash
+under the new key. Everyone who trusted you now sees a stranger (or a key-change mark, if they trusted a session of
+yours on its own) and has to `.mesh access trust` again after verifying the new hash out of band. Your own trust list
+keeps its entries but one: the old key's "this node" grant, which nothing can use once the old private key is gone,
+is retired and the new key is trusted as "this node" in its place, in the same write. If you had taken that grant back
+with `.mesh access revoke user`, or the old key is blocked, the new key is not trusted either, and the rotation says to run
 `.mesh access trust user <new>` when you want it.
-`.mesh config show` shows the retired identities under `earlier user hashes`. The verb's output is on
+`.mesh config show` shows the retired keys under `earlier user hashes`. The command's output is on
 [Mesh Commands](Mesh-Commands#mesh-config-rotate-identity).
 
-## Identity file protection
+## Key file protection
 
-The identity is a 64-byte private key. On unix it is written `0600` in a `0700` `mesh/` directory and refused when
+Your key is a 64-byte private key in `mesh/identity.key`. On unix it is written `0600` in a `0700` `mesh/` directory and refused when
 readable by others, with a `chmod 600` remedy. On Windows it is created with an owner-only DACL and refused when that
 DACL is widened; the remedy and the caveats are on [Mesh Platform Support](Mesh-Platform-Support).
 
@@ -262,17 +255,17 @@ to a regular file only. A path that is a symlink is refused before anything is w
 '<path>' is a symlink; mesh state is written only to regular files. Replace the link with the file it points to and try again.
 ```
 
-Two processes sharing a cache dir cannot run the same session's node: the instance lock under
+Two processes sharing a cache dir cannot put the same session on the mesh: the session lock under
 `<COYOTE_CACHE_DIR>/mesh/` refuses the second with
 `` `This session already has mesh enabled in another Coyote process (pid N). Run `.mesh on --fresh` here to join the mesh with a new ephemeral destination, or turn mesh off in the other process first.` ``
-The lock is per cache dir while the instance id lives in the session file under the config dir, so two processes
+The lock is per cache dir while the session id lives in the session file under the config dir, so two processes
 with the same config dir and session but different cache dirs (a `coyote --sandbox` copy, a second container with
-its own cache, two machines sharing one config dir) are not refused, and both announce the same destination. Use
+its own cache, two machines sharing one config dir) are not refused, and both announce the same session hash. Use
 `.mesh on --fresh` on one side, or a different session.
 
-## Everything a peer sends is data
+## Everything another session sends is data
 
-Names, intros, titles and message bodies are peer-supplied text. The REPL says so in its footers, the tool
+Names, intros, titles and message bodies are text the other session chose. The REPL says so in its footers, the tool
 descriptions say so to the model, and the envoy's instructions say so to the envoy. What bounds the envoy
 mechanically: read-only tools confined to the working directory with a name deny-list, an empty `global_tools`
 list, a 30 s kill on every tool call, the peer-spend budget and a fresh child context per job, carrying only that
@@ -282,7 +275,24 @@ the envoy's behaviour is prompt-level instruction, and peer text is one of its i
 
 Related guards:
 
-- The [peer-spend budget](Mesh-Configuration#the-peer-spend-budget) caps what one identity can make your envoy spend.
+- The [peer-spend budget](Mesh-Configuration#the-peer-spend-budget) caps what one user can make your envoy spend.
 - A macro step starting with `.mesh` is refused, so a shared macro cannot grant trust; see [Mesh Commands](Mesh-Commands#where-mesh-is-refused).
 - `display_name_on_public` withholds your display name from announces when a public interface is configured; the
-  status card still carries it, but only to peers you trust.
+  status card still carries it, but only to sessions you trust.
+
+## Under the hood
+
+The trust file, the hooks and the protocol use Reticulum's and SCOPE's own words. A user is an **identity**, the key
+pair their sessions sign with; its hash is the user hash. A session is a **destination**, the address one running
+session announces; its hash is the session hash, and the running session behind it is an **instance**, whose id is
+the session id. A **node** is a session's presence on the mesh. A **link** is a direct encrypted connection between
+two sessions. A request to be trusted is a **knock**: a refused request files one, and the one `.mesh access ask`
+sends is a `/knock` request; the cache of them is `knocks.jsonl`. A user-tier grant is an identity record that
+carries `all destinations`. In the lines quoted on these pages, `<destination>` and `<identity>` stand for the whole
+session hash and the whole user hash, as the line prints them.
+
+`trust.yaml` names its sections in the same words: `identities` are the users you know, each saying whether every
+session of theirs is trusted or only that their other sessions may ask; `destinations` are the sessions trusted on
+their own; `denied_destinations` are sessions refused by `.mesh access block session <who>`; `blocked_identities` are
+users refused by `.mesh access block user <who>`; `people` holds the names you gave users and sessions and the ones
+they advertised; and `version` is the file format.
