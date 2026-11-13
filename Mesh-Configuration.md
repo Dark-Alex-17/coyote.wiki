@@ -213,22 +213,22 @@ therefore reach it only when it runs `.mesh messaging sync`, however often your 
 
 ## `collision_protection`
 
-What happens when a user you trusted with `.mesh access trust user` announces or claims an instance id whose
-record is bound to another identity, or that the peer table holds under another identity you trusted the same way;
+What happens when a user you trusted with `.mesh access trust user` announces or claims a session whose
+record is bound to another user's key, or that the peer table holds under another key you trusted the same way;
 see [Key changes](Mesh-Trust-Model#key-changes). A colliding record is marked either way; when the collision is found
-only in the peer table nothing is marked in either mode. With `false`, the default, the identity is served and you get a
-`warning:` line. With `true` the collision is judged before the identity grant, so the identity is refused and you
-get an `error:` line until you run `.mesh access trust session <new destination>`; only in this mode, and only for an identity
+only in the peer table nothing is marked in either mode. With `false`, the default, the new key is served and you get a
+`warning:` line. With `true` the collision is judged before the user grant, so the new key is refused and you
+get an `error:` line until you run `.mesh access trust session <new destination>`; only in this mode, and only for a user
 grant, does the verdict consult the peer table. A refusal found there is
-remembered for as long as the node runs from the refusal itself, whether or not its `error:` line reached you, so
-the old key's row ageing out of the table does not lift it. The memory names the key first heard holding the instance,
+remembered for as long as your session stays on the mesh from the refusal itself, whether or not its `error:` line reached you, so
+the old key's row ageing out of the table does not lift it. The memory names the key first heard holding the session,
 which it never refuses, whichever key presents first, and refuses the other key only while the key first heard stays
-trusted for all destinations: `.mesh access trust session <new destination>` admits the new key and clears the memory,
+trusted for every session: `.mesh access trust session <new destination>` admits the new key and clears the memory,
 `.mesh access block` of either key clears it too (`.mesh access block user <key>`), and `.mesh access revoke user <old key>` admits the new key for as long
 as the old one's trust stays taken back. The memory is in-process only (`peers.json` survives a restart, the memory does
 not), so after a restart the refusal stands only while the old key's row is still in the table.
-A destination you trusted explicitly is served in either mode, and an identity with no grant of its own is refused
-in either mode. It decides what this node serves; what it sends, and the trust column of `.mesh people list`, is
+A session you trusted on its own is served in either mode, and a key with no grant of its own is refused
+in either mode. It decides what your session serves; what it sends, and the trust column of `.mesh people list`, is
 unchanged. The setting is read at `.mesh on` and shown by `.mesh config show`.
 
 ## `fetch`
@@ -273,7 +273,7 @@ remembers its own threads, and the `envoy memory` row of `.mesh config show` and
 instance's store alone; `.mesh envoy memory forget all --dry-run` shows the total across every instance store.
 `.mesh envoy memory forget <identity|all> [thread]` wipes conversations at will, and
 `.mesh access block user` and `.mesh access forget user` sweep the user's threads from every instance store under the cache
-directory, whether or not the memory is on; see [Mesh Commands](Mesh-Commands#memory).
+directory, whether or not the memory is on; see [Mesh Commands](Mesh-Commands#mesh-envoy-memory-forget).
 
 ## Function calling
 
@@ -363,26 +363,28 @@ prefer to be called. Coyote shares the session name by default; the SCOPE spec's
 is often a project or customer codename. Set `share_session_name: false` where that matters. `person_name` is sent only
 when you configure it; nothing else, `display_name` included, is ever sent in its place.
 
-Both names go only to trusted peers, on the status card (which is served to trusted sessions alone); they are never put
+Both names go only to trusted sessions, on the status card (which is served to trusted sessions alone); they are never put
 in an announce, a knock or a message, never logged, and never used on the wire to address or decide anything: the
-identity and destination hashes do that. Each is cleaned and cut to 64 characters on both sides. The session name is
+user and session hashes do that. Each is cleaned and cut to 64 characters on both sides. The session name is
 captured into the snapshot the card is built from, like every other served datum; before the first snapshot the card
 reads both from configuration.
 
-A peer's card that this node trusts (both its user and its session proven) is remembered in `trust.yaml`'s `people:`
+The card of a session you trust (both its user and its session proven) is remembered in `trust.yaml`'s `people:`
 section: its `person_name` as that user's advertised name and its `session` as that session's advertised name, a later
 card replacing an earlier one. A name you set with `.mesh people name` always wins over an advertised one. Shown to a
-model, an advertised name is peer-supplied text and arrives fenced.
+model, an advertised name is text the other session chose and arrives fenced.
 
-The node also fetches a trusted session's card in the background: once after you trust it, once when it is first
+Your session also fetches a trusted session's card in the background: once after you trust it, once when it is first
 heard in a run, and at most once per session every 10 minutes. The fetch after you run `.mesh access trust session`
 or `.mesh access trust user` goes out whether or not that session has served you anything; every other background
-fetch asks only a session that served this node a card or a message in this run or the previous one. At most four
+fetch asks only a session that served you a card or a message in this run or the previous one. At most four
 status requests run at a time, `mesh__peers` listings included.
-After the peer refuses one (a peer that no longer trusts this session files that request as a knock, as it would any
-other), the background fetch stops for that session until the trust on either side changes (you trust it again, or it
-sends you a message) or you run `.mesh people status` for it. Background fetches never send a knock of their own, never
-ask the network for a path, and say nothing above the debug log.
+After the other session refuses one (one that does not trust you yet files that request as a request to be trusted, as
+it would any other), the background fetch stops for that session until the trust on either side changes (you trust it
+again, or it sends you a message) or you run `.mesh people status` for it. So when you trust a session before it
+trusts you, its name shows once you run `.mesh people status` for it after it trusted you back, or after its next
+message. Background fetches never send a request to be trusted of their own, never ask the network for a path, and say
+nothing above the debug log.
 
 ## Directories
 

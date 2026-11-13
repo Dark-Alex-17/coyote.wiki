@@ -302,25 +302,26 @@ Call the laptops A and B; every step runs on both unless it names one.
    [Joining with some interfaces down](#joining-with-some-interfaces-down).
 3. Seeing each other: `.mesh people list`. The laptop that joined second is listed on the first at once; the first is listed
    on the second only after its next announce, up to an hour later, and nothing hurries it (see
-   [Relay gotchas](#relay-gotchas)). Brand-new peers appear within an hour; known peers are reachable at once. Until
+   [Relay gotchas](#relay-gotchas)). Brand-new sessions appear within an hour; known sessions are reachable at once. Until
    then the answer is
    `No users or sessions heard yet. Sessions appear here as their announces arrive.`; after, a table with one row per
    session under the columns `user`, `session`, `trust`, `hops`, `last seen`, `state` and `hashes`; a peer just heard
    reads `<id8>`, `<dest8>`, `untrusted`, `1`, `12s ago`, an empty `state` cell and `<id8> / <dest8>` (`<dest8>` is
-   the first 8 characters of the destination, `<id8>` of the identity; `.mesh people name <id8> "name"` gives the
+   the first 8 characters of the session hash, `<id8>` of the user hash; `.mesh people name <id8> "name"` gives the
    user a name). Wait until both tables show the other.
-4. Trusting: the person at A reads A's `destination:` row from the block above (the `destination` row of `.mesh config show`
-   is the same value) to the person at B, over a call or the chat you already use, and B compares it character for
+4. Trusting: the person at A reads A's whole session hash, the `session hash` row of `.mesh config show`, to the
+   person at B, over a call or the chat you already use, and B compares it character for
    character. Once A is listed in B's `.mesh people list`, the 8 characters that table shows are enough to read aloud and
-   to type: `.mesh access trust session <A-dest8>`; the full hash is the out-of-band check and always works. On B:
-   `.mesh access trust session <A-destination>`. It previews
+   to type: `.mesh access trust session <A-dest8>`; the full hash is the out-of-band check and always works, also
+   before A is listed. On B: `.mesh access trust session <A-session-hash>`. It previews
    `This trusts <who>: that session can message you, ask your envoy and fetch the files you share.`, asks
    `Trust <who>?` and prints
    `Trusted <who> - added. <user> is now known - their other sessions may ask to be trusted - but only this session is trusted.`
    (`<who>` is the session as `<user> / <session>`).
-   Then the mirror on A with B's destination.
-   Once each side has trusted the other, `.mesh people list` on both shows the other with trust `trusted`.
-5. First exchange, on A: `.mesh messaging send <B-destination> "hello from A"`. It previews `This sends your text to ...`,
+   Then the mirror on A with B's session hash.
+   Once each side has trusted the other, `.mesh people list` on both shows the other with trust `trusted`, and
+   `.mesh people status <dest8>` shows the other's status card with its session name.
+5. First exchange, on A: `.mesh messaging send <B-dest8> "hello from A"`. It previews `This sends your text to ...`,
    asks `Send it?` and prints `Sent <id8> to <dest8> (via direct).` On B, between prompts:
    `[mesh:message] <A's user> / <A's session> said: hello from A; envoy replied: ...` once B's envoy has answered (a model
    call on B), and `.mesh messaging inbox` on B lists the message as `message . from ... . direct . HH:MM UTC . thread <id8>`
@@ -449,9 +450,9 @@ In each: `.session <name>`, then `.mesh on`. Then:
 1. `.mesh people list` in B lists A once A's announce lands (and vice versa). The side that joined second is listed at once;
    the side that joined first is listed only after its next heartbeat announce, up to an hour later (see
    [Relay gotchas](#relay-gotchas) below). Wait until both tables show the other before going on.
-2. `.mesh people status <A-destination>` in B is refused locally until B trusts A:
+2. `.mesh people status <A-session-hash>` in B is refused locally until B trusts A:
    `... Status is only requested from sessions you trust.`
-3. `.mesh access trust session <A-destination>` in B. Now B's request reaches A, and A drops it without a word: A has
+3. `.mesh access trust session <A-session-hash>` in B. Now B's request reaches A, and A drops it without a word: A has
    never trusted B or any session of B's, so B is a stranger, and a stranger's request is neither answered nor recorded. B waits
    out the 30 s request timeout and prints
    `no answer from "<A user> / <A session>" (<A dest8>): most likely it has not trusted this session (<B destination>). Its owner can run .mesh access trust session <B destination> (or .mesh access unblock session <B destination> if they blocked this session). A status request is answered live or not at all; nothing queues it for later.`
@@ -459,10 +460,10 @@ In each: `.session <name>`, then `.mesh on`. Then:
    while a refusal out loud (`"<user> / <session>" (<dest8>) refused the request: it has not trusted this session (<hash>). ...`,
    naming the command the refusing side's owner runs) is what a peer gets when its user is already known
    but the requesting session is not trusted (see
-   [Knocks](Mesh-Trust-Model#knocks)).
-4. `.mesh access trust session <B-destination>` in A.
-5. `.mesh people status <A-destination>` in B renders A's card.
-6. `.mesh messaging send <A-destination> "text"` in B previews `This sends your text to ...` and asks `Send it?` (or pass
+   [Requests to be trusted](Mesh-Trust-Model#requests-to-be-trusted)).
+4. `.mesh access trust session <B-session-hash>` in A.
+5. `.mesh people status <A-session-hash>` in B renders A's card.
+6. `.mesh messaging send <A-session-hash> "text"` in B previews `This sends your text to ...` and asks `Send it?` (or pass
    `--yes`); after `Sent <id8> to <dest8> (via direct).` the answer comes back: A's envoy answers (a model call on
    A) with a reply that carries `in_reply_to`. B opened no question for it, since only `mesh__ask` does, so B
    delivers the answer as a message: the idle line is `[mesh:message] <A's name> says: ...` and `.mesh messaging inbox` on B

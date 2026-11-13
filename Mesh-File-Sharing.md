@@ -1,16 +1,17 @@
-File sharing lets your session on the [Coyote Mesh](Mesh) serve files under its workspace root to the peers you
-trust, and fetch the files a trusted peer serves. You decide which files travel by writing the share set with
+File sharing lets your session on the [Coyote Mesh](Mesh) serve files under its workspace root to the sessions you
+trust, and fetch the files a trusted session serves. You decide which files travel by writing the share set with
 `.mesh files allow` and `.mesh files deny`; the exceptions to it are grants, which you write by hand (`.mesh files grant`) or by
-attaching a file to a message. The model reads a peer's files through `mesh__list` and `mesh__fetch` and asks for
+attaching a file to a message. The model reads another session's files through `mesh__list` and `mesh__fetch` and asks for
 ones it is not offered with `mesh__request_access`. This page is what you see at the keyboard: the share rules, the
-verbs, where fetched files land, and what a peer can learn. The verbs are also listed with every other `.mesh` verb on
-[Mesh Commands](Mesh-Commands).
+`.mesh files` commands, where fetched files land, and what another session can learn. The commands are also listed
+with every other `.mesh` command under [files](Mesh-Commands#files) on Mesh Commands.
 
-A few words come up throughout. An **identity** is the key pair a node signs with. A **destination** is the address
-peers send to; one identity can run several sessions, each an instance with its own destination. A message travels
-**store-and-forward** when a propagation node holds it for a recipient who is offline until they fetch it. The
-**envoy** is the built-in agent that answers trusted peers for you. Trusting a peer at all is covered on
-[Mesh Trust Model](Mesh-Trust-Model).
+A few words come up throughout. A **user** is a person or an installation; one user can run several **sessions**,
+and every line names one as `<user> / <session>`. A **peer** is any other session. A message travels
+**store-and-forward** when a propagation node holds it for a session that is away until it fetches it. The
+**envoy** is the built-in agent that answers trusted sessions for you. Trusting a session at all is covered on
+[Mesh Trust Model](Mesh-Trust-Model). Under the hood a user is a Reticulum identity and a session a destination;
+`<dest8>` in the lines below is the first 8 characters of a session hash.
 
 The wire side is specified separately as SCOPE; the full specification lives in the scope-protocol repository,
 https://github.com/Dark-Alex-17/scope-protocol. You do not need it to share files.
@@ -293,16 +294,16 @@ Usage: .mesh files request <destination> <path>... [--reason "text"] [--yes]
   Ask a trusted peer's human for access to files it does not share yet
 ```
 
-The human side of `mesh__request_access`: it asks a trusted peer's human to let this node read files the peer does
-not share yet, and the peer decides with its own `.mesh files grant` or `.mesh files refuse`. The request is held to the rules
+The human side of `mesh__request_access`: it asks the user of a trusted session to let you read files that session does
+not share yet, and they decide with their own `.mesh files grant` or `.mesh files refuse`. The request is held to the rules
 the peer would refuse it by before anything is asked: at most 16 paths, a reason of at most 500 characters (quote it
 when it has spaces), and paths spelled the way the peer's tree spells them: relative to its share root, as
-`mesh__list` shows them or the peer's own `.mesh files list --effective --all` prints them (`.mesh files list` on this node
-lists this node's files, not the peer's). After the
+`mesh__list` shows them or the peer's own `.mesh files list --effective --all` prints them (`.mesh files list` on your
+side lists your files, not the peer's). After the
 confirmation (`--yes` skips it) the verb prints `Asking <dest8> for <n> path(s); Ctrl-C cancels...`, then an empty
 line, then the request's id and what became of it: `pending` (the decision arrives later as a `[mesh:reply]` idle
 line and `.mesh messaging inbox` lists it), `granted until <rfc3339>` with the `.mesh files fetch` command that collects the file,
-or `refused` when the same request is already waiting or the peer holds as many of this node's requests as it
+or `refused` when the same request is already waiting or the peer holds as many of your requests as it
 allows. The lines are quoted on [Mesh Commands](Mesh-Commands#mesh-files-request).
 
 ### `.mesh files fetch`
@@ -325,16 +326,16 @@ then one of:
 |----------------|-----------------------------------------------------------------------------------------------------------|
 | staged         | `` Staged `docs/guide.md` from <dest8>: 4213 bytes, sha256 <hex>, at <inbox path>. `` then `The file is the peer's; move it into the tree yourself if you want it there.` |
 | not modified   | `` The peer's copy of `docs/guide.md` still has the sha256 you hold; nothing was fetched. `` (with `--if-sha256`) |
-| not shared     | `` <dest8> did not serve `docs/guide.md`: either it is not shared with this node or it does not exist there - a peer never says which. To get it, ask the person at that node to run .mesh files allow docs/guide.md, or let the model request access with mesh__request_access. `` |
-| not shared, attachment already fetched | `` `docs/guide.md` was a one-time attachment from <dest8> and this node already fetched it (staged at <inbox path>). Ask for it again with .mesh messaging send <dest8> if you need a fresh copy. ``; ` That copy is no longer at that path.` follows when the staged copy is gone |
-| not shared, grant expired | `` The grant for `docs/guide.md` from <dest8> expired at <time>; ask again with mesh__request_access, or ask the person at that node to run .mesh files allow docs/guide.md. `` |
+| not shared     | `` <dest8> did not serve `docs/guide.md`: either it is not shared with you or it does not exist there - a peer never says which. To get it, ask the user of <dest8> to run .mesh files allow docs/guide.md, or let the model request access with mesh__request_access. `` |
+| not shared, attachment already fetched | `` `docs/guide.md` was a one-time attachment from <dest8> and you already fetched it (staged at <inbox path>). Ask for it again with .mesh messaging send <dest8> if you need a fresh copy. ``; ` That copy is no longer at that path.` follows when the staged copy is gone |
+| not shared, grant expired | `` The grant for `docs/guide.md` from <dest8> expired at <time>; ask again with mesh__request_access, or ask the user of <dest8> to run .mesh files allow docs/guide.md. `` |
 | too large      | `` <dest8> serves files of at most <limit> bytes and `docs/guide.md` is larger. Ask <dest8>'s human for a smaller copy, or for the file another way. `` |
-| no file service | `<dest8> does not share files; it may run an older Coyote or have sharing off. .mesh people info <dest8> shows what its last status card advertises; ask the person at that node to upgrade or turn sharing on, then try again.` |
+| no file service | `<dest8> does not share files; it may run an older Coyote or have sharing off. .mesh people info <dest8> shows what its last status card advertises; ask the user of <dest8> to upgrade or turn sharing on, then try again.` |
 
-Only the `not shared, grant expired` row is checked once the peer has answered `not_shared`, from what this node
-remembers about the peer: a grant it was given that has run out. The peer's answer is the same `not_shared` either
+Only the `not shared, grant expired` row is checked once the peer has answered `not_shared`, from what you
+remember about the peer: a grant you were given that has run out. The peer's answer is the same `not_shared` either
 way; nothing on the wire changes. The `not shared, attachment already fetched` row is answered first, locally: a
-one-time attachment this node already fetched is answered from this node's own records before any `Fetching ...` line
+one-time attachment you already fetched is answered from your own records before any `Fetching ...` line
 and without asking the peer, unless a grant on the path is still running, the path was on a `mesh__list` page heard
 since the peer's last unprefixed first page, or the peer attached it again and that attachment is not fetched yet.
 That answer is the `attachment already fetched` row followed by
@@ -349,8 +350,8 @@ A path the mesh does not carry is refused before the request:
 `--if-sha256` takes the 64-hex sha256 a previous fetch printed. Ctrl-C prints `` Fetch of `<path>` interrupted; nothing was staged. ``
 The bytes are never printed.
 
-TAB offers: the heard peers this node trusts, the ones whose last status card lists the `fetch` capability tagged
-`... . fetch` and none hidden for a card not heard yet, then the paths this node has a claim on from that peer -
+TAB offers: the heard sessions you trust, the ones whose last status card lists the `fetch` capability tagged
+`... . fetch` and none hidden for a card not heard yet, then the paths you have a claim on from that session -
 unfetched attachment references (`attachment from <msg id8>, not fetched`), unexpired grants (`granted until <time>`
 or `granted, standing`), then the last `mesh__list` listing (`<size> B . listed <age>`), each path once - then
 `--if-sha256 `.
@@ -423,7 +424,7 @@ protected from serving.
   back are answered byte for byte alike. There is no existence oracle.
 - Only a path that breaks the wire grammar hears which rule it broke, and only a file the peer could otherwise
   fetch hears `too_large`.
-- A peer this node does not trust is refused as any other request is; see [Mesh Trust Model](Mesh-Trust-Model).
+- A session you do not trust is refused as any other request is; see [Mesh Trust Model](Mesh-Trust-Model).
 
 ## What the model sees
 
@@ -463,7 +464,7 @@ are peer-chosen data to pass back to `mesh__fetch` and nowhere else.
 
 | Setting / constant             | Value                           | Meaning                                                                 |
 |--------------------------------|---------------------------------|-------------------------------------------------------------------------|
-| `mesh.fetch.max_bytes`         | default 4194304 (1 to 4194304)  | the largest file this node serves to a peer                             |
+| `mesh.fetch.max_bytes`         | default 4194304 (1 to 4194304)  | the largest file your session serves to another                         |
 | `mesh.fetch.inline_max_bytes`  | default 65536 (1 to 98304)      | the largest file a peer may attach inline to a message; larger ones are dropped by the receiver |
 | inline fetch text              | 32768 bytes                     | the largest fetched file whose UTF-8 text `mesh__fetch` also returns inline |
 | fetch timeout                  | 120 s                           | per `.mesh files fetch` / `mesh__fetch` request                               |
@@ -474,7 +475,7 @@ are peer-chosen data to pass back to `mesh__fetch` and nowhere else.
 
 > A size refusal names the limit of the node that holds it. From `.mesh files fetch` it is the peer's `max_bytes`:
 > `` <dest8> serves files of at most <limit> bytes and `docs/guide.md` is larger. Ask <dest8>'s human for a smaller copy, or for the file another way. ``
-> From `.mesh files grant`, judging a requested file against this node's own `mesh.fetch.max_bytes` before anything is
+> From `.mesh files grant`, judging a requested file against your own `mesh.fetch.max_bytes` before anything is
 > granted:
 > `` `docs/big.bin` would not be served even once granted (it is <size> and you serve at most <limit> bytes); refuse the request with `.mesh files refuse <id>`, or lift the rule first. ``
 
@@ -496,6 +497,6 @@ Three hooks cover the file side; the variables and the rest of the mesh events a
 
 | Event                   | Fires when                                              |
 |-------------------------|---------------------------------------------------------|
-| `mesh.fetch.served`     | a peer fetched a file this node serves (size and the first 8 hex of the sha256; never the path) |
-| `mesh.access.requested` | a trusted peer asked for paths this node does not share |
+| `mesh.fetch.served`     | another session fetched a file you serve (size and the first 8 hex of the sha256; never the path) |
+| `mesh.access.requested` | a trusted session asked for paths you do not share |
 | `mesh.access.decided`   | `.mesh files grant` or `.mesh files refuse` answered one (`granted` or `denied`) |

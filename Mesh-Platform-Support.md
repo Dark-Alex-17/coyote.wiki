@@ -109,7 +109,7 @@ machines through joining, trusting, messaging, a knock and a key rotation, and s
 2. W1: `coyote`, `.session w1`, `.mesh on`.
    Expect: the preview names `local rnsd at 127.0.0.1:37428: every node reachable through this host's rnsd`; after confirming,
    `Joined the mesh as you / w1 (<dest8>); .mesh help shows the commands and what they mean.`, and `.mesh config show`
-   lists the `identity`, `destination`, `instance` and interface rows.
+   lists the `user hash`, `session hash`, `session id` and interface rows.
    `%APPDATA%\coyote\mesh\identity.key` exists and `icacls` on it shows a single entry for your user with `(F)` and
    nothing inherited. No FAT32/exFAT warning on NTFS. Hook log: `mesh.started` with
    `COYOTE_MESH_INTERFACES=local`.
