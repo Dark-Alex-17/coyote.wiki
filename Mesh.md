@@ -8,6 +8,113 @@ are working on, and handing a file to a teammate's session without a shared driv
 serial lines and gives every participant a cryptographic identity, and over LXMF, the messaging layer built on top of
 it.
 
+### Users, sessions and envoys
+
+Three things live on the mesh, and every command and every line speaks of them:
+
+- A **user** is a person or an installation: everything on one config dir is one user. You are `you`.
+- A **session** is one running Coyote session of a user. One user can run several (`you / dev` and `you / review`
+  on one laptop, say), and every line names a session as `<user> / <session>`, such as `Bea / review`.
+- An **envoy** is the agent that answers other sessions for yours, from a brief of what your session is doing, so a
+  question like "what are you working on?" does not interrupt you. Anything that needs a decision it passes to you.
+
+Nothing reaches you until you **trust** it: only a trusted session can message you, ask your envoy or fetch the files
+you share. You trust one session (`.mesh access trust session <who>`) or every session of a user, now and later
+(`.mesh access trust user <who>`). A user or a session shows the name you gave it with `.mesh people name`, else the
+name it advertised, else its short hash. The commands are grouped the same way: `.mesh help` lists the groups,
+`.mesh <group>` the commands of one, and [Mesh Commands](Mesh-Commands) has every one of them.
+
+### The first five minutes
+
+Alice and Bea each run Coyote with the daemon described under **Which setup?** below. Alice names her session and
+joins; `.mesh on` previews what leaves the machine, asks, and then prints one line:
+
+```text
+> .session dev
+> .mesh on
+Joined the mesh as you / dev (ef4e4c9f); .mesh help shows the commands and what they mean.
+```
+
+Bea does the same in her session `review`. Each reads her whole session hash from the `session hash` row of
+`.mesh config show` and gives it to the other over a channel they already trust (a call, the chat they use anyway).
+Alice lists who she has heard:
+
+```text
+> .mesh people list
+┌──────────┬──────────┬───────────┬──────┬───────────┬───────┬─────────────────────┐
+│ user     ┆ session  ┆ trust     ┆ hops ┆ last seen ┆ state ┆ hashes              │
+╞══════════╪══════════╪═══════════╪══════╪═══════════╪═══════╪═════════════════════╡
+│ 5ad7e82c ┆ 5ab7189b ┆ untrusted ┆    2 ┆ 18s ago   ┆       ┆ 5ad7e82c / 5ab7189b │
+└──────────┴──────────┴───────────┴──────┴───────────┴───────┴─────────────────────┘
+1 user and 1 session.
+`.mesh people help` says what the columns, states and names mean.
+```
+
+Bea shows as short hashes, since Alice has no name for her yet. Alice compares the session hash with the one Bea gave
+her, character for character, and trusts that session with the whole hash; Bea does the same with Alice's:
+
+```text
+> .mesh access trust session 5ab7189b<the other 24 characters>
+This trusts 5ad7e82c / 5ab7189b: that session can message you, ask your envoy and fetch the files you share.
+Trusted 5ad7e82c / 5ab7189b - added. 5ad7e82c is now known - their other sessions may ask to be trusted - but only this session is trusted.
+```
+
+Either may go first. A session that joined after you is not in your list until it announces again, so the command
+first asks the mesh for it (`Asking the mesh for <dest8>'s announce; Ctrl-C cancels...`); that is why the whole hash
+is typed. Once both have trusted each other, Alice can read Bea's status card, which carries her session's name:
+
+```text
+> .mesh people status 5ab7189b
+Asking 5ab7189b for its status card; Ctrl-C cancels...
+
+name: bea
+session: review
+objective: (none)
+caps: fetch
+state: idle
+since: 5s ago
+snapshot: 4s old when served
+served: 0s ago
+```
+
+Alice gives Bea a name of her own, which stays on her computer, and the list reads in names:
+
+```text
+> .mesh people name 5ad7e82c "Bea"
+5ad7e82c is now Bea; type `Bea` in place of its hash (5ad7e82c). The name stays on this computer and is never sent to anyone.
+> .mesh people list
+┌──────┬─────────┬─────────┬──────┬───────────┬───────┬─────────────────────┐
+│ user ┆ session ┆ trust   ┆ hops ┆ last seen ┆ state ┆ hashes              │
+╞══════╪═════════╪═════════╪══════╪═══════════╪═══════╪═════════════════════╡
+│ Bea  ┆ review  ┆ trusted ┆    2 ┆ 1m ago    ┆       ┆ 5ad7e82c / 5ab7189b │
+└──────┴─────────┴─────────┴──────┴───────────┴───────┴─────────────────────┘
+1 user and 1 session.
+`.mesh people help` says what the columns, states and names mean.
+```
+
+Now she sends a message in her own words (the confirmation is answered here with `--yes`):
+
+```text
+> .mesh messaging send Bea/review --yes "Are you still on the parser bug?"
+This sends your text to Bea / review (5ab7189b, trust: trusted) over the mesh.
+Sent 4ee2af25 to 5ab7189b (via direct).
+```
+
+Bea's envoy answers it from her brief. Bea reads both the message and her envoy's answer in her inbox, and Alice reads
+the answer in hers; reading the inbox empties nothing, and `new` marks what you had not seen:
+
+```text
+> .mesh messaging inbox
+message . from ec11f603 / dev (ef4e4c9f) . direct . 07:40 UTC . thread 4ee2af25 . new
+  Are you still on the parser bug?
+
+you -> ec11f603 / dev (ef4e4c9f) . direct . 07:40 UTC . answering 4ee2af25 . new
+  <what her envoy answered>
+```
+
+From here, `.mesh people`, `.mesh access`, `.mesh messaging`, `.mesh envoy`, `.mesh files` and `.mesh config` each
+list their commands and what their words mean.
+
 The mesh is off by default: with `mesh.enabled: false` nothing starts, no socket opens and no identity is created. A
 session joins the mesh when you type `.mesh on`, or, with `mesh.enabled: true` in `config.yaml`, whenever the REPL has
 a session: at start with `--session`, or when you enter one with `.session <name>` or `.agent <name> <session>`;
@@ -17,18 +124,8 @@ sets, because every message travels through tools.
 
 The wire protocol is specified separately as SCOPE; the full specification lives in the
 [scope-protocol repository](https://github.com/Dark-Alex-17/scope-protocol). You do not need it to use the mesh. This
-page and the ones it links to cover running and operating a node.
-
-A few Reticulum words come up throughout. An **identity** is the key pair a node signs with. A **destination** is the
-address peers send to. An **announce** is the periodic "I am here" broadcast by which nodes learn of each other. A
-**link** is a direct encrypted connection between two nodes. A **relay** is a node that forwards traffic between others
-(Reticulum calls it a transport node). A **propagation node** holds a message for a recipient who is offline until they
-fetch it; that is what "store-and-forward" means below, and `lxmd` is the reference program for it. **rnsd** is the
-Reticulum daemon, a small background program that owns the network interfaces so several programs on one machine can
-share them; its **AutoInterface** finds other machines on the same local network by itself. **Loopback** is 127.0.0.1,
-the machine itself. A **knock** is a request to be trusted: your side records one when a user you know (you trusted
-them, or another session of theirs, before) asks from a session you have not trusted yet, and `.mesh access ask` sends one on purpose. A
-**hop** is one relay a packet passes through on its way to a peer; the fewer, the nearer.
+page and the ones it links to cover running and operating the mesh; the words it borrows from the protocol are
+explained under [Under the hood](#under-the-hood) below.
 
 **Which setup?** Coyote does not manage network interfaces itself. It talks to the mesh through a small daemon or
 relay that does, and the only question is where that daemon runs:
@@ -51,39 +148,54 @@ Sessions exchange nothing until they are mutually trusted, that is until each si
 ([Mesh Trust Model](Mesh-Trust-Model)); there is no interface-level switch and none is needed. Other transports
 (RNode/LoRa, I2P, UDP, serial) are configured in rnsd and reached through the local rnsd.
 
-Your own sessions are the exception: every session on one config dir shares one identity, and that identity trusts
-itself. The first `.mesh on` on a fresh config dir creates the identity and writes its grant to `trust.yaml`, labelled
-"this node" and covering every destination, so two sessions there can message each other with no trust command. An
-install that already had an identity gets the same grant once, on its first start after the upgrade, and `.mesh on`
-then prints one line naming it and the `.mesh access revoke user <identity>` command that takes it back. The grant is
+Your own sessions are the exception: every session on one config dir is the same user, `you`, and you trust yourself.
+The first `.mesh on` on a fresh config dir creates your key and writes that grant to `trust.yaml`, labelled
+"this node" and covering every session of yours, so two sessions there can message each other with no trust command.
+An install that already had a key gets the same grant once, on its first start after the upgrade, and `.mesh on`
+then prints one line naming it and the `.mesh access revoke user <user>` command that takes it back. The grant is
 written once per config dir (the trust list records that the grant was made once): after `.mesh access revoke user`
-a restart does not grant it again, an identity you blocked gets no grant, and a grant you made yourself keeps its
-label. `.mesh config rotate-identity` moves the grant to the new key and retires the old identity's, unless you had taken it back,
-in which case the new key is not granted either. `.mesh access block session <who>` on
-one of your own sessions still refuses that session while your other sessions are served, since a block on an
-instance outranks the identity grant.
+a restart does not grant it again, a user you blocked gets no grant, and a grant you made yourself keeps its
+label. `.mesh config rotate-identity` moves the grant to the new key and retires the old key's, unless you had taken
+it back, in which case the new key is not granted either. `.mesh access block session <who>` on one of your own
+sessions still refuses that session while your other sessions are served, since a block on a session outranks the
+grant to its user.
 
 All of it is on [Mesh Deployment](Mesh-Deployment).
 
+### Under the hood
+
+The rest of the mesh pages borrow a few protocol words where a setting, a file or a hash needs them. A user is a
+Reticulum **identity**, the key pair one config dir signs with; its hash is the user hash. A session is a
+**destination**, the address one running session announces; its hash is the session hash, derived from the user's
+key and the session's own id (the **instance id** kept in the session file). A session's **node** is its presence on
+the mesh, which `.mesh on` starts. An **announce** is the periodic "I am here" broadcast by which sessions learn of
+each other. A **link** is a direct encrypted connection between two sessions. A **peer** is any other session. A
+**relay** forwards traffic between others (Reticulum calls it a transport node). A **propagation node** holds a
+message for a session that is away until it fetches it; that is what "store-and-forward" means below, and `lxmd` is
+the reference program for it. **rnsd** is the Reticulum daemon, a small background program that owns the network
+interfaces so several programs on one machine can share them; its **AutoInterface** finds other machines on the same
+local network by itself. **Loopback** is 127.0.0.1, the machine itself. A request to be trusted is a **knock** on the
+wire. A **hop** is one relay a packet passes through on its way to a session; the fewer, the nearer.
+
 ## How it works
 
-Three identifiers matter:
+Three identifiers matter, each shown by `.mesh config show`:
 
-| Identifier      | What it is                      | Where it lives                                                                       |
-|-----------------|---------------------------------|--------------------------------------------------------------------------------------|
-| **identity**    | one key pair per config dir     | `<COYOTE_CONFIG_DIR>/mesh/identity.key`, created on the first `.mesh on`             |
-| **instance id** | one id per session              | `mesh_instance_id` in the session file, created on the first `.mesh on`; `.fork` creates a new one |
-| **destination** | the address peers send to       | derived from `scope.session.<instance_id>` and the identity ([SCOPE spec](https://github.com/Dark-Alex-17/scope-protocol)) |
+| Row in `.mesh config show` | What it is                                    | Where it lives                                                                       |
+|----------------------------|-----------------------------------------------|--------------------------------------------------------------------------------------|
+| **user hash**              | you: one key pair per config dir (the identity) | `<COYOTE_CONFIG_DIR>/mesh/identity.key`, created on the first `.mesh on`             |
+| **session id**             | one id per session (the instance id)          | `mesh_instance_id` in the session file, created on the first `.mesh on`; `.fork` creates a new one |
+| **session hash**           | the session's address on the mesh (the destination) | derived from `scope.session.<instance_id>` and your key ([SCOPE spec](https://github.com/Dark-Alex-17/scope-protocol)) |
 
-The destination stays the same across restarts of the same session and changes with `.mesh on --fresh`. Because it is
-derived from the session file, the mesh needs a named session (`.session <name>`):
+The session hash stays the same across restarts of the same session and changes with `.mesh on --fresh`. Because it
+is derived from the session file, the mesh needs a named session (`.session <name>`):
 
 ```text
 Mesh needs a session: your address on the mesh comes from an id kept in the session file. Run `.session <name>` first.
 ```
 
-While the mesh is on, the node announces its destination hash and the protocol version, at join and then hourly.
-Brand-new peers appear within an hour; known peers are reachable at once. Your
+While the mesh is on, your session announces its session hash and the protocol version, at join and then hourly.
+Brand-new sessions appear within an hour; known sessions are reachable at once. Your
 `display_name` travels in the announce only when you set it, and is left out of every announce, on every interface,
 while any `public` entry is configured, unless `display_name_on_public` is true. A session running an agent announces
 `<display_name> . <agent>` (for example `alice . pr-reviewer`), set when the node joins; the agent part is shortened to
@@ -102,32 +214,36 @@ list there and nothing else; nothing is auto-detected:
 
 See [Mesh Deployment](Mesh-Deployment) for all four.
 
-`.mesh on` shows you what will leave this machine before anything does: the announce (destination hash and protocol
-version), the display name if one is set, and the status card, served to trusted peers on request only, and the brief
+`.mesh on` shows you what will leave this machine before anything does: the announce (session hash and protocol
+version), the display name if one is set, and the status card, served to trusted sessions on request only, and the brief
 your envoy answers them from.
 
 ## Quick start
 
+The [first five minutes](#the-first-five-minutes) above, as a list:
+
 ```text
 .session dev
-.mesh on                             # preview, then confirm
-.mesh people list                          # lists nodes as their announces arrive
-.mesh access trust session <who>            # on BOTH sides, after verifying the hash out of band
+.mesh on                                   # preview, then confirm
+.mesh people list                          # the users and sessions heard so far
+.mesh access trust session <session hash>  # on BOTH sides, after verifying the hash out of band
+.mesh people status <session>              # their status card, with the session's name
 .mesh people name <user> "name"            # what you call them; shown everywhere as <user> / <session>
-.mesh people status <session>               # the peer's status card
-.mesh messaging send <destination> "text"   # your own words, no model involved
+.mesh messaging send <session> "text"      # your own words, no model involved
+.mesh messaging inbox                      # what other sessions sent you, and the answers
 .mesh off
 ```
 
 A successful `.mesh on` prints one line, `Joined the mesh as you / <session> (<dest8>); .mesh help shows the commands and what they mean.`,
-and `.mesh config show` lists the whole hashes. The hash to verify is the other side's `destination` row there: read it to each other over a channel you
-already trust (a call, the chat you use anyway) and compare it character for character; `.mesh access trust` takes that
-destination. Either side may join first: a verb typed with a destination this node has not heard announce yet
+and `.mesh config show` lists the whole hashes. The hash to verify is the other side's `session hash` row there: read
+it to each other over a channel you already trust (a call, the chat you use anyway) and compare it character for
+character; `.mesh access trust session` takes that hash. Either side may join first: a command typed with a session
+hash you have not heard announce yet
 (`.mesh access trust`, `.mesh people info`, `.mesh access ask`, `.mesh people status`, `.mesh messaging send`,
-`.mesh files fetch`) asks the mesh for that destination's announce once, waits a few seconds for it, then carries on;
+`.mesh files fetch`) asks the mesh for that session's announce once, waits a few seconds for it, then carries on;
 if nothing answers, check the hash or wait for its announce in
-`.mesh people list`. The peer's envoy, the built-in agent described below, answers a `.mesh messaging send`; the person at that
-keyboard sees your text as well, in `.mesh messaging inbox`. Every verb is on [Mesh Commands](Mesh-Commands); the per-host
+`.mesh people list`. The other session's envoy, the built-in agent described below, answers a `.mesh messaging send`;
+its user sees your text as well, in `.mesh messaging inbox`. Every command is on [Mesh Commands](Mesh-Commands); the per-host
 daemon setup is on [Mesh Deployment](Mesh-Deployment). Two laptops? See
 [Two laptops on one network](Mesh-Deployment#two-laptops-on-one-network) on Mesh Deployment.
 
@@ -222,7 +338,7 @@ A failed send comes back as `status: error` with one of these kinds: `not_truste
 A peer that knows you but has not trusted the session asking refuses the request itself,
 and every tool that asked it (`mesh__send`, `mesh__fetch`, `mesh__list`, `mesh__request_access`, a `mesh__broadcast`
 recipient) reports `kind: "refused"`, the `message` the REPL prints for it (see
-[Mesh Trust Model](Mesh-Trust-Model#knocks)) and the same `next_action`, which a `mesh__peers` row carries beside its `status_error`:
+[Mesh Trust Model](Mesh-Trust-Model#requests-to-be-trusted)) and the same `next_action`, which a `mesh__peers` row carries beside its `status_error`:
 `Nothing on your side unblocks it: ask the person at "<user> / <session>" (<dest8>) to run .mesh access trust session <hash>; unless that peer blocked this session or saw your key change, the request already reached them as a request to be trusted (.mesh access requests on their side).`
 When no name is known for the peer, the bare `<dest8>` stands in for `"<user> / <session>" (<dest8>)`.
 
@@ -393,7 +509,7 @@ forget every thread of the user, whichever of their sessions it was held for, in
 cache directory whose index can be read (a store whose index cannot be read is counted and named so you can empty it
 with `.mesh envoy memory forget all`), while
 `.mesh access revoke session`, `.mesh access revoke user` (the user stays known but not trusted) and
-`.mesh access block session` leave them. To wipe at will, `.mesh envoy memory forget <identity|all> [thread]` ([Mesh Commands](Mesh-Commands#memory)); it works
+`.mesh access block session` leave them. To wipe at will, `.mesh envoy memory forget <user|all> [thread]` ([Mesh Commands](Mesh-Commands#mesh-envoy-memory-forget)); it works
 with the node off and the memory off. `.mesh status` and `.mesh config show` show an `envoy memory` line: `off`, or how many
 conversations of how many identities are held. The records live owner-only under
 `<COYOTE_CACHE_DIR>/mesh/envoy-sessions/<instance id>/`, one `<key>.yaml` per conversation beside an `index.json`; see
@@ -461,10 +577,10 @@ Under `<COYOTE_CONFIG_DIR>/mesh/`, state you curate (keep it, back it up):
 
 | File                          | Purpose                                                    |
 |-------------------------------|------------------------------------------------------------|
-| `identity.key`                | The 64-byte private key, owner-only                        |
-| `identity.key.lock`           | Held by every running node on this config dir              |
-| `identity.predecessors.jsonl` | Hashes of identities retired by `.mesh config rotate-identity`             |
-| `trust.yaml`                  | The trust list; created on the first `.mesh on`, with this node's own grant |
+| `identity.key`                | Your key: the 64-byte private key, owner-only              |
+| `identity.key.lock`           | Held by every session of this config dir that is on the mesh |
+| `identity.predecessors.jsonl` | User hashes of the keys retired by `.mesh config rotate-identity` |
+| `trust.yaml`                  | The trust list and the names of people; created on the first `.mesh on`, with your own grant |
 | `trust.yaml.lock`             | Held by whichever session is writing the trust list        |
 | `shares.yaml`                 | The global share rules (`allow`, `deny`, `override`)       |
 | `shares.yaml.lock`            | Held by whichever session is writing a share list          |
@@ -476,14 +592,14 @@ Under `<COYOTE_CACHE_DIR>/mesh/`, state that is safe to lose:
 
 | File                          | Purpose                                                    |
 |-------------------------------|------------------------------------------------------------|
-| `<instance_id>.lock`          | One process per session node per cache dir                 |
-| `peers.json`                  | The peer table, with each peer's announced public key      |
-| `knocks.jsonl` (+ `.lock`)    | The knock cache                                            |
-| `pending-<instance_id>.jsonl` | Questions this node asked; `.mesh messaging sent` lists every session's |
+| `<instance_id>.lock`          | One process per session per cache dir                      |
+| `peers.json`                  | The sessions heard, with each one's announced public key   |
+| `knocks.jsonl` (+ `.lock`)    | The requests to be trusted that `.mesh access requests` lists |
+| `pending-<instance_id>.jsonl` | Questions this session asked; `.mesh messaging sent` lists every session's |
 | `inbound-<instance_id>.jsonl` | Questions peers escalated to you and their access requests |
 | `grants-<instance_id>.jsonl`  | One-off grants lent to peers                               |
 | `sent-threads-<instance_id>.json` | The threads this session sent or received, which its `mesh__send` and `mesh__ask` accept as `thread`; another session's are refused, a resumed session keeps its own and a fork starts with none; owner-only. At most 1024 in all, and the oldest received thread goes first, so a peer cannot push out a thread you started. A shared `sent-threads.json` (and its `.lock`) left by an earlier Coyote is deleted unread |
-| `inbox/<instance_id>/`        | Files peers sent inline and files this node fetched, staged per peer; never swept on their own (`mesh.fetch.inbox_dir` moves it) |
+| `inbox/<instance_id>/`        | Files other sessions sent inline and files this session fetched, staged per peer; never swept on their own (`mesh.fetch.inbox_dir` moves it) |
 | `envoy-sessions/<instance_id>/` | What the envoy remembers of each trusted peer's conversations, one `<key>.yaml` per (identity, id of the message that opened the conversation) and an `index.json`, owner-only; absent while `mesh.envoy_memory.enabled` is false |
 | `propagation.json` (+ `.lock`)| The propagation sync store                                 |
 | `propagation-nodes.json`      | The propagation nodes heard, so a restarted node can sync before their next announce; a node not heard for a day (four of lxmd's default announce intervals) ages out |
@@ -542,9 +658,9 @@ sudo scripts/mesh-netns/teardown.sh
 
 ## Pages
 
-- [Mesh Commands](Mesh-Commands): every `.mesh` verb and what it prints
+- [Mesh Commands](Mesh-Commands): the command tree, every group and command and what it prints
 - [Mesh Configuration](Mesh-Configuration): the `mesh:` block, validation and the peer-spend budget
-- [Mesh Trust Model](Mesh-Trust-Model): trust tiers, knocks, refusal and block, key changes and rotation
+- [Mesh Trust Model](Mesh-Trust-Model): trusting users and sessions, requests to be trusted, revoke and block, key changes and rotation
 - [Mesh File Sharing](Mesh-File-Sharing): the share set, grants, fetching and the staging inbox
 - [Mesh Deployment](Mesh-Deployment): the local rnsd every session dials, two laptops on one network, team relays and propagation nodes, running without rnsd
 - [Mesh Containers](Mesh-Containers): running Coyote in a container with the mesh on
