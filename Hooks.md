@@ -495,7 +495,7 @@ gets through. No mesh event writes a payload file.
 - `COYOTE_MESH_MESSAGE_ID`: the bulletin's id.
 - `COYOTE_MESH_RECIPIENTS`, `COYOTE_MESH_DELIVERED`, `COYOTE_MESH_STORED`, `COYOTE_MESH_UNREACHABLE`,
   `COYOTE_MESH_REFUSED`, `COYOTE_MESH_THROTTLED`, `COYOTE_MESH_RETRY_LATER`: integer tallies (throttled: the peer
-  was busy with a message from this identity; retry later: a wait ran out short of the peer's silence).
+  was busy with a message from you; retry later: a wait ran out short of the peer's silence).
 
 `mesh.brief.updated`:
 

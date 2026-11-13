@@ -127,7 +127,7 @@ machines through joining, trusting, messaging, a knock and a key rotation, and s
    Hook: `mesh.trust.granted` with `COYOTE_MESH_TRUST_TIER=destination`.
 6. W2: `.mesh people status <W1-destination>` again.
    Expect: `Asking <short> for its status card; Ctrl-C cancels...`, then after the 30 s request timeout
-   `no answer from <W1 dest8>: most likely it has not trusted this session (<W2 destination>). Its owner can run .mesh access trust session <W2 destination> (or .mesh access unblock session <W2 destination> if they blocked this session). A status request is answered live or not at all; nothing queues it for later.`
+   `no answer from "<W1's user> / <W1's session>" (<W1 dest8>): most likely it has not trusted this session (<W2 destination>). Its owner can run .mesh access trust session <W2 destination> (or .mesh access unblock session <W2 destination> if they blocked this session). A status request is answered live or not at all; nothing queues it for later.`
    W1 drops the request silently because W1 has never trusted W2 or any session of W2's: nothing is printed there,
    no hook fires, and `.mesh access requests` shows `No requests to be trusted. A session that asks you to trust it appears here.`
 7. W1: `.mesh access trust session <W2-destination>`.
@@ -171,7 +171,7 @@ machines through joining, trusting, messaging, a knock and a key rotation, and s
     Expect on W1, once W2's announce lands (W1 hears it at once; W2 can contact W1 right away, through the same path
     request as in step 10): `.mesh people list` shows W2's trusted instance with the `key changed: announced under identity ...`
     marker and the `key changes` row of `.mesh config show` reads
-    `1 instance(s) announced under another identity; see .mesh people list`.
+    `1 session(s) announced under another user's key; see .mesh people list`.
     W1: `.mesh access trust session <W2's post-rotation destination>` clears the mark (`... key-change mark is cleared.`); read it
     from `.mesh people list` on W1 or the `destination:` row of `.mesh on` on W2.
 12. Both: `.mesh off`.

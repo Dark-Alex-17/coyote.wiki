@@ -78,7 +78,7 @@ who gets a status card or a message, and nothing else.
 visible to anyone who reaches it. `.mesh on` asks before joining:
 
 ```text
-This node will be WORLD-VISIBLE through public node.example.com:4242 (world-visible): anyone reaching that relay can see its announce and knock on it. Join anyway?
+Your session will be WORLD-VISIBLE through public node.example.com:4242 (world-visible): anyone reaching that relay can see its announce and ask you to trust them. Join anyway?
 ```
 
 `display_name` is withheld from every announce while a `public` entry is configured unless
@@ -454,7 +454,7 @@ In each: `.session <name>`, then `.mesh on`. Then:
 3. `.mesh access trust session <A-destination>` in B. Now B's request reaches A, and A drops it without a word: A has
    never trusted B or any session of B's, so B is a stranger, and a stranger's request is neither answered nor recorded. B waits
    out the 30 s request timeout and prints
-   `no answer from <A dest8>: most likely it has not trusted this session (<B destination>). Its owner can run .mesh access trust session <B destination> (or .mesh access unblock session <B destination> if they blocked this session). A status request is answered live or not at all; nothing queues it for later.`
+   `no answer from "<A user> / <A session>" (<A dest8>): most likely it has not trusted this session (<B destination>). Its owner can run .mesh access trust session <B destination> (or .mesh access unblock session <B destination> if they blocked this session). A status request is answered live or not at all; nothing queues it for later.`
    A prints nothing and its `.mesh access requests` stays empty. The silence is deliberate: a stranger gets no answer at all,
    while a refusal out loud (`"<user> / <session>" (<dest8>) refused the request: it has not trusted this session (<hash>). ...`,
    naming the command the refusing side's owner runs) is what a peer gets when its user is already known

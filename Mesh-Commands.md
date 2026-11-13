@@ -171,8 +171,8 @@ The preview names everything that leaves the machine before anything does:
 ```text
 Joining the mesh for session 'dev' (this session only; config.yaml is not changed).
 What leaves this machine:
-  announce: this node's destination hash and protocol version, repeated while the mesh is on
-  propagation sync: this node identifies itself to the nearest propagation node heard, at join and every 300 s; .mesh messaging sync runs one now
+  announce: your session's address and protocol version, repeated while the mesh is on
+  propagation sync: your session identifies itself to the nearest propagation node heard, at join and every 300 s; .mesh messaging sync runs one now
   display name: none
   status card: this session's objective, state, repo and todo, served to trusted peers on request
   brief: what your envoy answers trusted peers from (the card, the session digest in auto mode, your note and the todo list); it is never sent as such
@@ -192,7 +192,7 @@ name shows as `display name: '<name>' on lan and private interfaces; withheld on
 share rules resolve to any file, a line
 `` `files: N path(s) are shared with trusted peers (`.mesh files list`)` `` follows (`at least N` or `1000 or more` when the
 count stopped early). `--fresh` adds
-`fresh id: this session gets a new mesh id and destination; peers that trusted the old destination must trust the new one`.
+`fresh id: this session gets a new mesh id and address; whoever trusted the old address must trust the new one`.
 The `local` rnsd is announced to `every node reachable through this host's rnsd`, a `private` interface to `the nodes joined
 to that relay`, and a `public` one to `anyone on the internet who reaches that relay`.
 
@@ -200,7 +200,7 @@ The question depends on the interfaces. Without a public one:
 `Join the mesh on 1 interface(s), visible to the nodes there?`. With one:
 
 ```text
-This node will be WORLD-VISIBLE through public node.example.com:4242 (world-visible): anyone reaching that relay can see its announce and knock on it. Join anyway?
+Your session will be WORLD-VISIBLE through public node.example.com:4242 (world-visible): anyone reaching that relay can see its announce and ask you to trust them. Join anyway?
 ```
 
 Declining prints `Mesh stays off.`. On success one line follows the preview:
@@ -216,7 +216,7 @@ On the first start after an upgrade, an install whose identity existed before it
 (see [Mesh](Mesh)) and the joined line is followed by one more, printed once per config dir:
 
 ```text
-Trusted your own identity <id8> as "this node", so your other sessions on this config dir can message this one; .mesh access revoke user <identity> takes the grant back.
+Trusted your own user <id8> as "this node", so your other sessions on this config dir can message this one; .mesh access revoke user <identity> takes the grant back.
 ```
 
 A fresh config dir gets the grant with its first key and prints nothing about it.
@@ -291,12 +291,12 @@ TAB offers: `--yes`, `--fresh`.
 
 ### `.mesh off`
 
-Asks `Turn mesh off? Peers lose this node and the mesh__* tools leave the tool catalog.`; declining prints
+Asks `Turn mesh off? Other sessions lose this one and the mesh__* tools leave the tool catalog.`; declining prints
 `Mesh stays on.`. On success: `` `Mesh is off for this session; `.mesh on` joins again.` ``. When the node is
 already off it prints `` `Mesh is already off for this session; `.mesh on` joins again.` ``. With `mesh.enabled: true`
 in `config.yaml` both lines carry `(it stays off for the rest of this run)` before the semicolon: the sessions
 entered after a typed `.mesh off` stay off until `.mesh on`. `.exit session` while the node runs leaves the mesh too, printing `Leaving the mesh: the
-session that owns this node's instance id is being exited.`, but takes no such decision: the next `.session` joins again.
+session it runs for is being exited.`, but takes no such decision: the next `.session` joins again.
 Either way, and when Coyote itself exits, the node first sends its trusted peers a farewell, waiting at most 2 s for it,
 so their `.mesh people list` reads `left <age>` for it until it announces again or reaches them over a link (see
 [`.mesh people list`](#mesh-people-list)).
@@ -453,11 +453,11 @@ settings rows above them in the same table:
 ┌───────────────────┬───────────────────────────────────────────┐
 │ key               ┆ value                                     │
 ╞═══════════════════╪═══════════════════════════════════════════╡
-│ identity          ┆ <identity hash>                           │
+│ user hash         ┆ <user hash>                               │
 ├╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌┼╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌┤
-│ destination       ┆ <destination hash>                        │
+│ session hash      ┆ <session hash>                            │
 ├╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌┼╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌┤
-│ instance          ┆ <instance id>                             │
+│ session id        ┆ <session id>                              │
 ├╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌┼╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌┤
 │ interfaces[0]     ┆ local rnsd at 127.0.0.1:37428  connected  │
 ├╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌┼╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌┤
@@ -489,15 +489,15 @@ announce of any kind (the start announce, a connect or reconnect, or the hourly 
 heartbeat's next tick, as `<age> (next in <span>)`: the heartbeat ticks every 61 minutes from the moment the node
 joined, and an announce between ticks does not move it. With `announce: false` the row reads `never (announce is off)`.
 
-Two rows appear only when there is something to report. `identity predecessors`, after the `identity` row, counts the
+Two rows appear only when there is something to report. `earlier user hashes`, after the `user hash` row, counts the
 identities retired by `.mesh config rotate-identity` and names the latest (`1 (latest <short> rotated 3d ago)`; `unreadable: <error>`
 when the file cannot be read). `key changes`, after `last announce`, reads
-`N instance(s) announced under another identity; see .mesh people list` when any record is marked, a denied one included.
+`N session(s) announced under another user's key; see .mesh people list` when any record is marked, a denied one included.
 
 `propagation_nodes[i]` rows list each propagation node heard with its hop count and age, nearest first; the node
 posts to the top one, see [Propagation nodes](Mesh-Deployment#propagation-nodes) for the rule. `envoy memory` is
 `off` while `envoy_memory.enabled` is false, else how many conversations of how many identities this instance's
-store holds (`3 conversations, 2 identities`), or `unreadable: <error>` when the store cannot be read. The count is
+store holds (`3 conversations, 2 users`), or `unreadable: <error>` when the store cannot be read. The count is
 this instance's store alone; `.mesh envoy memory forget all --dry-run` shows the total across every instance store under
 the cache directory. See [Conversation memory](Mesh#conversation-memory).
 
@@ -506,14 +506,14 @@ the name comes from>)` (`the name you gave`, `the name they advertise`, or `no n
 gives one`), `user hash:` in full, then `sessions:` with one line per session of theirs you know,
 `<user> / <session> . <session hash> . <trust> . last seen <age>`, and the footer `A name a user advertised is their own
 text; .mesh people info <user>/<session> shows one session in full.` Given a session (a session name,
-`<user>/<session>` or a session hash) it opens with `who: <user> / <session>` and prints `destination:`, `identity:`,
+`<user>/<session>` or a session hash) it opens with `who: <user> / <session>` and prints `session hash:`, `user hash:`,
 `name:` (the name the session announces), `trust:`, `protocol:`,
 `hops:`, `last seen:` (followed, as in `.mesh people list`, by `(left <age>: it said it was leaving the mesh)`, a
-`superseded` or a `stale` note when one applies), then `knocked: no` or `knocked: <age>, intro: <text>`, and the footer
+`superseded` or a `stale` note when one applies), then `asked to be trusted: no` or `asked to be trusted: <age>, intro: <text>`, and the footer
 `Names and intros are peer-supplied text.` A destination in neither the peer table nor the knock cache is asked of
 the mesh first, behind `Asking the mesh for <dest8>'s announce; Ctrl-C cancels...`; when nothing answers, the verb
 is refused with
-`` `<dest8> did not answer a path request within 5 s: it is not on any interface this node joined, or it is not announcing (a relay that restarted has no path to it until it announces again). Check the hash, or wait for its announce (`.mesh people list`).` ``
+`` `<dest8> did not answer a path request within 5 s: it is not on any interface you joined, or it is not announcing (a relay that restarted has no path to it until it announces again). Check the hash, or wait for its announce (`.mesh people list`).` ``
 and when the answer is not a Coyote node's announce, with `<dest8> answered, but not as a Coyote node; check the hash.`
 A peer this node already holds is asked for the same way once its route has expired: the link to it sends one path
 request and waits up to 5 s for a route, and a `message`, `knock` or `request` that hears no answer then falls back
@@ -571,11 +571,11 @@ served: 0s ago
 `session` is there while `mesh.share_session_name` is on (the default) and `person` only when `mesh.person_name` is
 set; either line is left out otherwise.
 
-The card is followed by one line, `envoy memory: off` or `envoy memory: N conversations, M identities`, the same
+The card is followed by one line, `envoy memory: off` or `envoy memory: N conversations, M users`, the same
 text as the `.mesh config show` row, counting this instance's store alone.
 
 `.mesh status "objective"` sets the objective override for this session, node on or off:
-`` `Objective set to "<objective>" for this session; peers that ask see it in this node's status card; unless brief mode is off, your envoy also answers from it. `.mesh status clear` removes it.` ``
+`` `Objective set to "<objective>" for this session; peers that ask see it in your status card; unless brief mode is off, your envoy also answers from it. `.mesh status clear` removes it.` ``
 `.mesh status clear` prints `Objective override cleared; the card shows the session's own objective.`
 
 `.mesh people status <session>` asks a trusted peer for its card: it prints `Asking <dest8> for its status card; Ctrl-C cancels...`,
@@ -602,7 +602,7 @@ an apostrophe, and a peer without one is named by `<dest8>` alone; `<hash>` is t
 the peer's owner trusts):
 `"<user> / <session>" (<dest8>) refused the request: it has not trusted this session (<hash>). Its owner can run .mesh access trust session <hash> (or .mesh access unblock session <hash> if they blocked this session). (You do trust them.) A status request is answered live or not at all; nothing queues it for later.`
 A peer that has never trusted you or any session of yours drops the request without a reply, and after 30 s you read
-`no answer from <dest8>: most likely it has not trusted this session (<hash>). Its owner can run .mesh access trust session <hash> (or .mesh access unblock session <hash> if they blocked this session). A status request is answered live or not at all; nothing queues it for later.`
+`no answer from "<user> / <session>" (<dest8>): most likely it has not trusted this session (<hash>). Its owner can run .mesh access trust session <hash> (or .mesh access unblock session <hash> if they blocked this session). A status request is answered live or not at all; nothing queues it for later.`
 (see [Knocks](Mesh-Trust-Model#knocks)).
 
 TAB offers: the heard peers this node trusts (the ones the verb would send to) and `clear`.
@@ -690,7 +690,7 @@ the inbox; the ones the model has not read yet stay for it, out of your view, an
 With nothing to clear: `Inbox is empty; nothing to clear.` The clear takes exactly the messages the question counted:
 one that arrives while the question is open stays, new, as do the ones that arrive afterwards.
 
-`.mesh messaging inbox --purge-files` (node on) removes every file staged under this instance's inbox directory after
+`.mesh messaging inbox --purge-files` (node on) removes every file staged under this session's inbox directory after
 `Remove N files (<size>) staged under <inbox root>? They are the peers' copies; this cannot be undone.` and prints
 `Removed N files (<size>) from <inbox root>.`; `--dry-run` lists up to 20 of the paths under
 `Would remove N files (<size>) staged under <inbox root>:`. With nothing there: `Nothing is staged under <inbox root>.`
@@ -773,7 +773,7 @@ TAB offers: nothing.
 ### `.mesh envoy answer` and `.mesh messaging follow-up`
 
 `<id>` is the whole id or any 8 or more of its first characters, as long as they begin only one pending id (a question
-or access request a peer sent, or a question this node asked), in either case; `.mesh envoy dismiss`, `.mesh files grant` and
+or access request a peer sent, or a question you asked), in either case; `.mesh envoy dismiss`, `.mesh files grant` and
 `.mesh files refuse` take it the same way, and everything the verb prints or sends uses the whole id as this node holds it.
 Peers choose their own ids, so an id need not be hex, and its first 8 characters pick it all the same. Fewer than 8
 characters that are not a whole pending id are refused when they are hex or begin a pending id:
@@ -787,7 +787,7 @@ pick it while the longer one is pending. The refusal names the way past it:
 Neither of two ids that differ only in case can be picked:
 `` '<ID>' and '<id>' differ only in case, so neither can be picked; clear both with `.mesh envoy dismiss --all`. ``
 `.mesh envoy dismiss --all` clears only questions, so where an access request is in the way the refusal reads
-`` <id> leaves `.mesh files requests` when it expires `` in its place, and a question this node asked, which no verb clears,
+`` <id> leaves `.mesh files requests` when it expires `` in its place, and a question you asked, which no verb clears,
 is named as such and takes away the advice to act on it first.
 
 `.mesh envoy answer <id>` first prints the question's block (who asked, when, the text and the envoy's framing), so you read
@@ -799,13 +799,13 @@ the next command with the whole id, `answer: .mesh envoy answer <id> "<text>"`, 
 the line it then prints
 `Sending your answer to <dest8> over the mesh...`, then an empty line, then either
 `Answered <id8>.` for a question a peer escalated to you, or `Sent <id8> to <dest8> as a reply to <id8> (via direct|store-and-forward).`
-as a follow-up on a question this node asked. Without text, a terminal gets the prompt `Your answer:`; the typed text
+as a follow-up on a question you asked. Without text, a terminal gets the prompt `Your answer:`; the typed text
 is sent the same way, and an empty answer or a cancelled prompt (Esc, Ctrl-C) prints
 `Nothing was sent: the answer was left blank or cancelled. Answer later with .mesh envoy answer <id> "<text>".`, and the
 question stays open. When standard input is not a terminal there is no prompt, and the bare form is refused:
 `` `.mesh envoy answer <id>` needs the text to send, and standard input is not a terminal, so there is no prompt to type it into; pass it on the line: `.mesh envoy answer <id> "<text>"`. ``
 An unknown id is refused before any block is printed:
-`` `No open question has id <id>. `.mesh envoy questions` and `.mesh messaging sent` list the ones this node knows about.` ``
+`` `No open question has id <id>. `.mesh envoy questions` and `.mesh messaging sent` list the ones you know about.` ``
 An access-request id is sent to the verbs that decide one:
 `` `<id>` is an access request, not a question; decide it with `.mesh files grant <id>` or `.mesh files refuse <id>` ``
 A question another Coyote process on the same config dir closed, whether it closed before `.mesh envoy answer` looked it up
@@ -834,11 +834,11 @@ and its own pending entry closes. With `--silent` the record is removed and noth
 
 The id is the whole one or any 8 or more of its first characters, as `.mesh envoy answer` takes it. An unknown id is refused
 before any block is printed:
-`` `No open question has id <id>. `.mesh envoy questions` and `.mesh messaging sent` list the ones this node knows about.` ``
+`` `No open question has id <id>. `.mesh envoy questions` and `.mesh messaging sent` list the ones you know about.` ``
 An access-request id is sent to the verbs that decide one:
 `` `<id>` is an access request, not a question; decide it with `.mesh files grant <id>` or `.mesh files refuse <id>` ``
-An id of a question this node asked is refused too, since only the peer's reply closes it:
-`` `<id> is a question this node asked, not one escalated to you; it closes when the peer replies or its timeout passes. `.mesh messaging sent` shows it until then.` ``
+An id of a question you asked is refused too, since only the peer's reply closes it:
+`` `<id> is a question you asked, not one escalated to you; it closes when the peer replies or its timeout passes. `.mesh messaging sent` shows it until then.` ``
 While the envoy still holds the question in a live run, the dismissal is refused and the line says when to retry:
 `` `<id>` is being answered by the envoy right now; wait for its hold to lapse, then .mesh envoy dismiss <id>. ``
 When the reply cannot be delivered the question stays filed and the line says so:
@@ -853,7 +853,7 @@ them first, one row each as `  <id> . <name> (<dest8>) . asked <age>`, then asks
 open; with `--silent`: `Dismiss <N> open questions without telling the askers?`); `--yes` skips the prompt,
 `--dry-run` prints the list and
 `This was a dry run; nothing changed.` and stops, and the two together are refused. With nothing open it prints
-`` No open questions to dismiss; `.mesh envoy questions` lists what this node knows about. `` Once confirmed, it prints
+`` No open questions to dismiss; `.mesh envoy questions` lists what you know about. `` Once confirmed, it prints
 `Telling <N> askers that you declined over the mesh...`, then an empty line, then the sends run (`1 asker` when one
 is open); `--silent` sends nothing and prints no progress line. A send that fails, or a hold the envoy has on a question,
 leaves that question filed and the loop goes on; the summary reads
@@ -887,7 +887,7 @@ Only trusted sessions are contacted:
 `` `<who> is untrusted in your trust list; `.mesh people list` shows the standing. Nothing is sent to a session you do not trust.` ``
 A destination not in the peer table is asked of the mesh first, behind
 `Asking the mesh for <dest8>'s announce; Ctrl-C cancels...`; when nothing answers, the message is refused with
-`` `<dest8> did not answer a path request within 5 s: it is not on any interface this node joined, or it is not announcing (a relay that restarted has no path to it until it announces again). Check the hash, or wait for its announce (`.mesh people list`).` ``
+`` `<dest8> did not answer a path request within 5 s: it is not on any interface you joined, or it is not announcing (a relay that restarted has no path to it until it announces again). Check the hash, or wait for its announce (`.mesh people list`).` ``
 and when the answer is not a Coyote node's announce, with `<dest8> answered, but not as a Coyote node; check the hash.`
 A trusted peer that has not trusted this session in turn refuses the message out loud, and the line says which side
 has to act (`<hash>` is this node's own destination, the one the peer's owner trusts; the peer's name stays in its quotes):
@@ -902,7 +902,7 @@ TAB offers: the heard peers this node trusts and `--yes`; after the destination 
 ### `.mesh messaging broadcast`
 
 `.mesh messaging broadcast "text"` previews
-`This sends a bulletin to every peer this node trusts that has a known path right now. Peers you have not trusted receive nothing.`,
+`This sends a bulletin to every session you trust that has a known path right now. Sessions you have not trusted receive nothing.`,
 asks `Send the bulletin?` and prints one line per recipient, named `<user> / <session>` as in `.mesh people list`,
 followed by a tally:
 
@@ -917,10 +917,10 @@ A recipient that has not trusted this session is counted refused, and its line c
 place of a `refused: <reason>`, in the words `.mesh messaging send` prints for it:
 `  carol / 0c1d2e3f (0c1d2e3f): "carol / 0c1d2e3f" (0c1d2e3f) refused the request: it has not trusted this session (<hash>). Its owner can run .mesh access trust session <hash> (or .mesh access unblock session <hash> if they blocked this session). (You do trust them.)`
 
-A recipient still busy with a message from this identity, and one whose wait ran out before the peer could have
-stayed silent (this node's own side was slow, or the answer was still in transfer), keep rows of their own, each with
+A recipient still busy with a message from you, and one whose wait ran out before the peer could have
+stayed silent (your own side was slow, or the answer was still in transfer), keep rows of their own, each with
 the sentence `.mesh messaging send` prints for it, and nothing is stored for either:
-`  dave (4d5e6f70): throttled, not stored: 4d5e6f70 refused it: it is already answering a message from this identity (one at a time per identity). Try again in a minute.`
+`  dave (4d5e6f70): throttled, not stored: 4d5e6f70 refused it: it is already answering a message from you (one at a time per user). Try again in a minute.`
 ``  erin (8a9b0c1d): not stored: The message could not be sent: <reason>. Try again in a minute; `.mesh people list` shows when the peer was last heard ``
 The tally then adds `, <n> throttled` and `, <n> to retry` (each only when non-zero), for example
 `Bulletin <id8>: 1 delivered, 0 store-and-forward, 0 unreachable, 0 refused, 1 throttled, 1 to retry.`
@@ -929,7 +929,7 @@ A bulletin whose upload to a peer had not finished never reached that peer whole
 node and counted store-and-forward, as for an unreachable peer.
 
 With no trusted peer reachable:
-`` `No trusted peer has a known path right now; nothing was sent. `.mesh people list` lists what this node has heard from.` ``
+`` `No trusted peer has a known path right now; nothing was sent. `.mesh people list` lists the sessions you have heard.` ``
 
 TAB offers: `--yes` (as the first word only).
 
@@ -1012,7 +1012,7 @@ The intro is capped at 200 characters:
 `` `The intro is N characters, above the 200-character limit; shorten it and ask again` ``.
 A destination not in the peer table is asked of the mesh first, behind
 `Asking the mesh for <dest8>'s announce; Ctrl-C cancels...`; when nothing answers, the request is refused with
-`` `<dest8> did not answer a path request within 5 s: it is not on any interface this node joined, or it is not announcing (a relay that restarted has no path to it until it announces again). Check the hash, or wait for its announce (`.mesh people list`).` ``
+`` `<dest8> did not answer a path request within 5 s: it is not on any interface you joined, or it is not announcing (a relay that restarted has no path to it until it announces again). Check the hash, or wait for its announce (`.mesh people list`).` ``
 and when the answer is not a Coyote node's announce, with `<dest8> answered, but not as a Coyote node; check the hash.`
 One in the table that the transport holds no route to is asked for first, behind
 `No route to <dest8> yet; asking the network for one (up to 5 s); Ctrl-C cancels...`, then an empty line, then the
@@ -1090,7 +1090,7 @@ there is no mesh to ask, does `trust` answer with its generic error:
   `<user> is trusted for every session, so all of theirs are trusted.` instead, since every session of theirs was
   trusted before and still is. When the same session was trusted before under another key, a second
   line follows:
-  `This instance was trusted before as <old destination> under another identity; that record's key-change mark is cleared. The old record stays trusted for the old key; .mesh access revoke session <old destination> stops serving the old key.`
+  `This session was trusted before as <old destination> under another user's key; that record's key-change mark is cleared. The old record stays trusted for the old key; .mesh access revoke session <old destination> stops serving the old key.`
   When the old key's user is trusted for every session, that revoke would be refused, so the line ends
   `.mesh access block session <old destination> refuses the old key, .mesh access revoke user <old identity> withdraws the grant.` instead.
   When that old session is blocked the line says `The old key stays refused there; .mesh access unblock session <old destination> lifts the block, .mesh access forget user <old identity> erases the old key, the block on it included.` instead.
@@ -1274,24 +1274,24 @@ included); for `block user`, the known users, the ones that asked first, minus t
 ### `.mesh config rotate-identity`
 
 Refused while the node is on:
-`` `Mesh is on. Run `.mesh off` first; the identity is rotated only while no session's node on this config dir is running, then `.mesh on` announces the new one.` ``
+`` `Mesh is on. Run `.mesh off` first; the key is replaced only while no session's node on this config dir is running, then `.mesh on` announces the new one.` ``
 Bare `.mesh config rotate-identity` is the dry run:
 
 ```text
-Rotating the mesh identity replaces <identity hash>:
-  a new identity is minted and written over mesh/identity.key; the old private key is not kept
-  the old identity hash is appended to mesh/identity.predecessors.jsonl (0 recorded so far)
-  the instance id is unchanged, so the node announces a new destination hash under the new identity
+Rotating your mesh key replaces <identity hash>:
+  a new key is minted and written over mesh/identity.key; the old private key is not kept
+  the old user hash is appended to mesh/identity.predecessors.jsonl (0 recorded so far)
+  your session id is unchanged, so the session announces a new address under the new key
   rotation is refused while any session's node on this config dir is running: each running node holds mesh/identity.key.lock
-  every peer that trusted this identity or its instances now sees a stranger and must run .mesh access trust again after verifying the new hash out of band
-  your own trust list retires the old identity's "this node" grant, which no key can use once the old private key is gone, and trusts the new identity as "this node" in its place, so your sessions on this config dir can still message each other; its other entries stay
+  every user who trusted you or your sessions now sees a stranger and must run .mesh access trust again after verifying the new hash out of band
+  your own trust list retires the old key's "this node" grant, which no key can use once the old private key is gone, and trusts the new key as "this node" in its place, so your sessions on this config dir can still message each other; its other entries stay
 This was a dry run; nothing changed. To rotate, run: .mesh config rotate-identity --confirm rotate-<id8>
 ```
 
 If you took the own grant back with `.mesh access revoke user <own>`, the last line says the new identity is not
 trusted instead, and rotating keeps it that way:
-`your own trust list keeps its entries and does not trust the new identity, because the old identity holds no "this node" grant; to let your sessions on this config dir message each other after rotating, run .mesh on, then .mesh access trust user <the new hash the rotation prints>`.
-When the old identity is blocked the line says so: `because the old identity is blocked on it and so holds no
+`your own trust list keeps its entries and does not trust the new key, because the old key holds no "this node" grant; to let your sessions on this config dir message each other after rotating, run .mesh on, then .mesh access trust user <the new hash the rotation prints>`.
+When the old identity is blocked the line says so: `because the old key is blocked on it and so holds no
 "this node" grant to move`.
 
 A trust list that cannot be read does not stop the dry run; the last line names the file and the way out instead:
@@ -1300,16 +1300,16 @@ A trust list that cannot be read does not stop the dry run; the last line names 
 With the token:
 
 ```text
-Rotated the mesh identity: <old hash> -> <new hash>.
-Predecessors recorded: 1. Run .mesh on to announce the new identity; peers must re-trust it.
-Retired the old identity's "this node" grant and trusted the new identity <id8> as "this node" in its place, so your sessions on this config dir can message each other.
+Rotated your mesh key: <old hash> -> <new hash>.
+Predecessors recorded: 1. Run .mesh on to announce the new key; peers must re-trust it.
+Retired the old key's "this node" grant and trusted the new key <id8> as "this node" in its place, so your sessions on this config dir can message each other.
 ```
 
 The grant moves in one write to `trust.yaml`, so the `mesh.trust` hooks see the old identity's grant revoked and the
 new one granted. After an opt-out the last line is
-`The new identity <id8> is not trusted, because the old identity held no "this node" grant. To let your sessions on this config dir message each other, run .mesh on, then .mesh access trust user <new hash>.`
+`The new key <id8> is not trusted, because the old key held no "this node" grant. To let your sessions on this config dir message each other, run .mesh on, then .mesh access trust user <new hash>.`
 If the new identity is blocked on your trust list it is not trusted either, and the last line says
-`... the new identity <id8> is blocked on your trust list, so it was not trusted. To let your sessions on this config dir message each other, run .mesh on, then .mesh access unblock user <new hash> --yes and .mesh access trust user <new hash>.`
+`... the new key <id8> is blocked on your trust list, so it was not trusted. To let your sessions on this config dir message each other, run .mesh on, then .mesh access unblock user <new hash> --yes and .mesh access trust user <new hash>.`
 If the trust list cannot be read or written, the rotation still happens and the command fails naming the trust file
 to fix or move first, then `.mesh on`, `.mesh access trust user <new hash>` and `.mesh access revoke user <old hash>`.
 
@@ -1385,18 +1385,18 @@ TAB offers: `--peer `, `--effective`, and `--all` once `--effective` is typed.
 ### `.mesh files grant` and `.mesh files refuse`
 
 Both take the id of an access request from `.mesh files requests` or the `[mesh:access]` notification, whole or as any 8 or
-more of its first characters, as `.mesh envoy answer` takes it. An id of a question this node asked is refused with the line
+more of its first characters, as `.mesh envoy answer` takes it. An id of a question you asked is refused with the line
 `.mesh envoy dismiss` gives it. `.mesh files grant <id>` prints `` Paths asked for: `<path>`, ... ``,
 `Sending your answer to <dest8> over the mesh...`, then an empty line, then
 `Granted <id8>: N paths for <dest8> until <rfc3339>, each fetchable once (via direct|store-and-forward).`; `--for 30m|2h|1d`
 sets the life (past 30 days: `` `--for` is capped at 30d; a longer grant is `--standing`. ``); `--standing` writes an
-allow per path for the requesting identity instead (`` Will write to <path>: allow `<path>`, ... for identity <id8>. ``,
+allow per path for the requesting identity instead (`` Will write to <path>: allow `<path>`, ... for user <id8>. ``,
 `Granted <id8>: N paths for <dest8>, standing; written to <path> (via ...).`). A path a rule would refuse even once
 granted stops the verb:
 `` `<path>` would not be served even once granted (<reason>); refuse the request with `.mesh files refuse <id>`, or lift the rule first. ``
 `.mesh files refuse <id>` prints `Refused <id8>: N paths for <dest8> (via ...).` A question's id is redirected:
 `` `<id>` is a question, not an access request; answer it with `.mesh envoy answer <id>` ``; an unknown one:
-`` No open access request has id <id>. `.mesh files requests` lists the ones this node knows about. ``
+`` No open access request has id <id>. `.mesh files requests` lists the ones you know about. ``
 A request another Coyote process on the same config dir decided under either verb is reported with nothing sent
 and no grant written:
 `` `<id>` was already closed by another process, so nothing more was done. .mesh envoy questions and .mesh files requests show what is still open. ``
@@ -1459,7 +1459,7 @@ A one-time attachment this node already fetched is answered from this node's own
 line and without asking the peer, unless a grant on the path is still running, the path was on a `mesh__list` page
 heard since the peer's last unprefixed first page, or the peer attached it again and that attachment is not fetched
 yet. The answer is the already-fetched sentence above (with the same gone-copy tail) followed by
-`` This was answered from this node's own records without asking <dest8>; if <dest8> now shares it some other way, a mesh__list call from the model that lists the path (following its cursor if needed) lets the next fetch ask <dest8>. ``
+`` This was answered from your own records without asking <dest8>; if <dest8> now shares it some other way, a mesh__list call from the model that lists the path (following its cursor if needed) lets the next fetch ask <dest8>. ``
 The paths heard across `mesh__list` pages are kept until the next unprefixed first page with no cursor, which starts
 them again, so a path the peer stopped sharing drops out; at most 512 paths are kept per peer, the oldest heard going
 first.
@@ -1497,7 +1497,7 @@ instance's) rather than the one the running node serves.
 pasted back:
 
 ```text
-Would forget 3 remembered conversations of 2 identities:
+Would forget 3 remembered conversations of 2 users:
   1a2b3c4d5e6f7a8b9c0d1e2f3a4b5c6d  2 conversations
   5e6f7a8b9c0d1e2f5e6f7a8b9c0d1e2f  1 conversation
 This was a dry run; nothing changed.
@@ -1506,31 +1506,31 @@ This was a dry run; nothing changed.
 For one identity, one row per thread:
 
 ```text
-Would forget 2 remembered conversations of identity 1a2b3c4d:
+Would forget 2 remembered conversations of user 1a2b3c4d:
   deploy-notes
   release-2026-09
 This was a dry run; nothing changed.
 ```
 
-For one thread there is nothing to list: `Would forget the remembered thread 'deploy-notes' of identity 1a2b3c4d.`
+For one thread there is nothing to list: `Would forget the remembered thread 'deploy-notes' of user 1a2b3c4d.`
 
 Without `--dry-run` the same listing is printed under `Forgetting ...:` (nothing for a single thread), then the verb
 asks, defaulting to No; `--yes` skips the prompt, and without a terminal on stdin it is required
 ([Conventions](#conventions)). `all`, one identity and one thread confirm the same way:
 
 ```text
-Forgetting 3 remembered conversations of 2 identities:
+Forgetting 3 remembered conversations of 2 users:
   1a2b3c4d5e6f7a8b9c0d1e2f3a4b5c6d  2 conversations
   5e6f7a8b9c0d1e2f5e6f7a8b9c0d1e2f  1 conversation
-Forget 3 remembered conversations of 2 identities? This cannot be undone.
-Forgot 3 remembered conversations of 2 identities.
+Forget 3 remembered conversations of 2 users? This cannot be undone.
+Forgot 3 remembered conversations of 2 users.
 ```
 
-The result reads `Forgot 2 remembered conversations of identity 1a2b3c4d.` or
-`Forgot the remembered thread 'deploy-notes' of identity 1a2b3c4d.`; when several instance stores held the same
+The result reads `Forgot 2 remembered conversations of user 1a2b3c4d.` or
+`Forgot the remembered thread 'deploy-notes' of user 1a2b3c4d.`; when several instance stores held the same
 thread, or one store held it for several instances of the identity, more records went than conversations were
 counted and the record count follows:
-`Forgot 3 remembered conversations of 2 identities (4 records across the instance stores).` The result is read back
+`Forgot 3 remembered conversations of 2 users (4 records across your sessions' stores).` The result is read back
 from the stores after the sweep, not taken from the listing: a store that refuses the wipe (its directory read-only)
 is logged, and what it still holds is named instead of `Forgot ...`, with what did go first when anything did:
 `Forgot 2 records, but 1 remembered conversation could not be forgotten; see the log for the store that refused, then run .mesh envoy memory forget 1a2b3c4d5e6f7a8b9c0d1e2f3a4b5c6d again.`
@@ -1540,8 +1540,8 @@ unread, record files and index alike, while an identity or thread scope leaves i
 `.mesh envoy memory forget all` as the way to empty it. `all` also removes record files that no index names, counting them
 (`1 record file that no index names`). No at the prompt prints `Nothing was changed.`
 
-With nothing to forget: `The envoy remembers nothing.`, `The envoy remembers nothing of identity 1a2b3c4d.` or
-`The envoy remembers no thread 'deploy-notes' of identity 1a2b3c4d.`; when a store could not be read, an identity or
+With nothing to forget: `The envoy remembers nothing.`, `The envoy remembers nothing of user 1a2b3c4d.` or
+`The envoy remembers no thread 'deploy-notes' of user 1a2b3c4d.`; when a store could not be read, an identity or
 thread scope says `... in the stores that can be read.` and adds `1 store whose index cannot be read is left as it is
 and may hold more; run .mesh envoy memory forget all to empty it.`
 
@@ -1549,7 +1549,7 @@ Refusals: `--yes` with `--dry-run`, a thread after `all`, or a third positional 
 the usage; a bad hash
 `` `'<token>' is not an identity hash: expected an identity hash or a unique prefix of one `.mesh access requests` and `.mesh people list` list (8 or more characters).` ``;
 a bad thread
-`` `'<thread>' is not a thread id: expected 1 to 64 characters from `[0-9A-Za-z_.:-]`, as `.mesh envoy memory forget <identity> --dry-run` lists them.` ``;
+`` `'<thread>' is not a thread id: expected 1 to 64 characters from `[0-9A-Za-z_.:-]`, as `.mesh envoy memory forget <user> --dry-run` lists them.` ``;
 any sub-verb but `forget`
 `` `'<sub-verb>' is not a `.mesh envoy memory` command; `forget` is the one it takes.` `` Bare `.mesh envoy memory` and
 `.mesh envoy memory forget` print the usage.

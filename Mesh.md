@@ -79,7 +79,7 @@ The destination stays the same across restarts of the same session and changes w
 derived from the session file, the mesh needs a named session (`.session <name>`):
 
 ```text
-Mesh needs a session: this node's destination is derived from an id kept in the session file. Run `.session <name>` first.
+Mesh needs a session: your address on the mesh comes from an id kept in the session file. Run `.session <name>` first.
 ```
 
 While the mesh is on, the node announces its destination hash and the protocol version, at join and then hourly.

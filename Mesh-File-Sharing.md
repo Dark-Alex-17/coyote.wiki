@@ -265,14 +265,14 @@ it prints `` Paths asked for: `src/x.rs`, `docs/y.md`. ``, `Sending your answer 
 then `Granted <id8>: 2 paths for <dest8> until <rfc3339>, each fetchable once (via direct|store-and-forward).`
 `--for` takes whole days, hours or minutes; past 30 days it is refused:
 `` `--for` is capped at 30d; a longer grant is `--standing`.`` `--standing` writes an allow per requested path
-scoped to the requesting identity, previewing `` Will write to <path>: allow `src/x.rs`, `docs/y.md` for identity <id8>. ``
+scoped to the requesting identity, previewing `` Will write to <path>: allow `src/x.rs`, `docs/y.md` for user <id8>. ``
 and reporting `Granted <id8>: 2 paths for <dest8>, standing; written to <path> (via ...).` `--for` and `--standing`
 exclude each other, and `--global`/`--workspace` need `--standing`.
 
 A grant that would deliver nothing is refused before anything is written or sent:
 `` `src/vault/keys.yaml` would not be served even once granted (a deny rule names it); refuse the request with `.mesh files refuse <id>`, or lift the rule first.``
 The reasons are `it is under a directory that is never shared`, `a deny rule names it`, `the built-in deny names it`,
-`it is not a regular file` and `it is <size> and this node serves at most <limit> bytes`.
+`it is not a regular file` and `it is <size> and you serve at most <limit> bytes`.
 
 `.mesh files refuse <id>` prints `Refused <id8>: 2 paths for <dest8> (via ...).` and writes nothing. The peer hears the
 decision as a message whose content is `access granted: N path(s) until <rfc3339>`,
@@ -281,7 +281,7 @@ decision as a message whose content is `access granted: N path(s) until <rfc3339
 An id of the wrong kind is redirected both ways:
 `` `<id>` is a question, not an access request; answer it with `.mesh envoy answer <id>` `` from `grant`/`refuse`, and
 `` `<id>` is an access request, not a question; decide it with `.mesh files grant <id>` or `.mesh files refuse <id>` `` from
-`.mesh envoy answer`. An unknown id: `` No open access request has id <id>. `.mesh files requests` lists the ones this node knows about.``
+`.mesh envoy answer`. An unknown id: `` No open access request has id <id>. `.mesh files requests` lists the ones you know about.``
 
 TAB offers: the pending access-request ids, labelled `<peer short> . <N paths> . <age>` (never the paths or the
 reason); after the id, `grant` offers `--standing` and `--for `, and after `--standing` `--global` and `--workspace`.
@@ -338,7 +338,7 @@ one-time attachment this node already fetched is answered from this node's own r
 and without asking the peer, unless a grant on the path is still running, the path was on a `mesh__list` page heard
 since the peer's last unprefixed first page, or the peer attached it again and that attachment is not fetched yet.
 That answer is the `attachment already fetched` row followed by
-`` This was answered from this node's own records without asking <dest8>; if <dest8> now shares it some other way, a mesh__list call from the model that lists the path (following its cursor if needed) lets the next fetch ask <dest8>. ``
+`` This was answered from your own records without asking <dest8>; if <dest8> now shares it some other way, a mesh__list call from the model that lists the path (following its cursor if needed) lets the next fetch ask <dest8>. ``
 The paths heard across `mesh__list` pages are kept until the next unprefixed first page with no cursor, which starts
 them again, so a path the peer stopped sharing drops out; at most 512 paths are kept per peer, the oldest heard going
 first.
@@ -384,7 +384,7 @@ TAB offers: after the destination or id, `--attach `, then share-root paths, the
 ```text
 Usage: .mesh messaging inbox [clear [--yes] | --purge-files [--yes|--dry-run]]
   Show the messages peers sent this session, the new ones marked; `clear` empties the list
-  Reading takes nothing away: the model reads the same messages with mesh__check_inbox and keeps its own place. `clear` removes what you and the model have both read and hides the rest from you; the model still gets them. The inbox lasts for this session only.
+  Reading takes nothing away: the model reads the same messages with mesh__check_inbox and keeps its own place. `clear` removes what you and the model have both read and hides the rest from you; the model still gets them, and the inbox lasts for this session only.
 ```
 
 Bare `.mesh messaging inbox` lists the messages (see [Mesh Commands](Mesh-Commands#mesh-messaging-inbox)); a message with a file part adds
@@ -476,7 +476,7 @@ are peer-chosen data to pass back to `mesh__fetch` and nowhere else.
 > `` <dest8> serves files of at most <limit> bytes and `docs/guide.md` is larger. Ask <dest8>'s human for a smaller copy, or for the file another way. ``
 > From `.mesh files grant`, judging a requested file against this node's own `mesh.fetch.max_bytes` before anything is
 > granted:
-> `` `docs/big.bin` would not be served even once granted (it is <size> and this node serves at most <limit> bytes); refuse the request with `.mesh files refuse <id>`, or lift the rule first. ``
+> `` `docs/big.bin` would not be served even once granted (it is <size> and you serve at most <limit> bytes); refuse the request with `.mesh files refuse <id>`, or lift the rule first. ``
 
 ## Notifications and hooks
 

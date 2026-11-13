@@ -237,7 +237,7 @@ The three `fetch.*` keys bound file sharing; the share set, grants and the verbs
 [Mesh File Sharing](Mesh-File-Sharing).
 
 `max_bytes` is the limit a request is held to. A larger file is refused as `too_large` with that limit, and a
-pre-flight on `.mesh files grant` says `it is <size> and this node serves at most <limit> bytes`. A file above one Resource
+pre-flight on `.mesh files grant` says `it is <size> and you serve at most <limit> bytes`. A file above one Resource
 segment, about 1 MiB, travels as a split Resource; nothing under `max_bytes` caps it.
 
 `inline_max_bytes` is the other direction: the largest file a peer may attach inline to a message this node receives.
@@ -297,7 +297,7 @@ Only this node's own config lifts a bounded one: a peer cannot ask for more.
 
 Enforcement happens at two points:
 
-1. **Message admission**: `peer_max_messages_per_hour`. A reply to a question this node asked bypasses it.
+1. **Message admission**: `peer_max_messages_per_hour`. A reply to a question you asked bypasses it.
 2. **Envoy run reservation**: `peer_max_concurrent` first, then the token ceiling, then the cost ceiling. Usage is
    charged after the run, so runs in flight can overshoot a ceiling by at most `peer_max_concurrent` runs before the
    next is refused.
@@ -306,7 +306,7 @@ What the two points do with a refused message differs:
 
 - **Message admission** (`rate_limited`). On a live link the message is not filed anywhere and the sender's request
   is answered with the throttled refusal code, so it reads `<d8> refused it: it is already answering a message from
-  this identity (one at a time per identity). Try again in a minute.`, `<d8>` being the first 8 of your destination,
+  you (one at a time per user). Try again in a minute.`, `<d8>` being the first 8 of your destination,
   and can retry. A message that arrived by store-and-forward is filed in your inbox without an envoy run, and the
   sender gets one typed refusal reply per identity per reason per hour.
 - **Envoy run reservation** (`peer_concurrency`, `token_ceiling`, `cost_ceiling`, and the envoy's own `envoy_busy`

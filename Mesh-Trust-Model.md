@@ -72,7 +72,7 @@ stranger is refused silently and leaves no trace at all. A blocked user is dropp
 The two cases look different from both ends. A user you have no record of is dropped before their request is even
 decoded: your side prints nothing, fires no hook and records nothing, and the requester hears no reply at all, so its
 `.mesh people status` waits out the 30 s request timeout and prints
-`no answer from <dest8>: most likely it has not trusted this session (<hash>). Its owner can run .mesh access trust session <hash> (or .mesh access unblock session <hash> if they blocked this session). A status request is answered live or not at all; nothing queues it for later.`
+`no answer from "<user> / <session>" (<dest8>): most likely it has not trusted this session (<hash>). Its owner can run .mesh access trust session <hash> (or .mesh access unblock session <hash> if they blocked this session). A status request is answered live or not at all; nothing queues it for later.`
 A user you know, asking from a session you have not trusted, is refused out loud: the requester reads
 `"<user> / <session>" (<dest8>) refused the request: it has not trusted this session (<hash>). Its owner can run .mesh access trust session <hash> (or .mesh access unblock session <hash> if they blocked this session). (You do trust them.)`
 (naming you by your display name in quotes and your short hash, and itself by the full session hash you would trust;
@@ -246,7 +246,7 @@ old identity's "this node" grant, which nothing can use once the old private key
 identity is trusted as "this node" in its place, in the same write. If you had taken that grant back with
 `.mesh access revoke user`, or the old identity is blocked, the new identity is not trusted either, and the rotation says to run
 `.mesh access trust user <new>` when you want it.
-`.mesh config show` shows the retired identities under `identity predecessors`. The verb's output is on
+`.mesh config show` shows the retired identities under `earlier user hashes`. The verb's output is on
 [Mesh Commands](Mesh-Commands#mesh-config-rotate-identity).
 
 ## Identity file protection
