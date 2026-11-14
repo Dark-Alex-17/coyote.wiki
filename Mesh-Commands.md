@@ -1066,7 +1066,7 @@ question your session asked reads `-> <user> / <session> (<dest8>) <age> . <stat
 reads `<user8> / <dest8> (<dest8>)`, one of your own sessions running on this computer reads
 `you / <session> (<dest8>)`, and a user you named reads `<name> / <session> (<dest8>)`), the age is relative, and `expires in <span>`
 is the time the entry has left (`6d`, `23h`, `12m`,
-`45s`). An asked question's state is `open`, `escalated: the peer's human has been asked` or `answered, awaiting
+`45s`). An asked question's state is `open`, `escalated: that session's user has been asked` or `answered, awaiting
 the model`. A message your session sent is listed the same way under `Sent by your sessions`, in the state `no reply yet` until its reply arrives, which
 closes it, so it never reads `answered` and has nothing to collect; follow up on it like a question. An `open`, `no reply yet` or `escalated` entry
 whose peer said it was leaving the mesh carries `. peer left <age>` after the
@@ -1220,9 +1220,11 @@ asked), `<name> (<dest8>)`, `asked <age>` for a peer's question or `sent <age>` 
 and for a peer's question `expires in <span>`. The question, then `envoy asks: <what the envoy wanted decided>`, then
 the next command with the whole id, `answer: .mesh envoy answer <id> "<text>"`, follow indented two spaces. With `"text"` on
 the line it then prints
-`Sending your answer to <user> / <session> (<dest8>) over the mesh...`, then an empty line, then either
-`Answered <id8>.` for a question a peer escalated to you, or `Sent <id8> to <user> / <session> (<dest8>) as a reply to <id8> (via direct|store-and-forward).`
-as a follow-up on a question you asked. Without text, a terminal gets the prompt `Your answer:`; the typed text
+`Sending your answer to <user> / <session> (<dest8>) over the mesh...`, then an empty line, then
+`Answered <id8>.` for a question a peer escalated to you; `.mesh messaging follow-up` on a question you asked or a
+message you sent prints `Sending your follow-up to <user> / <session> (<dest8>) over the mesh...`, then an empty line, then
+`Sent <id8> to <user> / <session> (<dest8>) as a reply to <id8> (via direct|store-and-forward).`
+Without text, a terminal gets the prompt `Your answer:`; the typed text
 is sent the same way, and an empty answer or a cancelled prompt (Esc, Ctrl-C) prints
 `Nothing was sent: the answer was left blank or cancelled. Answer later with .mesh envoy answer <id> "<text>".`, and the
 question stays open. When standard input is not a terminal there is no prompt, and the bare form is refused:
@@ -1516,10 +1518,10 @@ The paths heard across `mesh__list` pages are kept until the next unprefixed fir
 them again, so a path the peer stopped sharing drops out; at most 512 paths are kept per peer, the oldest heard going
 first.
 The expired grant is still read only after the peer answers `not_shared`.
-Too large: `` <dest8> serves files of at most <limit> bytes and `<path>` is larger. Ask <dest8>'s human for a smaller copy, or for the file another way. ``
+Too large: `` <user> / <session> (<dest8>) serves files of at most <limit> bytes and `<path>` is larger. Ask the user of <user> / <session> (<dest8>) for a smaller copy, or for the file another way. ``
 A peer without file service: `<user> / <session> (<dest8>) does not share files; it may run an older Coyote or have sharing off. .mesh people info <dest8> shows what its last status card advertises; ask the user of <user> / <session> (<dest8>) to upgrade or turn sharing on, then try again.`
 `--if-sha256 <hex>` with
-the hash of the copy you hold answers `` The peer's copy of `<path>` still has the sha256 you hold; nothing was fetched. ``
+the hash of the copy you hold answers `` That session's copy of `<path>` still has the sha256 you hold; nothing was fetched. ``
 when nothing changed. A session you do not trust is refused with the trust refusal and the tail
 `Nothing is fetched from a session you do not trust.`
 

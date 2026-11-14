@@ -318,18 +318,18 @@ and in the peer table. A peer the transport holds no route to (heard before a re
 network first, behind `No route to <dest8> yet; asking the network for one (up to 5 s); Ctrl-C cancels...`, then an
 empty line, then the `Fetching ...` line below once a route arrives; a peer nothing on the network answers for is
 refused with
-`` `Session <hash> could not be reached: you asked the network for a route to it and got no answer within 5 s (a relay that restarted has no path to it until it announces again). It may be offline or on a network you cannot reach. A fetch runs live or not at all, so nothing was queued; try again in a minute. `.mesh people list` shows when it was last heard.` ``
+`` `<user> / <session> (<dest8>) could not be reached: you asked the network for a route to it and got no answer within 5 s (a relay that restarted has no path to it until it announces again). It may be offline or on a network you cannot reach. A fetch runs live or not at all, so nothing was queued; try again in a minute. `.mesh people list` shows when it was last heard.` ``
 The verb prints `` Fetching `docs/guide.md` from <user> / <session> (<dest8>) over the mesh (up to 120 s)... ``, then an empty line,
 then one of:
 
 | Outcome        | Printed                                                                                                   |
 |----------------|-----------------------------------------------------------------------------------------------------------|
 | staged         | `` Staged `docs/guide.md` from <user> / <session> (<dest8>): 4213 bytes, sha256 <hex>, at <inbox path>. `` then `The file is that session's; move it into the tree yourself if you want it there.` |
-| not modified   | `` The peer's copy of `docs/guide.md` still has the sha256 you hold; nothing was fetched. `` (with `--if-sha256`) |
+| not modified   | `` That session's copy of `docs/guide.md` still has the sha256 you hold; nothing was fetched. `` (with `--if-sha256`) |
 | not shared     | `` <user> / <session> (<dest8>) did not serve `docs/guide.md`: either it is not shared with you or it does not exist there - a session never says which. To get it, ask the user of <user> / <session> (<dest8>) to run .mesh files allow docs/guide.md, or let the model request access with mesh__request_access. `` |
 | not shared, attachment already fetched | `` `docs/guide.md` was a one-time attachment from <user> / <session> (<dest8>) and you already fetched it (staged at <inbox path>). Ask for it again with .mesh messaging send <dest8> if you need a fresh copy. ``; ` That copy is no longer at that path.` follows when the staged copy is gone |
 | not shared, grant expired | `` The grant for `docs/guide.md` from <user> / <session> (<dest8>) expired at <time>; ask again with mesh__request_access, or ask the user of <user> / <session> (<dest8>) to run .mesh files allow docs/guide.md. `` |
-| too large      | `` <dest8> serves files of at most <limit> bytes and `docs/guide.md` is larger. Ask <dest8>'s human for a smaller copy, or for the file another way. `` |
+| too large      | `` <user> / <session> (<dest8>) serves files of at most <limit> bytes and `docs/guide.md` is larger. Ask the user of <user> / <session> (<dest8>) for a smaller copy, or for the file another way. `` |
 | no file service | `<user> / <session> (<dest8>) does not share files; it may run an older Coyote or have sharing off. .mesh people info <dest8> shows what its last status card advertises; ask the user of <user> / <session> (<dest8>) to upgrade or turn sharing on, then try again.` |
 
 Only the `not shared, grant expired` row is checked once the peer has answered `not_shared`, from what you
@@ -473,8 +473,8 @@ are peer-chosen data to pass back to `mesh__fetch` and nowhere else.
 | lend                           | 15 minutes, 1 fetch per path    | a reference attached to a message                                       |
 | `--for`                        | at most 30d                     | a one-off grant's life; longer is `--standing`                           |
 
-> A size refusal names the limit of the node that holds it. From `.mesh files fetch` it is the peer's `max_bytes`:
-> `` <dest8> serves files of at most <limit> bytes and `docs/guide.md` is larger. Ask <dest8>'s human for a smaller copy, or for the file another way. ``
+> A size refusal names the limit of the node that holds it. From `.mesh files fetch` it is that session's `max_bytes`:
+> `` <user> / <session> (<dest8>) serves files of at most <limit> bytes and `docs/guide.md` is larger. Ask the user of <user> / <session> (<dest8>) for a smaller copy, or for the file another way. ``
 > From `.mesh files grant`, judging a requested file against your own `mesh.fetch.max_bytes` before anything is
 > granted:
 > `` `docs/big.bin` would not be served even once granted (it is <size> and you serve at most <limit> bytes); refuse the request with `.mesh files refuse <id>`, or lift the rule first. ``
