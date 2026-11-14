@@ -381,17 +381,21 @@ fetch asks only a session that served you a card or a message in this run or the
 status requests run at a time, `mesh__peers` listings included.
 After the other session refuses one (one that does not trust you yet files that request as a request to be trusted, as
 it would any other), the background fetch stops for that session until the trust on either side changes (you trust it
-again, or it sends you a message) or you run `.mesh people status` for it. So when you trust a session before it
-trusts you, its name shows once you run `.mesh people status` for it after it trusted you back, or after its next
-message. Background fetches never send a request to be trusted of their own, never ask the network for a path, and say
-nothing above the debug log.
+again, or it asks you for your card or sends you a message) or you run `.mesh people status` for it. The stop lasts
+across restarts: each running session keeps its stops in `card-refusals-<instance_id>.json` in the mesh cache dir,
+read like the other mesh caches. When a session you trust asks you for your card or sends you a message, the stop is
+lifted and its card fetched once, right away, so when you trust a session before it trusts you, its name shows within
+seconds of it trusting you back and reaching you. Forgetting a user with `.mesh access forget user` resets the
+10-minute interval and the stop for every session of that user, so trusting it again fetches the card at once.
+Background fetches never send a request to be trusted of their own, never ask the network for a path, and say nothing
+above the debug log.
 
 ## Directories
 
 | Variable            | Holds                                                                      |
 |---------------------|----------------------------------------------------------------------------|
 | `COYOTE_CONFIG_DIR` | `mesh/identity.key`, `mesh/identity.key.lock`, `mesh/identity.predecessors.jsonl`, `mesh/trust.yaml`, `mesh/trust.yaml.lock`, `mesh/shares.yaml` (the global share rules), `mesh/shares.yaml.lock` |
-| `COYOTE_CACHE_DIR`  | `mesh/peers.json`, `mesh/knocks.jsonl`, the pending and inbound correlations, the instance locks, `mesh/propagation.json`, `mesh/grants-<instance_id>.jsonl` (one-off grants), `mesh/sent-threads-<instance_id>.json` (the threads each session may continue), `mesh/inbox/<instance_id>/` (the staging inbox, unless `fetch.inbox_dir` moves it), `mesh/envoy-sessions/<instance id>/` (the envoy memory, owner-only; absent while `envoy_memory.enabled` is false) |
+| `COYOTE_CACHE_DIR`  | `mesh/peers.json`, `mesh/knocks.jsonl`, the pending and inbound correlations, the instance locks, `mesh/propagation.json`, `mesh/grants-<instance_id>.jsonl` (one-off grants), `mesh/sent-threads-<instance_id>.json` (the threads each session may continue), `mesh/card-refusals-<instance_id>.json` (the sessions whose background card fetch is stopped), `mesh/inbox/<instance_id>/` (the staging inbox, unless `fetch.inbox_dir` moves it), `mesh/envoy-sessions/<instance id>/` (the envoy memory, owner-only; absent while `envoy_memory.enabled` is false) |
 
 The workspace share rules are in neither: `<workspace root>/.coyote/mesh-shares.yaml`, where
 `COYOTE_WORKSPACE_CONFIG_DIR` renames the `.coyote` part.
