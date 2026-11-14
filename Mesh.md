@@ -600,7 +600,7 @@ Under `<COYOTE_CACHE_DIR>/mesh/`, state that is safe to lose:
 | `inbound-<instance_id>.jsonl` | Questions peers escalated to you and their access requests |
 | `grants-<instance_id>.jsonl`  | One-off grants lent to peers                               |
 | `sent-threads-<instance_id>.json` | The threads this session sent or received, which its `mesh__send` and `mesh__ask` accept as `thread`; another session's are refused, a resumed session keeps its own and a fork starts with none; owner-only. At most 1024 in all, and the oldest received thread goes first, so a peer cannot push out a thread you started. A shared `sent-threads.json` (and its `.lock`) left by an earlier Coyote is deleted unread |
-| `card-refusals-<instance_id>.json` | The sessions that refused this session's background card fetch, which it does not ask again until the trust on either side changes or you run `.mesh people status` for them |
+| `card-refusals-<instance_id>.json` | The sessions that refused this session's background card fetch or did not answer it in time, which it does not ask again until the trust on either side changes, they ask for your card or write to you, you forget their user, or you run `.mesh people status` for them; owner-only |
 | `inbox/<instance_id>/`        | Files other sessions sent inline and files this session fetched, staged per peer; never swept on their own (`mesh.fetch.inbox_dir` moves it) |
 | `envoy-sessions/<instance_id>/` | What the envoy remembers of each trusted peer's conversations, one `<key>.yaml` per (identity, id of the message that opened the conversation) and an `index.json`, owner-only; absent while `mesh.envoy_memory.enabled` is false |
 | `propagation.json` (+ `.lock`)| The propagation sync store                                 |

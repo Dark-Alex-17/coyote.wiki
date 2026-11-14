@@ -383,7 +383,7 @@ time, `mesh__peers` listings included.
 After the other session refuses one (one that does not trust you yet files that request as a request to be trusted, as
 it would any other), the background fetch stops for that session until the trust on either side changes (you trust it
 again, or it asks you for your card or sends you a message) or you run `.mesh people status` for it. The stop lasts
-across restarts: each running session keeps its stops in `card-refusals-<instance_id>.json` in the mesh cache dir,
+across restarts: each running session keeps its stops in an owner-only `card-refusals-<instance_id>.json` in the mesh cache dir,
 and `.mesh on` refuses to start over that file when it cannot be read, as it does over `grants-<instance_id>.jsonl`.
 A session that did not answer in time is stopped the same way, since that is often how a session that does not trust
 you yet looks. When a session you trust asks
@@ -407,7 +407,7 @@ The workspace share rules are in neither: `<workspace root>/.coyote/mesh-shares.
 There is no `--config-dir` flag; the directories are chosen by these environment variables (or `XDG_CONFIG_HOME` /
 `XDG_CACHE_HOME`). Two sessions on one machine need nothing split to run: with one config dir they share the identity
 and the cache (in `peers.json` the sessions heard are last-writer-wins between them, which is harmless, while each
-session's record of who served it is kept on every write), each gets its own instance id and
+session's record of who served it is kept on every write for the sessions both have heard), each gets its own instance id and
 destination, and all of them dial the local rnsd. `mesh/trust.yaml` is shared live: a trust, revoke or block made in
 one REPL is seen by the other before its next decision, and two REPLs never overwrite each other's records; the write
 is serialised through `mesh/trust.yaml.lock`. Two separate identities on one machine, to exercise trust from both
