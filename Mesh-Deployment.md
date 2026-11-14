@@ -429,8 +429,9 @@ session on the same host dials the local rnsd instead.
 ## Two sessions on one host
 
 Two REPLs on one host both attach to the local rnsd's shared instance. With the same config dir, `.session a` in one
-and `.session b` in the other share the identity and the cache (`peers.json` is last-writer-wins between them, which is
-harmless) and get their own instance ids and destinations; nothing needs splitting to run. `mesh/trust.yaml` is shared
+and `.session b` in the other share the identity and the cache (in `peers.json` the sessions heard are last-writer-wins
+between them, which is harmless, while each session's record of who served it is kept on every write) and get their
+own instance ids and destinations; nothing needs splitting to run. `mesh/trust.yaml` is shared
 live: a trust, revoke or block made in one REPL is seen by the other before its next decision, and two REPLs never
 overwrite each other's records; the write is serialised through `mesh/trust.yaml.lock`. To exercise trust from both
 sides, two identities are needed, and then both directories are split, so that each identity keeps its own trust,
