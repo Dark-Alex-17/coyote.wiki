@@ -12,6 +12,8 @@ The Coyote `functions` directory varies between machines, so you can find its lo
 coyote --info | grep functions_dir | awk '{print $2}'
 ```
 
+`error` prints its message on stdout, so in a tool its line becomes part of the tool's output.
+
 ---
 
 # Import The Prompt Utils Into Your Tools Script
@@ -66,8 +68,7 @@ esac
 Things to know about the channel:
 
 * The helpers write no prompt to stderr on the channel (only the error lines above), so they need no `2>/dev/tty`
-  there. Under the TUI, `/dev/tty`
-  is the UI's own screen, so leave the redirect out of tools meant to run there.
+  there. Under the TUI, `/dev/tty` is the UI's own screen, so leave the redirect out of tools meant to run there.
 * `range` and `editor` have no channel path; they always use the terminal, so they refuse under the TUI.
 * `COYOTE_UI` is `repl` or `tui` when a human can answer and `headless` when nobody can. When it is `tui` and there is
   no channel, every helper that would use the terminal fails closed instead: exit `1` with
@@ -288,7 +289,7 @@ new_contents="$(patch_file "$path" file.patch)"
 ```
 
 ## error
-Log an error
+Log an error. The message goes to stdout.
 
 ![Prompt Utils Error](./images/tools/prompt-utils-error.png)
 

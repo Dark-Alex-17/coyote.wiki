@@ -36,8 +36,9 @@ From top to bottom:
   row per tool call, background job and spawned agent. A row can be opened to show the output its call printed (the
   last lines of it; the [pager](#pager) shows all of it). The todo panel (`F2`) sits beside the transcript on a wide
   terminal and takes its place on a narrow one.
-* **Status row.** While a turn runs: `Running <tool>`, `Thinking for <n>s`, or `Working . <n>s`, followed by
-  `Esc to interrupt` unless a question is up.
+* **Status row.** While a turn runs: `Running <tool>`, `Thinking for <n>s`, or `<activity> . <n>s` (`Working . <n>s`
+  when nothing more specific is going on), followed by `Esc to interrupt` unless a question is up. While the TUI shuts
+  down the row reads `Leaving...`.
 * **Bottom pane.** The composer, with a band above it for whatever is open: the queued lines, the command palette,
   history search, the rewind picker or the roster. A question from a tool or agent replaces the composer with a
   [prompt modal](#prompt-modal) until it is answered.
@@ -251,7 +252,7 @@ rendered as markdown the way the REPL prints them, tool, job and agent rows as t
 | Setting            | Default | Description                                                                    |
 |--------------------|---------|--------------------------------------------------------------------------------|
 | `ui`               | `repl`  | Which shell starts for an interactive run: `repl` or `tui`                     |
-| `tui_dump_on_exit` | `true`  | Print the committed transcript on the normal screen when the TUI leaves        |
+| `tui_dump_on_exit` | `true`  | Print the conversation on the normal screen when the TUI leaves        |
 
 `Ctrl+Z` suspends Coyote on Unix: the terminal is restored, and `fg` brings the TUI back and repaints it.
 
