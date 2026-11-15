@@ -24,6 +24,7 @@ Below are the most commonly used configuration settings and their corresponding 
 | `reasoning_effort`         | `COYOTE_REASONING_EFFORT`         |
 | `stream`                   | `COYOTE_STREAM`                   |
 | `save`                     | `COYOTE_SAVE`                     |
+| `ui`                       | `COYOTE_UI`                       |
 | `editor`                   | `COYOTE_EDITOR`                   |
 | `wrap`                     | `COYOTE_WRAP`                     |
 | `wrap_code`                | `COYOTE_WRAP_CODE`                |
@@ -62,6 +63,17 @@ The following environment variables are available for clients in Coyote:
 | `COYOTE_SHELL`                           | Specify the shell that Coyote should be using when executing commands                                                                                                                                                                              |
 | `COYOTE_TOOL_TIMEOUT`                    | Wall-clock cap in seconds for any single tool-call subprocess (built-in and custom tools alike). <br>When exceeded, the tool process is killed and a `tool_call_error` is returned to the model instead of hanging the session forever. <br>Set to `0` for unlimited. Default: `1800` (30 minutes). <br>Counterpart of the `tool_timeout` config key; the environment variable takes precedence.                                        |
 | `COYOTE_CURRENT_MODEL`                   | Set **by** Coyote (not read by it) in the environment of every tool-call subprocess: the running session's active model in `client:name` form (e.g. `claude:claude-opus-5`). <br>Lets tools adapt to the model driving the session — e.g. `web_search_coyote.sh` prefers the current model for native web search when it supports it, falling back to `WEB_SEARCH_MODEL` otherwise. <br>Agent-declared `variables:` envs with the same name take precedence.                                        |
+
+# UI and Prompt Related Variables
+These variables choose the interactive shell and connect tools to the user. See [TUI](TUI) and
+[Custom Tools: Prompting the user from a tool](Custom-Tools#prompting-the-user-from-a-tool).
+
+| Environment Variable  | Description                                                                                                                                                                                                                                                                                       |
+|-----------------------|---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| `COYOTE_UI`           | Read at start: `tui` or `repl` picks the shell of an interactive run, over the `ui` setting; `--tui` and `--repl` win over it. An empty value or `headless` leaves the setting alone. <br>Set **by** Coyote for every tool call, background job and graph script node: `repl` or `tui` when a human can answer, `headless` when nobody can. |
+| `COYOTE_PROMPT_REPLY` | Set **by** Coyote for every tool call and background job: the channel the tool reads prompt replies from, a `/dev/fd/<n>` path on Unix or a named pipe path on Windows. Unset when no channel could be opened. **Not intended to be set by users.**                                              |
+| `LLM_PROMPT_UTILS_PY` | Set by the Python tool shim (`run-tool.py`) and graph script nodes: the path of the Python prompt helper, `functions/utils/prompt-utils.py`.                                                                                                                                                    |
+| `LLM_PROMPT_UTILS_TS` | Set by the TypeScript tool shim (`run-tool.ts`) and graph script nodes: the path of the TypeScript prompt helper, `functions/utils/prompt-utils.ts`.                                                                                                                                            |
 
 # Files and Directory Related Variables
 You can also customize the files and directories that Coyote loads its configuration files from:
@@ -113,6 +125,7 @@ the environment of every hook process (which ones are present depends on the eve
 | `COYOTE_GRAPH_ROUTE`                | `classified` (the router decided) or `forced` (`.run`), on the same events as `COYOTE_GRAPH_BRANCH`                                                             |
 | `COYOTE_GRAPH_CHAT_AGENT`           | The config agent engaged for the block's `chat.agent`, on `turn.completed` / `turn.interrupted` / `turn.failed` when the graph turn's branch was `chat`         |
 | `COYOTE_TOOL_NAME`                  | The tool name (prefixes intact, e.g. `user__select`, `mcp_invoke_github`), on `tool.*` and `job.*` events                                                       |
+| `COYOTE_TOOL_CALL_ID`               | The id the model gave the tool call (empty when it gave none), on `tool.*` events                                                                               |
 | `COYOTE_TOOL_DURATION_MS`           | Tool wall-clock duration, on `tool.completed`                                                                                                                   |
 | `COYOTE_TOOL_ERROR`                 | The tool's error text, on `tool.failed`                                                                                                                         |
 | `COYOTE_HOOK_PAYLOAD_FILE`          | Path to a temporary read-only JSON file holding the tool call's arguments, on `tool.*` events. See [the payload file](Hooks#the-payload-file-tool-events-only). |

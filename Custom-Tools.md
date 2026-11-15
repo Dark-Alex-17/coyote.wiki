@@ -171,6 +171,92 @@ For tools written under `<config_dir>/agents/<agent>/tools.sh` (or `.py` / `.ts`
 `LLM_AGENT_RAW_JSON`, the raw JSON payload for the agent function call. The semantics are identical; only the variable 
 name differs.
 
+## Prompting the user from a tool
+
+A tool can ask the user a question through Coyote's own prompter: the REPL asks it like any other confirmation or
+menu, and the [TUI](TUI#prompt-modal) shows it as a modal. Every tool call and background job gets a channel for this.
+The tool writes one request line to its stdout; Coyote takes that line out of the output, asks, and writes one reply
+line to the channel named by `COYOTE_PROMPT_REPLY`.
+
+The request is one line of JSON that starts exactly with `{"coyote_prompt"` (no space after the brace) and runs to the
+end of the line:
+
+```json
+{"coyote_prompt": {"id": "p4242-1", "action": "select", "question": "Deploy which environment?", "options": ["staging", "production"]}}
+```
+
+| Field      | Required | Meaning                                                                                                          |
+|------------|----------|------------------------------------------------------------------------------------------------------------------|
+| `id`       | yes      | Any string; the reply carries it back                                                                            |
+| `action`   | yes      | `confirm`, `select`, `checkbox`, `input` or `password`                                                           |
+| `question` | yes      | The question text                                                                                                |
+| `options`  | no       | The choices of a `select` or `checkbox`                                                                          |
+| `default`  | no       | For `input`, the text that `Enter` alone accepts; for `confirm`, the answer `Enter` gives in the TUI (`true` when absent) |
+
+The reply is one line on the channel:
+
+```json
+{"id": "p4242-1", "answer": "staging"}
+```
+
+| `action`              | `answer`                                                                                                   |
+|-----------------------|------------------------------------------------------------------------------------------------------------|
+| `confirm`             | `true` or `false`                                                                                          |
+| `select`              | The chosen option, exactly as the request spelled it, or the text the user typed under `Other (custom)`    |
+| `checkbox`            | An array of the chosen options, exactly as the request spelled them                                       |
+| `input`, `password`   | The text                                                                                                   |
+
+A select is open: the prompter adds an `Other (custom)` entry after the options, so the answer may be text of the
+user's own. The answer is `null` when the user cancelled, typed a blank custom answer, or gave an answer that does
+not fit the action, when the request line is malformed but has a readable `id`, and when nobody can answer (a
+`--headless` or `--acp-server` run). Treat `null` as "do not go ahead". A line that carries the marker but no readable
+`id` gets no reply and is passed on as ordinary output; a malformed line with a readable `id` is passed on as output
+as well as answered `null`.
+
+On Unix, `COYOTE_PROMPT_REPLY` is a `/dev/fd/<n>` path to a pipe the tool inherits. On Windows it is a named pipe path
+(`\\.\pipe\coyote-prompt-...`) the tool opens by name. Either way, read lines until one carries your `id`, and do not
+wait for end of file: Coyote keeps the channel open while the tool runs. The channel answers one question at a time,
+so do not ask from two threads or background subshells at once.
+
+Two variables tell a tool what it can do:
+
+| Variable              | Value                                                                                                                                        |
+|-----------------------|----------------------------------------------------------------------------------------------------------------------------------------------|
+| `COYOTE_PROMPT_REPLY` | The reply channel; set for every tool call and background job, unset when no channel could be opened                                          |
+| `COYOTE_UI`           | `repl` or `tui` when a human can answer, `headless` when nobody can. Also set for graph script nodes. Branch on it before asking if you like |
+
+**Do not read the terminal directly.** Under the [TUI](TUI) a tool that prompts on `/dev/tty` itself (a bare
+`read </dev/tty`, a terminal prompt library) stalls: the UI owns the keyboard and the screen, so the user never sees
+the prompt and what they type goes to the composer instead of the tool. Ask through the channel instead. The bundled
+helpers do this for you and refuse to fall back to the terminal when `COYOTE_UI` is `tui`.
+
+The bundled helpers speak the protocol and fall back to the terminal when there is no channel:
+
+* **Bash:** `source "$LLM_PROMPT_UTILS_FILE"`; see [Bash Prompt Helpers](Bash-Prompt-Helpers#the-prompt-channel).
+* **Python:** `prompt-utils.py`, loaded by path from `LLM_PROMPT_UTILS_PY`:
+
+  ```python
+  import importlib.util, os
+  spec = importlib.util.spec_from_file_location("prompt_utils", os.environ["LLM_PROMPT_UTILS_PY"])
+  prompt_utils = importlib.util.module_from_spec(spec); spec.loader.exec_module(prompt_utils)
+  ```
+
+* **TypeScript:** `prompt-utils.ts`, loaded by path from `LLM_PROMPT_UTILS_TS` through a file URL:
+
+  ```typescript
+  import { pathToFileURL } from "node:url";
+  const prompt = await import(pathToFileURL(process.env.LLM_PROMPT_UTILS_TS!).href);
+  ```
+
+The Python tool shim (`run-tool.py`) exports `LLM_PROMPT_UTILS_PY`, the TypeScript tool shim (`run-tool.ts`) exports
+`LLM_PROMPT_UTILS_TS`, and graph script nodes export both; agent tool shims export neither. The Python and
+TypeScript helpers are `confirm`, `select`, `checkbox`, `input`, `password`,
+`guard_operation` and `guard_path` (`guardOperation` and `guardPath` in TypeScript as well). `confirm` returns a
+boolean, `select` the index of the chosen option (or the typed text, a string, for an answer of the user's own),
+`checkbox` the chosen indices in option order, and `input` and `password` the text. Every helper returns `None`
+(Python) or `null` (TypeScript) when the question was cancelled, a custom select answer was blank, the reply was
+unusable, or the channel closed.
+
 ## Custom Bash-Based Tools
 To create a Bash-based tool, refer to the [custom bash tools documentation](Custom-Bash-Tools).
 

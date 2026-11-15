@@ -1,0 +1,281 @@
+Coyote has a full-screen terminal UI as an alternative to the line-editor [REPL](REPL). It runs the same commands,
+sessions, agents and tools as the REPL; what differs is the screen: the transcript stays on screen and can be scrolled,
+opened and searched, questions from tools appear as modals over the composer, and the tasks a turn spawned can be
+watched and cancelled while it runs.
+
+---
+
+# Starting the TUI
+
+The TUI replaces the REPL for interactive runs only: a run given a prompt (an argument or `-f`), `--headless` or
+`--acp-server` never starts it. Pick it in any of three ways; a later one wins over an earlier one:
+
+| Where                | Value                    | Notes                                                                                     |
+|----------------------|--------------------------|-------------------------------------------------------------------------------------------|
+| `config.yaml`        | `ui: tui`                | `ui` takes `repl` (the default) or `tui`                                                  |
+| Environment variable | `COYOTE_UI=tui`          | Also takes `repl`; an empty value or `headless` leaves the config value alone             |
+| Command line         | `--tui` or `--repl`      | For this run only. The two conflict with each other and with `--headless`, `--acp-server`, `-e`, `-f`, `--macro`, `--sandbox`, `--fresh` and `--memory-migrate` |
+
+```shell
+coyote --tui
+COYOTE_UI=tui coyote --agent my-agent
+coyote --repl   # the line editor, whatever the config says
+```
+
+Passing `--tui` or `--repl` together with a prompt fails with `--tui requires the interactive mode; drop the prompt`
+(or the same message naming `--repl`).
+
+The TUI needs a terminal on both stdin and stdout. Without one it refuses to start with `No TTY for TUI`; it never
+falls back to reading `/dev/tty`.
+
+# Layout
+
+From top to bottom:
+
+* **Transcript.** Everything the session said: your lines, the model's replies rendered as markdown, notices, and one
+  row per tool call, background job and spawned agent. A row can be opened to show the output its call printed (the
+  last lines of it; the [pager](#pager) shows all of it). The todo panel (`F2`) sits beside the transcript on a wide
+  terminal and takes its place on a narrow one.
+* **Status row.** While a turn runs: `Running <tool>`, `Thinking for <n>s`, or `Working . <n>s`, followed by
+  `Esc to interrupt` unless a question is up.
+* **Bottom pane.** The composer, with a band above it for whatever is open: the queued lines, the command palette,
+  history search, the rewind picker or the roster. A question from a tool or agent replaces the composer with a
+  [prompt modal](#prompt-modal) until it is answered.
+* **Footer.** The active agent or role, the model, the session (or `no session`), `agents <n>` and `jobs <n>`, with
+  the REPL's usage line (tokens, cost, reasoning level) on the right.
+
+The mouse wheel scrolls the transcript (or the pager), and a left click on a tool, job or agent row opens or closes
+it.
+
+# Keys
+
+Which keys apply depends on what has the keyboard:
+
+* **Anywhere:** whatever is on screen, the pager included.
+* **Transcript:** everywhere but the pager, under a prompt modal too, so you can scroll back to reread what a question
+  is about.
+* **Confirm**, **Text field** and **List:** a prompt modal is up. Text field covers input and password questions and
+  the field a select opens for "Other (custom)"; List covers selects and checkboxes.
+* **Composer:** no modal is up.
+* **Popup:** the command palette, history search or rewind picker is open over the composer.
+* **Roster:** the roster is open. The Composer keys `F3` and `Ctrl+T`, and the Popup `Esc`, `Ctrl+C` and `Ctrl+D`,
+  work here too.
+* **Vi insert** and **Vi normal:** `keybindings: vi`. Insert mode uses the Composer keys; normal mode adds its letters
+  on top of them.
+* **Pager**, **Pager find** and **Thread picker:** the pager is open; it takes every key but the Anywhere ones.
+
+Letters in a chord match with or without Shift (`Ctrl+C` and `Ctrl+Shift+C` are the same key).
+
+| Context       | Keys                              | Action                                                                                                         |
+|---------------|-----------------------------------|----------------------------------------------------------------------------------------------------------------|
+| Anywhere      | `Ctrl+Z`                          | Suspend Coyote to the shell (Unix); `fg` brings it back                                                        |
+| Anywhere      | `Ctrl+L`                          | Clear and repaint the screen                                                                                   |
+| Transcript    | `F2`                              | Show or hide the todo panel                                                                                    |
+| Transcript    | `PageUp`, `PageDown`              | Scroll the transcript a page                                                                                   |
+| Transcript    | `Shift+Up`, `Shift+Down`          | Scroll the transcript a line                                                                                   |
+| Transcript    | `End`                             | Jump back to the bottom, when scrolled away from it                                                            |
+| Confirm       | `y`                               | Answer yes                                                                                                     |
+| Confirm       | `n`                               | Answer no                                                                                                      |
+| Confirm       | `a`                               | Answer yes for this session (a question from a tool only): the same question from that tool is not asked again |
+| Confirm       | `Enter`                           | Give the question's default answer                                                                             |
+| Confirm       | `Esc`, `Ctrl+C`                   | Cancel the question                                                                                            |
+| Text field    | `Enter`                           | Send the text                                                                                                  |
+| Text field    | `Esc`, `Ctrl+C`                   | Cancel the question                                                                                            |
+| List          | `Up`, `k`                         | Move the cursor up                                                                                             |
+| List          | `Down`, `j`                       | Move the cursor down                                                                                           |
+| List          | `Space`                           | Tick or untick the row under the cursor (checkbox)                                                             |
+| List          | `1-9`                             | Choose that row outright (select)                                                                              |
+| List          | `Enter`                           | Choose the row under the cursor (select) or send the ticked rows (checkbox)                                    |
+| List          | `Esc`, `Ctrl+C`                   | Cancel the question                                                                                            |
+| Composer      | `Enter`                           | Send the line; during a turn, queue it; on an empty composer with a focused row, open or close that row        |
+| Composer      | `Shift+Enter`, `Alt+Enter`, `Ctrl+J` | Insert a line break                                                                                         |
+| Composer      | `Up`, `Down`                      | Walk the input history, while the composer holds one line                                                      |
+| Composer      | `Alt+Up`                          | Take the newest queued line back into the composer                                                             |
+| Composer      | `Ctrl+Up`, `Ctrl+Down`            | Focus the previous or next transcript row                                                                      |
+| Composer      | `Shift+G`                         | Jump back to the bottom, when scrolled away from it and the composer is empty                                  |
+| Composer      | `Esc`                             | Interrupt the running turn; else clear the row focus; two within a second on an empty composer (under vi bindings, from normal mode) open the rewind picker when there is an exchange to go back to |
+| Composer      | `Ctrl+C`                          | Interrupt the running turn; else clear the composer; on an empty composer, quit                                |
+| Composer      | `Ctrl+D`                          | Quit, on an empty composer                                                                                     |
+| Composer      | `Ctrl+O`                          | Edit the composer text in your editor (not during a turn)                                                      |
+| Composer      | `Ctrl+R`                          | Search the input history                                                                                       |
+| Composer      | `Ctrl+T`                          | Open the pager                                                                                                 |
+| Composer      | `F3`                              | Open or close the roster                                                                                       |
+| Popup         | `Up`, `Shift+Tab`                 | Move the highlight up                                                                                          |
+| Popup         | `Down`, `Tab`                     | Move the highlight down                                                                                        |
+| Popup         | `Enter`                           | Take the highlighted row                                                                                       |
+| Popup         | `Backspace`                       | Delete the last character of the history search filter                                                        |
+| Popup         | `Esc`, `Ctrl+C`, `Ctrl+D`         | Close it                                                                                                       |
+| Roster        | `Up`, `k`, `Shift+Tab`            | Move the highlight up                                                                                          |
+| Roster        | `Down`, `j`, `Tab`                | Move the highlight down                                                                                        |
+| Roster        | `x`                               | Cancel the highlighted task                                                                                    |
+| Roster        | `o`                               | Show the highlighted task in the pager                                                                         |
+| Roster        | `Enter`                           | Answer the highlighted question                                                                                |
+| Roster        | `Esc`                             | Close the roster                                                                                               |
+| Vi insert     | `Esc`                             | Switch to normal mode                                                                                          |
+| Vi normal     | `h`, `l`                          | Move left or right                                                                                             |
+| Vi normal     | `j`, `k`                          | Move down or up                                                                                                |
+| Vi normal     | `w`, `b`                          | Move a word forward or back                                                                                    |
+| Vi normal     | `0`, `$`                          | Move to the start or end of the line                                                                           |
+| Vi normal     | `x`                               | Delete the character under the cursor                                                                          |
+| Vi normal     | `d`                               | Pressed twice, delete the line                                                                                 |
+| Vi normal     | `i`                               | Switch to insert mode                                                                                          |
+| Vi normal     | `a`                               | Switch to insert mode after the cursor                                                                         |
+| Vi normal     | `A`                               | Switch to insert mode at the end of the line                                                                   |
+| Pager         | `j`, `Down`                       | Scroll down a line                                                                                             |
+| Pager         | `k`, `Up`                         | Scroll up a line                                                                                               |
+| Pager         | `Space`, `PageDown`               | Scroll down a page                                                                                             |
+| Pager         | `PageUp`                          | Scroll up a page                                                                                               |
+| Pager         | `g`, `Home`                       | Go to the top                                                                                                  |
+| Pager         | `G`, `End`                        | Go to the end                                                                                                  |
+| Pager         | `/`                               | Open the find field                                                                                            |
+| Pager         | `n`                               | Go to the next match                                                                                           |
+| Pager         | `N`                               | Go to the previous match                                                                                       |
+| Pager         | `Tab`                             | Open the thread picker                                                                                         |
+| Pager         | `q`, `Esc`, `Ctrl+C`, `Ctrl+D`, `Ctrl+T` | Close the pager                                                                                         |
+| Pager find    | `Enter`                           | Search for the text and close the field, keeping the text for `n` and `N`                                     |
+| Pager find    | `Backspace`                       | Delete the last character                                                                                      |
+| Pager find    | `Esc`, `Ctrl+C`                   | Close the field without searching                                                                              |
+| Thread picker | `Up`, `k`                         | Move the highlight up                                                                                          |
+| Thread picker | `Down`, `j`                       | Move the highlight down                                                                                        |
+| Thread picker | `Enter`                           | Show the highlighted thread                                                                                    |
+| Thread picker | `Esc`, `Tab`, `q`, `Ctrl+C`, `Ctrl+D` | Close the picker                                                                                           |
+
+`Shift+Enter` needs a terminal that reports Shift on Enter. Where it arrives as a plain Enter, use `Alt+Enter` or
+`Ctrl+J` for a line break.
+
+# Composer
+
+The composer takes a prompt or a REPL command, exactly as the REPL prompt does, and shares the REPL's input history
+file (when `save_shell_history` is on). It grows with its text and keeps the vi or emacs bindings set by
+`keybindings`; under vi bindings it starts in insert mode and shows `NORMAL` in normal mode. Pasted text goes in as
+typed, line breaks included.
+
+## Queued input
+
+`Enter` during a turn does not wait: the line is held and listed in a `pending: <n>` strip above the composer. A held
+prompt is offered to the model at its next tool call; once the model has it, it leaves the strip and appears in the
+transcript as a dim `> <text> (sent mid-turn)` line. A held command, and any prompt the model did not pick up, is
+sent on its own when the turn ends. `Alt+Up` takes the newest held line back into the composer to edit (a draft
+already in the composer takes its place in the queue). Interrupting the turn, or quitting, drops every held line
+with `Dropped <n> queued line(s)`.
+
+## Command palette
+
+While the composer holds a command (a line starting with the command prefix, `.` by default), the palette lists what
+the REPL's Tab completion would offer for it: commands, then their arguments. `Tab` or the arrows move the
+highlight, and `Enter` puts the highlighted entry into the composer. With nothing highlighted, `Enter` sends the line
+as usual.
+
+## History search
+
+`Ctrl+R` opens a `history: ` band over the composer. Typing filters the history, the arrows move through the matches,
+and `Enter` puts the highlighted entry into the composer.
+
+## Editor
+
+`Ctrl+O` opens the composer text in your editor (the `editor` setting, else `$VISUAL`, else `$EDITOR`) and puts the
+saved text back in the composer when it exits. The `.edit` commands (`.edit config`, `.edit session`, ...) hand the
+terminal to the editor the same way. The TUI leaves the screen while the editor runs and comes back when it exits,
+dropping anything typed in between.
+
+# Prompt modal
+
+When a tool, an agent or a command needs an answer, the question replaces the composer. The modal names who is
+asking, and questions asked while another is up wait their turn. There are five kinds:
+
+| Kind     | Answer                                                                                                     |
+|----------|------------------------------------------------------------------------------------------------------------|
+| Confirm  | `y` or `n`; `Enter` gives the default (yes unless the question says otherwise); `a` answers yes for the rest of the session when a tool asks |
+| Input    | A one-line text field; a default shows as dim placeholder text and `Enter` alone accepts it                |
+| Password | A masked text field                                                                                        |
+| Select   | One row per option plus, unless the question rules it out, a last `Other (custom)` row that opens a text field for an answer of your own |
+| Checkbox | `Space` ticks rows, `Enter` sends the ticked ones                                                          |
+
+`Esc` or `Ctrl+C` cancels any of them.
+
+So that a keystroke typed for the composer cannot answer a question that appears under it:
+
+* On a Confirm, Select or Checkbox, the hotkeys (`y`, `n`, `a`, `j`, `k`, `Space`, the digits) and `Enter` only answer
+  once no key has been pressed for 1 second. The arrows move the cursor at any time.
+* On an Input or Password field, or the custom field of a select, `Enter` sends the text only once the modal has been
+  up for 1 second, counted from when it appeared (or from when the custom field opened). Typing does not restart that
+  second.
+* A question taller than the space it has is cut off with a marker, and it cannot be answered (`Enter`, `y`/`n`/`a`,
+  `Space`, digits) until the terminal is tall enough to show all of it. Scrolling, moving through a list and typing
+  still work, and `Esc` and `Ctrl+C` still cancel it.
+
+Tools ask through the [prompt protocol](Custom-Tools#prompting-the-user-from-a-tool); see
+[Bash Prompt Helpers](Bash-Prompt-Helpers#the-prompt-channel) for the helpers that speak it.
+
+# Transcript rows
+
+`Ctrl+Up` and `Ctrl+Down` move a focus through the transcript rows, and `Enter` on an empty composer opens or closes
+the focused row; a left click opens or closes a row and focuses it. `Esc` clears the focus.
+
+# Rewind
+
+Two presses of `Esc` within a second, on an empty composer with no turn running, open the rewind picker. It lists your
+recent lines, newest first; choosing one takes that exchange and every later one out of the session, as `.undo` does
+once per exchange, and puts the chosen line back in the composer to edit. The picker stops at the last macro turn or
+session command (`.session`, `.agent <name>`, `.fork`, `.undo`, `.empty session` and the like) and says so with
+`Rewind stops at the last macro turn` or `Rewind stops at the last session command`.
+
+# Roster
+
+`F3` opens the roster: one row per agent and background job the session still tracks, with its state (running,
+finished, completed or failed), then one row per question a spawned agent is
+waiting on you to answer (`(no tasks and no questions)` when there is nothing). The rows follow the running turn.
+
+* `x` cancels the highlighted agent or job.
+* `o` opens the highlighted task in the pager: an agent's own session, or a job's row in the transcript.
+* `Enter` on a question opens it as a prompt modal; your answer is sent to the agent as its reply. A question whose
+  agent has gone away is dropped from the list, and a reply to it is reported as a warning.
+
+# Pager
+
+`Ctrl+T` opens the pager over the whole screen. It starts on the root thread: the transcript with every tool, job and
+agent row open on everything its calls printed. It moves like `less` (see the [keys](#keys)), `/` finds text, and
+`Tab` opens the thread picker, which lists the root thread and every child session of this run with its status.
+Choosing a child shows its saved session read-only; it is read again each time the child saves it.
+
+The pager keeps at most 4 MiB of output per call and 32 MiB over all calls. Past either cap the oldest output goes
+first, and the call's text starts with a line saying how many bytes were not kept.
+
+# Leaving
+
+`Ctrl+D` on an empty composer, `Ctrl+C` on an empty composer with no turn running, or `.exit` quits. When the TUI
+leaves the screen it prints the transcript on the normal terminal screen, so it stays in your scrollback: replies
+rendered as markdown the way the REPL prints them, tool, job and agent rows as their one-line summary. Set
+`tui_dump_on_exit: false` to leave the screen without printing it.
+
+| Setting            | Default | Description                                                                    |
+|--------------------|---------|--------------------------------------------------------------------------------|
+| `ui`               | `repl`  | Which shell starts for an interactive run: `repl` or `tui`                     |
+| `tui_dump_on_exit` | `true`  | Print the committed transcript on the normal screen when the TUI leaves        |
+
+`Ctrl+Z` suspends Coyote on Unix: the terminal is restored, and `fg` brings the TUI back and repaints it.
+
+# Color
+
+`NO_COLOR` drops the TUI's own colors and keeps bold, dim and underline. The other appearance settings (`highlight`,
+`theme`, `wrap`, `wrap_code`) apply as in the REPL.
+
+# Windows
+
+* The TUI writes to the console through `WriteConsoleW`, so text outside the console's code page arrives intact, and
+  it restores the console's modes when it leaves.
+* `Ctrl+Z` does nothing; suspending is a Unix feature.
+* Tools reach the prompt channel through a named pipe instead of an inherited descriptor; see
+  [Bash Prompt Helpers](Bash-Prompt-Helpers#the-prompt-channel).
+
+# Limits
+
+* **No copy mode.** The TUI takes the mouse for scrolling and clicks, so selecting text needs your terminal's own
+  override (Shift+drag in most terminals). To select and copy freely, use the REPL (`--repl`), or rely on the
+  transcript printed when the TUI leaves.
+* **Tools that read the terminal themselves.** A tool that prompts on `/dev/tty` directly stalls under the TUI: the UI
+  owns the keyboard and the screen. Tools should ask through the
+  [prompt protocol](Custom-Tools#prompting-the-user-from-a-tool), and the bundled prompt helpers refuse to fall back to
+  the terminal when `COYOTE_UI` is `tui`.
+* **Escaped grandchildren.** On Unix, cancelling a turn kills a backtick command of `.file` together with everything
+  it started, except a process that left its process group with `setsid`; such a process keeps running.

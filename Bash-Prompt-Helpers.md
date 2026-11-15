@@ -28,6 +28,58 @@ scripts:
 source "$LLM_PROMPT_UTILS_FILE"
 ```
 
+# The Prompt Channel
+When Coyote runs your tool it offers it a prompt channel through `COYOTE_PROMPT_REPLY` (the protocol is described
+under [Custom Tools](Custom-Tools#prompting-the-user-from-a-tool)). While the channel is there, `confirm`, `list`,
+`checkbox`, `input` and `password` ask through Coyote's prompter instead of drawing on the terminal: the REPL asks
+like any other prompt, and the [TUI](TUI#prompt-modal) shows a modal. They print the same shapes they print on the
+terminal:
+
+| Helper              | Prints                                          | Exit status                               |
+|---------------------|-------------------------------------------------|-------------------------------------------|
+| `confirm`           | `1` for yes, `0` for no                         | `0`                                       |
+| `list`              | The index of the chosen option                  | `0`                                       |
+| `list`              | The text the user typed as an answer of their own | `2`                                     |
+| `checkbox`          | The indices of the chosen options, space-separated | `0`                                    |
+| `input`, `password` | The text                                        | `0`                                       |
+
+A helper prints nothing on stdout and exits `1` when the user cancelled, the channel closed, or the reply was
+unusable, so a tool fails closed. A closed channel or an unusable reply also writes one error line to stderr; a cancel
+is silent.
+
+Through the channel `list` is open: the user sees an `Other (custom)` entry after your options and may type an
+answer of their own. Typing an option's exact text counts as choosing it (its index, exit `0`). Any other text is
+printed as is with exit `2`, so a typed `1` is never mistaken for index 1. An empty or whitespace-only answer is a
+cancel: exit `1`, nothing printed.
+
+```bash
+options=("staging" "production")
+status=0
+choice="$(list "Deploy which environment?" "${options[@]}")" || status=$?
+case $status in
+  0) target="${options[$choice]}" ;;
+  2) target="$choice" ;;
+  *) error "Deployment cancelled"; exit 1 ;;
+esac
+```
+
+Things to know about the channel:
+
+* The helpers write no prompt to stderr on the channel (only the error lines above), so they need no `2>/dev/tty`
+  there. Under the TUI, `/dev/tty`
+  is the UI's own screen, so leave the redirect out of tools meant to run there.
+* `range` and `editor` have no channel path; they always use the terminal, so they refuse under the TUI.
+* `COYOTE_UI` is `repl` or `tui` when a human can answer and `headless` when nobody can. When it is `tui` and there is
+  no channel, every helper that would use the terminal fails closed instead: exit `1` with
+  `prompts are not available in the TUI without the reply channel` on stderr, and `guard_operation` and `guard_path`
+  abort the operation they guard. A tool that reads `/dev/tty` itself stalls under the TUI for the same reason: the
+  UI owns the keyboard and the screen.
+* The channel path needs `jq`. File descriptor 9 is reserved while the helpers are sourced: they keep the tool's real
+  stdout there, because callers wrap the helpers in `$(...)`.
+* The channel answers one question at a time. Do not run two helpers at once (for example in background subshells)
+  in the same tool.
+* On Windows, under Git Bash or Cygwin, the helpers open the channel's named pipe through its `/proc` path for you.
+
 # Why Examples Use `2>/dev/tty`
 Coyote runs each tool as a subprocess and **captures the tool's stderr** into a buffer. When the wrapped command exits
 non-zero, that buffer is attached to the tool result returned to the LLM as `error_json["stderr"]`.

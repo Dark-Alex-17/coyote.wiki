@@ -16,7 +16,8 @@ sandboxed environments where no user is present to respond to prompts.
 
 When `--headless` is active:
 
-- All interactive prompts (confirmations, selections, free-text inputs) return structured JSON instead of blocking.
+- No prompt waits for an answer; see [Prompts without a human](#prompts-without-a-human) for what each kind does
+  instead.
 - `AUTO_CONFIRM=true` is set for the process and all spawned tools.
 - REPL mode is not supported; a prompt must be provided via `-f <file>` or as an inline argument.
 
@@ -27,6 +28,38 @@ coyote --headless "Summarize this project for me"
 
 User-interaction tool calls (e.g. `user__confirm`, `user__select`) return a structured JSON object instead of prompting.
 The response shape matches the tool's normal output, so agents handle it transparently.
+
+## Prompts without a human
+
+A `--headless` or `--acp-server` run has nobody to ask, so every prompt is answered or refused at once:
+
+* **User-interaction tools** (`user__confirm`, `user__select`, `user__input`, `user__checkbox`) return the structured
+  JSON above, with `"needs_human": true`, so the model can apply a default or stop.
+* **A confirmation Coyote asks for itself** is refused with
+  `The confirm prompt needs a human and none is attached to this run; run it without --headless or --acp-server`.
+  Only the user-interaction tools turn it into the `needs_human` JSON.
+* **Input, password, select and checkbox prompts Coyote asks for itself** are refused with an error such as
+  `The select prompt needs a human and none is attached to this run; run it without --headless or --acp-server`.
+  A macro step that would create a role or a macro is refused before anything is asked, for example
+  `Creating role 'reviewer' needs a human to answer the prompt and none is attached to this run; run it without --headless or --acp-server`.
+* **Questions from tools** through the [prompt channel](Custom-Tools#prompting-the-user-from-a-tool) are answered
+  `null`, a cancel, so the tool fails closed. Tools also see `COYOTE_UI=headless` and can skip the question.
+* **OAuth sign-in** for an MCP server, and client sign-in that needs a pasted code, is refused before any URL is
+  printed or browser opened:
+  `OAuth sign-in needs an interactive terminal; run it without --headless or --acp-server`.
+  Client sign-in through a localhost callback or a device code still prints the URL.
+
+Menus also need somewhere to draw. Outside the [TUI](TUI), a menu runs only when stdin and stdout are both terminals;
+otherwise it is refused with one message shape, `Refusing to <action> non-interactively. Re-run in a terminal`
+followed by the way around it, if there is one. For example:
+
+```
+Refusing to uninstall bundle 'my-bundle' non-interactively. Re-run in a terminal or pass --yes.
+Refusing to add secret 'GITHUB_TOKEN' non-interactively. Re-run in a terminal.
+Refusing to sign in to 'github' with OAuth non-interactively. Re-run in a terminal.
+```
+
+That OAuth refusal, like the headless one above, comes before any URL is printed or browser opened.
 
 ---
 

@@ -7,6 +7,9 @@
 
 ## Using Coyote
 - [REPL](REPL)
+- [TUI](TUI)
+  - [Keys](TUI#keys)
+  - [Prompt Modal](TUI#prompt-modal)
 - [REPL Prompt](REPL-Prompt)
 - [Shell Integrations](Shell-Integrations)
 - [Bash Prompt Helpers](Bash-Prompt-Helpers)

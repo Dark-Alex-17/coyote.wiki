@@ -179,6 +179,9 @@ Each hook runs with its **defining scope's directory** as the working directory,
   chatty event like `llm.request.started` or `tool.started` is your responsibility to rate-limit.
 - **Env values are bounded.** Every env value is truncated to 2048 bytes (UTF-8-safe); long error messages and
   escalation questions arrive trimmed.
+- **Also published in-process.** Every hook fire also publishes the event on Coyote's in-process event stream, with
+  the same variables minus `COYOTE_HOOK_NAME`, whether or not a hook is configured for it. Shell hooks run exactly as
+  described on this page either way.
 
 ---
 
@@ -208,9 +211,9 @@ The 47 events, and the extra variables each one adds:
 | `session.ended`          | The active session is exited                                                               | `COYOTE_ROLE`&nbsp;†                                                                                                                                                                                                                                           |
 | `session.compressed`     | A session compression **succeeded** (failures fire nothing); REPL only, a child's compression fires nothing | `COYOTE_ROLE`&nbsp;†                                                                                                                                                                                                                                           |
 | `session.deleted`        | Right after an operator command removed a session file or a session's child-session directory | `COYOTE_SESSION_PATH`, `COYOTE_ROLE`&nbsp;†                                                                                                                                                                                                                    |
-| `tool.started`           | A tool call begins, after its name and arguments are resolved                              | `COYOTE_TOOL_NAME`, `COYOTE_HOOK_PAYLOAD_FILE`                                                                                                                                                                                                                 |
-| `tool.completed`         | The tool returned without error                                                            | `COYOTE_TOOL_NAME`, `COYOTE_TOOL_DURATION_MS`, `COYOTE_HOOK_PAYLOAD_FILE`                                                                                                                                                                                      |
-| `tool.failed`            | The tool errored, or the call failed before it could run                                   | `COYOTE_TOOL_NAME`, `COYOTE_TOOL_ERROR`, `COYOTE_HOOK_PAYLOAD_FILE`&nbsp;*                                                                                                                                                                                     |
+| `tool.started`           | A tool call begins, after its name and arguments are resolved                              | `COYOTE_TOOL_NAME`, `COYOTE_TOOL_CALL_ID`, `COYOTE_HOOK_PAYLOAD_FILE`                                                                                                                                                                                          |
+| `tool.completed`         | The tool returned without error                                                            | `COYOTE_TOOL_NAME`, `COYOTE_TOOL_CALL_ID`, `COYOTE_TOOL_DURATION_MS`, `COYOTE_HOOK_PAYLOAD_FILE`                                                                                                                                                               |
+| `tool.failed`            | The tool errored, or the call failed before it could run                                   | `COYOTE_TOOL_NAME`, `COYOTE_TOOL_CALL_ID`, `COYOTE_TOOL_ERROR`, `COYOTE_HOOK_PAYLOAD_FILE`&nbsp;*                                                                                                                                                              |
 | `llm.request.started`    | Any LLM request begins                                                                     | `COYOTE_LLM_PROVIDER`, `COYOTE_LLM_MODEL`                                                                                                                                                                                                                      |
 | `llm.request.completed`  | The request succeeded                                                                      | + `COYOTE_LLM_DURATION_MS`                                                                                                                                                                                                                                     |
 | `llm.request.failed`     | The request failed or was aborted                                                          | + `COYOTE_LLM_ERROR_KIND`, `COYOTE_LLM_ERROR`, `COYOTE_LLM_STATUS` (api errors only)                                                                                                                                                                           |
@@ -248,7 +251,7 @@ The 47 events, and the extra variables each one adds:
 | `mesh.access.decided`    | `.mesh files grant` or `.mesh files refuse` answered an access request                                 | `COYOTE_MESH_PEER_IDENTITY`, `COYOTE_MESH_PEER_DESTINATION`, `COYOTE_MESH_ACCESS_ID`, `COYOTE_MESH_DECISION`                                                                                                                                                   |
 
 \* A tool call that fails **before** its arguments are resolved (unknown tool, malformed arguments) fires `tool.failed`
-with `COYOTE_TOOL_NAME` and `COYOTE_TOOL_ERROR` but no payload file.
+with `COYOTE_TOOL_NAME`, `COYOTE_TOOL_CALL_ID` and `COYOTE_TOOL_ERROR` but no payload file.
 
 † Every `turn.*` and `session.*` event carries `COYOTE_ROLE` with the active role's name, and only those two
 families do. The name is resolved **at fire time** (a mid-session `.role` switch shows up on the next event), covers
@@ -294,6 +297,10 @@ its parent exits, the cleanup after a failed `.fork`, and the previous `temp` se
 `COYOTE_TOOL_NAME` is the exact tool name as invoked, with prefixes intact: built-ins (`fs_read`), user-interaction
 tools (`user__select`), agent tools (`agent__spawn`), and MCP tools (`mcp_invoke_github`, ...). This makes prefix
 filtering in a hook script reliable.
+
+`COYOTE_TOOL_CALL_ID` is the id the model gave the tool call, the same on the `tool.started` and the
+`tool.completed` or `tool.failed` of one call, so a hook can pair them up. It is empty when the model gave the call no
+id.
 
 ## LLM request events
 
