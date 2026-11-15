@@ -40,7 +40,7 @@ override:
   - path: config/.env.example
 ```
 
-`peer` on an allow is a 32-hex identity or destination hash; absent, the allow is for every trusted peer. A file
+`peer` on an allow is a 32-hex identity or destination hash; absent, the allow is for every trusted session. A file
 Coyote cannot read (unknown key, another version, a pattern outside the rules) fails the whole set closed:
 nothing is served from either layer, grants included, and no verb writes over it until it is fixed.
 
@@ -84,7 +84,7 @@ workspace layer it is refused:
 A workspace file that arrives with a clone may carry `override` entries; they are parsed, shown by `.mesh files list`
 with the note `ignored: overrides are honoured from the global file only`, and never applied. `--force` cannot be
 scoped to one peer:
-`` `--force` lifts the built-in deny for every peer whose allow names `<pattern>`, so it cannot be scoped with `--peer`; drop `--peer` (every trusted peer with a matching allow will see the file).``
+`` `--force` lifts the built-in deny for every user or session whose allow names `<pattern>`, so it cannot be scoped with `--peer`; drop `--peer` (every trusted session with a matching allow will see the file).``
 
 > **Note:** a file under the built-in deny with an allow but no override is served to nobody; the verb says so
 > rather than write a dead rule:
@@ -123,20 +123,20 @@ session completes the share root is not known:
 
 ```text
 Usage: .mesh files allow docs/** [--peer <identity|destination>] [--force] [--global|--workspace] [--yes|--dry-run]
-  Share files matching a pattern with every trusted peer, or with one peer
+  Share files matching a pattern with every trusted session, or with one user or session
 ```
 
 The verb prints how many files the pattern reaches now, `` `docs/**` matches 12 file(s) under <root>.`` (`at least N`
 when the walk stopped early, `more than 100` past the cap), then its intent:
-`` Will write to <path>: allow `docs/**` for every trusted peer. `` (`Would write` under `--dry-run`; `for peer <id8>`
+`` Will write to <path>: allow `docs/**` for every trusted session. `` (`Would write` under `--dry-run`; `for user or session <id8>`
 with `--peer`; `, and an override lifting the built-in deny for it` with `--force`). A pattern whose first segment
-is `**`, or one matching more than 100 files, asks `` Share 12 files matching `docs/**` with every trusted peer? ``
-On success: `` Allowed `docs/**` for every trusted peer; written to <path>. `` and, with `--force`,
+is `**`, or one matching more than 100 files, asks `` Share 12 files matching `docs/**` with every trusted session? ``
+On success: `` Allowed `docs/**` for every trusted session; written to <path>. `` and, with `--force`,
 `` The built-in deny for `<file>` is lifted by an override in the same file. `` A rule the file already holds says
-`` `docs/**` is already allowed for every trusted peer in <path>; nothing was changed.``
+`` `docs/**` is already allowed for every trusted session in <path>; nothing was changed.``
 
 A hash in the pattern's place is the old peer verb's spelling and is redirected:
-`` `.mesh files allow` takes a file pattern, not a peer; to trust the session <dest8> run `.mesh access trust session <destination>`, or scope a share to it with `--peer <destination>`.``
+`` `.mesh files allow` takes a file pattern, not a session; to trust the session <dest8> run `.mesh access trust session <destination>`, or scope a share to it with `--peer <destination>`.``
 A symlink in the pattern is refused with the resolved path to name instead:
 `` `<prefix>` is a link to `<resolved>`; name the path through it as `<resolved><rest>`.``
 
@@ -150,14 +150,14 @@ offers trusted destinations, then trusted identities.
 
 ```text
 Usage: .mesh files deny "src/vault/*" [--global|--workspace] [--yes|--dry-run]
-  Never share files matching a pattern, whatever `allow` says; a share rule, not a peer refusal (that is `block`)
+  Never share files matching a pattern, whatever `allow` says; a share rule, not a refusal of a session (that is `block`)
 ```
 
-Same shape as `allow` without an audience: `` Will write to <path>: deny `src/vault/*` to every peer. ``, the broad
-question `` Deny 240 files matching `src/vault/*` to every peer? ``, and `` Denied `src/vault/*` to every peer; written to <path>. ``
+Same shape as `allow` without an audience: `` Will write to <path>: deny `src/vault/*` to every session. ``, the broad
+question `` Deny 240 files matching `src/vault/*` to every session? ``, and `` Denied `src/vault/*` to every session; written to <path>. ``
 A deny on a protected directory is refused as pointless: `` `.git/` is never shared, so no deny is needed; nothing was written.``
 A hash in the pattern's place is redirected to the trust verb:
-`` `.mesh files deny` takes a file pattern, not a peer; to refuse the session <dest8> run `.mesh access block session <destination>`.``
+`` `.mesh files deny` takes a file pattern, not a session; to refuse the session <dest8> run `.mesh access block session <destination>`.``
 
 TAB offers: share-root paths, then `--global`, `--workspace`, `--yes`, `--dry-run`.
 
@@ -181,8 +181,8 @@ TAB offers: the existing patterns of both files, each labelled `allow . global`,
 ### `.mesh files list`
 
 ```text
-Usage: .mesh files list [--peer <identity|destination>] [--effective [--all]]
-  List the share rules and the file each came from, or the files a peer can fetch
+Usage: .mesh files list [<session> [--prefix <path>] [--next <cursor>]] [--peer <who>] [--effective [--all]]
+  List your share rules and the file each came from, the files a user or session may fetch from you, or the files a session shares with you
 ```
 
 Inspection only; it works with the node off and never prints a file's contents.
@@ -192,9 +192,9 @@ Share rules (global <config_dir>/mesh/shares.yaml; workspace <root>/.coyote/mesh
 ┌──────────┬─────────────────────┬────────┬───────────────────────────────────────┐
 │ kind     ┆ pattern             ┆ layer  ┆ note                                  │
 ╞══════════╪═════════════════════╪════════╪═══════════════════════════════════════╡
-│ allow    ┆ docs/**             ┆ global ┆ every trusted peer                    │
+│ allow    ┆ docs/**             ┆ global ┆ every trusted session                 │
 ├╌╌╌╌╌╌╌╌╌╌┼╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌┼╌╌╌╌╌╌╌╌┼╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌┤
-│ allow    ┆ src/lib.rs          ┆ global ┆ peer 1a2b3c4d                         │
+│ allow    ┆ src/lib.rs          ┆ global ┆ only 1a2b3c4d                         │
 ├╌╌╌╌╌╌╌╌╌╌┼╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌┼╌╌╌╌╌╌╌╌┼╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌┤
 │ deny     ┆ src/vault/*         ┆ global ┆                                       │
 ├╌╌╌╌╌╌╌╌╌╌┼╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌┼╌╌╌╌╌╌╌╌┼╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌┤
@@ -203,13 +203,13 @@ Share rules (global <config_dir>/mesh/shares.yaml; workspace <root>/.coyote/mesh
 ```
 
 A workspace override carries `ignored: overrides are honoured from the global file only`; an allow whose `peer`
-is not a hash carries `` scoped to no peer (`<text>` is not a peer hash) ``. With no rules:
-`` No share rules in <global> or <workspace>. `.mesh files allow docs/**` shares docs/ with every trusted peer.`` `--peer`
-drops the allows that do not apply to that peer (`` No share rule applies to peer <id8>; `.mesh files list` lists every rule. ``
+is not a hash carries `` scoped to no user or session (`<text>` is not a user or session hash) ``. With no rules:
+`` No share rules in <global> or <workspace>. `.mesh files allow docs/**` shares docs/ with every trusted session.`` `--peer`
+drops the allows that do not apply to that user or session (`` No share rule applies to user or session <id8>; `.mesh files list` lists every rule. ``
 when none is left). `--effective` resolves the rules against the disk and prints what a fetch of each file would get:
 
 ```text
-Files every trusted peer can fetch from <root>:
+Files every trusted session can fetch from <root>:
 ┌─────────────────────┬───────────────┐
 │ path                ┆ verdict       │
 ╞═════════════════════╪═══════════════╡
@@ -223,11 +223,32 @@ Files every trusted peer can fetch from <root>:
 
 The verdict reads `shared` for a file a fetch would get and `built-in deny`, `denied`, `protected` or `not allowed` where
 it would be refused. A list past 1000 entries ends with
-`` listing capped at 1000 entries; narrow the patterns, or pass `--peer <hash>` to see one peer's view.`` and an
+`` listing capped at 1000 entries; narrow the patterns, or pass `--peer <hash>` to see what one user or session can fetch.`` and an
 empty one says `Nothing resolves: no allow rule names an existing file under <root>.` A share file that failed to
 load is quoted and followed by `Nothing is shared until it is fixed.`
 
 TAB offers: `--peer `, `--effective`, and `--all` once `--effective` is typed.
+
+### `.mesh files list <session>`
+
+With a session, the verb asks that session which files it shares with you, live, as `mesh__list` does for the model:
+the same trust check (a session you do not trust is refused with
+`` `<who> is untrusted in your trust list; `.mesh people list` shows the standing. No listing is asked of a session you do not trust.` ``),
+the same answers, and the session named `<user> / <session> (<dest8>)`. It prints
+`Asking <user> / <session> (<dest8>) which files it shares with you; Ctrl-C cancels...`, then an empty line, then one page:
+
+```text
+Bea / review (5ab7189b) shares 2 file(s) with you on this page:
+  `docs/guide.md` . 1834 bytes . sha256 9f2c...e1
+  `docs/notes.md` . 412 bytes . sha256 04ab...7d
+`.mesh files fetch 5ab7189b <path>` fetches one into your session's staging inbox.
+```
+
+The paths are that session's own text, quoted as they stand; nothing is fetched. `--prefix <path>` narrows the listing
+to one directory; a longer listing ends with ``More files: `.mesh files list <dest8> --next <cursor>` lists the next
+page.``, and a session that shares nothing with you says
+`` <user> / <session> (<dest8>) shares nothing with you. `.mesh files request <dest8> <path>` asks its user for a path it does not share. ``
+`--peer`, `--effective` and `--all` read your own share rules, so with a session they are refused.
 
 ### `.mesh files list --effective --all`
 
@@ -255,9 +276,9 @@ When the walk also hit its bound the count reads `... and at least N more`, and
 
 ```text
 Usage: .mesh files grant <id> [--standing [--global|--workspace]] [--for 30m|2h|1d]
-  Grant a peer's access request: once for a while, or standing in the share list
+  Grant a session's access request: once for a while, or standing in the share list
 Usage: .mesh files refuse <id>
-  Refuse a peer's access request
+  Refuse a session's access request
 ```
 
 An access request arrives as a `[mesh:access]` notification (below) and sits in `.mesh files requests` under
@@ -291,7 +312,7 @@ reason); after the id, `grant` offers `--standing` and `--for `, and after `--st
 
 ```text
 Usage: .mesh files request <destination> <path>... [--reason "text"] [--yes]
-  Ask a trusted peer's human for access to files it does not share yet
+  Ask a trusted session's user for access to files it does not share yet
 ```
 
 The human side of `mesh__request_access`: it asks the user of a trusted session to let you read files that session does
@@ -310,7 +331,7 @@ allows. The lines are quoted on [Mesh Commands](Mesh-Commands#mesh-files-request
 
 ```text
 Usage: .mesh files fetch <destination> <path> [--if-sha256 <hex>]
-  Fetch one file a trusted peer shares into your session's staging inbox
+  Fetch one file a trusted session shares into your session's staging inbox
 ```
 
 The session has to be trusted (`` <who> is untrusted in your trust list; `.mesh people list` shows the standing. Nothing is fetched from a session you do not trust.``)
@@ -346,7 +367,7 @@ first.
 The `no file service` row is a different answer: the peer serves no `/fetch` at all.
 
 A path the mesh does not carry is refused before the request:
-`` `<path>` is not a path the mesh carries (rule `<rule>`); pass the path exactly as `.mesh files list --peer <dest8>` or mesh__list shows it.``
+`` `<path>` is not a path the mesh carries (rule `<rule>`); pass the path exactly as `.mesh files list <dest8>` or mesh__list shows it.``
 `--if-sha256` takes the 64-hex sha256 a previous fetch printed. Ctrl-C prints `` Fetch of `<path>` interrupted; nothing was staged. ``
 The bytes are never printed.
 
@@ -384,7 +405,7 @@ TAB offers: after the destination or id, `--attach `, then share-root paths, the
 
 ```text
 Usage: .mesh messaging inbox [clear [--yes] | --purge-files [--yes|--dry-run]]
-  Show the messages peers sent this session, the new ones marked; `clear` empties the list
+  Show the messages other sessions sent this one, the new ones marked; `clear` empties the list
   Reading takes nothing away: the model reads the same messages with mesh__check_inbox and keeps its own place. `clear` removes what you and the model have both read and hides the rest from you; the model still gets them, and the inbox lasts for this session only.
 ```
 
@@ -392,7 +413,7 @@ Bare `.mesh messaging inbox` lists the messages (see [Mesh Commands](Mesh-Comman
 `  file: <name> (<size> B) -> <path>` (the staged copy, `~/...` under your home directory), `fetchable as <path>`
 (a reference the peer lent) or `not kept`.
 `--purge-files` needs the node on and removes this instance's staging directory after
-`Remove 3 files (1.2 MB) staged under <inbox root>? They are the peers' copies; this cannot be undone.`, printing
+`Remove 3 files (1.2 MB) staged under <inbox root>? They are copies other sessions sent; this cannot be undone.`, printing
 `Removed 3 files (1.2 MB) from <inbox root>.`; `--dry-run` prints `Would remove 3 files (1.2 MB) staged under <inbox root>:`
 and up to 20 paths. With nothing there: `Nothing is staged under <inbox root>.` A symlinked inbox is refused:
 `'<path>' is a symlink; the inbox is only purged under a real directory.` `--yes` or `--dry-run` without
@@ -434,7 +455,7 @@ Three of the nine `mesh__*` tools are the file side; the full table is on [Mesh]
 |------------------------|------------------------------------------------------------------------------|------------------------------------------------------------------------------------------|
 | `mesh__list`           | `peer` (required), `prefix`, `cursor`                                        | one page of entries (`path`, `size`, `sha256`, `mtime`) and `next`                       |
 | `mesh__fetch`          | `peer` (required), `path` (required), `if_sha256`                            | `staged_path`, `size`, `sha256`; `text` when inline; `not_modified`; `not_shared` with `reason` (`already_fetched` with `already_staged_at` + `message_id` and `already_staged_present` saying whether that copy is still there, `grant_expired` with `expired_at`, or `unknown`) and a `next_action` naming the `mesh__request_access` call; an `already_fetched` answered from this node's claims before the peer is asked carries `answered_from: local_claims` and a `next_action` naming the `mesh__list` call instead; `too_large` |
-| `mesh__request_access` | `peer` (required), `paths` (required, 1 to 16), `reason` (required, at most 500 characters, written for the peer's human) | `granted` (fetch until `expires`), `pending` (the decision arrives as a `system_notifications` entry, read with `mesh__collect --id <id>`), or `refused` with `duplicate` or `too_many_pending` |
+| `mesh__request_access` | `peer` (required), `paths` (required, 1 to 16), `reason` (required, at most 500 characters, written for that session's user) | `granted` (fetch until `expires`), `pending` (the decision arrives as a `system_notifications` entry, read with `mesh__collect --id <id>`), or `refused` with `duplicate` or `too_many_pending` |
 
 This node holds at most 5 pending requests per requesting identity (`too_many_pending`); an identical request is
 `duplicate`. Access requests go to the person at the keyboard, never to the envoy.

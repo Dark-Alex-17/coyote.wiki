@@ -66,7 +66,7 @@ is typed. Once both have trusted each other, Alice can read Bea's status card, w
 
 ```text
 > .mesh people status 5ab7189b
-Asking 5ab7189b for its status card; Ctrl-C cancels...
+Asking 5ad7e82c / 5ab7189b for its status card; Ctrl-C cancels...
 
 name: bea
 session: review
@@ -257,12 +257,12 @@ Nine `mesh__*` tools give the model the same reach you have from the REPL:
 | `mesh__peers`          | `with_status` (bool)                                                      | The sessions heard, one row each with its session hash (`destination`), its user hash (`identity`), `user` and `session`, `trust` (`trusted`, `known`, `untrusted`, `blocked (session)` or `blocked (user)`), `compatibility` (`compatible`, or `incompatible` with a `compatibility_note`) and `reachable` (`false` for what `.mesh people list` reads `no route` or `left`); a session that said it was leaving the mesh has `left_secs_ago` until it announces again or is heard over a link; a row whose `user` is `you` is one of your own sessions on this computer, its `session` the name it runs under, with `session_gone: true` once that session has ended; `/status` cards for trusted sessions with a known path when `with_status` is true, never for a session of yours that has ended or one that has left |
 | `mesh__send`           | `to`, `message` (<= 4000 chars), `title` (<= 120), `in_reply_to`, `kind` (`reply` or `note`, with `in_reply_to`), `thread` (omit for a new conversation; only a thread this session has sent or received, any other value is refused and nothing is sent) | The message id and `via` (`direct` or `store_and_forward`); for a note, `kind: message` and `in_reply_to` |
 | `mesh__ask`            | `to`, `message`, `title`, `thread` (as for `mesh__send`), `timeout_secs` (<= 600), `wait` | The question id at once, or the reply when `wait` is true               |
-| `mesh__collect`        | `id`, `timeout_secs`                                                      | The reply, or `status: pending` without cancelling the question; a question another of your sessions asked is refused with `kind: asked_by_another_session`, since only the session that asked it can collect the reply |
+| `mesh__collect`        | `id`, `timeout_secs`                                                      | The reply, or `status: pending` without cancelling the question; a question another of your sessions asked is refused with `kind: asked_by_another_session`, since only the session that asked it can collect the reply; a message has nothing to collect: one this session sent returns `status: message` with the `thread` its reply lands in (read it with `mesh__check_inbox`), and one another of your sessions sent is refused with `kind: sent_by_another_session` and the `thread` its reply lands in, in that session's inbox |
 | `mesh__check_inbox`    | none                                                                      | The messages and bulletins the model has not read yet, oldest first, grouped under `threads` by sender and thread, plus answered questions still to collect; `escalated` lists the ids of your open questions whose session has asked its user, and `escalated_messages` the ids of your open messages in the same state, which have nothing to collect |
 | `mesh__broadcast`      | `message`, `title`                                                        | One outcome per trusted peer with a known path: delivered, store_and_forward, unreachable, refused, not_trusted_by_peer, no_answer, throttled or retry_later (not_trusted_by_peer and no_answer carry `message` and `next_action`; throttled and retry_later were not stored and their `reason` says to try again) |
 | `mesh__list`           | `peer`, `prefix`, `cursor`                                                | One page of the files the session shares with you: each entry's `path`, `size`, `sha256` and `mtime`, with `next` as the cursor for the page after it |
 | `mesh__fetch`          | `peer`, `path`, `if_sha256`                                               | The file staged under your session's mesh inbox: `staged_path`, `size` and `sha256`, never the bytes; `text` inline for a file of at most 32768 bytes of valid UTF-8; `not_modified` when `if_sha256` matches; `not_shared` with `reason` (`already_fetched` with `already_staged_at` + `message_id` and `already_staged_present` saying whether that copy is still there, `grant_expired` with `expired_at`, or `unknown`) and a `next_action` naming the `mesh__request_access` call; an `already_fetched` answered from your own records before the peer is asked carries `answered_from: local_claims` and a `next_action` naming the `mesh__list` call instead |
-| `mesh__request_access` | `peer`, `paths` (1 to 16), `reason` (<= 500 chars, written for the peer's human) | `granted` (fetch until `expires`), `pending` (the decision arrives later as a `system_notifications` entry, read with `mesh__collect --id <id>`) or `refused` with reason `duplicate` or `too_many_pending` |
+| `mesh__request_access` | `peer`, `paths` (1 to 16), `reason` (<= 500 chars, written for that session's user) | `granted` (fetch until `expires`), `pending` (the decision arrives later as a `system_notifications` entry, read with `mesh__collect --id <id>`) or `refused` with reason `duplicate` or `too_many_pending` |
 
 Every result that answers about a session names it beside its hashes, as `user` and `session`, in your own words only:
 `you` for your own user (with the name the session runs under), an alias you set with `.mesh people name`, or else the
@@ -329,19 +329,23 @@ arriving before the next drain are folded into one carrying `count`; `peer_reply
 Only a top-level session with `function_calling_support` on, `mesh.enabled` true and a running node sees the tools.
 `.mesh on` adds them to the tool catalog live and `.mesh off` removes them. A graph agent's `session:` chat turn gets
 them the same way, from the global mesh state, and its `session.chat.tools` never names them. Sub-agents never see
-them (a spawned child has no node of its own), and built-in agents, the envoy included, never do. Trust is checked on
-every call; every miss is the same `not_trusted` error.
+them (a spawned child has no node of its own), and built-in agents, the envoy included, never do. Every tool that
+names a session takes its full session hash: a `to` or `peer` that is a name or a short prefix is refused with
+`kind: not_a_session_hash`, asking for the full session hash, and nothing is sent, listed, fetched or requested. Trust is
+checked on every call; a full hash the trust list rules out is `not_trusted`, whichever rule ruled it out.
 
-A failed send comes back as `status: error` with one of these kinds: `not_trusted`, `unknown_destination`,
-`not_running`, `content_too_long`, `title_too_long`, `invalid_fields`, `invalid_parts`, `refused`, `direct`,
-`incompatible_version`, `no_propagation_node`, `no_answer`, `propagation`, `not_acknowledged`.
+A failed send comes back as `status: error` with one of these kinds: `not_a_session_hash`, `unknown_thread`,
+`not_trusted`, `unknown_destination`, `not_running`, `content_too_long`, `title_too_long`, `invalid_fields`,
+`invalid_parts`, `refused`, `direct`, `incompatible_version`, `no_propagation_node`, `no_answer`, `propagation`,
+`not_acknowledged`.
 
 A peer that knows you but has not trusted the session asking refuses the request itself,
 and every tool that asked it (`mesh__send`, `mesh__fetch`, `mesh__list`, `mesh__request_access`, a `mesh__broadcast`
 recipient) reports `kind: "refused"`, the `message` the REPL prints for it (see
 [Mesh Trust Model](Mesh-Trust-Model#requests-to-be-trusted)) and the same `next_action`, which a `mesh__peers` row carries beside its `status_error`:
-`Nothing on your side unblocks it: ask the person at "<user> / <session>" (<dest8>) to run .mesh access trust session <hash>; unless that peer blocked this session or saw your key change, the request already reached them as a request to be trusted (.mesh access requests on their side).`
-When no name is known for the peer, the bare `<dest8>` stands in for `"<user> / <session>" (<dest8>)`.
+`Nothing on your side unblocks it: ask the user of "<user> / <session>" (<dest8>) to run .mesh access trust session <hash>; unless they blocked this session or saw your key change, the request already reached them as a request to be trusted (.mesh access requests on their side).`
+When no name is known for the session, the bare `<dest8>` stands in for `"<user> / <session>" (<dest8>)`, and a
+session with no name of its own reads `"<user> / <dest8>"`, its hash given once.
 
 A send that fell back to store-and-forward is spelled three ways: `via: "store_and_forward"` in the tool result,
 `via store-and-forward` on the REPL line and `COYOTE_MESH_VIA=store-and-forward` in the hook environment.
@@ -533,7 +537,7 @@ Two things describe this session to peers, and only one of them is ever sent:
 |----------|---------------------------------------------------------|-----------------------------|
 | `auto`   | card + session digest + your note + todo                | the digest, when it refreshes |
 | `manual` | card + your note + todo                                 | none                        |
-| `off`    | no brief is assembled: the envoy answers with nothing about the session behind it; peers that ask still get the card | none |
+| `off`    | no brief is assembled: the envoy answers with nothing about the session behind it; sessions that ask still get the card | none |
 
 Caps: digest 2000 characters, note 2000, whole brief 6000, todo 40 items. Bare `.mesh envoy brief` shows the brief as your
 envoy sees it, with a `sections:` line naming which of `card . digest (as of <time>) . your note . todo` are present

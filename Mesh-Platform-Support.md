@@ -107,7 +107,7 @@ machines through joining, trusting, messaging, a knock and a key rotation, and s
    Expect: `rnsd is listening on 127.0.0.1:4242` from the script, and `rnstatus` shows `Coyote Local` and
    `Coyote Sessions`.
 2. W1: `coyote`, `.session w1`, `.mesh on`.
-   Expect: the preview names `local rnsd at 127.0.0.1:37428: every node reachable through this host's rnsd`; after confirming,
+   Expect: the preview names `local rnsd at 127.0.0.1:37428: everyone reachable through this host's rnsd`; after confirming,
    `Joined the mesh as you / w1 (<dest8>); .mesh help shows the commands and what they mean.`, and `.mesh config show`
    lists the `user hash`, `session hash`, `session id` and interface rows.
    `%APPDATA%\coyote\mesh\identity.key` exists and `icacls` on it shows a single entry for your user with `(F)` and
@@ -126,7 +126,7 @@ machines through joining, trusting, messaging, a knock and a key rotation, and s
    `Trusted <who> - added. <user> is now known - their other sessions may ask to be trusted - but only this session is trusted.`
    Hook: `mesh.trust.granted` with `COYOTE_MESH_TRUST_TIER=destination`.
 6. W2: `.mesh people status <W1-destination>` again.
-   Expect: `Asking <short> for its status card; Ctrl-C cancels...`, then after the 30 s request timeout
+   Expect: `Asking <W1's user> / <W1's session> (<W1 dest8>) for its status card; Ctrl-C cancels...`, then after the 30 s request timeout
    `no answer from "<W1's user> / <W1's session>" (<W1 dest8>): most likely it has not trusted this session (<W2 destination>). Its user can run .mesh access trust session <W2 destination> (or .mesh access unblock session <W2 destination> if they blocked this session). A status request is answered live or not at all; nothing queues it for later.`
    W1 drops the request silently because W1 has never trusted W2 or any session of W2's: nothing is printed there,
    no hook fires, and `.mesh access requests` shows `No requests to be trusted. A session that asks you to trust it appears here.`
@@ -154,11 +154,11 @@ machines through joining, trusting, messaging, a knock and a key rotation, and s
     With W1 alone off, W2's own `rnsd` still answers the path request from its table (a path lives there for days),
     and the request fails later, at the link stage, after the 10 s link timeout (W1 was heard within the last two
     heartbeats, so the line says it may have left):
-    `` No mesh link to the peer came up within 10.0s. It may have left the mesh; a session that crashes or loses its network says nothing. Try again in a minute; `.mesh people list` shows when the peer was last heard. A status request is answered live or not at all; nothing queues it for later. ``
+    `` No mesh link to that session came up within 10.0s. It may have left the mesh; a session that crashes or loses its network says nothing. Try again in a minute; `.mesh people list` shows when that session was last heard. A status request is answered live or not at all; nothing queues it for later. ``
     That failed link also marks `w1` `no route` in W2's `.mesh people list` until a link to it comes up or it announces.
     Only when nothing on the network holds a path for W1 (its `rnsd` gone too, or the path expired) would the
     request fail at the path request, and then within 5 s:
-    `` `Session <hash> could not be reached: you asked the network for a route to it and got no answer within 5 s (a relay that restarted has no path to it until it announces again). It may be offline or on a network you cannot reach. A status request is answered live or not at all, so nothing was queued; try again in a minute. `.mesh people list` shows when it was last heard.` ``
+    `` `<user> / <session> (<dest8>) could not be reached: you asked the network for a route to it and got no answer within 5 s (a relay that restarted has no path to it until it announces again). It may be offline or on a network you cannot reach. A status request is answered live or not at all, so nothing was queued; try again in a minute. `.mesh people list` shows when it was last heard.` ``
     Expect W2 to see
     `"<W1's user> / <W1's session>" (<W1 dest8>) refused the request: it has not trusted this session (<new W2 destination>). Its user can run .mesh access trust session <new W2 destination> (or .mesh access unblock session <new W2 destination> if they blocked this session). (You do trust them.) A status request is answered live or not at all; nothing queues it for later.`
     and W1 to print

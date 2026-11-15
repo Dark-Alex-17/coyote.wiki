@@ -78,7 +78,7 @@ trust is missing, a block stands or a key changed, hence the `.mesh access unblo
 trusted is filed by a refused direct request, by one sent with `.mesh access ask`, or by the store-and-forward form of
 that request fetched from a propagation node when the asking session could not reach you.
 
-A request to be trusted is not first contact. It is heard only by a session whose owner already knows you, typically
+A request to be trusted is not first contact. It is heard only by a session whose user already knows you, typically
 because you are asking from a new session of yours; a session whose owner has never trusted you drops it in silence,
 and your side reports the request as unanswered rather than the session as unreachable. First contact is exchanging
 session hashes out of band and running `.mesh access trust session <who>` on both sides, as the

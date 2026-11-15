@@ -347,8 +347,8 @@ on stderr, in one of eight shapes:
 
 ```text
 WARNING: <label> is unreachable (<reason>); sessions on this machine cannot reach each other until a local Reticulum daemon (rnsd) is listening there.
-WARNING: lan is unreachable (<reason>); peers on this link-local segment are out of reach.
-WARNING: <label> is unreachable (<reason>); peers behind that relay are out of reach.
+WARNING: lan is unreachable (<reason>); sessions on this link-local segment are out of reach.
+WARNING: <label> is unreachable (<reason>); sessions behind that relay are out of reach.
 WARNING: <label> is unreachable (<reason>); sessions on this machine cannot reach each other until that is fixed (start rnsd or fix mesh.interfaces) and the mesh is restarted with `.mesh off`, then `.mesh on`.
 WARNING: <label> is not reachable yet: <reason>; start the local rnsd (`rnsd`), and `.mesh config show` shows when it connects
 WARNING: <label> is not reachable yet: <reason>; the transport keeps redialing it, and `.mesh config show` shows when it connects

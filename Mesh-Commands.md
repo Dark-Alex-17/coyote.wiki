@@ -46,7 +46,7 @@ What the words mean:
 ┌──────────────────┬─────────────────────────────────────────────────────────────────────────────────────────────────┐
 │ word             ┆ meaning                                                                                         │
 ╞══════════════════╪═════════════════════════════════════════════════════════════════════════════════════════════════╡
-│ user             ┆ A person or an installation on the mesh; one user can run several sessions. You are `you`.      │
+│ user             ┆ Someone, or one installation, on the mesh; one user can run several sessions. You are `you`.      │
 ├╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌┼╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌┤
 │ session          ┆ One running Coyote session of a user; you reach a user through their sessions.                  │
 ├╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌┼╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌┤
@@ -134,8 +134,8 @@ section below gives what each prints.
 | Command | Usage | What it does | Node |
 |---------|-------|--------------|------|
 | `messaging send` | `.mesh messaging send <session> [--yes] "text" [--attach <path> [--force]]` | Send your own text to one session, bypassing the model | on, trusted session only |
-| `messaging broadcast` | `.mesh messaging broadcast [--yes] "text"` | Send a bulletin to every trusted peer with a known path | on |
-| `messaging inbox` | `.mesh messaging inbox [clear [--yes] \| --purge-files [--yes\|--dry-run]]` | Show the messages peers sent this session, the new ones marked; `clear` empties the list | reading and `clear` work either; `--purge-files` on |
+| `messaging broadcast` | `.mesh messaging broadcast [--yes] "text"` | Send a bulletin to every trusted session with a known path | on |
+| `messaging inbox` | `.mesh messaging inbox [clear [--yes] \| --purge-files [--yes\|--dry-run]]` | Show the messages other sessions sent this one, the new ones marked; `clear` empties the list | reading and `clear` work either; `--purge-files` on |
 | `messaging sync` | `.mesh messaging sync` | Fetch now the messages a propagation node holds for this session | on |
 | `messaging sent` | `.mesh messaging sent` | List what your sessions sent and asked: open messages and questions, open or answered | on |
 | `messaging follow-up` | `.mesh messaging follow-up <id> ["text"] [--attach <path> [--force]]` | Follow up on a message you sent or a question you asked | on |
@@ -144,25 +144,25 @@ section below gives what each prints.
 
 | Command | Usage | What it does | Node |
 |---------|-------|--------------|------|
-| `envoy brief` | `.mesh envoy brief [note "text"\|note clear\|auto\|manual\|off]` | Show the brief your envoy answers peers with, or set its note or mode | either |
-| `envoy memory` | `.mesh envoy memory forget <user\|all> [thread] [--yes\|--dry-run]` | Forget what the envoy remembers of a peer's threads: one user, one of their threads, or everything | works either |
-| `envoy questions` | `.mesh envoy questions` | List the questions peers escalated to you | on |
-| `envoy answer` | `.mesh envoy answer <id> ["text"] [--attach <path> [--force]]` | Answer a question a peer escalated to you | on |
+| `envoy brief` | `.mesh envoy brief [note "text"\|note clear\|auto\|manual\|off]` | Show the brief your envoy answers other sessions with, or set its note or mode | either |
+| `envoy memory` | `.mesh envoy memory forget <user\|all> [thread] [--yes\|--dry-run]` | Forget what the envoy remembers of a user's threads: one user, one of their threads, or everything | works either |
+| `envoy questions` | `.mesh envoy questions` | List the questions other sessions escalated to you | on |
+| `envoy answer` | `.mesh envoy answer <id> ["text"] [--attach <path> [--force]]` | Answer a question another session escalated to you | on |
 | `envoy dismiss` | `.mesh envoy dismiss <id> [--silent] \| --all [--silent] [--yes\|--dry-run]` | Dismiss an escalated question: the asker hears that you declined, or nothing with --silent | on |
 
 ### `files`
 
 | Command | Usage | What it does | Node |
 |---------|-------|--------------|------|
-| `files list` | `.mesh files list [--peer <who>] [--effective [--all]]` | List the share rules and the file each came from, or the files a peer can fetch | either |
-| `files allow` | `.mesh files allow docs/** [--peer <who>] [--force] [--global\|--workspace] [--yes\|--dry-run]` | Share files matching a pattern with every trusted peer, or with one peer | on |
-| `files deny` | `.mesh files deny "src/vault/*" [--global\|--workspace] [--yes\|--dry-run]` | Never share files matching a pattern, whatever `files allow` says; a share rule, not a peer refusal (that is `access block`) | on |
+| `files list` | `.mesh files list [<session> [--prefix <path>] [--next <cursor>]] [--peer <who>] [--effective [--all]]` | List your share rules and the file each came from, the files a user or session may fetch from you, or the files a session shares with you | either |
+| `files allow` | `.mesh files allow docs/** [--peer <who>] [--force] [--global\|--workspace] [--yes\|--dry-run]` | Share files matching a pattern with every trusted session, or with one user or session | on |
+| `files deny` | `.mesh files deny "src/vault/*" [--global\|--workspace] [--yes\|--dry-run]` | Never share files matching a pattern, whatever `files allow` says; a share rule, not a refusal of a session (that is `access block`) | on |
 | `files unshare` | `.mesh files unshare docs/** [--global\|--workspace] [--yes\|--dry-run]` | Remove the allow or deny share rule that holds a pattern | on |
-| `files requests` | `.mesh files requests` | List the access requests peers sent | on |
-| `files grant` | `.mesh files grant <id> [--standing [--global\|--workspace]] [--for 30m\|2h\|1d]` | Grant a peer's access request: once for a while, or standing in the share list | on |
-| `files refuse` | `.mesh files refuse <id>` | Refuse a peer's access request | on |
-| `files request` | `.mesh files request <session> <path>... [--reason "text"] [--yes]` | Ask a trusted peer's human for access to files it does not share yet | on, trusted session only |
-| `files fetch` | `.mesh files fetch <session> <path> [--if-sha256 <hex>]` | Fetch one file a trusted peer shares into your session's staging inbox | on, trusted session only |
+| `files requests` | `.mesh files requests` | List the access requests other sessions sent | on |
+| `files grant` | `.mesh files grant <id> [--standing [--global\|--workspace]] [--for 30m\|2h\|1d]` | Grant a session's access request: once for a while, or standing in the share list | on |
+| `files refuse` | `.mesh files refuse <id>` | Refuse a session's access request | on |
+| `files request` | `.mesh files request <session> <path>... [--reason "text"] [--yes]` | Ask a trusted session's user for access to files it does not share yet | on, trusted session only |
+| `files fetch` | `.mesh files fetch <session> <path> [--if-sha256 <hex>]` | Fetch one file a trusted session shares into your session's staging inbox | on, trusted session only |
 
 ### `config`
 
@@ -254,30 +254,30 @@ What leaves this machine:
   announce: your session's address and protocol version, repeated while the mesh is on
   propagation sync: your session identifies itself to the nearest propagation node heard, at join and every 300 s; .mesh messaging sync runs one now
   display name: none
-  status card: this session's objective, state, repo and todo, served to trusted peers on request
-  brief: what your envoy answers trusted peers from (the card, the session digest in auto mode, your note and the todo list); it is never sent as such
+  status card: this session's objective, state, repo and todo, served to trusted sessions on request
+  brief: what your envoy answers trusted sessions from (the card, the session digest in auto mode, your note and the todo list); it is never sent as such
 To whom:
-  local rnsd at 127.0.0.1:37428: every node reachable through this host's rnsd
+  local rnsd at 127.0.0.1:37428: everyone reachable through this host's rnsd
 Turn it off again with `.mesh off`.
 ```
 
 Under brief mode manual the brief row drops the digest; under off it reads
-`brief: none (brief mode is off): your envoy answers peers with nothing about this session behind it; peers that ask still get the status card; .mesh envoy brief auto or .mesh envoy brief manual turns it on`.
+`brief: none (brief mode is off): your envoy answers other sessions with nothing about this session behind it; sessions that ask still get the status card; .mesh envoy brief auto or .mesh envoy brief manual turns it on`.
 
-With `announce: false` the first line reads `announce: nothing until you contact a peer (announce: false)` and the
+With `announce: false` the first line reads `announce: nothing until you contact a session (announce: false)` and the
 sync line `propagation sync: off (announce: false); .mesh messaging sync runs one`; with `propagation_sync_interval_secs: 0`
 it reads `propagation sync: off (propagation_sync_interval_secs: 0); .mesh messaging sync runs one`. A display
 name shows as `display name: '<name>' on lan and private interfaces; withheld on public ones`, or
 `display name: '<name>', on every interface including public ones` with `display_name_on_public: true`. When the
 share rules resolve to any file, a line
-`` `files: N path(s) are shared with trusted peers (`.mesh files list`)` `` follows (`at least N` or `1000 or more` when the
+`` `files: N path(s) are shared with trusted sessions (`.mesh files list`)` `` follows (`at least N` or `1000 or more` when the
 count stopped early). `--fresh` adds
 `fresh id: this session gets a new mesh id and address; whoever trusted the old address must trust the new one`.
-The `local` rnsd is announced to `every node reachable through this host's rnsd`, a `private` interface to `the nodes joined
+The `local` rnsd is announced to `everyone reachable through this host's rnsd`, a `private` interface to `the nodes joined
 to that relay`, and a `public` one to `anyone on the internet who reaches that relay`.
 
 The question depends on the interfaces. Without a public one:
-`Join the mesh on 1 interface(s), visible to the nodes there?`. With one:
+`Join the mesh on 1 interface(s), visible to everyone there?`. With one:
 
 ```text
 Your session will be WORLD-VISIBLE through public node.example.com:4242 (world-visible): anyone reaching that relay can see its announce and ask you to trust them. Join anyway?
@@ -310,8 +310,8 @@ prints only when rnsd drops between the start and the warnings:
 
 ```text
 WARNING: <label> is unreachable (<reason>); sessions on this machine cannot reach each other until a local Reticulum daemon (rnsd) is listening there.
-WARNING: lan is unreachable (<reason>); peers on this link-local segment are out of reach.
-WARNING: <label> is unreachable (<reason>); peers behind that relay are out of reach.
+WARNING: lan is unreachable (<reason>); sessions on this link-local segment are out of reach.
+WARNING: <label> is unreachable (<reason>); sessions behind that relay are out of reach.
 WARNING: <label> is unreachable (<reason>); sessions on this machine cannot reach each other until that is fixed (start rnsd or fix mesh.interfaces) and the mesh is restarted with `.mesh off`, then `.mesh on`.
 WARNING: <label> is not reachable yet: <reason>; start the local rnsd (`rnsd`), and `.mesh config show` shows when it connects
 WARNING: <label> is not reachable yet: <reason>; the transport keeps redialing it, and `.mesh config show` shows when it connects
@@ -407,24 +407,24 @@ The card is followed by one line, `envoy memory: off` or `envoy memory: N conver
 text as the `.mesh config show` row, counting this instance's store alone.
 
 `.mesh status "objective"` sets the objective override for this session, node on or off:
-`` `Objective set to "<objective>" for this session; peers that ask see it in your status card; unless brief mode is off, your envoy also answers from it. `.mesh status clear` removes it.` ``
+`` `Objective set to "<objective>" for this session; sessions that ask see it in your status card; unless brief mode is off, your envoy also answers from it. `.mesh status clear` removes it.` ``
 `.mesh status clear` prints `Objective override cleared; the card shows the session's own objective.`
 
-`.mesh people status <session>` asks a trusted peer for its card: it prints `Asking <dest8> for its status card; Ctrl-C cancels...`,
+`.mesh people status <session>` asks a trusted session for its card: it prints `Asking <user> / <session> (<dest8>) for its status card; Ctrl-C cancels...`,
 then an empty line, then the card in the same shape. Only trusted sessions are asked:
 `` `<who> is untrusted in your trust list; `.mesh people list` shows the standing. Status is only requested from sessions you trust.` ``
 A trusted session you hold no route to (its announce was heard before a restart, say, and it has not
 announced since) is not refused out of hand: the verb prints
 `No route to <dest8> yet; asking the network for one (up to 5 s); Ctrl-C cancels...`, then an empty line, then the
-`Asking <dest8> ...` line once a route arrives; it waits up to 5 s for the answer a relay gives from its path table,
+`Asking <user> / <session> ...` line once a route arrives; it waits up to 5 s for the answer a relay gives from its path table,
 or the peer itself gives by announcing again. Only when nothing answers is the request refused:
-`` `Session <hash> could not be reached: you asked the network for a route to it and got no answer within 5 s (a relay that restarted has no path to it until it announces again). It may be offline or on a network you cannot reach. A status request is answered live or not at all, so nothing was queued; try again in a minute. `.mesh people list` shows when it was last heard.` ``
+`` `<user> / <session> (<dest8>) could not be reached: you asked the network for a route to it and got no answer within 5 s (a relay that restarted has no path to it until it announces again). It may be offline or on a network you cannot reach. A status request is answered live or not at all, so nothing was queued; try again in a minute. `.mesh people list` shows when it was last heard.` ``
 When the peer announced within the last two heartbeats (its row is not stale), the refusal adds
 `It may have left the mesh; a session that crashes or loses its network says nothing.` after `cannot reach.`: it was
 heard recently and now does not answer, which is what a session that has gone without a word looks like. Every "no
 answer within 5 s" refusal does the same: `.mesh access ask`, `.mesh files request`, `.mesh files fetch`, `.mesh messaging send` and the
 `mesh__*` tools. So does a route that was held but whose link never came up, after the link timeout:
-`` No mesh link to the peer came up within 10.0s. It may have left the mesh; a session that crashes or loses its network says nothing. Try again in a minute; `.mesh people list` shows when the peer was last heard. A status request is answered live or not at all; nothing queues it for later. ``
+`` No mesh link to that session came up within 10.0s. It may have left the mesh; a session that crashes or loses its network says nothing. Try again in a minute; `.mesh people list` shows when that session was last heard. A status request is answered live or not at all; nothing queues it for later. ``
 That peer then reads `no route` in `.mesh people list` until a link to it comes up or it announces again, and the next
 request to it waits on a path request only when you typed it, and then for at most 2 s; a request the model or a
 background fetch makes does not wait at all.
@@ -448,23 +448,23 @@ lists the commands and what every column, state and name of `.mesh people list` 
 ### `.mesh people list`
 
 ```text
-┌────────────┬────────────────┬───────────┬──────┬───────────┬─────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────┬─────────────────────┐
-│ user       ┆ session        ┆ trust     ┆ hops ┆ last seen ┆ state                                                                                                                                                                           ┆ hashes              │
-╞════════════╪════════════════╪═══════════╪══════╪═══════════╪═════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════╪═════════════════════╡
-│ you        ┆ test-session-2 ┆ trusted   ┆    1 ┆ 3s ago    ┆                                                                                                                                                                                 ┆ 8b9c0d1e / 2c3d4e5f │
-├╌╌╌╌╌╌╌╌╌╌╌╌┼╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌┼╌╌╌╌╌╌╌╌╌╌╌┼╌╌╌╌╌╌┼╌╌╌╌╌╌╌╌╌╌╌┼╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌┼╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌┤
-│ you        ┆ temp (ended)   ┆ trusted   ┆    1 ┆ 5m ago    ┆ (no route: no path, its link failed or its session ended; a restarted relay has none until the peer announces; it may have left; run .mesh people list after its next announce) ┆ 8b9c0d1e / 6a7b8c9d │
-├╌╌╌╌╌╌╌╌╌╌╌╌┼╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌┼╌╌╌╌╌╌╌╌╌╌╌┼╌╌╌╌╌╌┼╌╌╌╌╌╌╌╌╌╌╌┼╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌┼╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌┤
-│ Bob        ┆ 7c8d9e0f       ┆ trusted   ┆    1 ┆ 40s ago   ┆ (no route: no path, its link failed or its session ended; a restarted relay has none until the peer announces; it may have left; run .mesh people list after its next announce) ┆ 4a5b6c7d / 7c8d9e0f │
-├╌╌╌╌╌╌╌╌╌╌╌╌┼╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌┼╌╌╌╌╌╌╌╌╌╌╌┼╌╌╌╌╌╌┼╌╌╌╌╌╌╌╌╌╌╌┼╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌┼╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌┤
-│ Bob        ┆ 3b4c5d6e       ┆ trusted   ┆    1 ┆ 2h ago    ┆ (superseded by 7c8d9e0f: same user announced a new session)                                                                                                                     ┆ 4a5b6c7d / 3b4c5d6e │
-├╌╌╌╌╌╌╌╌╌╌╌╌┼╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌┼╌╌╌╌╌╌╌╌╌╌╌┼╌╌╌╌╌╌┼╌╌╌╌╌╌╌╌╌╌╌┼╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌┼╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌┤
-│ carol      ┆ 4d5e6f7a       ┆ trusted   ┆    1 ┆ 25m ago   ┆ (left 3m ago: it said it was leaving the mesh)                                                                                                                                  ┆ 5f6a7b8c / 4d5e6f7a │
-├╌╌╌╌╌╌╌╌╌╌╌╌┼╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌┼╌╌╌╌╌╌╌╌╌╌╌┼╌╌╌╌╌╌┼╌╌╌╌╌╌╌╌╌╌╌┼╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌┼╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌┤
-│ Coworker A ┆ review         ┆ trusted   ┆    1 ┆ 12s ago   ┆                                                                                                                                                                                 ┆ 9f8e7d6c / 1a2b3c4d │
-├╌╌╌╌╌╌╌╌╌╌╌╌┼╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌┼╌╌╌╌╌╌╌╌╌╌╌┼╌╌╌╌╌╌┼╌╌╌╌╌╌╌╌╌╌╌┼╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌┼╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌┤
-│ 0c1d2e3f   ┆ 5e6f7a8b       ┆ untrusted ┆    2 ┆ 2h ago    ┆ (stale: no announce for 2 heartbeats; forgotten after about 3 h)                                                                                                                ┆ 0c1d2e3f / 5e6f7a8b │
-└────────────┴────────────────┴───────────┴──────┴───────────┴─────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────┴─────────────────────┘
+┌────────────┬────────────────┬───────────┬──────┬───────────┬────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────┬─────────────────────┐
+│ user       ┆ session        ┆ trust     ┆ hops ┆ last seen ┆ state                                                                                                                                                                              ┆ hashes              │
+╞════════════╪════════════════╪═══════════╪══════╪═══════════╪════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════╪═════════════════════╡
+│ you        ┆ test-session-2 ┆ trusted   ┆    1 ┆ 3s ago    ┆                                                                                                                                                                                    ┆ 8b9c0d1e / 2c3d4e5f │
+├╌╌╌╌╌╌╌╌╌╌╌╌┼╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌┼╌╌╌╌╌╌╌╌╌╌╌┼╌╌╌╌╌╌┼╌╌╌╌╌╌╌╌╌╌╌┼╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌┼╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌┤
+│ you        ┆ temp (ended)   ┆ trusted   ┆    1 ┆ 5m ago    ┆ (no route: no path, its link failed or its session ended; a restarted relay has none until the session announces; it may have left; run .mesh people list after its next announce) ┆ 8b9c0d1e / 6a7b8c9d │
+├╌╌╌╌╌╌╌╌╌╌╌╌┼╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌┼╌╌╌╌╌╌╌╌╌╌╌┼╌╌╌╌╌╌┼╌╌╌╌╌╌╌╌╌╌╌┼╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌┼╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌┤
+│ Bob        ┆ 7c8d9e0f       ┆ trusted   ┆    1 ┆ 40s ago   ┆ (no route: no path, its link failed or its session ended; a restarted relay has none until the session announces; it may have left; run .mesh people list after its next announce) ┆ 4a5b6c7d / 7c8d9e0f │
+├╌╌╌╌╌╌╌╌╌╌╌╌┼╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌┼╌╌╌╌╌╌╌╌╌╌╌┼╌╌╌╌╌╌┼╌╌╌╌╌╌╌╌╌╌╌┼╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌┼╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌┤
+│ Bob        ┆ 3b4c5d6e       ┆ trusted   ┆    1 ┆ 2h ago    ┆ (superseded by 7c8d9e0f: same user announced a new session)                                                                                                                        ┆ 4a5b6c7d / 3b4c5d6e │
+├╌╌╌╌╌╌╌╌╌╌╌╌┼╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌┼╌╌╌╌╌╌╌╌╌╌╌┼╌╌╌╌╌╌┼╌╌╌╌╌╌╌╌╌╌╌┼╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌┼╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌┤
+│ carol      ┆ 4d5e6f7a       ┆ trusted   ┆    1 ┆ 25m ago   ┆ (left 3m ago: it said it was leaving the mesh)                                                                                                                                     ┆ 5f6a7b8c / 4d5e6f7a │
+├╌╌╌╌╌╌╌╌╌╌╌╌┼╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌┼╌╌╌╌╌╌╌╌╌╌╌┼╌╌╌╌╌╌┼╌╌╌╌╌╌╌╌╌╌╌┼╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌┼╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌┤
+│ Coworker A ┆ review         ┆ trusted   ┆    1 ┆ 12s ago   ┆                                                                                                                                                                                    ┆ 9f8e7d6c / 1a2b3c4d │
+├╌╌╌╌╌╌╌╌╌╌╌╌┼╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌┼╌╌╌╌╌╌╌╌╌╌╌┼╌╌╌╌╌╌┼╌╌╌╌╌╌╌╌╌╌╌┼╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌┼╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌┤
+│ 0c1d2e3f   ┆ 5e6f7a8b       ┆ untrusted ┆    2 ┆ 2h ago    ┆ (stale: no announce for 2 heartbeats; forgotten after about 3 h)                                                                                                                   ┆ 0c1d2e3f / 5e6f7a8b │
+└────────────┴────────────────┴───────────┴──────┴───────────┴────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────┴─────────────────────┘
 1a2b3c4d key changed: announced under the key of user 2b3c4d5e 5m ago; the grant stays with user 9f8e7d6c. If they changed their key, verify out of band, then .mesh access trust session 6d7e8f9a6d7e8f9a6d7e8f9a6d7e8f9a; otherwise .mesh access block user 2b3c4d5e2b3c4d5e2b3c4d5e2b3c4d5e; .mesh access revoke session 1a2b3c4d1a2b3c4d1a2b3c4d1a2b3c4d stops serving the old key
 5 users and 7 sessions.
 `.mesh people help` says what the columns, states and names mean.
@@ -479,7 +479,7 @@ seen` column keeps the age; the `state` column says why a row is not current. Th
 line pointing at the help: `.mesh people help` (also `.mesh people` alone) lists the people commands and what each word
 of the listing means, one row per word, among them `stale: Silent for 2+ hourly heartbeats; dropped after about 3 h.`,
 `blocked (session): You refused this session with .mesh access block session <who>.` and `no route: You have no path
-to it (a relay that restarted has none until the peer announces again), its last link failed, or the session has
+to it (a relay that restarted has none until the session announces again), its last link failed, or the session has
 ended; it may have left the mesh, so wait for its next announce and run .mesh people list again.` Each row is one session: the `user` and `session` columns name it as
 every other line does, `<user> / <session>`, and the `hashes` column gives the short user and session hashes behind
 the names. Rows are grouped by user: you first, then the users with a name in alphabetical order, then the rest in the
@@ -501,7 +501,7 @@ waits on a path request for it, unless it is a command you typed: that waits up 
 is back is reached on the same command. `no route` takes the place of `stale` on a row that is both, and `superseded` takes
 the place of both.
 A row reads `left <age>` when that instance said goodbye: a node that leaves the mesh in an orderly way (`.mesh off`,
-`.exit session`, `.exit agent`, or quitting Coyote with `.exit` or Ctrl-D) first sends a farewell to every trusted peer
+`.exit session`, `.exit agent`, or quitting Coyote with `.exit` or Ctrl-D) first sends a farewell to every trusted session
 it holds a path to, over a link only and for at most 2 s in all, and each of those peers marks its row `left` with the
 time the farewell arrived. The mark is advisory: the row, its trust, the questions open with it and the grants it holds
 all stay, nothing lands in the inbox, the envoy never sees it and it counts against no limit. The instance's next
@@ -513,7 +513,7 @@ dropped, never held at a propagation node, since it would arrive after the peer 
 Nothing is tried over a link to a `left` peer: `.mesh messaging send` and `.mesh files request` (and the model's `mesh__send`,
 `mesh__ask` and `mesh__request_access`) hand what you send straight to a propagation node, without waiting on a path,
 and say so (see [`.mesh messaging send`](#mesh-messaging-send)); with no propagation node known they report the peer unreachable at
-once. A question still open with it reads `peer left <age>` in [`.mesh messaging sent`](#mesh-envoy-questions-mesh-files-requests-and-mesh-messaging-sent), and when it announces
+once. A question still open with it reads `session left <age>` in [`.mesh messaging sent`](#mesh-envoy-questions-mesh-files-requests-and-mesh-messaging-sent), and when it announces
 again or reaches you over a link you get one idle line saying it is back.
 A row announcing your own user (another session of yours on this config dir) reads `you` in the `user`
 column. When that session runs on this computer, the `session` column names it by its session name; once it has ended,
@@ -791,7 +791,7 @@ verb that erases names: `revoke` and `block` keep them. It
 takes `user` only and is a dry run: `Forgetting <user> erases:` with one row per item
 (`  the record of <user>  <identity>`; `  <who>  last seen <age>  <hash>` per session, with `  blocked` before the
 hash when a block stands on it; `  the block on <who>  <hash>` for a block on a session that holds no trust;
-`  the block on <user>`; `  the names of this person and their sessions`; `  N requests to be trusted`;
+`  the block on <user>`; `  the names of this user and their sessions`; `  N requests to be trusted`;
 `  N remembered attachments, grants and access requests from their sessions`, worded in the singular for one, counting the
 attachment references, grants and pending access requests the node holds in memory from their sessions; `  N remembered envoy conversations`), then
 `This was a dry run; nothing changed. To erase everything you know of <user>, run: .mesh access forget user <identity> --confirm forget-<id8>`.
@@ -820,7 +820,7 @@ TAB offers: `user` (then the trusted users, then the blocked ones, labelled `blo
 ├╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌┼╌╌╌╌╌╌╌┼╌╌╌╌╌╌╌╌╌┼╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌┼╌╌╌╌╌╌╌╌╌╌┼╌╌╌╌╌╌╌╌╌╌┤
 │ 9a8b7c6d / 1e2f3a4b ┆ carol ┆ 12m ago ┆ (no intro)     ┆ 9a8b7c6d ┆ 1e2f3a4b │
 └─────────────────────┴───────┴─────────┴────────────────┴──────────┴──────────┘
-2 requests. Names and intros are peer-supplied text; .mesh access trust session <who> trusts one.
+2 requests. Names and intros are those sessions' own text; .mesh access trust session <who> trusts one.
 2 request(s) from 0c1d2e3f dropped in the last 10 min (rate limit; next accepted in 6m); their earlier requests are listed above, .mesh access trust session 5e6f7a8b5e6f7a8b5e6f7a8b5e6f7a8b on one of them trusts it
 ```
 
@@ -840,7 +840,7 @@ TAB offers: nothing.
 
 `.mesh access ask <session> [--intro "text"]` asks a session that has not trusted you to do so (what its owner
 sees is on [Mesh Trust Model](Mesh-Trust-Model#requests-to-be-trusted)). A request to be trusted is not first contact: it is heard
-only by a session whose owner already knows you (they trusted you, or another session of yours, before), and a
+only by a session whose user already knows you (they trusted you, or another session of yours, before), and a
 session whose owner has never trusted you drops it in silence. For first contact, exchange session hashes and run
 `.mesh access trust session <who>` on both sides, as the
 [two laptops walkthrough](Mesh-Deployment#two-laptops-on-one-network) does. The session has to be in the peer
@@ -848,13 +848,13 @@ table; an untrusted session is fine (asking is for a session that has not truste
 `.mesh access block session <who>`, or whose user you have blocked, is refused with the trust refusal and the tail
 `` `No request to be trusted is sent to a session you blocked or to a user you blocked; `.mesh access unblock session <who>` or `.mesh access trust session <who>` lifts the one, `.mesh access unblock user <who>` the other.` ``
 It previews
-`` `This asks <who> (<dest8>, trust: untrusted) to trust this session of yours, with intro "text"; if the session is unreachable the request is held on a propagation node. Only a session whose owner already knows you hears it (they trusted you, or another session of yours, before); for first contact use `.mesh access trust` on both sides.` ``
+`` `This asks <who> (<dest8>, trust: untrusted) to trust this session of yours, with intro "text"; if the session is unreachable the request is held on a propagation node. Only a session whose user already knows you hears it (they trusted you, or another session of yours, before); for first contact use `.mesh access trust` on both sides.` ``
 (or `without an intro`), asks `Ask to be trusted?` (declining prints `Nothing was sent.`), prints
 `Asking <who> to trust you; Ctrl-C cancels...`, then an empty line, then reports
-`Asked <who> to trust you directly; its owner decides whether to trust you.` when the session answered (a refusal
+`Asked <who> to trust you directly; its user decides whether to trust you.` when the session answered (a refusal
 counts: it means the request was filed). A link that came up but drew no reply within the request timeout is a
 session whose owner does not know you; with a propagation node heard the request is stored anyway and the report reads
-`` `Asked <who> to trust you; no answer over the link, so a propagation node holds the request until the session fetches it. A request to be trusted is heard only by a session whose owner already knows you (they trusted you, or another session of yours, before); for first contact, exchange session hashes and run `.mesh access trust session <who>` on both sides.` ``
+`` `Asked <who> to trust you; no answer over the link, so a propagation node holds the request until the session fetches it. A request to be trusted is heard only by a session whose user already knows you (they trusted you, or another session of yours, before); for first contact, exchange session hashes and run `.mesh access trust session <who>` on both sides.` ``
 A link that never came up is the session being out of reach; with a propagation node heard the report reads
 `Asked <who> to trust you via store-and-forward; a propagation node holds the request until the session fetches it.`
 The intro is capped at 200 characters:
@@ -867,9 +867,9 @@ One in the table that the transport holds no route to is asked for first, behind
 `No route to <dest8> yet; asking the network for one (up to 5 s); Ctrl-C cancels...`, then an empty line, then the
 `Asking <who> ...` line once a route arrives; when that path request of up to 5 s goes unanswered the request
 is refused with
-`` `Session <hash> could not be reached: you asked the network for a route to it and got no answer within 5 s (a relay that restarted has no path to it until it announces again). It may be offline or on a network you cannot reach. Try again in a minute; nothing was queued for it, because a request to be trusted can be held on a propagation node only after the session's announce has been heard. `.mesh people list` shows when it was last heard.` ``
+`` `<user> / <session> (<dest8>) could not be reached: you asked the network for a route to it and got no answer within 5 s (a relay that restarted has no path to it until it announces again). It may be offline or on a network you cannot reach. Try again in a minute; nothing was queued for it, because a request to be trusted can be held on a propagation node only after the session's announce has been heard. `.mesh people list` shows when it was last heard.` ``
 With no propagation node heard, a silent session is an error that says what a request to be trusted is for:
-`` `Asked <who> to trust you; no answer. A request to be trusted is heard only by a session whose owner already knows you (they trusted you, or another session of yours, before); for first contact, exchange session hashes and run `.mesh access trust session <who>` on both sides. No propagation node is known yet to hold the request for it.` ``
+`` `Asked <who> to trust you; no answer. A request to be trusted is heard only by a session whose user already knows you (they trusted you, or another session of yours, before); for first contact, exchange session hashes and run `.mesh access trust session <who>` on both sides. No propagation node is known yet to hold the request for it.` ``
 and an unreachable session with no propagation node heard is the error
 `` `The session is unreachable and no propagation node is known yet to hold the request for it. Run `.mesh people list` to see which sessions you have heard from.` ``
 
@@ -947,7 +947,7 @@ A recipient still busy with a message from you, and one whose wait ran out befor
 stayed silent (your own side was slow, or the answer was still in transfer), keep rows of their own, each with
 the sentence `.mesh messaging send` prints for it, and nothing is stored for either:
 `  dave (4d5e6f70): throttled, not stored: 4d5e6f70 refused it: it is already answering a message from you (one at a time per user). Try again in a minute.`
-``  erin (8a9b0c1d): not stored: The message could not be sent: <reason>. Try again in a minute; `.mesh people list` shows when the peer was last heard ``
+``  erin (8a9b0c1d): not stored: The message could not be sent: <reason>. Try again in a minute; `.mesh people list` shows when that session was last heard ``
 The tally then adds `, <n> throttled` and `, <n> to retry` (each only when non-zero), for example
 `Bulletin <id8>: 1 delivered, 0 store-and-forward, 0 unreachable, 0 refused, 1 throttled, 1 to retry.`
 
@@ -955,7 +955,7 @@ A bulletin whose upload to a peer had not finished never reached that peer whole
 node and counted store-and-forward, as for an unreachable peer.
 
 With no trusted peer reachable:
-`` `No trusted peer has a known path right now; nothing was sent. `.mesh people list` lists the sessions you have heard.` ``
+`` `No trusted session has a known path right now; nothing was sent. `.mesh people list` lists the sessions you have heard.` ``
 
 TAB offers: `--yes` (as the first word only).
 
@@ -1006,7 +1006,7 @@ survive admission. A reply that says more than its text adds `disposition: <word
 that answered one of the model's open `mesh__ask` questions ends its block with `answered, awaiting the model`; an
 answered question whose reply is no longer in the inbox is listed after the blocks as `answered, awaiting the model:
 <id8>, ...`. With nothing there: `Inbox is empty.` If the inbox was full and messages you had not seen left it to
-make room, a warning follows on stderr, once: `WARNING: N peer message(s) were dropped before you read them because
+make room, a warning follows on stderr, once: `WARNING: N message(s) were dropped before you read them because
 the inbox was full.` The messages you and the model have both read go first.
 
 `.mesh messaging inbox clear` empties the list after
@@ -1018,7 +1018,7 @@ With nothing to clear: `Inbox is empty; nothing to clear.` The clear takes exact
 one that arrives while the question is open stays, new, as do the ones that arrive afterwards.
 
 `.mesh messaging inbox --purge-files` (node on) removes every file staged under this session's inbox directory after
-`Remove N files (<size>) staged under <inbox root>? They are the peers' copies; this cannot be undone.` and prints
+`Remove N files (<size>) staged under <inbox root>? They are copies other sessions sent; this cannot be undone.` and prints
 `Removed N files (<size>) from <inbox root>.`; `--dry-run` lists up to 20 of the paths under
 `Would remove N files (<size>) staged under <inbox root>:`. With nothing there: `Nothing is staged under <inbox root>.`
 Staged files are never removed any other way; see [Mesh File Sharing](Mesh-File-Sharing#the-staging-inbox).
@@ -1048,7 +1048,7 @@ Access requests (1)         grant: .mesh files grant <id> [--standing] . refuse:
      2 paths
 `.mesh files help` says what access requests and grants mean.
 Asked by your sessions (2)  collect: mesh__collect --id <id> (the model) . follow up: .mesh messaging follow-up <id> "<text>"
-  1. -> Bob / 5e6f7a8b (5e6f7a8b) 3m ago . open . peer left 1m ago . id 3f4a5b6c
+  1. -> Bob / 5e6f7a8b (5e6f7a8b) 3m ago . open . session left 1m ago . id 3f4a5b6c
      "Please rename the branch before you merge it."
   2. -> Bob / 5e6f7a8b (5e6f7a8b) 1h ago . open . id 8d9e0f1a
      "Which tests still fail on main?"
@@ -1069,7 +1069,7 @@ is the time the entry has left (`6d`, `23h`, `12m`,
 `45s`). An asked question's state is `open`, `escalated: that session's user has been asked` or `answered, awaiting
 the model`. A message your session sent is listed the same way under `Sent by your sessions`, in the state `no reply yet` until its reply arrives, which
 closes it, so it never reads `answered` and has nothing to collect; follow up on it like a question. An `open`, `no reply yet` or `escalated` entry
-whose peer said it was leaving the mesh carries `. peer left <age>` after the
+whose peer said it was leaving the mesh carries `. session left <age>` after the
 state, until the peer announces again (the question stays open meanwhile: a reply can still come once it is back).
 When it does announce, you get one idle line for all the questions still open with it,
 `[mesh:reply] <user> / <session> is back; your question from <age> is still open; .mesh messaging sent lists it` (for several:
@@ -1152,7 +1152,7 @@ after 15 seconds, then 30, 60 and so on up to the interval. With more than 64 me
 shortly after the last (`.mesh messaging sync` says `More may be held; run .mesh messaging sync again.`); a sync that found only
 messages already processed says `Nothing new held for you at propagation node <node8>: N listed, all already processed.`, and one
 the node listed messages for but served none of says
-`Propagation node <node8> lists N messages for you and N were asked for, but none were served; run .mesh messaging sync again or check that node's logs.`
+`Propagation node <node8> lists N messages for you and N were asked for, but none were served; run .mesh messaging sync again or check its logs.`
 A Coyote that has heard no propagation node within the last day waits for one's next announce (61 minutes apart with
 the shipped node, see [Mesh Deployment](Mesh-Deployment#propagation-nodes)); `.mesh messaging sync` is refused until then too.
 
@@ -1174,22 +1174,22 @@ and is never served as such ([Mesh](Mesh#the-brief) explains the two side by sid
 
 Bare `.mesh envoy brief` prints `brief mode: <auto|manual|off>`, a `sections:` line and the brief as your envoy answers
 peers from it, or `No brief is assembled yet: it is built at the first turn boundary after the mesh is on.`
-Under `off` it prints `No brief is assembled in off mode: your envoy answers peers with nothing about this session behind it; peers that ask still get the status card. .mesh envoy brief auto or .mesh envoy brief manual turns it back on.`
+Under `off` it prints `No brief is assembled in off mode: your envoy answers other sessions with nothing about this session behind it; sessions that ask still get the status card. .mesh envoy brief auto or .mesh envoy brief manual turns it back on.`
 The `sections:` line names the four parts in order, present or not, separated by a dot: `card` or `card (empty)`;
 `digest (as of <time>)`, `digest (none yet)` under auto, or `digest (not used in <mode> mode)`; `your note` or
 `your note (none; .mesh envoy brief note "text" sets it)`; `todo` or `todo (empty)`. The subcommands work with the node
 on or off:
 
 - `.mesh envoy brief note "text"`:
-  `` `Note set; your envoy includes it the next time it answers a peer (with the card and, in auto mode, the digest). Run `.mesh envoy brief` to see what your envoy answers from.` ``
+  `` `Note set; your envoy includes it the next time it answers another session (with the card and, in auto mode, the digest). Run `.mesh envoy brief` to see what your envoy answers from.` ``
   Under `off` the note is kept but no brief carries it, and the bare verb shows no sections, so the confirmation names the modes that will carry it:
   `` `Note set, but brief mode is off, so your envoy does not include it until `.mesh envoy brief auto` or `.mesh envoy brief manual`; then it goes with the card (and, in auto mode, the digest).` ``
 - `.mesh envoy brief note clear`:
-  `` `Note cleared; your envoy answers peers without it from now on. `.mesh envoy brief note "text"` sets a new one.` ``
+  `` `Note cleared; your envoy answers other sessions without it from now on. `.mesh envoy brief note "text"` sets a new one.` ``
 - `.mesh envoy brief auto|manual|off`:
-  - auto: `Brief mode is auto for this session: your envoy answers peers from the status card, the session digest, your note and the todo list (the digest is model-written, so it spends tokens). config.yaml is not changed; the change applies at the next turn boundary. Run .mesh envoy brief to see the sections.`
-  - manual: `Brief mode is manual for this session: your envoy answers peers from the status card, your note and the todo list; no model spend. config.yaml is not changed; the change applies at the next turn boundary. Run .mesh envoy brief to see the sections.`
-  - off: `Brief mode is off for this session: no brief is assembled, so your envoy answers peers with nothing about this session behind it; peers that ask still get the status card. config.yaml is not changed; the change applies at the next turn boundary. .mesh envoy brief auto or .mesh envoy brief manual turns the brief back on.`
+  - auto: `Brief mode is auto for this session: your envoy answers other sessions from the status card, the session digest, your note and the todo list (the digest is model-written, so it spends tokens). config.yaml is not changed; the change applies at the next turn boundary. Run .mesh envoy brief to see the sections.`
+  - manual: `Brief mode is manual for this session: your envoy answers other sessions from the status card, your note and the todo list; no model spend. config.yaml is not changed; the change applies at the next turn boundary. Run .mesh envoy brief to see the sections.`
+  - off: `Brief mode is off for this session: no brief is assembled, so your envoy answers other sessions with nothing about this session behind it; sessions that ask still get the status card. config.yaml is not changed; the change applies at the next turn boundary. .mesh envoy brief auto or .mesh envoy brief manual turns the brief back on.`
 
 TAB offers: `note `, `auto`, `manual`, `off`; after `note`: `clear`.
 
@@ -1263,7 +1263,7 @@ before any block is printed:
 An access-request id is sent to the verbs that decide one:
 `` `<id>` is an access request, not a question; decide it with `.mesh files grant <id>` or `.mesh files refuse <id>` ``
 An id of a question you asked is refused too, since only the peer's reply closes it:
-`` `<id> is a question you asked, not one escalated to you; it closes when the peer replies or its timeout passes. `.mesh messaging sent` shows it until then.` ``
+`` `<id> is a question you asked, not one escalated to you; it closes when that session replies or its timeout passes. `.mesh messaging sent` shows it until then.` ``
 While the envoy still holds the question in a live run, the dismissal is refused and the line says when to retry:
 `` `<id>` is being answered by the envoy right now; wait for its hold to lapse, then .mesh envoy dismiss <id>. ``
 When the reply cannot be delivered the question stays filed and the line says so:
@@ -1383,12 +1383,12 @@ it) has completed in the session every one of them answers
 ### `.mesh files allow`
 
 `.mesh files allow <pattern>` reports the pattern's reach, `` `docs/**` matches N file(s) under <root>. ``, then its
-intent, `` Will write to <path>: allow `docs/**` for every trusted peer. `` (`for peer <id8>` with `--peer`;
+intent, `` Will write to <path>: allow `docs/**` for every trusted session. `` (`for user or session <id8>` with `--peer`;
 `, and an override lifting the built-in deny for it` with `--force`; `Would write` under `--dry-run`; `(created)`
 after a path that does not exist yet). A pattern starting with `**` or matching more than 100 files asks
-`` Share N files matching `docs/**` with every trusted peer? ``. On success:
-`` Allowed `docs/**` for every trusted peer; written to <path>. `` A rule already in that file:
-`` `docs/**` is already allowed for every trusted peer in <path>; nothing was changed. `` A directory, a protected
+`` Share N files matching `docs/**` with every trusted session? ``. On success:
+`` Allowed `docs/**` for every trusted session; written to <path>. `` A rule already in that file:
+`` `docs/**` is already allowed for every trusted session in <path>; nothing was changed. `` A directory, a protected
 directory, a file under the built-in deny without `--force`, a symlink in the pattern and a hash in the pattern's
 place are each refused with the sentence that teaches the right spelling; they are on
 [Mesh File Sharing](Mesh-File-Sharing#mesh-files-allow).
@@ -1399,10 +1399,10 @@ the destination records, then the trusted identities.
 
 ### `.mesh files deny`
 
-`.mesh files deny <pattern>` reports the reach, then `` Will write to <path>: deny `src/vault/*` to every peer. ``, asks
-`` Deny N files matching `src/vault/*` to every peer? `` for a broad pattern, and prints
-`` Denied `src/vault/*` to every peer; written to <path>. `` A hash in the pattern's place is redirected:
-`` `.mesh files deny` takes a file pattern, not a peer; to refuse the session <dest8> run `.mesh access block session <destination>`. ``
+`.mesh files deny <pattern>` reports the reach, then `` Will write to <path>: deny `src/vault/*` to every session. ``, asks
+`` Deny N files matching `src/vault/*` to every session? `` for a broad pattern, and prints
+`` Denied `src/vault/*` to every session; written to <path>. `` A hash in the pattern's place is redirected:
+`` `.mesh files deny` takes a file pattern, not a session; to refuse the session <dest8> run `.mesh access block session <destination>`. ``
 
 TAB offers: share-root paths, then `--global`, `--workspace`, `--yes`, `--dry-run`.
 
@@ -1422,10 +1422,10 @@ the mesh is off), then `--global`, `--workspace`, `--yes`, `--dry-run`.
 ### `.mesh files list`
 
 Works with the node off. Prints `Share rules (global <path>; workspace <path> (absent)):` and a table with one row
-per rule, columns `kind`, `pattern`, `layer` and `note`, the note being `every trusted peer`, `peer <id8>`,
+per rule, columns `kind`, `pattern`, `layer` and `note`, the note being `every trusted session`, `only <id8>`,
 `lifts the built-in deny for this file` or `ignored: overrides are honoured from the global file only`. With no rules:
-`` No share rules in <global> or <workspace>. `.mesh files allow docs/**` shares docs/ with every trusted peer. ``
-`--peer <hash>` keeps the rules that apply to that peer; `--effective` prints `Files <audience> can fetch from <root>:`
+`` No share rules in <global> or <workspace>. `.mesh files allow docs/**` shares docs/ with every trusted session. ``
+`--peer <hash>` keeps the rules that apply to that user or session; `--effective` prints `Files <audience> can fetch from <root>:`
 and a `path` / `verdict` table, the verdict `shared` for a file a fetch would get and `built-in deny`, `denied`,
 `protected` or `not allowed` where it would be refused, or `Nothing resolves: no allow rule names an existing file under <root>.`
 `--effective --all` lists every file under the root, whether an allow names it or not, under
@@ -1433,6 +1433,12 @@ and a `path` / `verdict` table, the verdict `shared` for a file a fetch would ge
 rows; `.mesh files list --all` alone is refused with
 `` `--all` works with `--effective`: run `.mesh files list --effective --all`. ``
 Samples are on [Mesh File Sharing](Mesh-File-Sharing#mesh-files-list).
+
+`.mesh files list <session> [--prefix <path>] [--next <cursor>]` asks a trusted session which files it shares with you,
+as `mesh__list` does: it prints `Asking <user> / <session> (<dest8>) which files it shares with you; Ctrl-C cancels...`,
+then an empty line, then one page, a line per file (`` `<path>` . <size> bytes . sha256 <hex> ``), then
+``.mesh files fetch <dest8> <path>` fetches one into your session's staging inbox.``. Samples are on
+[Mesh File Sharing](Mesh-File-Sharing#mesh-files-list-session).
 
 TAB offers: `--peer `, `--effective`, and `--all` once `--effective` is typed.
 
@@ -1464,12 +1470,12 @@ TAB offers: the pending access-request ids, labelled `<peer short> . <N paths> .
 not share yet: the same `/access` request the model sends with `mesh__request_access`, under the same rules (at most
 16 paths, a reason of at most 500 characters, paths spelled the way the peer's tree spells them: relative to its share
 root, `/`-separated, as `mesh__list` shows them, or as the peer's own `.mesh files list --effective --all` prints them; on
-your side `.mesh files list` lists your files, not the peer's). A reason with spaces must be quoted: an unquoted
+your side `.mesh files list` lists your files, and `.mesh files list <session>` that session's). A reason with spaces must be quoted: an unquoted
 `--reason need the file` sends the reason `need` and asks for
 the paths `the` and `file`. A request that breaks a rule is refused before anything is asked, e.g.
 `The access request was not sent: reason is longer than the cap allows. Shorten the reason to at most 500 characters.`
 A path the wire grammar refuses (`/docs/a.md`, `./docs/a.md`, `../x`) gets
-`The access request was not sent: a path is not a wire path. Spell each path relative to the peer's share root, /-separated, as mesh__list shows it or the peer's own .mesh files list --effective --all prints it.`
+`The access request was not sent: a path is not a wire path. Spell each path relative to that session's share root, /-separated, as mesh__list shows it or that session's own .mesh files list --effective --all prints it.`
 Repeated paths are asked for once. The verb confirms first (`Ask <dest8> for 2 path(s): docs/a.md, docs/b.md?`;
 `--yes` skips it, and without a terminal the verb needs it), prints `Nothing was sent.` when declined, then
 `Asking <dest8> for <n> path(s); Ctrl-C cancels...`, then an empty line, then one line with the request's id:
@@ -1538,7 +1544,7 @@ Your mesh settings and your key. `.mesh config show` lists the settings, your ha
 
 ### `.mesh config show`
 
-The bare form works with the node off, when the line `node: off - .mesh on joins` comes first. It prints one
+The bare form works with the node off, when the line `mesh: off - .mesh on joins` comes first. It prints one
 `key` / `value` table: every `mesh:` key with the value in effect (`digest_prompt` shows `default` or `custom`, a
 zero cost ceiling shows `0 (off)`; the `about`, `fetch.inline_max_bytes`, `fetch.max_bytes`, `fetch.inbox_dir` and
 the six `envoy_memory.*` rows are among them), then a `reach` row, then, with the node on, the node facts. The
@@ -1548,9 +1554,9 @@ one, retrying or not, does not count; with none connected the row reads
 and the configured ones while it is off: `this link-local segment only` (`lan` alone),
 `via rnsd at 127.0.0.1:37428 - rnstatus shows what it reaches` (the `local` rnsd, or every private relay is on this
 host's loopback, so it is the local daemon and only its own `rnstatus` knows what lies beyond it),
-`the configured relay relay.example:4242 and the peers it reaches` (a relay elsewhere; several list as
-`the configured relays a, b and the peers they reach`), `world-visible via a community node (public interface)`, or
-that text plus `, plus the configured relay and the peers it reaches`. The node facts, shown here without the
+`the configured relay relay.example:4242 and the sessions it reaches` (a relay elsewhere; several list as
+`the configured relays a, b and the sessions they reach`), `world-visible via a public community interface`, or
+that text plus `, plus the configured relay and the sessions it reaches`. The node facts, shown here without the
 settings rows above them in the same table:
 
 ```text
@@ -1614,7 +1620,7 @@ text; .mesh people info <user>/<session> shows one session in full.` Given a ses
 `name:` (the name the session announces), `trust:`, `protocol:`,
 `hops:`, `last seen:` (followed, as in `.mesh people list`, by `(left <age>: it said it was leaving the mesh)`, a
 `superseded` or a `stale` note when one applies), then `asked to be trusted: no` or `asked to be trusted: <age>, intro: <text>`, and the footer
-`Names and intros are peer-supplied text.` A session neither heard nor asking to be trusted is asked of
+`Names and intros are those sessions' own text.` A session neither heard nor asking to be trusted is asked of
 the mesh first, behind `Asking the mesh for <dest8>'s announce; Ctrl-C cancels...`; when nothing answers, the verb
 is refused with
 `` `Session <dest8> did not answer within 5 s: it may not be running, it may be on a network you have not joined, or it may not have announced itself yet (after a relay restart nothing can reach it until it does). Check the hash, or wait until it shows in `.mesh people list`.` ``
@@ -1628,7 +1634,7 @@ TAB offers: the heard sessions, then the ones asking to be trusted (one row per 
 ### `.mesh config rotate-identity`
 
 Refused while the node is on:
-`` `Mesh is on. Run `.mesh off` first; the key is replaced only while no session's node on this config dir is running, then `.mesh on` announces the new one.` ``
+`` `Mesh is on. Run `.mesh off` first; the key is replaced only while no session on this config dir is on the mesh, then `.mesh on` announces the new one.` ``
 Bare `.mesh config rotate-identity` is the dry run:
 
 ```text
@@ -1636,7 +1642,7 @@ Rotating your mesh key replaces <identity hash>:
   a new key is minted and written over mesh/identity.key; the old private key is not kept
   the old user hash is appended to mesh/identity.predecessors.jsonl (0 recorded so far)
   your session id is unchanged, so the session announces a new address under the new key
-  rotation is refused while any session's node on this config dir is running: each running node holds mesh/identity.key.lock
+  rotation is refused while any session on this config dir is on the mesh: each one holds mesh/identity.key.lock
   every user who trusted you or your sessions now sees a stranger and must run .mesh access trust again after verifying the new hash out of band
   your own trust list retires the old key's "this node" grant, which no key can use once the old private key is gone, and trusts the new key as "this node" in its place, so your sessions on this config dir can still message each other; its other entries stay
 This was a dry run; nothing changed. To rotate, run: .mesh config rotate-identity --confirm rotate-<id8>
@@ -1655,7 +1661,7 @@ With the token:
 
 ```text
 Rotated your mesh key: <old hash> -> <new hash>.
-Predecessors recorded: 1. Run .mesh on to announce the new key; peers must re-trust it.
+Predecessors recorded: 1. Run .mesh on to announce the new key; other users must trust it again.
 Retired the old key's "this node" grant and trusted the new key <id8> as "this node" in its place, so your sessions on this config dir can message each other.
 ```
 
