@@ -24,7 +24,7 @@ things like
     running servers (see [`.prompt`](#prompt---invoke-an-mcp-server-prompt) below)
 * **Multi-Line Prompts:** You can also type prompts that span more than one line to help organize your thoughts. This 
   can be done in the following ways:
-  * `Ctrl-o` to open the current input buffer in your preferred editor (either the value of `editor` or `$EDITOR`)
+  * `Ctrl-o` to open the current input buffer in your preferred editor (the value of `editor`, else `$VISUAL`, then `$EDITOR`)
   * You can paste multi-line text
   * You can type `:::` to start multi-line editing, and use `:::` to finish it.
   * And finally, you can use hotkeys like `{ctrl/shift/alt}+enter` or `ctrl-j` to insert a new line directly in the 
