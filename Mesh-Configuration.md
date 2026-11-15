@@ -173,7 +173,7 @@ The rest is checked only when `enabled` is true: at load, at `.mesh on`, and at 
 
 `display_name` is checked when `.mesh on` encodes the announce:
 `mesh.display_name is N bytes, which is over the 64-byte limit announces carry; shorten it in config.yaml` and
-`mesh.display_name contains a control or invisible formatting character (U+XXXX); remove it in config.yaml so peers can read the name`.
+`mesh.display_name contains a control or invisible formatting character (U+XXXX); remove it in config.yaml so other users can read the name`.
 
 ## `enabled`
 
@@ -327,12 +327,12 @@ Either way the REPL shows one folded line per identity per reason per hour. A ty
 
 | Reason             | What the peer reads                                                                                      |
 |--------------------|----------------------------------------------------------------------------------------------------------|
-| `rate_limited`     | This node has taken as many messages from you as it accepts in an hour; try again when the hour is up.  |
-| `envoy_busy`       | This node's envoy is busy; try again in a couple of minutes.                                             |
-| `envoy_stopping`   | No answer: this node is shutting down.                                                                   |
-| `peer_concurrency` | This node is not taking another message from you until the current one finishes.                        |
-| `token_ceiling`    | This node has spent as many model tokens on you as it allows in an hour; try again when the hour is up. |
-| `cost_ceiling`     | This node has spent as much on you as it allows in an hour; try again when the hour is up.              |
+| `rate_limited`     | This session has taken as many messages from you as it accepts in an hour; try again when the hour is up.  |
+| `envoy_busy`       | This session's envoy is busy; try again in a couple of minutes.                                          |
+| `envoy_stopping`   | No answer: this session is shutting down.                                                                |
+| `peer_concurrency` | This session is not taking another message from you until the current one finishes.                     |
+| `token_ceiling`    | This session has spent as many model tokens on you as it allows in an hour; try again when the hour is up. |
+| `cost_ceiling`     | This session has spent as much on you as it allows in an hour; try again when the hour is up.           |
 
 The cost ceiling is enforced only when the envoy model's prices are known.
 

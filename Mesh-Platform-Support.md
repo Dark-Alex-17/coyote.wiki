@@ -11,7 +11,7 @@ key pair your node signs with, is protected: unix uses permission bits and Windo
 On Windows the refusal reads:
 
 ```text
-Mesh identity file '<path>' <problem>. A private key whose permissions cannot be vouched for must not be used. Run <remedy> and try again, or delete the file to mint a new identity; any trust other peers hold for the old identity is lost.
+Mesh identity file '<path>' <problem>. A private key whose permissions cannot be vouched for must not be used. Run <remedy> and try again, or delete the file to mint a new identity; any trust other users hold for the old identity is lost.
 ```
 
 where `<problem>` is one of `is owned by another user`, `has no DACL, so every user can read it`,

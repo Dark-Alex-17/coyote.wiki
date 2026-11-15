@@ -328,13 +328,13 @@ the line asks you to start it; `rnsd did not answer` or an I/O error is left to 
 When none came up, `.mesh on` fails with the first interface's failure text:
 
 ```text
-Mesh relay <endpoint> (type: <kind>) is unreachable: <reason>. The node cannot join the mesh until that relay is reachable; fix mesh.interfaces or the relay.
+Mesh relay <endpoint> (type: <kind>) is unreachable: <reason>. This session cannot join the mesh until that relay is reachable; fix mesh.interfaces or the relay.
 ```
 
 or, for a `local` rnsd:
 
 ```text
-Local rnsd at <endpoint> (type: local) is not reachable: <reason>. The node cannot join the mesh until rnsd's shared instance answers there; start rnsd or fix mesh.interfaces.
+Local rnsd at <endpoint> (type: local) is not reachable: <reason>. This session cannot join the mesh until rnsd's shared instance answers there; start rnsd or fix mesh.interfaces.
 ```
 
 and, when every configured interface is a loopback relay, the hint is appended (never to the `local` refusal, which already names its one fix):
@@ -353,11 +353,11 @@ A relay that comes up later prints the idle line `[mesh] <label> connected`; one
 prints `[mesh] <label> reconnected; announced`, even when the node announced less than five minutes earlier: the
 restarted relay has no path to your session until it announces again. After more than four reconnects within an hour
 the line is
-`[mesh] <label> reconnected again (more than 4 times this hour), so this node waits for its next heartbeat, within about an hour, to announce; .mesh off then .mesh on announces now`
+`[mesh] <label> reconnected again (more than 4 times this hour), so this session waits for its next heartbeat, within about an hour, to announce; .mesh off then .mesh on announces now`
 and nothing is sent. When that announce fails the line is
-`[mesh] <label> reconnected, but announcing over it failed; the next heartbeat will announce this node (details in the log).`
+`[mesh] <label> reconnected, but announcing over it failed; the next heartbeat will announce this session (details in the log).`
 (the cause is logged as a warning), and a node with `mesh.announce` off prints
-``[mesh] <label> reconnected; this node does not announce, so nothing was sent over it. To announce, set `mesh.announce` to true in the config and restart Coyote.``
+``[mesh] <label> reconnected; this session does not announce, so nothing was sent over it. To announce, set `mesh.announce` to true in the config and restart Coyote.``
 See [Joining with some interfaces down](Mesh-Deployment#joining-with-some-interfaces-down)
 and [Relay gotchas](Mesh-Deployment#relay-gotchas).
 
@@ -561,7 +561,7 @@ A name is at most 64 characters, cannot contain `/` (it separates a user from a 
 characters. Names are compared ignoring case: a user's name must differ from every other user's and session's name
 and from your own session names, and a session's name from every user's name and from that same user's other
 sessions; a name that breaks this is refused with
-`Another person or session already has that name (names are compared ignoring case); nothing was changed. .mesh people list shows the names in use; pick another.`
+`Another user or session already has that name (names are compared ignoring case); nothing was changed. .mesh people list shows the names in use; pick another.`
 Two users' sessions may share a name (each user's laptop can be `laptop`): `<user>/<session>` picks one, and the
 bare name is then refused listing both. A name you give a user hides a name another user only advertised, case
 aside; that user then reads as their short hash.
@@ -1135,14 +1135,14 @@ sync held by another Coyote process of the same identity is reported the same wa
 yet it is an error:
 `` `No LXMF propagation node has announced itself on the mesh yet, so there is nothing to fetch from. ...` ``.
 A propagation node whose allowed list lacks this identity says so at once:
-`` `Propagation node <node8> requires authorisation (auth_required) and its allowed list does not include our identity <identity>. Ask the node's operator to add it` ``.
+`` `Propagation node <node8> requires authorisation (auth_required) and its allowed list does not include our identity <identity>. Ask the propagation node's operator to add it` ``.
 One that no link comes up to (a node that is restarting, or out of reach) ends the sync with
 `` `Propagation node <node8> did not bring a link up within 10 s; it may be restarting or out of reach. The automatic sync retries every 300 s, or run .mesh messaging sync again; .mesh config show shows when it announces again` ``,
 naming the configured interval; with the automatic sync off the middle sentence is only `Run .mesh messaging sync again`.
 One that does not answer the request for its message list at all ends the sync with
-`` `Propagation node <node8> did not answer the request for its message list within 60 s, so it may be down, busy or out of reach on this path (a node that does not allow this identity refuses it rather than staying silent); .mesh messaging sync tries again, and .mesh config show shows when it last announced` ``,
+`` `Propagation node <node8> did not answer the request for its message list within 60 s, so it may be down, busy or out of reach on this path (a propagation node that does not allow this identity refuses it rather than staying silent); .mesh messaging sync tries again, and .mesh config show shows when it last announced` ``,
 or, when the link to it closes first (the usual end for a node that stopped answering),
-`` `The link to propagation node <node8> closed before it answered the request for its message list, so the node stopped answering or the way to it broke; .mesh messaging sync tries again, and .mesh config show shows when it last announced` ``.
+`` `The link to propagation node <node8> closed before it answered the request for its message list, so the propagation node stopped answering or the way to it broke; .mesh messaging sync tries again, and .mesh config show shows when it last announced` ``.
 The automatic sync prints any of these three lines once per run of failures, as above, and writes it to the log at
 most once an hour per node.
 Synced peer messages land in the inbox like any other; a message whose sender has not announced since your session
@@ -1674,7 +1674,7 @@ If the trust list cannot be read or written, the rotation still happens and the 
 to fix or move first, then `.mesh on`, `.mesh access trust user <new hash>` and `.mesh access revoke user <old hash>`.
 
 A node running in another process on the same config dir refuses both the dry run and the rotation:
-`` `A mesh node on this config dir is running in a Coyote process ...; the identity is rotated only while no session's node on this config dir is running. Run `.mesh off` in every Coyote session that shares this config dir (the holder may be another process), then rotate again.` ``
+`` `A mesh session on this config dir is running in a Coyote process ...; the identity is rotated only while no session on this config dir is on the mesh. Run `.mesh off` in every Coyote session that shares this config dir (the holder may be another process), then rotate again.` ``
 
 TAB offers: `--dry-run`, `--confirm `.
 

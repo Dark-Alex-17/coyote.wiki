@@ -228,7 +228,7 @@ trusted on its own is served either way.
 `--confirm rotate-<short>` from that dry run (see [Mesh Commands](Mesh-Commands#mesh-config-rotate-identity) for the block it
 prints). It runs only while no session on this config dir is on the mesh in any process: each one holds
 `mesh/identity.key.lock`, and a holder in another process is refused with
-`A mesh node on this config dir is running in a Coyote process ...`.
+`A mesh session on this config dir is running in a Coyote process ...`.
 
 What happens: the old private key is replaced (the new key is renamed over the old file, so a backup you made earlier
 still holds the old key until others trust you again), the old user hash is appended to

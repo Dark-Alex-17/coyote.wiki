@@ -374,13 +374,13 @@ dial met, such as `connection reset`), why the attach failed for a `local` rnsd 
 With none up, `.mesh on` fails with the first interface's failure text:
 
 ```text
-Mesh relay <endpoint> (type: <kind>) is unreachable: <reason>. The node cannot join the mesh until that relay is reachable; fix mesh.interfaces or the relay.
+Mesh relay <endpoint> (type: <kind>) is unreachable: <reason>. This session cannot join the mesh until that relay is reachable; fix mesh.interfaces or the relay.
 ```
 
 or, for a `local` rnsd:
 
 ```text
-Local rnsd at <endpoint> (type: local) is not reachable: <reason>. The node cannot join the mesh until rnsd's shared instance answers there; start rnsd or fix mesh.interfaces.
+Local rnsd at <endpoint> (type: local) is not reachable: <reason>. This session cannot join the mesh until rnsd's shared instance answers there; start rnsd or fix mesh.interfaces.
 ```
 
 and, when every configured interface is a loopback relay, this hint is appended to it (never to the `local` refusal, which already names its one fix):
@@ -491,11 +491,11 @@ In each: `.session <name>`, then `.mesh on`. Then:
   `[mesh] private relay.example.com:4242 reconnected; announced`), so peers reach each other again within seconds and no
   `.mesh off`/`.mesh on` is needed. A relay that flaps, with more than four reconnects within an hour, stops drawing
   announces (its own rate limit would block them anyway): the node prints
-  `[mesh] <label> reconnected again (more than 4 times this hour), so this node waits for its next heartbeat, within about an hour, to announce; .mesh off then .mesh on announces now`
+  `[mesh] <label> reconnected again (more than 4 times this hour), so this session waits for its next heartbeat, within about an hour, to announce; .mesh off then .mesh on announces now`
   instead, and the next heartbeat carries the announce. An announce that fails prints
-  `[mesh] <label> reconnected, but announcing over it failed; the next heartbeat will announce this node (details in the log).`
+  `[mesh] <label> reconnected, but announcing over it failed; the next heartbeat will announce this session (details in the log).`
   with the cause in the log, and a node with `mesh.announce` off prints
-  ``[mesh] <label> reconnected; this node does not announce, so nothing was sent over it. To announce, set `mesh.announce` to true in the config and restart Coyote.``
+  ``[mesh] <label> reconnected; this session does not announce, so nothing was sent over it. To announce, set `mesh.announce` to true in the config and restart Coyote.``
   No idle line is printed for a `local` rnsd: the transport redials its shared
   instance and announces again on its own, and the `.mesh config show` row goes from `lost, retrying: <reason>` back to
   `connected`.
