@@ -390,7 +390,7 @@ Bare `.mesh status` (on the mesh) prints your session's own card:
 ```text
 name: alice
 session: mesh-docs
-person: Alice
+user: Alice
 objective: ship the mesh docs
 state: working
 since: 14m ago
@@ -905,7 +905,7 @@ or `<user> / <session> has no route (its last link failed and it has not announc
 `<user> / <session>`, except that a reply goes only to the session that asked:
 `Sent <id8> to <user> / <session> (<dest8>) as a reply to <id8> (via store-and-forward). <user> / <session> left 2h ago; held at the propagation node, delivered to the session that asked when it syncs. .mesh people list shows when it announces again.`
 With no propagation node known the send is refused at once with
-`` `The peer is unreachable and no propagation node is known yet to hold the message for it. Run `.mesh people list` to see the sessions you have heard.` ``
+`` `That session is unreachable and no propagation node is known yet to hold the message for it. Run `.mesh people list` to see the sessions you have heard.` ``
 Nothing waits on a message: its reply, when the session's envoy or human sends one, lands in your inbox
 (`.mesh messaging inbox`) as a `reply` in the message's thread, and until it does `.mesh messaging sent` lists the message in
 its own section, under `Sent by your sessions` in the state `no reply yet`; a question whose one reply the model collects is `mesh__ask` from a session.
@@ -1127,9 +1127,9 @@ followed by the one pointer line `` `.mesh messaging help` says what the sync co
 spells out each count.
 A held reply to a question another of your sessions asked, or in a thread it had, is left on the propagation node for
 that session (see [Mesh](Mesh)): the line then reads
-`Fetched from propagation node <node8>: N listed, N wanted, N received, N delivered, N duplicates, N discarded, N deferred. N left on the node for another session.`,
+`Fetched from propagation node <node8>: N listed, N wanted, N received, N delivered, N duplicates, N discarded, N deferred. N left on the propagation node for another session.`,
 and a later sync of this session does not ask for it again, saying
-`Nothing new held for you at propagation node <node8>: N listed, N already processed, N left on the node for another session.`
+`Nothing new held for you at propagation node <node8>: N listed, N already processed, N left on the propagation node for another session.`
 While the automatic sync is running it prints `A sync is already running; wait for it to finish.` and succeeds; a
 sync held by another Coyote process of the same identity is reported the same way. With no propagation node heard
 yet it is an error:

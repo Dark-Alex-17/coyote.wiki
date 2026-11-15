@@ -303,7 +303,7 @@ A propagation node keeps one mailbox per identity, not per session, so whichever
 the messages, bulletins, knocks and access requests it holds for you. A held reply is the exception: it goes only to
 the session whose question or thread it answers. Another of your sessions that syncs first leaves it on the node,
 without telling the node it has it, and does not ask for it again until that session restarts (after a restart it
-downloads it once more and leaves it again); `.mesh messaging sync` counts it as left on the node for another session. The
+downloads it once more and leaves it again); `.mesh messaging sync` counts it as left on the propagation node for another session. The
 session that asked takes it on its own next sync, and the reply answers its question there. A session owns a reply
 when its question (open or already answered, until it ages out after 7 days) is the one the reply names and was asked
 of the identity that sent it, or else when the reply's thread is one that session sent or received. The question is
