@@ -252,7 +252,7 @@ rendered as markdown the way the REPL prints them, tool, job and agent rows as t
 | Setting            | Default | Description                                                                    |
 |--------------------|---------|--------------------------------------------------------------------------------|
 | `ui`               | `repl`  | Which shell starts for an interactive run: `repl` or `tui`                     |
-| `tui_dump_on_exit` | `true`  | Print the conversation on the normal screen when the TUI leaves        |
+| `tui_dump_on_exit` | `true`  | Print the conversation on the normal screen when the TUI leaves                |
 
 `Ctrl+Z` suspends Coyote on Unix: the terminal is restored, and `fg` brings the TUI back and repaints it.
 
