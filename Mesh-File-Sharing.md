@@ -476,7 +476,7 @@ Any inner line that would pass for a marker (one that starts with `===` after wh
 is prefixed with `> `. A larger or non-UTF-8 file comes back as a `staged_path` only, and the model reads it with
 a file tool of its own. `mesh__list` entries are returned unfenced: every `path` has passed the wire-path grammar,
 which admits no line breaks, control or invisible characters, so a fence around them would guard nothing; they
-are peer-chosen data to pass back to `mesh__fetch` and nowhere else.
+are data the other session chose, to pass back to `mesh__fetch` and nowhere else.
 
 > **Note:** the fence is a backstop, not a sandbox. Whatever a fetched file says, it is a peer's text; the tool
 > descriptions tell the model so, and the staged copy is not part of your tree until you move it there.

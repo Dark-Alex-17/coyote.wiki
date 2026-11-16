@@ -1439,8 +1439,12 @@ as `mesh__list` does: it prints `Asking <user> / <session> (<dest8>) which files
 then an empty line, then one page, a line per file (`` `<path>` . <size> bytes . sha256 <hex> ``), then
 ``.mesh files fetch <dest8> <path>` fetches one into your session's staging inbox.``. Samples are on
 [Mesh File Sharing](Mesh-File-Sharing#mesh-files-list-session).
+A file pattern in the session's place (a word with `*`, `?`, `[`, `]`, `{` or `}` that names no user or session you
+know) asks nothing and prints
+`` '<pattern>' is a file pattern, not a session. `.mesh files list` shows what you share; `.mesh files list <session> --prefix <path>` narrows what a session shares with you. Nothing was listed. ``
 
-TAB offers: `--peer `, `--effective`, and `--all` once `--effective` is typed.
+TAB offers: the heard sessions you trust (before any flag), `--peer `, `--effective`, and `--all` once `--effective`
+is typed.
 
 ### `.mesh files grant` and `.mesh files refuse`
 

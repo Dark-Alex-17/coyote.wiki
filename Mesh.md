@@ -390,7 +390,7 @@ An inner line that could pass for a marker of either form (one that starts with 
 characters) is prefixed with `> `. Unfenced: a card's `display_name` and `caps` (sanitised and capped single lines),
 `file` parts (a staged path, never bytes) and `mesh__list` entries. Listed paths need no fence because every `path`
 has already been checked against the rules for paths on the wire, which admit no line breaks, control or invisible
-characters; they are peer-chosen data to pass back to `mesh__fetch` and nowhere else.
+characters; they are data the other session chose, to pass back to `mesh__fetch` and nowhere else.
 
 ## Notifications and the inbox
 
