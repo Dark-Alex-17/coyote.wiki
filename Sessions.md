@@ -405,6 +405,8 @@ prints when every agent stops in time; when the wait gives up first, a second li
 for example `1 background agent(s) still running after 5s: a2. Press Ctrl-C again at the idle prompt to cancel them.`
 Finished agents and jobs stay registered, so a later collect still returns their result. With nothing running, no
 notice prints.
+This first-press cancel is the REPL's. The [TUI](TUI#roster) never cancels on the interrupt, with or without a
+session: the turn's background agents and jobs keep running and stay on the roster, where you can cancel each one.
 
 **First press, mid-turn.** In a session, the turn ends after the current tool batch completes, so every tool call still gets its
 result. If the model was blocked in `agent__collect`, `job__collect`, `agent__wait` or `job__wait`, that call returns

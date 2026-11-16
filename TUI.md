@@ -14,7 +14,7 @@ The TUI replaces the REPL for interactive runs only: a run given a prompt (an ar
 |----------------------|--------------------------|-------------------------------------------------------------------------------------------|
 | `config.yaml`        | `ui: tui`                | `ui` takes `repl` (the default) or `tui`                                                  |
 | Environment variable | `COYOTE_UI=tui`          | Also takes `repl`; an empty value or `headless` leaves the config value alone             |
-| Command line         | `--tui` or `--repl`      | For this run only. The two conflict with each other and with `--headless`, `--acp-server`, `-e`, `-f`, `--macro`, `--sandbox`, `--fresh` and `--memory-migrate` |
+| Command line         | `--tui` or `--repl`      | For this run only. The two conflict with each other and with `--headless`, `--acp-server`, `-e`, `-f`, `--macro` and `--memory-migrate`; next to `--sandbox` the flag is forwarded and picks the shell inside the sandbox |
 
 ```shell
 coyote --tui
@@ -231,6 +231,11 @@ waiting on you to answer (`(no tasks and no questions)` when there is nothing). 
 * `o` opens the highlighted task in the pager: an agent's own session, or a job's row in the transcript.
 * `Enter` on a question opens it as a prompt modal; your answer is sent to the agent as its reply. A question whose
   agent has gone away is dropped from the list, and a reply to it is reported as a warning.
+
+Interrupting a turn, with or without a session, keeps the background agents and jobs it started running; they stay
+on the roster, where `x` cancels them. This differs from the [REPL](Sessions#interrupting-a-turn-with-background-work):
+there, a sessionless interrupt cancels the turn's background agents and jobs at the first press, because the next
+prompt carries no history of them. The roster keeps them in view, so the TUI leaves them running.
 
 # Pager
 
