@@ -83,6 +83,9 @@ mesh:
     max_bytes: 65536             # Most bytes of turn text kept per thread; the oldest exchange goes first, and kept turns that do not fit the envoy model's
                                  # context are left out of the run, oldest first, and stay remembered (default: 65536; must be 1 or more)
     ttl_hours: 168               # Hours a thread is remembered after its last written exchange (default: 168; must be 1 or more)
+    prune_unused_after_days: null # Days an instance's whole store may go unused (its envoy neither loading nor saving a thread) before any session that
+                                  # joins the mesh deletes it, swept at join and daily even with enabled: false; null keeps only each session's own pruning
+                                  # (default: null; must be 1 or more)
 ```
 
 ## Keys
@@ -120,9 +123,10 @@ mesh:
 | `envoy_memory.max_turns`     | count                    | `40`             | Most turns kept per thread; the oldest exchange goes first                                                     | >= 1 when enabled           |
 | `envoy_memory.max_bytes`     | bytes                    | `65536`          | Most bytes of turn text kept per thread; the oldest exchange goes first. Kept turns that do not fit the envoy model's context are left out of the run, oldest first, and stay remembered | >= 1 when enabled |
 | `envoy_memory.ttl_hours`     | hours                    | `168`            | Hours a thread is remembered after its last written exchange                                                   | >= 1 when enabled           |
+| `envoy_memory.prune_unused_after_days` | days or null   | `null`           | Days an instance's whole store may go unused (its envoy neither loading nor saving a thread) before any session that joins the mesh deletes it, at join and once a day after, even with `enabled: false`; `null` keeps only each session's own pruning. See [envoy_memory](#envoy_memory) | >= 1 when set |
 
 `.mesh config show` prints every key as a row of one `key` / `value` table, `about`, `fetch.inline_max_bytes`, `fetch.max_bytes`, `fetch.inbox_dir` and
-the six `envoy_memory.*` keys included; `digest_prompt` shows `default` or `custom` (the prompt body is never printed) and a zero cost ceiling shows
+the seven `envoy_memory.*` keys included; `digest_prompt` shows `default` or `custom` (the prompt body is never printed) and a zero cost ceiling shows
 `0 (off)`; a zero sync interval shows `0 (manual)`, and one made inert by `announce: false` shows
 `300 (off: announce is false)`. With the node on, an `envoy memory` row follows the node facts: `off`, or how many
 conversations of how many identities this instance's store holds.
@@ -170,6 +174,7 @@ The rest is checked only when `enabled` is true: at load, at `.mesh on`, and at 
 | `envoy_memory.max_turns: 0`              | `mesh.envoy_memory.max_turns is 0, which is out of range; use 1 or more`                                                    |
 | `envoy_memory.max_bytes: 0`              | `mesh.envoy_memory.max_bytes is 0, which is out of range; use 1 or more`                                                    |
 | `envoy_memory.ttl_hours: 0`              | `mesh.envoy_memory.ttl_hours is 0, which is out of range; use 1 or more`                                                    |
+| `envoy_memory.prune_unused_after_days: 0` | `mesh.envoy_memory.prune_unused_after_days is 0, which is out of range; use 1 or more, or null to keep only each session's own pruning` |
 
 `display_name` is checked when `.mesh on` encodes the announce:
 `mesh.display_name is N bytes, which is over the 64-byte limit announces carry; shorten it in config.yaml` and
@@ -250,7 +255,7 @@ files appear in. Nothing sweeps it: staged files stay until `.mesh messaging inb
 
 ## `envoy_memory`
 
-The six `envoy_memory.*` keys govern what the envoy remembers of a trusted peer's thread between messages; what is
+The seven `envoy_memory.*` keys govern what the envoy remembers of a trusted peer's thread between messages; what is
 stored, and what never is, is on [Mesh](Mesh#conversation-memory).
 
 `enabled` is off by default: the envoy starts every run with no memory of the peer, nothing is created under
@@ -274,6 +279,15 @@ instance's store alone; `.mesh envoy memory forget all --dry-run` shows the tota
 `.mesh envoy memory forget <identity|all> [thread]` wipes conversations at will, and
 `.mesh access block user` and `.mesh access forget user` sweep the user's threads from every instance store under the cache
 directory, whether or not the memory is on; see [Mesh Commands](Mesh-Commands#mesh-envoy-memory-forget).
+
+Each running session prunes only its own instance's store, so the store of a session that never runs again stays
+on disk. `prune_unused_after_days: N` (`1` or more; default `null`, which keeps only that per-session pruning) has
+every session that joins the mesh sweep every instance store under `<cache dir>/mesh/envoy-sessions/`, at join and
+once a day while it runs, and delete a whole store whose envoy has neither loaded nor saved a thread for more than
+`N` days. What counts is when the store was last used, not how old it or its threads are: each store keeps a
+last-used stamp, set on every save and on a load (at most hourly), and a store found without one is stamped at the
+sweep rather than deleted. The sweep runs even with `enabled: false`, never touches the running session's store or
+one whose session is still running, and leaves a store whose index cannot be read where it is, with a warning.
 
 ## Function calling
 
