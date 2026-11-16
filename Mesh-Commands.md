@@ -389,8 +389,8 @@ Bare `.mesh status` (on the mesh) prints your session's own card:
 
 ```text
 name: alice
-session: mesh-docs
-user: Alice
+advertised session: mesh-docs
+advertised user: Alice
 objective: ship the mesh docs
 state: working
 since: 14m ago
@@ -400,8 +400,9 @@ snapshot: 2s old when served
 served: 0s ago
 ```
 
-`session` is there while `mesh.share_session_name` is on (the default) and `person` only when `mesh.person_name` is
-set; either line is left out otherwise.
+`advertised session` is there while `mesh.share_session_name` is on (the default) and `advertised user` only when
+`mesh.person_name` is set; either line is left out otherwise. Both are what the card advertises, apart from the `user`
+and `session` your own names for a session go by.
 
 The card is followed by one line, `envoy memory: off` or `envoy memory: N conversations, M users`, the same
 text as the `.mesh config show` row, counting this instance's store alone.
