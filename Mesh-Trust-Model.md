@@ -169,7 +169,7 @@ error: session <user> / <session> (<dest8>) is bound to the key of user <old> bu
 warning: session <user> / <session> (<dest8>) is bound to the key of user <old> but was presented under the key of user <new>, whom you trust for every session, and is served while it asks; the record is marked and its grant stays with the old key. If they changed their key, confirm with its holder out of band and run .mesh access trust session <new destination> to clear the mark; otherwise .mesh access block user <new>
 ```
 
-The `<session>` is the label you gave the session when you set one; `(<dest8>)` is left out when the session part is
+The `<session>` is the label you gave the session with `.mesh session name` when you set one; `(<dest8>)` is left out when the session part is
 already the short hash.
 
 (`the old key stays refused` in place of `its grant stays with the old key` when the marked session is blocked) and

@@ -20,8 +20,9 @@ Three things live on the mesh, and every command and every line speaks of them:
 
 Nothing reaches you until you **trust** it: only a trusted session can message you, ask your envoy or fetch the files
 you share. You trust one session (`.mesh access trust session <who>`) or every session of a user, now and later
-(`.mesh access trust user <who>`). A user or a session shows the name you gave it with `.mesh people name`, else the
-name it advertised, else its short hash. The commands are grouped the same way: `.mesh help` lists the groups,
+(`.mesh access trust user <who>`). A user shows the name you gave them with `.mesh people name`, and a session the
+label you gave it with `.mesh session name`, else the name it advertised, else its short hash. The commands are
+grouped the same way: `.mesh help` lists the groups,
 `.mesh <group>` the commands of one, and [Mesh Commands](Mesh-Commands) has every one of them.
 
 ### The first five minutes
@@ -230,6 +231,7 @@ The [first five minutes](#the-first-five-minutes) above, as a list:
 .mesh access trust session <session hash>  # on BOTH sides, after verifying the hash out of band
 .mesh people status <session>              # their status card, with the session's name
 .mesh people name <user> "name"            # what you call them; shown everywhere as <user> / <session>
+.mesh session name <user>/<session> "label"  # what you call one session of theirs, or of yours
 .mesh messaging send <session> "text"      # your own words, no model involved
 .mesh messaging inbox                      # what other sessions sent you, and the answers
 .mesh off
@@ -265,7 +267,8 @@ Nine `mesh__*` tools give the model the same reach you have from the REPL:
 | `mesh__request_access` | `peer`, `paths` (1 to 16), `reason` (<= 500 chars, written for that session's user) | `granted` (fetch until `expires`), `pending` (the decision arrives later as a `system_notifications` entry, read with `mesh__collect --id <id>`) or `refused` with reason `duplicate` or `too_many_pending` |
 
 Every result that answers about a session names it beside its hashes, as `user` and `session`, in your own words only:
-`you` for your own user (with the name the session runs under), an alias you set with `.mesh people name`, or else the
+`you` for your own user (with the label you gave the session, else the name it runs under), an alias you set with
+`.mesh people name` or `.mesh session name`, or else the
 short user hash and session hash. A name a peer advertised for itself on its status card is the peer's text, so it is
 never a bare value: where `.mesh people list` would show it, the result carries it in `advertised_names`, fenced as that
 session's data (`advertised user: ...` and `advertised session: ...` lines). The tools still take the full session

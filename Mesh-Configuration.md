@@ -386,13 +386,17 @@ reads both from configuration.
 The card of a session you trust (both its user and its session proven) is remembered in `trust.yaml`'s `people:`
 section: its `person_name` as that user's advertised name and its `session` as that session's advertised name, a later
 card replacing an earlier one. A name you set with `.mesh people name` always wins over an advertised one. Shown to a
-model, an advertised name is text the other session chose and arrives fenced.
+model, an advertised name is text the other session chose and arrives fenced. A label you set with `.mesh session name`
+on one of your own sessions goes on that session's card as its `session` in place of the name it runs under, while
+`share_session_name` is on.
 
 Your session also fetches a trusted session's card in the background: once after you trust it, once when it is first
 heard in a run, and at most once per session every 10 minutes. The fetch after you run `.mesh access trust session`
 or `.mesh access trust user` goes out whether or not that session has served you anything, and so does the fetch
-after a session you trust asks you for your card or sends you a message; every other background fetch asks only a
-session that served you a card or a message in this run or the previous one. At most four status requests run at a
+after a session you trust asks you for your card or sends you a message, and the fetch when a session you trust is
+heard again (it announces or answers a path request) after it read `left` or `no route`, or is heard for the first
+time in this run while the peer table held it from before, as after either session restarts; every other background
+fetch asks only a session that served you a card or a message in this run or the previous one. At most four status requests run at a
 time, `mesh__peers` listings included.
 After the other session refuses one (one that does not trust you yet files that request as a request to be trusted, as
 it would any other), the background fetch stops for that session until the trust on either side changes (you trust it

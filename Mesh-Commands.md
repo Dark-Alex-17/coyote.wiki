@@ -106,6 +106,7 @@ section below gives what each prints.
 | `on` | `.mesh on [--yes] [--fresh]` | Join the mesh for this session only; config.yaml is not changed | off, and a named session |
 | `off` | `.mesh off [--yes]` | Leave the mesh and drop the mesh__* tools | either |
 | `status` | `.mesh status ["objective"\|clear]` | Show your session's status card or set its objective | own card on; set and clear work off |
+| `session` | `.mesh session name <user>/<session> "label" \| <user>/<session> --clear` | Give one session the label you call it, or clear it; the user's name is `.mesh people name` | on |
 | `help` | `.mesh help` | List the mesh commands by group | either |
 
 ### `people`
@@ -113,7 +114,7 @@ section below gives what each prints.
 | Command | Usage | What it does | Node |
 |---------|-------|--------------|------|
 | `people list` | `.mesh people list` | List the users and sessions you have heard, you first | on |
-| `people name` | `.mesh people name <user>[/<session>] "name" \| <user>[/<session>] --clear` | Give a user or one of their sessions the name you call them, or clear it | on |
+| `people name` | `.mesh people name <user> "name" \| <user> --clear` | Give a user the name you call them, or clear it; `.mesh session name` labels one session | on |
 | `people info` | `.mesh people info <who>` | Show what you know of one user or session, with its hashes | on |
 | `people status` | `.mesh people status <session>` | Fetch a trusted session's status card | on |
 
@@ -194,9 +195,13 @@ section below gives what each prints.
   The `mesh__*` tools the model calls take the full hash only, as `mesh__peers` returns it.
 - **Names instead of hashes.** Every line names a peer as `<user> / <session>`: the user is `you` for your own
   sessions, else the name you gave with `.mesh people name`, else the one the peer advertised, else the short user
-  hash; the session is your own session's name, else its session name, else the short session hash. Every verb that
+  hash; the session is, for one of your own sessions, the label you gave it with `.mesh session name`, else the name
+  it runs under, and for any other session the label you gave it, else the name it advertised, else the short session
+  hash. A label on a session never hides its own user's name: a user and one of their sessions may both read `Bob`
+  (`Bob / Bob`), and typed bare `Bob` names the user while `Bob/Bob` names the session. Every verb that
   takes a session or a `--peer` also takes a name, spelled whole, upper or lower case alike: one of your own session
-  names (`.mesh messaging send temp hello`), another user's session name, a user's name, or `<user>/<session>`
+  names (`.mesh messaging send temp hello`, including one that has ended while the registry still keeps it), another
+  user's session name, a user's name, or `<user>/<session>`
   (`.mesh people status maki/laptop`), where each half is a name or a hash prefix. A whole hash is always taken as
   given; an exact name comes before the prefix rule. A user's name stands for their session when you have heard
   exactly one; with none or several the verb says so and lists the `<user>/<session>` paths to type instead. A user
@@ -241,8 +246,9 @@ section below gives what each prints.
 
 ## Top level
 
-Four commands sit outside the groups: `.mesh on` joins the mesh for this session, `.mesh off` leaves it,
-`.mesh status` shows or sets your own status card, and `.mesh help` lists everything.
+Five commands sit outside the groups: `.mesh on` joins the mesh for this session, `.mesh off` leaves it,
+`.mesh status` shows or sets your own status card, `.mesh session name` labels one session, and `.mesh help` lists
+everything.
 
 ### `.mesh on`
 
@@ -429,6 +435,9 @@ answer within 5 s" refusal does the same: `.mesh access ask`, `.mesh files reque
 That peer then reads `no route` in `.mesh people list` until a link to it comes up or it announces again, and the next
 request to it waits on a path request only when you typed it, and then for at most 2 s; a request the model or a
 background fetch makes does not wait at all.
+A session of yours on this computer that has ended (its row reads `you / <session> (ended)`, as after the process was
+killed) is not asked at all, by its name or by its hash, since its process is gone even while a relay still holds its
+path: `<user> / <session> ended (its process on this computer is gone), so it cannot answer; .mesh people list shows your running sessions.`
 The answer to a path request is not a sighting: `last seen` in `.mesh people list` moves only on an announce the peer sent on its own.
 A peer that knows you but has not trusted this session refuses the request, and the line says
 which side has to act (`<name>` is the peer's announced display name, in quotes with any quote inside it turned into
@@ -440,6 +449,34 @@ A peer that has never trusted you or any session of yours drops the request with
 (see [Requests to be trusted](Mesh-Trust-Model#requests-to-be-trusted)).
 
 TAB offers: the heard sessions you trust (the ones the command would ask) and `clear`.
+
+### `.mesh session name`
+
+`.mesh session name <user>/<session> "label"` gives one session the label you call it; `--clear` in place of the label
+takes it off again, so the name the session advertised (or its short hash) shows. The session is typed as everywhere
+else: `<user>/<session>`, a session name or a session hash prefix. A user's name alone is refused, since the user's
+name is [`.mesh people name`](#mesh-people-name):
+`` `'<who>' names a user, not a session; `.mesh people name <user> "name"` names the user, and `.mesh session name <user>/<session> "label"` labels one of their sessions.` ``
+On success it prints
+`` `<user> / <session> is now <user> / <label>; type `<label>` in place of its hash (<hash8>). The name stays on this computer and is never sent to anyone.` ``
+or `Cleared the label you gave <hash8>; it shows as <user> / <session>.` The label is kept in the `people:` section
+of the trust list, beside the session, and follows the naming rules of `.mesh people name`; a label may read the same
+as its own user's name (`Bob / Bob`), and typed bare that name then stands for the user.
+
+One of your own sessions can be labelled too, by its name (`.mesh session name temp "build"`): every line on every
+session of yours on this config dir then reads `you / build` in place of the name it runs under, and while
+`mesh.share_session_name` is on its status card offers the label as its session, so sessions that all run as `temp`
+read apart to others. The success line then ends
+`Your sessions on this config dir all show it, and while mesh.share_session_name is on its status card offers it as the session's name.`
+A label that reads as another of your sessions' names is refused as a name in use. `--clear` gives back the name the
+session runs under, on the card too.
+
+`.mesh session` alone prints the usage, and so does `--help` after it or after its `name`; any other word after
+`.mesh session` is refused:
+`` `Unknown .mesh command 'session <word>': `.mesh session` has one command, `name`. Type `.mesh session` for its usage.` ``
+
+TAB offers: `name`; after it, your own sessions running here by name, then the heard sessions, never a user; after
+the session, `--clear`.
 
 ## people
 
@@ -485,7 +522,8 @@ ended; it may have left the mesh, so wait for its next announce and run .mesh pe
 every other line does, `<user> / <session>`, and the `hashes` column gives the short user and session hashes behind
 the names. Rows are grouped by user: you first, then the users with a name in alphabetical order, then the rest in the
 order they were first heard. The help's `addressing` row teaches typing a name or `<user>/<session>` in place of a hash
-and naming a user or a session with [`.mesh people name`](#mesh-people-name). A name a peer only announces (its
+and naming a user with [`.mesh people name`](#mesh-people-name) and labelling one session with
+[`.mesh session name`](#mesh-session-name). A name a peer only announces (its
 display name) is not shown here; `.mesh people info` prints it on its `name:` line. A heartbeat is an hour (plus a
 minute of slack, so the relay never counts a heartbeat
 as early). A stale row is one that has not announced for two heartbeats and is dropped from the table after three. A
@@ -517,8 +555,10 @@ and say so (see [`.mesh messaging send`](#mesh-messaging-send)); with no propaga
 once. A question still open with it reads `session left <age>` in [`.mesh messaging sent`](#mesh-envoy-questions-mesh-files-requests-and-mesh-messaging-sent), and when it announces
 again or reaches you over a link you get one idle line saying it is back.
 A row announcing your own user (another session of yours on this config dir) reads `you` in the `user`
-column. When that session runs on this computer, the `session` column names it by its session name; once it has ended,
-the name carries ` (ended)` and the row reads `no route`, and its name no longer stands in for a hash. A session of
+column. When that session runs on this computer, the `session` column names it by its session name (or the label you
+gave it with `.mesh session name`); once it has ended, the name carries ` (ended)` and the row reads `no route`, and
+its name still stands in for its hash while the row is kept (a running session of yours with the same name wins it),
+so `.mesh people status <name>` says at once that it ended. A session of
 yours that never ran on this computer reads its short hash. Each node files its destination and session in `<cache>/mesh/instances.json` when
 it joins and files it again under the new name after `.fork` or `.save session <name>`. When it stops, and for the
 instance a `.fork` leaves behind, the entry is kept as gone rather than removed, and so is an entry whose process has
@@ -550,27 +590,30 @@ TAB offers: nothing; the verb takes no arguments.
 
 ### `.mesh people name`
 
-`.mesh people name <user> "name"` gives a user the name you call them; `.mesh people name <user>/<session> "name"`
-names one of their sessions. `<user>` and `<session>` are names or hash prefixes, as everywhere else, and
-`--clear` in place of the name takes your name off again, so the one the peer advertised (or the short hash) shows.
+`.mesh people name <user> "name"` gives a user the name you call them. `<user>` is a name or a hash prefix, as
+everywhere else, and `--clear` in place of the name takes your name off again, so the one the peer advertised (or the
+short hash) shows. It names users only: a session, typed as `<user>/<session>` or by its hash, is refused with
+`` `.mesh people name` names a user; to label one of their sessions run `.mesh session name <user>/<session> "label"`. ``
+and [`.mesh session name`](#mesh-session-name) labels it.
 The name stays on this computer, in the `people:` section of the trust list, and is never sent to anyone; a name you
 gave always wins over one the peer advertises. On success it prints
-`` `<user> / <session> is now <user> / <name>; type `<name>` in place of its hash (<hash8>). The name stays on this computer and is never sent to anyone.` ``
-(the user alone when you named a user), or `Cleared the name you gave <hash8>; it shows as <user> / <session>.`
+`` `<user> is now <name>; type `<name>` in place of its hash (<hash8>). The name stays on this computer and is never sent to anyone.` ``
+or `Cleared the name you gave <hash8>; it shows as <user>.`
 A name is at most 64 characters, cannot contain `/` (it separates a user from a session), cannot be `you` or
 `unnamed`, cannot be 8 or more hex characters (it would read as a hash) and cannot hold control or invisible
 characters. Names are compared ignoring case: a user's name must differ from every other user's and session's name
-and from your own session names, and a session's name from every user's name and from that same user's other
-sessions; a name that breaks this is refused with
+and from your own session names, and a session's label from every other user's name and from that same user's other
+sessions (a label may read as its own user's name); a name that breaks this is refused with
 `Another user or session already has that name (names are compared ignoring case); nothing was changed. .mesh people list shows the names in use; pick another.`
 Two users' sessions may share a name (each user's laptop can be `laptop`): `<user>/<session>` picks one, and the
 bare name is then refused listing both. A name you give a user hides a name another user only advertised, case
 aside; that user then reads as their short hash.
-Your own sessions go by their session names and you are always `you`, so naming yourself is refused. Trust is not
-touched: a name is only how a peer reads to you.
+You are always `you`, so naming yourself is refused:
+`` That is you: you are always `you`, and `.mesh session name <session> "label"` labels one of your sessions; nothing was changed. ``
+Trust is not touched: a name is only how a peer reads to you.
 
 TAB offers: the users heard in the peer table (minus the blocked ones), then the users your trust list holds, each
-labelled as the people view names them; after the user, `--clear`. A session is typed as `<user>/<session>`.
+labelled as the people view names them, never a session; after the user, `--clear`.
 
 ## access
 
@@ -659,8 +702,9 @@ there is no mesh to ask, does `trust` answer with its generic error:
   `90m`. Blocked sessions and users are never dropped and are not listed. `--stale --yes` is refused:
   `` `.mesh access revoke --stale` takes `--confirm prune-<N>` from a dry run, not `--yes`. ``
 
-`access trust` takes no name: give a user or a session the name you call it with
-[`.mesh people name`](#mesh-people-name), which the `--stale` and `revoke user` dry runs, like every other line, then show.
+`access trust` takes no name: give a user the name you call them with [`.mesh people name`](#mesh-people-name), or a
+session a label with [`.mesh session name`](#mesh-session-name), which the `--stale` and `revoke user` dry runs, like
+every other line, then show.
 A label an earlier Coyote stored with the retired `--label` flag became that user's or session's name.
 Trusting a user that is blocked, or a session of theirs, is refused:
 `` `<user> is blocked. Run `.mesh access unblock user <identity>` first if you want to trust them.` ``
@@ -907,6 +951,8 @@ or `<user> / <session> has no route (its last link failed and it has not announc
 `Sent <id8> to <user> / <session> (<dest8>) as a reply to <id8> (via store-and-forward). <user> / <session> left 2h ago; held at the propagation node, delivered to the session that asked when it syncs. .mesh people list shows when it announces again.`
 With no propagation node known the send is refused at once with
 `` `That session is unreachable and no propagation node is known yet to hold the message for it. Run `.mesh people list` to see the sessions you have heard.` ``
+or, when the session said it was leaving the mesh, with the farewell first:
+`` `<user> / <session> left <age> ago and no propagation node is known to hold the message, so it was not sent. It is delivered once a propagation node is heard or that session is back; .mesh people list shows both.` ``
 Nothing waits on a message: its reply, when the session's envoy or human sends one, lands in your inbox
 (`.mesh messaging inbox`) as a `reply` in the message's thread, and until it does `.mesh messaging sent` lists the message in
 its own section, under `Sent by your sessions` in the state `no reply yet`; a question whose one reply the model collects is `mesh__ask` from a session.
