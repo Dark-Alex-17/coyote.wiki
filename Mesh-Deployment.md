@@ -116,10 +116,13 @@ than older posts.
    file. An existing config is never overwritten; the script prints
    `already exists, not touched. Make sure it carries these settings and stanzas:` followed by the `[reticulum]`,
    `[logging]` and `[interfaces]` sections below (not the four header comment lines), and leaves the merge to you;
-   when that config lacks `enable_transport = True` it adds
-   `WARNING: <config> does not set enable_transport = True; without it this rnsd will not relay between Coyote sessions.`,
-   and when it enables an AutoInterface the firewall sentence below follows. The written file is (the Windows script
-   puts `written by scripts/mesh-relay.ps1` in the first line):
+   when that config dials public Reticulum nodes it adds
+   `Note: this config also dials <N> public Reticulum nodes; your announces reach them (see mesh.display_name_on_public).`
+   When that config has no listener on `127.0.0.1:4242` or leaves `enable_transport` off, an rnsd reading it could
+   not serve Coyote, so the script stops there with exit `2`, before any service step, naming what it found missing:
+   `Your Reticulum config at <config> has no [[Coyote Sessions]] stanza on 127.0.0.1:4242 and enable_transport is off, so this rnsd would not serve Coyote. Add the settings above (or move the file aside and run this script again), then run it again.`
+   Otherwise, when it enables an AutoInterface the firewall sentence below follows. The written file is (the Windows
+   script puts `written by scripts/mesh-relay.ps1` in the first line):
 
    ```text
    # Reticulum configuration written by scripts/mesh-relay.sh for Coyote mesh.
@@ -194,6 +197,15 @@ than older posts.
        target_port = PORT
    ```
 
+   `--relay` on a later run edits only a config whose first line is the script's own header: it replaces the
+   `[[Team Relay]]` stanza there (or adds it), restarts the service and prints
+   `Added [[Team Relay]] -> HOST:PORT to <config> and restarted coyote-rnsd.` (`com.coyote.rnsd` on macOS, restarted
+   with `launchctl kickstart -k`; on Windows the task is stopped and started). With `--no-service` it says how to
+   restart instead. Any other config is left alone: the stanza is printed and the run ends with
+   `Next: add the [[Team Relay]] stanza above to <config>, then systemctl --user restart coyote-rnsd`
+   (`launchctl kickstart -k gui/<uid>/com.coyote.rnsd` on macOS,
+   `Stop-ScheduledTask -TaskName 'Coyote rnsd'; Start-ScheduledTask -TaskName 'Coyote rnsd'` on Windows).
+
 3. Register a user service so the daemon outlives the shell: a systemd user unit `coyote-rnsd`
    (`$XDG_CONFIG_HOME/systemd/user/coyote-rnsd.service`, so `~/.config/systemd/user/coyote-rnsd.service` by default;
    `Restart=on-failure`, enabled with
@@ -257,13 +269,77 @@ from this machine and needs no inbound rule. macOS and Windows append a prompt w
 | `--allow-root`         | `-AllowRoot`         | Permit running as root (Windows: as Administrator)                       |
 | `-h, --help`           | `-Help`              | Show help                                                                |
 
-Exit codes: `0` done or nothing to do; `1` usage; `2` unsupported OS or no way to install rnsd; `3` service installed
-but it did not come up: `127.0.0.1:4242` stayed closed for 30 s, launchd kept the old agent loaded for 5 s, or the new
-service failed to start after the old one was stopped. The installer with `--with-mesh` / `-WithMesh` exits `3` when
+Exit codes: `0` done or nothing to do; `1` usage; `2` unsupported OS or no way to install rnsd, or an existing config
+without the `127.0.0.1:4242` listener or with `enable_transport` off (nothing is installed as a service then); `3`
+service installed but it did not come up: `127.0.0.1:4242` stayed closed for 30 s, launchd kept the old agent loaded
+for 5 s, or the new service failed to start after the old one was stopped. The installer with `--with-mesh` / `-WithMesh` exits `3` when
 the mesh setup failed; Coyote itself is still installed. On a
 TTY without the flag, when no `rnsd` is in its bin dir yet and it is not running as root, the installer asks
 `Set up the local Reticulum daemon for Coyote mesh now? [y/N]`; the PowerShell installer asks the same question as a
 Yes/No choice, without the `[y/N]` suffix, and not at all when `CI` is set.
+
+## When the LAN is silent
+
+Both hosts run rnsd and Coyote, yet neither hears the other: `rnstatus` on each shows the LAN block up with nobody
+on it,
+
+```text
+ AutoInterface[Coyote Local]
+    Status    : Up
+    Peers     : 0 reachable
+```
+
+and `.mesh people list` stays at `No users or sessions heard yet.` on both. Two minutes after joining, a session
+whose interfaces are `lan` or `local` with no `private` relay, and that has heard no peer at all, says so once with a
+`[mesh:relay] No other host has been heard on your LAN in 2 min.` line that points here.
+
+The cause is usually the network, not Reticulum: AutoInterface finds peers with IPv6 link-local multicast (UDP
+`29716` for discovery, `42671` for traffic), and many Wi-Fi access points filter multicast between wireless clients.
+Unicast between the two hosts still crosses, and so does a `ping6` to `ff02::1`; that proves nothing about the UDP
+multicast AutoInterface needs.
+
+The 60-second check, on each host while both daemons run (`<if>` is the Wi-Fi interface: `en0` on a Mac, `wlan0` or
+`wlp...` on Linux):
+
+```sh
+sudo tcpdump -ni <if> udp port 29716
+```
+
+Each rnsd sends a discovery packet from its own `fe80::` address to an `ff12:` group every few seconds. If each host
+only ever shows its own packets, the network drops the other's and AutoInterface cannot pair on it.
+
+The fix is a TCP hop between the daemons. On one host, here at `192.168.0.84`, add a listener on its LAN address to
+the `[interfaces]` section of its Reticulum config, allow TCP `4244` in through its firewall, and restart its rnsd
+(`systemctl --user restart coyote-rnsd`, or `launchctl kickstart -k gui/<uid>/com.coyote.rnsd` on macOS):
+
+```text
+  [[LAN Relay]]
+    type = TCPServerInterface
+    enabled = Yes
+    listen_ip = 192.168.0.84
+    listen_port = 4244
+```
+
+On every other host run the setup script with that address (Windows: `scripts\mesh-relay.ps1 -Relay 192.168.0.84:4244`):
+
+```sh
+bash scripts/mesh-relay.sh --relay 192.168.0.84:4244
+```
+
+On a config the script wrote, it adds this stanza and restarts rnsd; on any other config it prints the stanza and
+where to paste it:
+
+```text
+  # Your team's relay (a propagation node or another rnsd reachable over the network).
+  [[Team Relay]]
+    type = TCPClientInterface
+    enabled = Yes
+    target_host = 192.168.0.84
+    target_port = 4244
+```
+
+`rnstatus` then lists `TCPInterface[Team Relay/192.168.0.84:4244]` as `Up`. Coyote's own config does not change: the
+sessions stay `type: local`, and re-announce to their rnsd when it comes back from the restart.
 
 ## Two laptops on one network
 
@@ -333,7 +409,7 @@ Call the laptops A and B; every step runs on both unless it names one.
 6. When it does not work:
    - No peers after an hour: `rnstatus` on both; the `AutoInterface[Coyote Local]` block quoted in
      [Setting up rnsd](#setting-up-rnsd) must read `1 reachable`, else the daemons do not hear each other: the network
-     or the firewall ports above.
+     or the firewall ports above; [When the LAN is silent](#when-the-lan-is-silent) tells which and how to get around it.
    - `.mesh on` fails with `Local rnsd at 127.0.0.1:37428 (type: local) is not reachable` (`@rns/default` on Linux
      and Android): rnsd is not running; the service commands in [Setting up rnsd](#setting-up-rnsd) start it.
    - Peers listed but `.mesh access trust` refused: the user or the session is blocked; see
