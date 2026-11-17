@@ -398,6 +398,8 @@ heard again (it announces or answers a path request) after it read `left` or `no
 time in this run while the peer table held it from before, as after either session restarts; every other background
 fetch asks only a session that served you a card or a message in this run or the previous one. At most four status requests run at a
 time, `mesh__peers` listings included.
+A background fetch that never reached the session (its link never came up, as when the session was away) does not
+count against the 10 minutes, and a session that announced while that fetch was out is asked again at once.
 After the other session refuses one (one that does not trust you yet files that request as a request to be trusted, as
 it would any other), the background fetch stops for that session until the trust on either side changes (you trust it
 again, or it asks you for your card or sends you a message) or you run `.mesh people status` for it. The stop lasts
