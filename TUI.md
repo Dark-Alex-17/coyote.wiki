@@ -72,7 +72,8 @@ Which keys apply depends on what has the keyboard. `?` on an empty composer, or 
 Letters in a chord match with or without Shift (`Ctrl+C` and `Ctrl+Shift+C` are the same key).
 
 The TUI binds no function keys: terminal multiplexers such as tmux and zellij claim them, so the panels open on
-`Ctrl` chords instead.
+`Ctrl` chords instead. Zellij's default keymap also takes `Ctrl+G`, for its lock mode, so the chord never reaches
+Coyote there: switch zellij to its "unlock-first" keymap preset, or rebind its lock key, to open tasks (the roster).
 
 | Context       | Keys                              | Action                                                                                                         |
 |---------------|-----------------------------------|----------------------------------------------------------------------------------------------------------------|
@@ -165,7 +166,8 @@ slash`), opens the key help over the whole screen: every binding, grouped by whe
 close it. `.keys` belongs to the TUI: the REPL does not know it, and the command palette does not list it. A question
 that arrives while the help is open closes it. Only a line that is the command alone
 opens the help; `.keys foo` or a draft of more than one line is sent as typed. The welcome card points to it with
-`"?" or ".keys" lists the keys.`, spelled with the active prefix.
+`On an empty prompt "?" or ".keys" lists the keys.`, spelled with the active prefix. `.keys` is kept in the
+session's input history, so `Up` brings it back, but it is never written to the history file the REPL shares.
 
 # Composer
 
@@ -188,12 +190,12 @@ alike. The key help lists them under "Composer and text field editing":
 * `Ctrl+W`, `Alt+Backspace`, `Alt+H`: cut the word before the cursor; `Alt+D`, `Alt+Delete`: cut the word after it;
   `Ctrl+K`: cut to the end of the line; `Ctrl+Y`: paste what was last cut.
 * `Ctrl+U`: undo.
-* `Shift+Left`, `Shift+Right`: select text.
+* `Shift+Left`, `Shift+Right`: select text to type over or delete.
 
-`Ctrl+X` opens the todo panel rather than cutting a selection, in the composer and in a question's text field alike:
-use `Ctrl+K` then `Ctrl+Y` to kill and yank. `Ctrl+A`, `Ctrl+B`, `Ctrl+H` and `Ctrl+M` also reach the text area, but
-terminal multiplexers take the first two and terminals send the last two for `Backspace` and `Enter`, so the key help
-leaves them out.
+`Ctrl+X` opens the todo panel rather than cutting a selection, in the composer and in a question's text field alike,
+so a selection cannot be cut: use `Ctrl+K` then `Ctrl+Y` to kill and yank. `Ctrl+A`, `Ctrl+B`, `Ctrl+H` and
+`Ctrl+M` also reach the text area, but terminal multiplexers take the first two and terminals send the last two for
+`Backspace` and `Enter`, so the key help leaves them out.
 
 ## Queued input
 
