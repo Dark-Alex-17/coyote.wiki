@@ -153,7 +153,7 @@ Coyote there: switch zellij to its "unlock-first" keymap preset, or rebind its l
 | Key help      | `Up`, `k`                         | Scroll up a line                                                                                               |
 | Key help      | `PageDown`                        | Scroll down a page                                                                                             |
 | Key help      | `PageUp`                          | Scroll up a page                                                                                               |
-| Key help      | `?`, `q`, `Esc`, `Ctrl+C`         | Close the key help                                                                                             |
+| Key help      | `?`, `q`, `Esc`, `Ctrl+C`, `Ctrl+D` | Close the key help                                                                                           |
 
 `Shift+Enter` needs a terminal that reports Shift on Enter. Where it arrives as a plain Enter, use `Alt+Enter` or
 `Ctrl+J` for a line break.
@@ -162,12 +162,13 @@ Coyote there: switch zellij to its "unlock-first" keymap preset, or rebind its l
 
 `?` on an empty composer, or `.keys` (spelled with the active command prefix, so `/keys` under `command_prefix:
 slash`), opens the key help over the whole screen: every binding, grouped by where it applies, with what it does.
-`j`, `k`, the arrows and the mouse wheel scroll it, `PageUp` and `PageDown` a page, and `?`, `q`, `Esc` or `Ctrl+C`
-close it. `.keys` belongs to the TUI: the REPL does not know it, and the command palette does not list it. A question
-that arrives while the help is open closes it. Only a line that is the command alone
-opens the help; `.keys foo` or a draft of more than one line is sent as typed. The welcome card points to it with
-`On an empty prompt "?" or ".keys" lists the keys.`, spelled with the active prefix. `.keys` is kept in the
-session's input history, so `Up` brings it back, but it is never written to the history file the REPL shares.
+`j`, `k`, the arrows and the mouse wheel scroll it, `PageUp` and `PageDown` a page, and `?`, `q`, `Esc`, `Ctrl+C` or
+`Ctrl+D` close it. `.keys` belongs to the TUI: the REPL does not know it, and the command palette does not list it. A
+macro named `keys` wins over it: with one enabled, `.keys` runs the macro (and the palette lists it as a macro), while
+`?` still opens the key help. A question that arrives while the help is open closes it. Only a line that is the
+command alone opens the help; `.keys foo` or a draft of more than one line is sent as typed. The welcome card points
+to it with `Empty prompt: "?" or ".keys" = keys`, spelled with the active prefix. `.keys` is kept in the session's
+input history, so `Up` brings it back, but it is never written to the history file the REPL shares.
 
 # Composer
 
