@@ -39,8 +39,8 @@ From top to bottom:
 * **Status row.** While a turn runs: `Running <tool>`, `Thinking for <n>s`, or `<activity> . <n>s` (`Working . <n>s`
   when nothing more specific is going on), followed by `Esc to interrupt` unless a question is up. While the TUI shuts
   down the row reads `Leaving...`. Between turns it names the key help key and the chords of tasks (the roster) and
-  the todo panel: `? = keys  Ctrl+G = tasks  Ctrl+X = todo`. With text in the composer or a popup open, where `?`
-  types instead, it drops the first part: `Ctrl+G = tasks  Ctrl+X = todo`.
+  the todo panel: `? = keys  Alt+T = tasks  Ctrl+X = todo`. With text in the composer or a popup open, where `?`
+  types instead, it drops the first part: `Alt+T = tasks  Ctrl+X = todo`.
 * **Bottom pane.** The composer, with a band above it for whatever is open: the queued lines, the command palette,
   history search, the rewind picker or tasks (the roster). A question from a tool or agent replaces the composer with
   a [prompt modal](#prompt-modal) until it is answered.
@@ -62,7 +62,7 @@ Which keys apply depends on what has the keyboard. `?` on an empty composer, or 
   the field a select opens for "Other (custom)"; List covers selects and checkboxes.
 * **Composer:** no modal is up.
 * **Popup:** the command palette, history search or rewind picker is open over the composer.
-* **Roster:** tasks (the roster) are open. The Composer keys `Ctrl+G` and `Ctrl+T`, and the Popup `Esc`, `Ctrl+C` and
+* **Roster:** tasks (the roster) are open. The Composer keys `Alt+T` and `Ctrl+T`, and the Popup `Esc`, `Ctrl+C` and
   `Ctrl+D`, work here too.
 * **Vi insert** and **Vi normal:** `keybindings: vi`. Insert mode uses the Composer keys; normal mode adds its letters
   on top of them.
@@ -72,8 +72,9 @@ Which keys apply depends on what has the keyboard. `?` on an empty composer, or 
 Letters in a chord match with or without Shift (`Ctrl+C` and `Ctrl+Shift+C` are the same key).
 
 The TUI binds no function keys: terminal multiplexers such as tmux and zellij claim them, so the panels open on
-`Ctrl` chords instead. Zellij's default keymap also takes `Ctrl+G`, for its lock mode, so the chord never reaches
-Coyote there: switch zellij to its "unlock-first" keymap preset, or rebind its lock key, to open tasks (the roster).
+`Ctrl` and `Alt` chords instead. On macOS, `Alt` chords need the terminal to send Option as Meta: in Terminal.app turn
+on "Use Option as Meta key" (Settings, Profiles, Keyboard); in iTerm2 set Left Option to "Esc+" (Settings, Profiles,
+Keys).
 
 | Context       | Keys                              | Action                                                                                                         |
 |---------------|-----------------------------------|----------------------------------------------------------------------------------------------------------------|
@@ -108,7 +109,7 @@ Coyote there: switch zellij to its "unlock-first" keymap preset, or rebind its l
 | Composer      | `Ctrl+O`                          | Edit the composer text in your editor (not during a turn)                                                      |
 | Composer      | `Ctrl+R`                          | Search the input history                                                                                       |
 | Composer      | `Ctrl+T`                          | Open the pager                                                                                                 |
-| Composer      | `Ctrl+G`                          | Open or close tasks (the roster)                                                                               |
+| Composer      | `Alt+T`                           | Open or close tasks (the roster)                                                                               |
 | Composer      | `?`                               | Open the key help, on an empty composer with no popup or roster open (vi normal mode too)                      |
 | Popup         | `Up`, `Shift+Tab`                 | Move the highlight up                                                                                          |
 | Popup         | `Down`, `Tab`                     | Move the highlight down                                                                                        |
@@ -270,7 +271,7 @@ session command (`.session`, `.agent <name>`, `.fork`, `.undo`, `.empty session`
 
 # Roster
 
-`Ctrl+G` opens tasks (the roster): one row per agent and background job the session still tracks, with its state
+`Alt+T` opens tasks (the roster): one row per agent and background job the session still tracks, with its state
 (running, finished, completed or failed), then one row per question a spawned agent is waiting on you to answer
 (`(no tasks and no questions)` when there is nothing). The rows follow the running turn.
 
