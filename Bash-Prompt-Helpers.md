@@ -273,9 +273,9 @@ _run_sql "$argc_query"
 ## guard_path
 Prompt for permission to perform path operations.
 
-Usage: `guard_path <path> <question>`. It asks only for a path outside the working directory. When the question does
-not already contain the path as given, the resolved path is added on the line after it, so "Yes for this session"
-covers only that exact path; a different path asks again.
+Usage: `guard_path <path> <question>`. It asks only for a path outside the working directory. The resolved path is
+added on the line after the question unless the question already names it, so "Yes for this session" covers only that
+exact path; a different path asks again.
 
 Can be disabled by setting the environment variable `AUTO_CONFIRM` to any non-empty value,
 or by starting Coyote with `--dangerously-skip-permissions` (which sets `AUTO_CONFIRM=true`

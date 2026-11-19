@@ -216,6 +216,11 @@ as well as answered `null`.
 Coyote labels every question a tool asks `<tool> asks:`, with the name taken from the tool it ran, never from the
 request line; any tool may ask any kind of question, `password` included.
 
+A question and its options are shown as the tool sent them: a newline is a line break, and every other control or
+escape character is written out as a visible escape such as `\x1b`, so nothing in them can vanish or move the
+cursor. "Yes for this session" is kept for the exact question the tool sent, so a question that only looks the same
+asks again.
+
 On Unix, `COYOTE_PROMPT_REPLY` is a `/dev/fd/<n>` path to a pipe the tool inherits. On Windows it is a named pipe path
 (`\\.\pipe\coyote-prompt-...`) the tool opens by name. Either way, read lines until one carries your `id`, and do not
 wait for end of file: Coyote keeps the channel open while the tool runs. The channel answers one question at a time,
@@ -263,7 +268,8 @@ unusable, or the channel closed.
 `guard_operation(question, operation)` (`guardOperation(question, operation)` in TypeScript) takes an optional
 operation, sent on the line after the question, so "Yes for this session" covers only that exact operation.
 `guard_path(path, question)` adds the resolved path on the line after the question unless the question already
-contains the path as given, so the answer covers only that exact path. Anything different asks again.
+names that resolved path, so the answer covers only that exact path. Anything different asks again. An empty question
+is the default one, as in the Bash helpers.
 
 ## Custom Bash-Based Tools
 To create a Bash-based tool, refer to the [custom bash tools documentation](Custom-Bash-Tools).
