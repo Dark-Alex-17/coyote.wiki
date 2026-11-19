@@ -557,6 +557,12 @@ node heard the instance (an announce, a path response or a request over a link) 
 the instance has been heard since it left; a held farewell that is newer marks the row as a direct one does, and a
 sync counts it as `presence`, never as a delivered message. `left` takes the place of
 `no route` and `stale`; `superseded` still takes the place of `left`.
+A farewell synced from a propagation node carries the sender's clock, so once this session has heard an announce
+from that instance it weighs the farewell on that clock: against the time the instance stamped on its own latest
+announce, and against a request over a link moved onto the sender's clock by the difference its announces showed. A
+sender whose clock runs behind yours is still marked `left` when its farewell is newer than its own last announce. An
+announce a relay replays from the copy it stored (one this session already heard, or older than the newest it
+heard) lifts no `left` mark and is not counted as hearing the instance.
 Nothing is tried over a link to a `left` peer: `.mesh messaging send` and `.mesh files request` (and the model's `mesh__send`,
 `mesh__ask` and `mesh__request_access`) hand what you send straight to a propagation node, without waiting on a path,
 and say so (see [`.mesh messaging send`](#mesh-messaging-send)); with no propagation node known they report the peer unreachable at
