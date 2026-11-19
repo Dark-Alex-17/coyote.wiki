@@ -96,7 +96,7 @@ Keys).
 | Text field    | `Esc`                             | Cancel the question; the command that asked it may carry on                                                    |
 | Text field    | `Ctrl+C`                          | Cancel the question and stop the command that asked it                                                         |
 | Text field    | `Ctrl+U`                          | Cut from the cursor to the start of the field                                                                  |
-| Text field    | `Ctrl+_`, `Ctrl+/`, `Ctrl+7`      | Undo                                                                                                           |
+| Text field    | `Ctrl+_`, `Ctrl+/`, `Ctrl+7`, `Ctrl+Shift+-` | Undo                                                                                                           |
 | List          | `Up`, `k`                         | Move the cursor up                                                                                             |
 | List          | `Down`, `j`                       | Move the cursor down                                                                                           |
 | List          | `Space`                           | Tick or untick the row under the cursor (checkbox)                                                             |
@@ -114,7 +114,7 @@ Keys).
 | Composer      | `Ctrl+C`                          | Interrupt the running turn; else clear the composer; on an empty composer, quit                                |
 | Composer      | `Ctrl+D`                          | Quit on an empty composer; otherwise delete forward                                                            |
 | Composer      | `Ctrl+U`                          | Cut from the cursor to the start of its line; at the start of a line, join it to the line above               |
-| Composer      | `Ctrl+_`, `Ctrl+/`, `Ctrl+7`      | Undo                                                                                                           |
+| Composer      | `Ctrl+_`, `Ctrl+/`, `Ctrl+7`, `Ctrl+Shift+-` | Undo                                                                                                           |
 | Composer      | `Ctrl+O`                          | Edit the composer text in your editor (not during a turn)                                                      |
 | Composer      | `Ctrl+R`                          | Search the input history                                                                                       |
 | Composer      | `Ctrl+T`                          | Open the transcript view                                                                                       |
@@ -202,7 +202,8 @@ alike. The key help lists them, with the table's `Ctrl+U` and undo keys, under "
 * `Ctrl+W`, `Alt+Backspace`, `Alt+H`: cut the word before the cursor; `Alt+D`, `Alt+Delete`: cut the word after it;
   `Ctrl+K`: cut to the end of the line; `Ctrl+U`: cut to the start of the line, or at its start join it to the line
   above; `Ctrl+Y`: paste what was last cut.
-* `Ctrl+_`, `Ctrl+/`: undo. Most terminals send the same byte for both, and for `Ctrl+7`, which undoes too.
+* `Ctrl+_`, `Ctrl+/`: undo. Most terminals send the same byte for both, and for `Ctrl+7`, which undoes too. A terminal
+  speaking the kitty keyboard protocol reports `Ctrl+_` as `Ctrl+Shift+-`, which undoes as well; `Ctrl+-` alone does not.
 * `Shift+Left`, `Shift+Right`: select text to type over or delete.
 
 `Ctrl+X` opens the todo panel rather than cutting a selection, in the composer and in a question's text field alike,
