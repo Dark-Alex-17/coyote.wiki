@@ -144,6 +144,7 @@ enabled_tools: null              # Which tools to use by default.
 visible_tools:                   # Which tools are visible to be compiled (and are thus able to be defined in 'enabled_tools')
   #  - demo_py.py
   - execute_command.sh
+password_prompt_tools: null      # Tools (by function name) allowed to ask for a password besides those shipped with Coyote
 ```
 
 A special not about `enabled_tools`: a user can set this to `all` to enable all available tools listed in the 

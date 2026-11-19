@@ -241,8 +241,9 @@ dropping anything typed in between.
 
 # Prompt modal
 
-When a tool, an agent or a command needs an answer, the question replaces the composer. The modal names who is
-asking, and questions asked while another is up wait their turn. There are five kinds:
+When a tool, an agent or a command needs an answer, the question replaces the composer. The row above the question
+names who is asking (`<tool> asks:` for a tool, `agent: <id>` for an agent), and questions asked while another is up
+wait their turn. There are five kinds:
 
 | Kind     | Answer                                                                                                     |
 |----------|------------------------------------------------------------------------------------------------------------|

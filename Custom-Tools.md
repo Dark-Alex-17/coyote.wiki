@@ -213,6 +213,11 @@ not fit the action, when the request line is malformed but has a readable `id`, 
 `id` gets no reply and is passed on as ordinary output; a malformed line with a readable `id` is passed on as output
 as well as answered `null`.
 
+Coyote labels every question a tool asks `<tool> asks:`, with the name taken from the tool it ran, never from the
+request line. A `password` request is refused unless the tool is shipped with Coyote or listed in
+`password_prompt_tools` in the [global configuration](Tools#global-configuration): the user is not asked, the line is
+passed on as output, and the answer is `null`, as if the user cancelled.
+
 On Unix, `COYOTE_PROMPT_REPLY` is a `/dev/fd/<n>` path to a pipe the tool inherits. On Windows it is a named pipe path
 (`\\.\pipe\coyote-prompt-...`) the tool opens by name. Either way, read lines until one carries your `id`, and do not
 wait for end of file: Coyote keeps the channel open while the tool runs. The channel answers one question at a time,
