@@ -289,9 +289,16 @@ on it,
     Peers     : 0 reachable
 ```
 
-and `.mesh people list` stays at `No users or sessions heard yet.` on both. Two minutes after joining, a session
-whose interfaces are `lan` or `local` with no `private` relay, and that has heard no peer at all, says so once with a
-`[mesh:relay] No other host has been heard on your LAN in 2 min.` line that points here.
+and `.mesh people list` stays at `No users or sessions heard yet.` on both. Coyote reads the same count `rnstatus`
+prints: from its own `lan` interface, and over the local rnsd's stats listener for the AutoInterfaces of a `local`
+rnsd (it finds rnsd's config where rnsd does: `/etc/reticulum`, then `~/.config/reticulum`, then `~/.reticulum`, and
+uses its `rpc_key` or the key rnsd derives from its transport identity). `.mesh status` shows it as
+`LAN: N hosts reachable`. Two minutes after joining, a session whose every LAN interface reaches 0 hosts says so once
+with a `[mesh:relay] No other host has been heard on your LAN in 2 min.` line that points here, whatever other
+interfaces it has: a relay that carries your sessions does not make the LAN reach anyone. One LAN host is enough to
+keep the line away. Where Coyote cannot read the count (an rnsd it cannot ask, such as one run as another user or
+from another config dir), it goes by what it heard instead: the line comes only when that LAN interface is `lan` or
+`local`, no `private` relay is configured and no other session has been heard at all.
 
 The cause is usually the network, not Reticulum: AutoInterface finds peers with IPv6 link-local multicast (UDP
 `29716` for discovery, `42671` for traffic), and many Wi-Fi access points filter multicast between wireless clients.

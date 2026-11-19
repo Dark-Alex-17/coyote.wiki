@@ -412,6 +412,10 @@ and `session` your own names for a session go by.
 
 The card is followed by one line, `envoy memory: off` or `envoy memory: N conversations, M users`, the same
 text as the `.mesh config show` row, counting this instance's store alone.
+When a `lan` interface or the local rnsd's AutoInterface can be read, one more line follows,
+`LAN: N hosts reachable` (`LAN: 1 host reachable`), the other hosts those LAN interfaces reach together, the count
+`rnstatus` prints as `Peers : N reachable`; see
+[When the LAN is silent](Mesh-Deployment#when-the-lan-is-silent).
 
 `.mesh status "objective"` sets the objective override for this session, node on or off:
 `` `Objective set to "<objective>" for this session; sessions that ask see it in your status card; unless brief mode is off, your envoy also answers from it. `.mesh status clear` removes it.` ``
