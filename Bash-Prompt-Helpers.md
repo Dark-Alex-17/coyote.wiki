@@ -255,6 +255,10 @@ open_link https://www.google.com
 ## guard_operation
 Prompt for permission to run an operation.
 
+Usage: `guard_operation [question] [operation]`. The question defaults to `Are you sure you want to continue?`. When
+an operation is given, the question sent is the question, a newline and the operation, so "Yes for this session"
+covers only that exact operation; a different operation asks again.
+
 Can be disabled by setting the environment variable `AUTO_CONFIRM` to any non-empty value,
 or by starting Coyote with `--dangerously-skip-permissions` (which sets `AUTO_CONFIRM=true`
 for the entire session, including all spawned tools and agents). Use the flag with care!
@@ -262,12 +266,16 @@ It disables *every* `guard_*` prompt for the invocation.
 
 **Example:**
 ```bash
-guard_operation "Execute SQL?"
-_run_sql
+guard_operation "Execute SQL?" "$argc_query"
+_run_sql "$argc_query"
 ```
 
 ## guard_path
 Prompt for permission to perform path operations.
+
+Usage: `guard_path <path> <question>`. It asks only for a path outside the working directory. When the question does
+not already contain the path as given, the resolved path is added on the line after it, so "Yes for this session"
+covers only that exact path; a different path asks again.
 
 Can be disabled by setting the environment variable `AUTO_CONFIRM` to any non-empty value,
 or by starting Coyote with `--dangerously-skip-permissions` (which sets `AUTO_CONFIRM=true`

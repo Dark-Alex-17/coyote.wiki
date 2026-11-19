@@ -262,6 +262,11 @@ boolean, `select` the index of the chosen option (or the typed text, a string, f
 (Python) or `null` (TypeScript) when the question was cancelled, a custom select answer was blank, the reply was
 unusable, or the channel closed.
 
+`guard_operation(question, operation)` (`guardOperation(question, operation)` in TypeScript) takes an optional
+operation, sent on the line after the question, so "Yes for this session" covers only that exact operation.
+`guard_path(path, question)` adds the resolved path on the line after the question unless the question already
+contains the path as given, so the answer covers only that exact path. Anything different asks again.
+
 ## Custom Bash-Based Tools
 To create a Bash-based tool, refer to the [custom bash tools documentation](Custom-Bash-Tools).
 

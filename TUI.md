@@ -88,7 +88,7 @@ Keys).
 | Transcript    | `End`                             | Jump back to the bottom, when scrolled away from it                                                            |
 | Confirm       | `y`                               | Answer yes                                                                                                     |
 | Confirm       | `n`                               | Answer no                                                                                                      |
-| Confirm       | `a`                               | Answer yes for this session (a question from a tool only): the same question from that tool is not asked again |
+| Confirm       | `a`                               | Answer yes for this session (a question from a tool only): the same question from that tool is not asked again; for a guarded tool it covers only that exact command or path, and anything different asks again |
 | Confirm       | `Enter`                           | Give the question's default answer                                                                             |
 | Confirm       | `Esc`                             | Cancel the question; the command that asked it may carry on                                                    |
 | Confirm       | `Ctrl+C`                          | Cancel the question and stop the command that asked it                                                         |
@@ -247,7 +247,7 @@ wait their turn. There are five kinds:
 
 | Kind     | Answer                                                                                                     |
 |----------|------------------------------------------------------------------------------------------------------------|
-| Confirm  | `y` or `n`; `Enter` gives the default (yes unless the question says otherwise); `a` answers yes for the rest of the session when a tool asks |
+| Confirm  | `y` or `n`; `Enter` gives the default (yes unless the question says otherwise); `a` answers yes for the rest of the session when a tool asks, and for a guarded tool only for that exact command or path; anything different asks again |
 | Input    | A one-line text field; a default shows as dim placeholder text and `Enter` alone accepts it                |
 | Password | A masked text field                                                                                        |
 | Select   | One row per option plus, unless the question rules it out, a last `Other (custom)` row that opens a text field for an answer of your own |
