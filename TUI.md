@@ -34,39 +34,41 @@ From top to bottom:
 
 * **Transcript.** Everything the session said: your lines, the model's replies rendered as markdown, notices, and one
   row per tool call, background job and spawned agent. A row can be opened to show the output its call printed (the
-  last lines of it; the [pager](#pager) shows all of it). The todo panel (`Ctrl+X`) sits beside the transcript on a wide
-  terminal and takes its place on a narrow one.
+  last lines of it; the [transcript view](#transcript-view) shows all of it). The todo panel (`Ctrl+X`) sits beside
+  the transcript on a wide terminal and takes its place on a narrow one.
 * **Status row.** While a turn runs: `Running <tool>`, `Thinking for <n>s`, or `<activity> . <n>s` (`Working . <n>s`
-  when nothing more specific is going on), followed by `Esc to interrupt` unless a question is up. While the TUI shuts
-  down the row reads `Leaving...`. Between turns it names the key help key and the chords of tasks (the roster) and
-  the todo panel: `? = keys  Alt+T = tasks  Ctrl+X = todo`. With text in the composer or a popup open, where `?`
-  types instead, it drops the first part: `Alt+T = tasks  Ctrl+X = todo`.
+  when nothing more specific is going on), followed by `Esc to interrupt` unless a question or the key help is up.
+  While the TUI shuts down the row reads `Leaving...`. Between turns it names the key help key and the chords of tasks
+  (the roster) and the todo panel: `? = keys  Alt+T = tasks  Ctrl+X = todo`. With text in the composer or a popup
+  open, where `?` types instead, it drops the first part: `Alt+T = tasks  Ctrl+X = todo`. It stays blank between
+  turns while a question or the key help is up.
 * **Bottom pane.** The composer, with a band above it for whatever is open: the queued lines, the command palette,
   history search, the rewind picker or tasks (the roster). A question from a tool or agent replaces the composer with
   a [prompt modal](#prompt-modal) until it is answered.
 * **Footer.** The active agent or role, the model, the session (or `no session`), `agents <n>` and `jobs <n>`, with
   the REPL's usage line (tokens, cost, reasoning level) on the right.
 
-The mouse wheel scrolls the transcript, or the pager or the key help when one is open, and a left click on a tool,
-job or agent row opens or closes it.
+The mouse wheel scrolls the transcript, or the transcript view or the key help when one is open, and a left click on
+a tool, job or agent row opens or closes it.
 
 # Keys
 
 Which keys apply depends on what has the keyboard. `?` on an empty composer, or the `.keys` command, opens the
 [key help](#key-help), which lists them on screen.
 
-* **Anywhere:** whatever is on screen, the pager included.
-* **Transcript:** everywhere but the pager and the key help, under a prompt modal too, so you can scroll back to
-  reread what a question is about.
+* **Anywhere:** whatever is on screen, the transcript view included.
+* **Transcript:** everywhere but the transcript view and the key help, under a prompt modal too, so you can scroll
+  back to reread what a question is about.
 * **Confirm**, **Text field** and **List:** a prompt modal is up. Text field covers input and password questions and
   the field a select opens for "Other (custom)"; List covers selects and checkboxes.
 * **Composer:** no modal is up.
 * **Popup:** the command palette, history search or rewind picker is open over the composer.
 * **Roster:** tasks (the roster) are open. The Composer keys `Alt+T` and `Ctrl+T`, and the Popup `Esc`, `Ctrl+C` and
   `Ctrl+D`, work here too.
-* **Vi insert** and **Vi normal:** `keybindings: vi`. Insert mode uses the Composer keys; normal mode adds its letters
-  on top of them.
-* **Pager**, **Pager find** and **Thread picker:** the pager is open; it takes every key but the Anywhere ones.
+* **Vim insert** and **Vim mode:** `keybindings: vi`. Vim insert mode uses the Composer keys; Vim mode adds its
+  letters on top of them.
+* **Transcript view**, **Transcript view find** and **Thread picker:** the transcript view is open; it takes every key
+  but the Anywhere ones.
 * **Key help:** the key help is open; it takes every key but the Anywhere ones.
 
 Letters in a chord match with or without Shift (`Ctrl+C` and `Ctrl+Shift+C` are the same key).
@@ -88,29 +90,36 @@ Keys).
 | Confirm       | `n`                               | Answer no                                                                                                      |
 | Confirm       | `a`                               | Answer yes for this session (a question from a tool only): the same question from that tool is not asked again |
 | Confirm       | `Enter`                           | Give the question's default answer                                                                             |
-| Confirm       | `Esc`, `Ctrl+C`                   | Cancel the question                                                                                            |
+| Confirm       | `Esc`                             | Cancel the question; the command that asked it may carry on                                                    |
+| Confirm       | `Ctrl+C`                          | Cancel the question and stop the command that asked it                                                         |
 | Text field    | `Enter`                           | Send the text                                                                                                  |
-| Text field    | `Esc`, `Ctrl+C`                   | Cancel the question                                                                                            |
+| Text field    | `Esc`                             | Cancel the question; the command that asked it may carry on                                                    |
+| Text field    | `Ctrl+C`                          | Cancel the question and stop the command that asked it                                                         |
+| Text field    | `Ctrl+U`                          | Cut from the cursor to the start of the field                                                                  |
+| Text field    | `Ctrl+_`, `Ctrl+/`, `Ctrl+7`      | Undo                                                                                                           |
 | List          | `Up`, `k`                         | Move the cursor up                                                                                             |
 | List          | `Down`, `j`                       | Move the cursor down                                                                                           |
 | List          | `Space`                           | Tick or untick the row under the cursor (checkbox)                                                             |
 | List          | `1-9`                             | Choose that row outright (select)                                                                              |
 | List          | `Enter`                           | Choose the row under the cursor (select) or send the ticked rows (checkbox)                                    |
-| List          | `Esc`, `Ctrl+C`                   | Cancel the question                                                                                            |
+| List          | `Esc`                             | Cancel the question; the command that asked it may carry on                                                    |
+| List          | `Ctrl+C`                          | Cancel the question and stop the command that asked it                                                         |
 | Composer      | `Enter`                           | Send the line; during a turn, queue it; on an empty composer with a focused row, open or close that row        |
 | Composer      | `Shift+Enter`, `Alt+Enter`, `Ctrl+J` | Insert a line break                                                                                         |
 | Composer      | `Up`, `Down`                      | Walk the input history, while the composer holds one line                                                      |
 | Composer      | `Alt+Up`                          | Take the newest queued line back into the composer                                                             |
 | Composer      | `Ctrl+Up`, `Ctrl+Down`            | Focus the previous or next transcript row                                                                      |
 | Composer      | `Shift+G`                         | Jump back to the bottom, when scrolled away from it and the composer is empty                                  |
-| Composer      | `Esc`                             | Interrupt the running turn; else clear the row focus; two within a second on an empty composer (under vi bindings, from normal mode) open the rewind picker when there is an exchange to go back to |
+| Composer      | `Esc`                             | Interrupt the running turn; else clear the row focus; two within a second on an empty composer (under vi bindings, from Vim mode) open the rewind picker when there is an exchange to go back to |
 | Composer      | `Ctrl+C`                          | Interrupt the running turn; else clear the composer; on an empty composer, quit                                |
 | Composer      | `Ctrl+D`                          | Quit on an empty composer; otherwise delete forward                                                            |
+| Composer      | `Ctrl+U`                          | Cut from the cursor to the start of its line; at the start of a line, join it to the line above               |
+| Composer      | `Ctrl+_`, `Ctrl+/`, `Ctrl+7`      | Undo                                                                                                           |
 | Composer      | `Ctrl+O`                          | Edit the composer text in your editor (not during a turn)                                                      |
 | Composer      | `Ctrl+R`                          | Search the input history                                                                                       |
-| Composer      | `Ctrl+T`                          | Open the pager                                                                                                 |
+| Composer      | `Ctrl+T`                          | Open the transcript view                                                                                       |
 | Composer      | `Alt+T`                           | Open or close tasks (the roster)                                                                               |
-| Composer      | `?`                               | Open the key help, on an empty composer with no popup or roster open (vi normal mode too)                      |
+| Composer      | `?`                               | Open the key help, on an empty composer with no popup or roster open (Vim mode too)                            |
 | Popup         | `Up`, `Shift+Tab`                 | Move the highlight up                                                                                          |
 | Popup         | `Down`, `Tab`                     | Move the highlight down                                                                                        |
 | Popup         | `Enter`                           | Take the highlighted row                                                                                       |
@@ -119,33 +128,33 @@ Keys).
 | Roster        | `Up`, `k`, `Shift+Tab`            | Move the highlight up                                                                                          |
 | Roster        | `Down`, `j`, `Tab`                | Move the highlight down                                                                                        |
 | Roster        | `x`                               | Cancel the highlighted task                                                                                    |
-| Roster        | `o`                               | Show the highlighted task in the pager                                                                         |
+| Roster        | `o`                               | Show the highlighted task in the transcript view                                                               |
 | Roster        | `Enter`                           | Answer the highlighted question                                                                                |
 | Roster        | `Esc`                             | Close tasks (the roster)                                                                                       |
-| Vi insert     | `Esc`                             | Switch to normal mode                                                                                          |
-| Vi normal     | `h`, `l`                          | Move left or right                                                                                             |
-| Vi normal     | `j`, `k`                          | Move down or up                                                                                                |
-| Vi normal     | `w`, `b`                          | Move a word forward or back                                                                                    |
-| Vi normal     | `0`, `$`                          | Move to the start or end of the line                                                                           |
-| Vi normal     | `x`                               | Delete the character under the cursor                                                                          |
-| Vi normal     | `d`                               | Pressed twice, delete the line                                                                                 |
-| Vi normal     | `i`                               | Switch to insert mode                                                                                          |
-| Vi normal     | `a`                               | Switch to insert mode after the cursor                                                                         |
-| Vi normal     | `A`                               | Switch to insert mode at the end of the line                                                                   |
-| Pager         | `j`, `Down`                       | Scroll down a line                                                                                             |
-| Pager         | `k`, `Up`                         | Scroll up a line                                                                                               |
-| Pager         | `Space`, `PageDown`               | Scroll down a page                                                                                             |
-| Pager         | `PageUp`                          | Scroll up a page                                                                                               |
-| Pager         | `g`, `Home`                       | Go to the top                                                                                                  |
-| Pager         | `G`, `End`                        | Go to the end                                                                                                  |
-| Pager         | `/`                               | Open the find field                                                                                            |
-| Pager         | `n`                               | Go to the next match                                                                                           |
-| Pager         | `N`                               | Go to the previous match                                                                                       |
-| Pager         | `Tab`                             | Open the thread picker                                                                                         |
-| Pager         | `q`, `Esc`, `Ctrl+C`, `Ctrl+D`, `Ctrl+T` | Close the pager                                                                                         |
-| Pager find    | `Enter`                           | Search for the text and close the field, keeping the text for `n` and `N`                                     |
-| Pager find    | `Backspace`                       | Delete the last character                                                                                      |
-| Pager find    | `Esc`, `Ctrl+C`                   | Close the field without searching                                                                              |
+| Vim insert    | `Esc`                             | Switch to Vim mode                                                                                             |
+| Vim mode      | `h`, `l`                          | Move left or right                                                                                             |
+| Vim mode      | `j`, `k`                          | Move down or up                                                                                                |
+| Vim mode      | `w`, `b`                          | Move a word forward or back                                                                                    |
+| Vim mode      | `0`, `$`                          | Move to the start or end of the line                                                                           |
+| Vim mode      | `x`                               | Delete the character under the cursor                                                                          |
+| Vim mode      | `d`                               | Pressed twice, delete the line                                                                                 |
+| Vim mode      | `i`                               | Switch to Vim insert mode                                                                                      |
+| Vim mode      | `a`                               | Switch to Vim insert mode after the cursor                                                                     |
+| Vim mode      | `A`                               | Switch to Vim insert mode at the end of the line                                                               |
+| Transcript view | `j`, `Down`                     | Scroll down a line                                                                                             |
+| Transcript view | `k`, `Up`                       | Scroll up a line                                                                                               |
+| Transcript view | `Space`, `PageDown`             | Scroll down a page                                                                                             |
+| Transcript view | `PageUp`                        | Scroll up a page                                                                                               |
+| Transcript view | `g`, `Home`                     | Go to the top                                                                                                  |
+| Transcript view | `G`, `End`                      | Go to the end                                                                                                  |
+| Transcript view | `/`                             | Open the find field                                                                                            |
+| Transcript view | `n`                             | Go to the next match                                                                                           |
+| Transcript view | `N`                             | Go to the previous match                                                                                       |
+| Transcript view | `Tab`                           | Open the thread picker                                                                                         |
+| Transcript view | `q`, `Esc`, `Ctrl+C`, `Ctrl+D`, `Ctrl+T` | Close the transcript view                                                                             |
+| Transcript view find | `Enter`                    | Search for the text and close the field, keeping the text for `n` and `N`                                     |
+| Transcript view find | `Backspace`                | Delete the last character                                                                                      |
+| Transcript view find | `Esc`, `Ctrl+C`            | Close the field without searching                                                                              |
 | Thread picker | `Up`, `k`                         | Move the highlight up                                                                                          |
 | Thread picker | `Down`, `j`                       | Move the highlight down                                                                                        |
 | Thread picker | `Enter`                           | Show the highlighted thread                                                                                    |
@@ -162,7 +171,8 @@ Keys).
 ## Key help
 
 `?` on an empty composer, or `.keys` (spelled with the active command prefix, so `/keys` under `command_prefix:
-slash`), opens the key help over the whole screen: every binding, grouped by where it applies, with what it does.
+slash`), opens the key help in a pop-up over the transcript, with the composer and the footer still in view: every
+binding, grouped by where it applies, with what it does.
 `j`, `k`, the arrows and the mouse wheel scroll it, `PageUp` and `PageDown` a page, and `?`, `q`, `Esc`, `Ctrl+C` or
 `Ctrl+D` close it. `.keys` belongs to the TUI: the REPL does not know it, and the command palette does not list it. A
 macro named `keys` wins over it: with one enabled, `.keys` runs the macro (and the palette lists it as a macro), while
@@ -175,13 +185,13 @@ input history, so `Up` brings it back, but it is never written to the history fi
 
 The composer takes a prompt or a REPL command, exactly as the REPL prompt does, and shares the REPL's input history
 file (when `save_shell_history` is on). It grows with its text and keeps the vi or emacs bindings set by
-`keybindings`; under vi bindings it starts in insert mode and shows `NORMAL` in normal mode. Pasted text goes in as
+`keybindings`; under vi bindings it starts in Vim insert mode and shows `NORMAL` in Vim mode. Pasted text goes in as
 typed, line breaks included.
 
 ## Editing keys
 
 Keys the [keys table](#keys) does not take go to the text area, in the composer and in a question's text field
-alike. The key help lists them under "Composer and text field editing":
+alike. The key help lists them, with the table's `Ctrl+U` and undo keys, under "Composer and text field editing":
 
 * `Left`, `Right`, `Ctrl+F`: move a character; `Ctrl+Left`, `Ctrl+Right`, `Alt+B`, `Alt+F`: move a word.
 * `Up`, `Down`, `Ctrl+P`, `Ctrl+N`: move a line in a multi-line draft; `Alt+[`, `Alt+]`, `Alt+P`, `Alt+N`: move a
@@ -190,8 +200,9 @@ alike. The key help lists them under "Composer and text field editing":
 * `Tab`: indent with spaces, except on a command line, where it is the palette's.
 * `Backspace`, `Delete`: delete before or under the cursor; `Ctrl+D` deletes forward too when the composer has text.
 * `Ctrl+W`, `Alt+Backspace`, `Alt+H`: cut the word before the cursor; `Alt+D`, `Alt+Delete`: cut the word after it;
-  `Ctrl+K`: cut to the end of the line; `Ctrl+Y`: paste what was last cut.
-* `Ctrl+U`: undo.
+  `Ctrl+K`: cut to the end of the line; `Ctrl+U`: cut to the start of the line, or at its start join it to the line
+  above; `Ctrl+Y`: paste what was last cut.
+* `Ctrl+_`, `Ctrl+/`: undo. Most terminals send the same byte for both, and for `Ctrl+7`, which undoes too.
 * `Shift+Left`, `Shift+Right`: select text to type over or delete.
 
 `Ctrl+X` opens the todo panel rather than cutting a selection, in the composer and in a question's text field alike,
@@ -276,7 +287,7 @@ session command (`.session`, `.agent <name>`, `.fork`, `.undo`, `.empty session`
 (`(no tasks and no questions)` when there is nothing). The rows follow the running turn.
 
 * `x` cancels the highlighted agent or job.
-* `o` opens the highlighted task in the pager: an agent's own session, or a job's row in the transcript.
+* `o` opens the highlighted task in the transcript view: an agent's own session, or a job's row in the transcript.
 * `Enter` on a question opens it as a prompt modal; your answer is sent to the agent as its reply. A question whose
   agent has gone away is dropped from the list, and a reply to it is reported as a warning.
 
@@ -285,15 +296,15 @@ on the roster, where `x` cancels them. This differs from the [REPL](Sessions#int
 there, a sessionless interrupt cancels the turn's background agents and jobs at the first press, because the next
 prompt carries no history of them. The roster keeps them in view, so the TUI leaves them running.
 
-# Pager
+# Transcript view
 
-`Ctrl+T` opens the pager over the whole screen. It starts on the root thread: the transcript with every tool, job and
-agent row open on everything its calls printed. It moves like `less` (see the [keys](#keys)), `/` finds text, and
-`Tab` opens the thread picker, which lists the root thread and every child session of this run with its status.
-Choosing a child shows its saved session read-only; it is read again each time the child saves it.
+`Ctrl+T` opens the transcript view over the whole screen. It starts on the root thread: the transcript with every
+tool, job and agent row open on everything its calls printed. It moves like `less` (see the [keys](#keys)), `/` finds
+text, and `Tab` opens the thread picker, which lists the root thread and every child session of this run with its
+status. Choosing a child shows its saved session read-only; it is read again each time the child saves it.
 
-The pager keeps at most 4 MiB of output per call and 32 MiB over all calls. Past either cap the oldest output goes
-first, and the call's text starts with a line saying how many bytes were not kept.
+The transcript view keeps at most 4 MiB of output per call and 32 MiB over all calls. Past either cap the oldest
+output goes first, and the call's text starts with a line saying how many bytes were not kept.
 
 # Leaving
 
