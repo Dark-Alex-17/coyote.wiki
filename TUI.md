@@ -199,7 +199,7 @@ alike. The key help lists them, with the table's `Ctrl+U` and undo keys, under "
 * `Home`, `End`, `Ctrl+E`: start or end of the line; `Alt+<`, `Alt+>`: start or end of the draft.
 * `Tab`: indent with spaces, except on a command line, where it is the palette's.
 * `Backspace`, `Delete`: delete before or under the cursor; `Ctrl+D` deletes forward too when the composer has text.
-* `Ctrl+W`, `Alt+Backspace`, `Alt+H`: cut the word before the cursor; `Alt+D`, `Alt+Delete`: cut the word after it;
+* `Ctrl+W`, `Alt+Backspace`: cut the word before the cursor; `Alt+D`, `Alt+Delete`: cut the word after it;
   `Ctrl+K`: cut to the end of the line; `Ctrl+U`: cut to the start of the line, or at its start join it to the line
   above; `Ctrl+Y`: paste what was last cut.
 * `Ctrl+_`, `Ctrl+/`: undo. Most terminals send the same byte for both, and for `Ctrl+7`, which undoes too. A terminal
