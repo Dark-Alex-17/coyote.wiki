@@ -438,8 +438,11 @@ An inbound message is routed like this:
 - A `message` or `ask` from a trusted peer goes to the envoy.
 - A reply to a question you asked, anything carrying `in_reply_to` (a reply closes the question, so there is nothing
   left to collect; a `kind: note` interim note leaves it open, so keep collecting it), and bulletins go to the inbox.
-- A farewell (a bulletin a peer sends as it leaves the mesh) goes nowhere: it only marks the peer `left` in `.mesh
-  peers` until it announces again or is heard over a link, and is not counted against its limits.
+- A farewell (a bulletin a peer sends as it leaves the mesh) never reaches the inbox or the envoy, whether it came
+  over a link or was held at a propagation node: it only marks the peer `left` in `.mesh people list` until it
+  announces again or is heard over a link, and is not counted against its limits. A farewell no later than the last time
+  the peer was heard (an announce, a path response or a request over a link) is discarded: the peer is back. Over a
+  link a farewell's time is when it arrived; synced from a propagation node, it is when it was sent.
 - An access request never reaches the envoy; it goes to you, as `[mesh:access]` and `.mesh files requests`.
 
 The envoy queues 8 jobs; past that, messages go to the inbox instead. One run is capped at 120 s. Held messages

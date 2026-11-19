@@ -541,13 +541,17 @@ is back is reached on the same command. `no route` takes the place of `stale` on
 the place of both.
 A row reads `left <age>` when that instance said goodbye: a node that leaves the mesh in an orderly way (`.mesh off`,
 `.exit session`, `.exit agent`, or quitting Coyote with `.exit` or Ctrl-D) first sends a farewell to every trusted session
-it holds a path to, over a link only and for at most 2 s in all, and each of those peers marks its row `left` with the
-time the farewell arrived. The mark is advisory: the row, its trust, the questions open with it and the grants it holds
+it trusts, for at most 2 s in all and never retried: over a link to a session it holds a path to, and handed to the
+nearest propagation node for one it does not (or whose link failed), so that session's next sync picks it up. Each
+peer marks its row `left` with the farewell's time: when it arrived, for one that came over a link, and when it was
+sent, for one synced from a propagation node. The mark is advisory: the row, its trust, the questions open with it and the grants it holds
 all stay, nothing lands in the inbox, the envoy never sees it and it counts against no limit. The instance's next
 announce lifts it, and so does any other request it makes over a link (a message, an access request, a request to be trusted), since
 a link is live proof it is back; a message from it held at a propagation node does not, since it can be older than the
-farewell, and a farewell that arrives after a newer announce is ignored. A farewell that cannot go over a link is
-dropped, never held at a propagation node, since it would arrive after the peer is back. `left` takes the place of
+farewell. A farewell, over a link or synced from a propagation node, whose time is no later than the last time this
+node heard the instance (an announce, a path response or a request over a link) is discarded without effect, since
+the instance has been heard since it left; a held farewell that is newer marks the row as a direct one does, and a
+sync counts it as `presence`, never as a delivered message. `left` takes the place of
 `no route` and `stale`; `superseded` still takes the place of `left`.
 Nothing is tried over a link to a `left` peer: `.mesh messaging send` and `.mesh files request` (and the model's `mesh__send`,
 `mesh__ask` and `mesh__request_access`) hand what you send straight to a propagation node, without waiting on a path,
@@ -1163,13 +1167,15 @@ and then every
 `mesh.propagation_sync_interval_secs` seconds (default 300; `0` and `announce: false` both turn this off, see
 [Mesh Configuration](Mesh-Configuration#propagation_sync_interval_secs)). While the
 REPL is idle a sync that brought something in prints one `[mesh:propagation] synced 1 message from <node8>: 1 delivered`
-line (duplicates, discarded, deferred and left-on-the-node counts are added when non-zero); a sync that found nothing
+line (presence, duplicates, discarded, deferred and left-on-the-node counts are added when non-zero; `presence` counts
+the farewells a sync picked up, which mark their sender `left` and never reach the inbox); a sync that found nothing
 prints nothing, and
 a sync that failed prints `[mesh:propagation] sync from <node8> failed: <reason>` once, not again until the reason
 changes or a sync succeeds. `.mesh messaging sync` runs one now, prints
 `Asking the nearest propagation node for held messages; Ctrl-C cancels...`, then an empty line, then either
 `Nothing held for you at propagation node <node8>.` or
 `Fetched from propagation node <node8>: N listed, N wanted, N received, N delivered, N duplicates, N discarded, N deferred.`
+(with `, N presence` after `N delivered` when it is non-zero, here and in the line below)
 followed by the one pointer line `` `.mesh messaging help` says what the sync counts mean. ``; `.mesh messaging help`
 spells out each count.
 A held reply to a question another of your sessions asked, or in a thread it had, is left on the propagation node for

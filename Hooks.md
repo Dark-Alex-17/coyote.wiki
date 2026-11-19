@@ -487,7 +487,8 @@ gets through. No mesh event writes a payload file.
 - `COYOTE_MESH_PRESENCE` (bulletin only): `leaving` when the bulletin is the peer's farewell: it is leaving the mesh
   (`.mesh off`, the session or Coyote exiting), and `.mesh people list` reads `left <age>` for it until it announces again
   or reaches this node over a link.
-  A farewell is never filed in the inbox and only arrives over a link (`COYOTE_MESH_VIA` is `direct`). **Omitted** on
+  A farewell is never filed in the inbox; `COYOTE_MESH_VIA` is `direct` for one that came over a link and
+  `store-and-forward` for one a sync picked up from a propagation node. **Omitted** on
   every other bulletin.
 
 `mesh.message.sent` / `mesh.message.failed`:
