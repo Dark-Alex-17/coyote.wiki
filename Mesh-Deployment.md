@@ -295,7 +295,7 @@ rnsd (it finds rnsd's config where rnsd does: `/etc/reticulum`, then `~/.config/
 uses its `rpc_key` or the key rnsd derives from its transport identity). `.mesh status` shows it as
 `LAN: N hosts reachable`. Two minutes after joining, a session whose every LAN interface reaches 0 hosts, or reads no
 count at all (an rnsd it cannot ask, such as one run as another user or from another config dir), says so once with a
-`[mesh:relay] No other host has been heard on your LAN in 2 min.` line that points here. One LAN host is enough to
+`[mesh:relay] No other Coyote host found on your LAN in 2 min.` line that points here. One LAN host is enough to
 keep the line away. The line also stays quiet when the session already reaches the mesh another way: when it knows
 peers, that is any row in its peer table heard within the last three hourly announces (about three hours), the rows
 kept from an earlier run included; or when it sits on a relay, that is a `private` or `public` interface of its own
