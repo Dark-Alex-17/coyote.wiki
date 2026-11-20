@@ -36,6 +36,7 @@ From top to bottom:
   row per tool call, background job and spawned agent. A row can be opened to show the output its call printed (the
   last lines of it; the [transcript view](#transcript-view) shows all of it). The todo panel (`Ctrl+X`) sits beside
   the transcript on a wide terminal and takes its place on a narrow one.
+* **Rule.** A horizontal line under the transcript, so its last line never reads as part of the row below.
 * **Status row.** While a turn runs: `Running <tool>`, `Thinking for <n>s`, or `<activity> . <n>s` (`Working . <n>s`
   when nothing more specific is going on), followed by `Esc to interrupt` unless a question or the key help is up.
   While the TUI shuts down the row reads `Leaving...`. Between turns it names the key help key and the chords of tasks
@@ -324,8 +325,20 @@ rendered as markdown the way the REPL prints them, tool, job and agent rows as t
 
 # Color
 
-`NO_COLOR` drops the TUI's own colors and keeps bold, dim and underline. The other appearance settings (`highlight`,
-`theme`, `wrap`, `wrap_code`) apply as in the REPL.
+The TUI takes its colors from the REPL and from the markdown `theme`, so the two look alike:
+
+* The completion popup and the typed command use the REPL's command colors.
+* The rule under the transcript takes the theme's horizontal-rule color, and the key help's headings and the todo
+  goal take its heading color.
+* The status row draws what the turn is doing (`Running <tool>`) in one color and `Esc to interrupt` in another.
+  Between turns it draws the keys (`?`, `Alt+T`, `Ctrl+X`) in one color and what they do in another.
+* The queued preview's `pending: <n>` header has a color of its own, apart from the queued lines.
+* The footer is drawn in a color of its own, apart from the status row.
+* Open todo items have a different color from done ones.
+
+Without a theme (`highlight: false`), fixed colors stand in. No distinction relies on bold alone. `NO_COLOR` drops the
+TUI's own colors and keeps bold, dim and underline. The other appearance settings (`highlight`, `theme`, `wrap`,
+`wrap_code`) apply as in the REPL.
 
 # Windows
 
