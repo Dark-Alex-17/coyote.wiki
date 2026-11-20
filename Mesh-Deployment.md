@@ -293,12 +293,15 @@ and `.mesh people list` stays at `No users or sessions heard yet.` on both. Coyo
 prints: from its own `lan` interface, and over the local rnsd's stats listener for the AutoInterfaces of a `local`
 rnsd (it finds rnsd's config where rnsd does: `/etc/reticulum`, then `~/.config/reticulum`, then `~/.reticulum`, and
 uses its `rpc_key` or the key rnsd derives from its transport identity). `.mesh status` shows it as
-`LAN: N hosts reachable`. Two minutes after joining, a session whose every LAN interface reaches 0 hosts says so once
-with a `[mesh:relay] No other host has been heard on your LAN in 2 min.` line that points here, whatever other
-interfaces it has: a relay that carries your sessions does not make the LAN reach anyone. One LAN host is enough to
-keep the line away. Where Coyote cannot read the count (an rnsd it cannot ask, such as one run as another user or
-from another config dir), it goes by what it heard instead: the line comes only when that LAN interface is `lan` or
-`local`, no `private` relay is configured and no other session has been heard at all.
+`LAN: N hosts reachable`. Two minutes after joining, a session whose every LAN interface reaches 0 hosts, or reads no
+count at all (an rnsd it cannot ask, such as one run as another user or from another config dir), says so once with a
+`[mesh:relay] No other host has been heard on your LAN in 2 min.` line that points here. One LAN host is enough to
+keep the line away. The line also stays quiet when the session already reaches the mesh another way: when it knows
+peers, that is any row in its peer table heard within the last three hourly announces (about three hours), the rows
+kept from an earlier run included; or when it sits on a relay, that is a `private` or `public` interface of its own
+is connected, or the local rnsd reports a `TCPClientInterface` online (the `--relay` stanza below). A relay that is
+configured but not connected does not count. A session with an empty peer table on a LAN-only rnsd, with no relay
+up, still gets the line.
 
 The cause is usually the network, not Reticulum: AutoInterface finds peers with IPv6 link-local multicast (UDP
 `29716` for discovery, `42671` for traffic), and many Wi-Fi access points filter multicast between wireless clients.
@@ -347,6 +350,11 @@ where to paste it:
 
 `rnstatus` then lists `TCPInterface[Team Relay/192.168.0.84:4244]` as `Up`. Coyote's own config does not change: the
 sessions stay `type: local`, and re-announce to their rnsd when it comes back from the restart.
+
+If that relay is also a propagation node, list its hash under
+[`mesh.propagation_nodes`](Mesh-Configuration#propagation_nodes); the script's last line says so. A session on a
+fresh cache then files the node from a path request at join, instead of waiting up to an hour for the node's next
+hourly announce before it can hold mail or sync (see [Propagation nodes](#propagation-nodes)).
 
 ## Two laptops on one network
 
@@ -632,7 +640,17 @@ and `.mesh messaging sync` runs one now (see [Mesh Commands](Mesh-Commands#mesh-
 within the last day across restarts (`propagation-nodes.json`), so a restarted Coyote can fetch from the node it used
 before without waiting for an announce; one that has not heard the node within the last day waits for its next
 announce (up to `announce_interval`, 61 minutes with the shipped `lxmd.config`). Coyote uses the nearest by hops (an
-operator-pinned node is not supported yet).
+operator-pinned node is not supported yet). `mesh.propagation_nodes` below gets a node filed; it does not pick among
+the filed ones.
+
+To skip that wait of up to an hour, list the node's destination hash under
+[`mesh.propagation_nodes`](Mesh-Configuration#propagation_nodes) in `config.yaml`. At join, and again whenever no
+node is filed when a post or a sync needs one, Coyote sends a path request for each listed hash it does not hold; the
+path response carries the node's announce, which files the node as if it had been heard, and the join-time sync then
+runs. A listed hash that answers as something other than a propagation node, or does not answer, is logged once per
+run and not filed. `.mesh config show` marks the listed nodes `configured` beside their hops and age, and lists one
+that is not filed yet as `(configured, not resolved yet)`. `scripts/mesh-relay.sh --relay` ends by pointing at the key,
+since a team relay is often the propagation node too.
 
 The shipped node announces every 61 minutes, not every hour or more often. Every relay between it and a Coyote
 rate-limits announces per destination (RNS `announce_rate_target` 3600 s, `announce_rate_grace` 5) with a strict

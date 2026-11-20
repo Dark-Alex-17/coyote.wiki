@@ -67,6 +67,9 @@ mesh:
   propagation_sync_interval_secs: 300 # Seconds between automatic fetches of the messages a propagation node holds for this node; the first fetch runs once a
                                       # propagation node is heard after the node joins (default: 300; 0 = fetch only on `.mesh messaging sync`; at most 31536000); off
                                       # while `announce` is false
+  propagation_nodes: []          # Destination hashes (32 hex characters each) of propagation nodes to ask the mesh for by path request at join, and again
+                                 # whenever none is filed at a post or a sync, rather than waiting up to an hour for the node's next announce: a team relay
+                                 # that is also a propagation node, or a first run before the node's hourly announce (default: [] = none)
   fetch:                         # File sharing between trusted peers
     inline_max_bytes: 65536      # Largest file a peer may attach inline to a message; larger files are dropped by the receiver (default: 65536; must be 1 to
                                  # 98304, the per-message total)
@@ -116,6 +119,7 @@ mesh:
 | `request_timeout_secs`       | seconds or null          | `null`           | How long to wait for a peer's answer on `/message`, `/knock`, `/list`, `/access` and `/status`; raises a path's built-in deadline (15 s; 30 s for `/status`) and never lowers one; `null` = each path's own; `/fetch` and the `mesh__peers` status sweep keep theirs. See [Timers](#timers) | 15 to 31536000 when enabled |
 | `link_timeout_secs`          | seconds or null          | `null`           | How long to wait for the link to open and identify before a request on the same five paths; raises the built-in 10 s and never lowers it; `null` = 10. See [Timers](#timers) | 10 to 31536000 when enabled |
 | `propagation_sync_interval_secs` | seconds              | `300`            | Seconds between automatic fetches from a propagation node; the first runs once a node is heard after the join; `0` = only on `.mesh messaging sync`; off while `announce` is false | <= 31536000 when enabled |
+| `propagation_nodes`          | list of hashes           | `[]`             | Propagation nodes asked for by path request at join, and whenever none is filed at a post or a sync, so none waits up to an hour for the node's announce. See [propagation_nodes](#propagation_nodes) | 32 hex characters each when enabled |
 | `fetch.inline_max_bytes`     | bytes                    | `65536`          | Largest file a peer may attach inline to a message; larger files are dropped by the receiver                   | 1 to 98304 when enabled     |
 | `fetch.max_bytes`            | bytes                    | `4194304`        | Largest file this node serves to a peer that fetches it; a larger one is refused                                | 1 to 4194304 when enabled |
 | `fetch.inbox_dir`            | absolute path or null    | `null`           | Where files peers send inline and files this node fetches are staged, under `<inbox_dir>/<instance id>`; `null` = `<cache dir>/mesh/inbox/<instance id>` | absolute when set and enabled |
@@ -166,6 +170,7 @@ The rest is checked only when `enabled` is true: at load, at `.mesh on`, and at 
 | `request_timeout_secs` under 15 or over 31536000 | `mesh.request_timeout_secs is <value>, which is out of range; use 15 (the shortest built-in deadline, which this key raises but never lowers) to 31536000 (one year), or null to keep each path's built-in deadline` |
 | `link_timeout_secs` under 10 or over 31536000 | `mesh.link_timeout_secs is <value>, which is out of range; use 10 (the shortest built-in deadline, which this key raises but never lowers) to 31536000 (one year), or null to keep each path's built-in deadline` |
 | a sync interval over one year            | `mesh.propagation_sync_interval_secs is <value>, which is out of range; use 0 (manual) or up to 31536000 (one year)`         |
+| a `propagation_nodes` entry that is not 32 hex characters | `mesh.propagation_nodes[<i>] is '<value>', which is not a propagation node hash; use the 32 hex characters of the node's destination hash, as .mesh config show lists them` |
 | `about` over 200 characters              | `mesh.about is <n> characters, which is over the cap; use 200 or fewer`                                                     |
 | `person_name` over 64 characters         | `mesh.person_name is <n> characters, which is over the cap; use 64 or fewer`                                                |
 | `fetch.inline_max_bytes` out of range    | `mesh.fetch.inline_max_bytes is <value>, which is out of range; use 1 to 98304`                                             |
@@ -217,6 +222,20 @@ Every session on one config dir shares the identity, and the propagation node ke
 session whose sync runs first takes what the node holds, except a reply to another session's question or thread,
 which it leaves on the node for that session (see [Mesh](Mesh)). With this set to `0`, a session's held replies
 therefore reach it only when it runs `.mesh messaging sync`, however often your other sessions sync.
+
+## `propagation_nodes`
+
+A node hears a propagation node from its announce, and the shipped node announces about once an hour, so a first
+run, or one that has not heard the node within the last day, can wait up to an hour before it can post or sync.
+Listing the node's destination hash here (32 hex characters, either case) skips that wait: at join, and again whenever
+no node is filed when a post or a sync needs one, the node sends a path request for each listed hash it does not hold,
+in the background, so the join never waits on it. The path response carries the node's announce, which files it as if
+it had been heard, and the join-time sync then runs. Use it for a team relay that is also a propagation node, or for a
+first run before the node's hourly announce. A listed hash that answers as something other than a propagation node, or
+does not answer, is logged once per run and not filed. The node still posts to the nearest filed one by hops; this key
+gets a node filed, it does not pick it. `.mesh config show` marks a listed node `configured` beside its hops and age,
+for example `(configured, 2 hop(s), 3m ago)`, and lists one not filed yet as `(configured, not resolved yet)`. See
+[Propagation nodes](Mesh-Deployment#propagation-nodes).
 
 ## `collision_protection`
 
