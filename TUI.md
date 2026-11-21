@@ -8,15 +8,17 @@ watched and cancelled while it runs.
 # Starting the TUI
 
 The TUI replaces the REPL for interactive runs only: a run given a prompt (an argument or `-f`), `--headless` or
-`--acp-server` never starts it. Pick it in either of two ways; the command line wins over the config:
+`--acp-server` never starts it. Pick it in any of three ways; a later one wins over an earlier one:
 
 | Where                | Value                    | Notes                                                                                     |
 |----------------------|--------------------------|-------------------------------------------------------------------------------------------|
 | `config.yaml`        | `ui: tui`                | `ui` takes `repl` (the default) or `tui`                                                  |
+| Environment variable | `COYOTE_UI=tui`          | Also takes `repl`; an empty value or `headless` leaves the config value alone             |
 | Command line         | `--tui` or `--repl`      | For this run only. The two conflict with each other and with `--headless`, `--acp-server`, `-e`, `-f`, `--macro` and `--memory-migrate`; next to `--sandbox` the flag is forwarded and picks the shell inside the sandbox |
 
 ```shell
 coyote --tui
+COYOTE_UI=tui coyote --agent my-agent
 coyote --repl   # the line editor, whatever the config says
 ```
 
