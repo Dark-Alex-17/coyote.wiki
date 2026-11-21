@@ -38,21 +38,21 @@ From top to bottom:
   the transcript on a wide terminal and takes its place on a narrow one.
 * **Rule.** A horizontal line under the transcript, so its last line never reads as part of the row below.
 * **Status row.** While a turn runs: `Running <tool>`, `Thinking for <n>s`, or `<activity> . <n>s` (`Working . <n>s`
-  when nothing more specific is going on), followed by `Esc to interrupt` unless a question or the key help is up.
+  when nothing more specific is going on), followed by `Esc to interrupt` unless a question, the key help or the
+  tasks pop-up is up.
   While the TUI shuts down the row reads `Leaving...`. Between turns it names the key help key and the chords of tasks
   (the roster) and the todo panel: `? = keys  Alt+T = tasks  Ctrl+X = todo`. With text in the composer or a popup
   open, where `?` types instead, it drops the first part: `Alt+T = tasks  Ctrl+X = todo`. It stays blank between
-  turns while a question or the key help is up.
+  turns while a question, the key help or the tasks pop-up is up.
 * **Bottom pane.** The composer, between a rule above and a rule below, with a band above it for whatever is open:
-  the queued lines, the command palette, history search, the rewind picker or tasks (the roster). A question from a
-  tool or agent takes the composer's place inside the same rules, as a [prompt modal](#prompt-modal), until it is
-  answered.
+  the queued lines, the command palette, history search or the rewind picker. A question from a tool or agent takes
+  the composer's place inside the same rules, as a [prompt modal](#prompt-modal), until it is answered.
 * **Footer.** The active agent or role, the model, the session (or `no session`), `agents <n>` and `jobs <n>`, with
   the REPL's usage line (tokens, cost, reasoning level) on the right. Last on the left is the mouse mode:
   `mouse scroll` while the TUI takes the mouse, `mouse select` while `Alt+M` has handed it to the terminal.
 
-The mouse wheel scrolls the transcript, or the transcript view or the key help when one is open, and a left click on
-a tool, job or agent row opens or closes it.
+The mouse wheel scrolls the transcript, or the transcript view or the key help when one is open, and moves the
+highlight in the tasks pop-up. A left click on a tool, job or agent row opens or closes it.
 
 `Alt+M` switches the mouse off and on again. With it off, the terminal gets the mouse back for its own text selection,
 and the wheel and clicks no longer reach the TUI; every return to the screen (after `Ctrl+Z`, the editor or a `!`
@@ -69,14 +69,13 @@ Which keys apply depends on what has the keyboard. `?` on an empty composer, or 
 [key help](#key-help), which lists them on screen.
 
 * **Anywhere:** whatever is on screen, the transcript view included.
-* **Transcript:** everywhere but the transcript view and the key help, under a prompt modal too, so you can scroll
-  back to reread what a question is about.
+* **Transcript:** everywhere but the transcript view, the key help and the tasks pop-up, under a prompt modal too, so
+  you can scroll back to reread what a question is about.
 * **Confirm**, **Text field** and **List:** a prompt modal is up. Text field covers input and password questions and
   the field a select opens for "Other (custom)"; List covers selects and checkboxes.
 * **Composer:** no modal is up.
 * **Popup:** the command palette, history search or rewind picker is open over the composer.
-* **Roster:** tasks (the roster) are open. The Composer keys `Alt+T` and `Ctrl+T`, and the Popup `Esc`, `Ctrl+C` and
-  `Ctrl+D`, work here too.
+* **Roster:** the tasks pop-up (the roster) is open; it takes every key but the Anywhere ones.
 * **Vim insert** and **Vim mode:** `keybindings: vi`. Vim insert mode uses the Composer keys; Vim mode adds its
   letters on top of them.
 * **Transcript view**, **Transcript view find** and **Thread picker:** the transcript view is open; it takes every key
@@ -132,8 +131,8 @@ Keys).
 | Composer      | `Ctrl+O`                          | Edit the composer text in your editor (not during a turn)                                                      |
 | Composer      | `Ctrl+R`                          | Search the input history                                                                                       |
 | Composer      | `Ctrl+T`                          | Open the transcript view                                                                                       |
-| Composer      | `Alt+T`                           | Open or close tasks (the roster)                                                                               |
-| Composer      | `?`                               | Open the key help, on an empty composer with no popup or roster open (Vim mode too)                            |
+| Composer      | `Alt+T`                           | Open the tasks pop-up (the roster)                                                                             |
+| Composer      | `?`                               | Open the key help, on an empty composer with no popup open (Vim mode too)                                      |
 | Popup         | `Up`, `Shift+Tab`                 | Move the highlight up                                                                                          |
 | Popup         | `Down`, `Tab`                     | Move the highlight down                                                                                        |
 | Popup         | `Enter`                           | Take the highlighted row                                                                                       |
@@ -144,7 +143,8 @@ Keys).
 | Roster        | `x`                               | Cancel the highlighted task                                                                                    |
 | Roster        | `o`                               | Show the highlighted task in the transcript view                                                               |
 | Roster        | `Enter`                           | Answer the highlighted question                                                                                |
-| Roster        | `Esc`                             | Close tasks (the roster)                                                                                       |
+| Roster        | `Ctrl+T`                          | Open the transcript view                                                                                       |
+| Roster        | `Esc`, `Ctrl+C`, `Ctrl+D`, `Alt+T` | Close the tasks pop-up                                                                                        |
 | Vim insert    | `Esc`                             | Switch to Vim mode                                                                                             |
 | Vim mode      | `h`, `l`                          | Move left or right                                                                                             |
 | Vim mode      | `j`, `k`                          | Move down or up                                                                                                |
@@ -316,14 +316,19 @@ session command (`.session`, `.agent <name>`, `.fork`, `.undo`, `.empty session`
 
 # Roster
 
-`Alt+T` opens tasks (the roster): one row per agent and background job the session still tracks, with its state
-(running, finished, completed or failed), then one row per question a spawned agent is waiting on you to answer
-(`(no tasks and no questions)` when there is nothing). The rows follow the running turn.
+`Alt+T` opens the tasks pop-up (the roster) over the transcript, framed like the key help: a `Tasks` title on its
+top border and its keys, ending in `Esc = close`, on its bottom one. It lists one row per agent and background job
+the session still tracks, with its state (running, finished, completed or failed), then one row per question a
+spawned agent is waiting on you to answer (`(no tasks and no questions)` when there is nothing). The rows follow the
+running turn.
 
 * `x` cancels the highlighted agent or job.
 * `o` opens the highlighted task in the transcript view: an agent's own session, or a job's row in the transcript.
+  Closing the transcript view brings the pop-up back with the same row highlighted, so you know you are still in it.
+  `Ctrl+T` does the same for the root thread.
 * `Enter` on a question opens it as a prompt modal; your answer is sent to the agent as its reply. A question whose
   agent has gone away is dropped from the list, and a reply to it is reported as a warning.
+* `Esc` closes it. A question from a tool or agent arriving while it is open closes it too.
 
 Interrupting a turn, with or without a session, keeps the background agents and jobs it started running; they stay
 on the roster, where `x` cancels them. This differs from the [REPL](Sessions#interrupting-a-turn-with-background-work):
