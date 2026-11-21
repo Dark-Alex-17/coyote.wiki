@@ -237,6 +237,111 @@ sent on its own when the turn ends. `Alt+Up` takes the newest held line back int
 already in the composer takes its place in the queue). Interrupting the turn, or quitting, drops every held line
 with `Dropped <n> queued line(s)`.
 
+Not every command typed during a turn is held. Each falls in one of three classes:
+
+* **At once**: commands that only read, and the `.edit` commands for files the next turn reads. They run straight
+  away, beside the turn, on a copy of the state the turn started with, and show their output in the transcript as
+  they would with no turn running. They never enter the `pending` strip. One runs at a time; another typed meanwhile
+  runs after it.
+* **Next turn**: `.set` and `.reasoning`. The setting is checked straight away on that copy. A bad one shows the
+  error it would show with no turn running; a good one shows `<line> applies from the next turn`. When the turn
+  ends, interrupted or not, the settings taken this way are applied in the order typed, before any held line runs.
+  One that fails then shows a notice naming it. Quitting drops them.
+* **Queued**: commands that change the agent, session, role, model, RAG, tools or conversation, or that ask
+  questions while they run. They are held like a prompt and run as a turn of their own when the turn ends.
+
+A line no row names, such as a macro or a `!` shell line, is queued. With no turn running, every command runs as a
+turn of its own, as it always does.
+
+| Command              | Class     | Why it is queued                               |
+|----------------------|-----------|------------------------------------------------|
+| `.help`              | At once   |                                                |
+| `.keys`              | At once   |                                                |
+| `.info`              | At once   |                                                |
+| `.info role`         | At once   |                                                |
+| `.info session`      | At once   |                                                |
+| `.info rag`          | At once   |                                                |
+| `.info agent`        | At once   |                                                |
+| `.info tools`        | At once   |                                                |
+| `.info todo`         | At once   |                                                |
+| `.info mcp-server`   | At once   |                                                |
+| `.edit config`       | At once   |                                                |
+| `.edit mcp-config`   | At once   |                                                |
+| `.edit agent-config` | At once   |                                                |
+| `.edit skill`        | At once   |                                                |
+| `.list`              | At once   |                                                |
+| `.list roles`        | At once   |                                                |
+| `.list sessions`     | At once   |                                                |
+| `.list agents`       | At once   |                                                |
+| `.list rags`         | At once   |                                                |
+| `.list macros`       | At once   |                                                |
+| `.list skills`       | At once   |                                                |
+| `.list prompts`      | At once   |                                                |
+| `.list tools`        | At once   |                                                |
+| `.list mcp-servers`  | At once   |                                                |
+| `.list bundles`      | At once   |                                                |
+| `.sources rag`       | At once   |                                                |
+| `.skill loaded`      | At once   |                                                |
+| `.set`               | Next turn |                                                |
+| `.reasoning`         | Next turn |                                                |
+| `.authenticate`      | Queued    | asks questions while it runs                   |
+| `.mcp auth`          | Queued    | asks questions while it runs                   |
+| `.mcp enable`        | Queued    | changes the tools the model is offered         |
+| `.mcp disable`       | Queued    | changes the tools the model is offered         |
+| `.tool enable`       | Queued    | changes the tools the model is offered         |
+| `.tool disable`      | Queued    | changes the tools the model is offered         |
+| `.model`             | Queued    | changes the model                              |
+| `.prompt`            | Queued    | sends a prompt to the model                    |
+| `.temp-role`         | Queued    | changes the role                               |
+| `.role`              | Queued    | changes the role                               |
+| `.edit role`         | Queued    | reloads the role into the conversation         |
+| `.save role`         | Queued    | saves the role the turn is using               |
+| `.exit role`         | Queued    | changes the role                               |
+| `.session`           | Queued    | changes the session                            |
+| `.empty session`     | Queued    | changes the session                            |
+| `.undo`              | Queued    | changes the conversation                       |
+| `.compress session`  | Queued    | changes the conversation                       |
+| `.edit session`      | Queued    | changes the session                            |
+| `.save session`      | Queued    | saves the session the turn is writing          |
+| `.exit session`      | Queued    | changes the session                            |
+| `.fork`              | Queued    | changes the session                            |
+| `.agent`             | Queued    | changes the agent                              |
+| `.starter`           | Queued    | sends a prompt to the model                    |
+| `.exit agent`        | Queued    | changes the agent                              |
+| `.clear todo`        | Queued    | changes the todo list                          |
+| `.clear images`      | Queued    | changes the images the next prompt carries     |
+| `.clear messages`    | Queued    | changes the conversation                       |
+| `.rag`               | Queued    | changes the RAG                                |
+| `.rag attach`        | Queued    | changes the RAG                                |
+| `.edit rag-docs`     | Queued    | rebuilds the RAG                               |
+| `.rebuild rag`       | Queued    | rebuilds the RAG                               |
+| `.exit rag`          | Queued    | changes the RAG                                |
+| `.macro`             | Queued    | runs commands on the live context              |
+| `.macro enable`      | Queued    | changes the macros                             |
+| `.macro disable`     | Queued    | changes the macros                             |
+| `.skill`             | Queued    | creates the skill when it is missing           |
+| `.skill load`        | Queued    | changes the loaded skills                      |
+| `.skill unload`      | Queued    | changes the loaded skills                      |
+| `.file`              | Queued    | sends a prompt to the model                    |
+| `.continue`          | Queued    | sends a prompt to the model                    |
+| `.recover`           | Queued    | changes the conversation                       |
+| `.regenerate`        | Queued    | sends a prompt to the model                    |
+| `.run`               | Queued    | sends a prompt to the model                    |
+| `.copy`              | Queued    | copies the reply the turn is still writing     |
+| `.redraw`            | Queued    | redraws the reply the turn is still writing    |
+| `.redraw session`    | Queued    | redraws the session the turn is still writing  |
+| `.delete`            | Queued    | asks questions while it runs                   |
+| `.vault`             | Queued    | asks questions while it runs                   |
+| `.vault add`         | Queued    | asks questions while it runs                   |
+| `.vault get`         | Queued    | asks questions while it runs                   |
+| `.vault update`      | Queued    | asks questions while it runs                   |
+| `.vault delete`      | Queued    | asks questions while it runs                   |
+| `.vault list`        | Queued    | asks questions while it runs                   |
+| `.install`           | Queued    | asks questions while it runs                   |
+| `.uninstall`         | Queued    | asks questions while it runs                   |
+| `.update`            | Queued    | asks questions while it runs                   |
+| `.exit`              | Queued    | ends the session                               |
+
 ## Command palette
 
 While the composer holds a command (a line starting with the command prefix, `.` by default), the palette lists what
