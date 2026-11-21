@@ -289,20 +289,21 @@ on it,
     Peers     : 0 reachable
 ```
 
-and `.mesh people list` stays at `No users or sessions heard yet.` on both. Coyote reads the same count `rnstatus`
+and `.mesh people list` lists nobody on both. Coyote reads the same count `rnstatus`
 prints: from its own `lan` interface, and over the local rnsd's stats listener for the AutoInterfaces of a `local`
 rnsd (it finds rnsd's config where rnsd does: `/etc/reticulum`, then `~/.config/reticulum`, then `~/.reticulum`, and
 uses its `rpc_key` or the key rnsd derives from its transport identity). `.mesh status` shows it as
 `LAN: N hosts reachable`. Coyote never raises this on its own: a session doing its own work alone sees nothing. Only
 when you ask for something that comes back empty, `.mesh people list` with nobody in it or a name that resolves to
-nobody, does the answer end with
+nobody, does the answer carry, in place of the empty list or on its own line after the refusal,
 `No one heard yet. If another host on your network should be here, many Wi-Fi routers block the multicast Coyote uses to find them; a TCP relay works instead`
 and a link here. It is left out when the session already reaches the mesh another way: when it knows peers, that is
 any row in its peer table heard within the last three hourly announces (about three hours), the rows kept from an
 earlier run included; or when it sits on a relay, that is a `private` or `public` interface of its own is connected,
 or the local rnsd reports a `TCPClientInterface` online (the `--relay` stanza below). A relay that is configured but
-not connected does not count. A session with an empty peer table on a LAN-only rnsd, with no relay up, still gets the
-sentence when it asks.
+not connected does not count. It is also left out of a session with no LAN to be silent: one with neither a `lan`
+interface nor a `local` rnsd running an AutoInterface, on relays alone. A session with an empty peer table on a
+LAN-only rnsd, with no relay up, still gets the sentence when it asks.
 
 The cause is usually the network, not Reticulum: AutoInterface finds peers with IPv6 link-local multicast (UDP
 `29716` for discovery, `42671` for traffic), and many Wi-Fi access points filter multicast between wireless clients.

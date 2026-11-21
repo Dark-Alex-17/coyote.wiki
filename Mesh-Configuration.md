@@ -235,7 +235,8 @@ in the background, so the join never waits on it. The path response carries the 
 it had been heard, and the join-time sync then runs. Use it for a team relay that is also a propagation node, or for a
 first run before the node's hourly announce. A listed hash that answers as something other than a propagation node, or
 does not answer, is logged once per run and not filed. A listed node is also pinned: it is never evicted from the
-table of 32 nodes, and while any listed node is filed the node posts to and fetches from listed nodes only, the nearest
+table of 32 nodes (strangers' nodes make room; list more than 32 and the table holds every listed node and no
+other), and while any listed node is filed the node posts to and fetches from listed nodes only, the nearest
 by hops for a post and each in turn for the automatic sync, which then runs every
 `propagation_sync_interval_secs` divided by their number so each is asked once per interval; `.mesh messaging sync`
 asks each of them. Nodes heard but not listed are used only when no listed node is filed, so on a public network held
