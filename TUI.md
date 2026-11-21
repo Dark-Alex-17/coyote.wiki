@@ -165,6 +165,8 @@ Keys).
 | Transcript view | `n`                             | Go to the next match                                                                                           |
 | Transcript view | `N`                             | Go to the previous match                                                                                       |
 | Transcript view | `Tab`                           | Open the thread picker                                                                                         |
+| Transcript view | `Ctrl+Up`, `Ctrl+Down`          | In a child's thread, focus the previous or next tool or node row                                               |
+| Transcript view | `Enter`                         | In a child's thread, open or close the focused row                                                             |
 | Transcript view | `q`, `Esc`, `Ctrl+C`, `Ctrl+D`, `Ctrl+T` | Close the transcript view                                                                             |
 | Transcript view find | `Enter`                    | Search for the text and close the field, keeping the text for `n` and `N`                                     |
 | Transcript view find | `Backspace`                | Delete the last character                                                                                      |
@@ -340,7 +342,15 @@ prompt carries no history of them. The roster keeps them in view, so the TUI lea
 `Ctrl+T` opens the transcript view over the whole screen. It starts on the root thread: the transcript with every
 tool, job and agent row open on everything its calls printed. It moves like `less` (see the [keys](#keys)), `/` finds
 text, and `Tab` opens the thread picker, which lists the root thread and every child session of this run with its
-status. Choosing a child shows its saved session read-only; it is read again each time the child saves it.
+status. A child that started in this TUI is listed too before its session is on disk, and after it finished, while
+the tasks pop-up still lists it.
+
+Choosing a child shows its thread read-only. Its replies come from its saved session, read again each time the child
+saves it, at its next checkpoint. Its tool calls show live, as they run: each is a tool row like the transcript's,
+folded, with its status and time, and a call from before the TUI started shows as a folded row that says `ok` with no
+time. A graph agent shows a row per node it ran, in start order, with the tool calls it made folded under it.
+`Ctrl+Up` and `Ctrl+Down` move a focus through these rows, and `Enter` or a left click opens or closes one, showing
+the call and the tail of its output.
 
 The transcript view keeps at most 4 MiB of output per call and 32 MiB over all calls. Past either cap the oldest
 output goes first, and the call's text starts with a line saying how many bytes were not kept.
