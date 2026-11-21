@@ -291,6 +291,8 @@ arrow pointing right. Opened, the arrow points down and the REPL's `Call <tool> 
 header, followed by the last lines of the call's output. While a confirm question that call asked is up, its row is
 held open so what you approve is on screen; once you answer, it folds back. Memory, skill and listing calls are one
 line that never opens; the [transcript view](#transcript-view) still shows their output.
+Background job and spawned agent rows fold the same way, behind the same arrow, with the error and their calls' output
+indented under the header when open.
 
 # Rewind
 
@@ -344,7 +346,7 @@ rendered as markdown the way the REPL prints them, tool, job and agent rows as t
 
 The TUI takes its colors from the REPL and from the markdown `theme`, so the two look alike:
 
-* Tool rows use the colors of the REPL's `Call <tool> {args}` line.
+* Tool, job and agent rows use the colors of the REPL's `Call <tool> {args}` line.
 * The completion popup and the typed command use the REPL's command colors.
 * The rule under the transcript takes the theme's horizontal-rule color, and the key help's headings and the todo
   goal take its heading color.
