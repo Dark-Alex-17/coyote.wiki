@@ -293,15 +293,16 @@ and `.mesh people list` stays at `No users or sessions heard yet.` on both. Coyo
 prints: from its own `lan` interface, and over the local rnsd's stats listener for the AutoInterfaces of a `local`
 rnsd (it finds rnsd's config where rnsd does: `/etc/reticulum`, then `~/.config/reticulum`, then `~/.reticulum`, and
 uses its `rpc_key` or the key rnsd derives from its transport identity). `.mesh status` shows it as
-`LAN: N hosts reachable`. Two minutes after joining, a session whose every LAN interface reaches 0 hosts, or reads no
-count at all (an rnsd it cannot ask, such as one run as another user or from another config dir), says so once with a
-`[mesh:relay] No other Coyote host found on your LAN in 2 min.` line that points here. One LAN host is enough to
-keep the line away. The line also stays quiet when the session already reaches the mesh another way: when it knows
-peers, that is any row in its peer table heard within the last three hourly announces (about three hours), the rows
-kept from an earlier run included; or when it sits on a relay, that is a `private` or `public` interface of its own
-is connected, or the local rnsd reports a `TCPClientInterface` online (the `--relay` stanza below). A relay that is
-configured but not connected does not count. A session with an empty peer table on a LAN-only rnsd, with no relay
-up, still gets the line.
+`LAN: N hosts reachable`. Coyote never raises this on its own: a session doing its own work alone sees nothing. Only
+when you ask for something that comes back empty, `.mesh people list` with nobody in it or a name that resolves to
+nobody, does the answer end with
+`No one heard yet. If another host on your network should be here, many Wi-Fi routers block the multicast Coyote uses to find them; a TCP relay works instead`
+and a link here. It is left out when the session already reaches the mesh another way: when it knows peers, that is
+any row in its peer table heard within the last three hourly announces (about three hours), the rows kept from an
+earlier run included; or when it sits on a relay, that is a `private` or `public` interface of its own is connected,
+or the local rnsd reports a `TCPClientInterface` online (the `--relay` stanza below). A relay that is configured but
+not connected does not count. A session with an empty peer table on a LAN-only rnsd, with no relay up, still gets the
+sentence when it asks.
 
 The cause is usually the network, not Reticulum: AutoInterface finds peers with IPv6 link-local multicast (UDP
 `29716` for discovery, `42671` for traffic), and many Wi-Fi access points filter multicast between wireless clients.
@@ -640,8 +641,11 @@ and `.mesh messaging sync` runs one now (see [Mesh Commands](Mesh-Commands#mesh-
 within the last day across restarts (`propagation-nodes.json`), so a restarted Coyote can fetch from the node it used
 before without waiting for an announce; one that has not heard the node within the last day waits for its next
 announce (up to `announce_interval`, 61 minutes with the shipped `lxmd.config`). Coyote uses the nearest by hops (an
-operator-pinned node is not supported yet). `mesh.propagation_nodes` below gets a node filed; it does not pick among
-the filed ones.
+operator-pinned node goes first, see below). The nodes listed under `mesh.propagation_nodes` are pinned: they are
+never evicted from the table of 32, and while any of them is filed Coyote posts to and fetches from pinned nodes
+only, asking each of them once per sync interval; other filed nodes are used only when no pinned node is filed. On a
+public network the table fills with strangers' nodes that do not peer with one another, and mail posted to one of
+them is never seen by a machine that fetches from another, so pin your own node when your rnsd reaches a public hub.
 
 To skip that wait of up to an hour, list the node's destination hash under
 [`mesh.propagation_nodes`](Mesh-Configuration#propagation_nodes) in `config.yaml`. At join, and again whenever no

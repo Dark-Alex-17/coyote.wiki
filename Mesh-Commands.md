@@ -1188,6 +1188,10 @@ changes or a sync succeeds. `.mesh messaging sync` runs one now, prints
 (with `, N presence` after `N delivered` when it is non-zero, here and in the line below)
 followed by the one pointer line `` `.mesh messaging help` says what the sync counts mean. ``; `.mesh messaging help`
 spells out each count.
+With two or more pinned nodes filed (see
+[`mesh.propagation_nodes`](Mesh-Configuration#propagation_nodes)) it asks each of them in turn instead, printing
+`Asking each of your N configured propagation nodes for held messages; Ctrl-C cancels...` and then one of the lines
+above per node; a node that fails does not keep the next from being asked.
 A held reply to a question another of your sessions asked, or in a thread it had, is left on the propagation node for
 that session (see [Mesh](Mesh)): the line then reads
 `Fetched from propagation node <node8>: N listed, N wanted, N received, N delivered, N duplicates, N discarded, N deferred. N left on the propagation node for another session.`,

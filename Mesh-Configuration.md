@@ -35,7 +35,7 @@ mesh:
     #   instance: default        # The rnsd instance whose abstract socket @rns/<instance> is dialed on Linux and Android; ignored elsewhere
     # - type: lan                # lan = link-local only (Reticulum AutoInterface), the no-daemon fallback. Does not cross sbx, WireGuard, Tailscale or
                                  # OpenVPN; only one process per host can bind it
-                                 # On local or lan, Coyote reads the LAN host count (`.mesh status`, the silent-LAN hint) from the lan interface or from
+                                 # On local or lan, Coyote reads the LAN host count (the `.mesh status` LAN row) from the lan interface or from
                                  # the local rnsd's interface stats (its config dir found as rnsd finds it), and falls back to hosts heard when it cannot
     # - type: private            # private = TCP client to a relay your team runs; requires host + port
     #   host: relay.example.com
@@ -69,7 +69,9 @@ mesh:
                                       # while `announce` is false
   propagation_nodes: []          # Destination hashes (32 hex characters each) of propagation nodes to ask the mesh for by path request at join, and again
                                  # whenever none is filed at a post or a sync, rather than waiting up to an hour for the node's next announce: a team relay
-                                 # that is also a propagation node, or a first run before the node's hourly announce (default: [] = none)
+                                 # that is also a propagation node, or a first run before the node's hourly announce; listed nodes are never evicted, and
+                                 # while one is filed held mail is posted to and fetched from listed nodes only, each synced once per interval (default:
+                                 # [] = none)
   fetch:                         # File sharing between trusted peers
     inline_max_bytes: 65536      # Largest file a peer may attach inline to a message; larger files are dropped by the receiver (default: 65536; must be 1 to
                                  # 98304, the per-message total)
@@ -232,8 +234,13 @@ no node is filed when a post or a sync needs one, the node sends a path request 
 in the background, so the join never waits on it. The path response carries the node's announce, which files it as if
 it had been heard, and the join-time sync then runs. Use it for a team relay that is also a propagation node, or for a
 first run before the node's hourly announce. A listed hash that answers as something other than a propagation node, or
-does not answer, is logged once per run and not filed. The node still posts to the nearest filed one by hops; this key
-gets a node filed, it does not pick it. `.mesh config show` marks a listed node `configured` beside its hops and age,
+does not answer, is logged once per run and not filed. A listed node is also pinned: it is never evicted from the
+table of 32 nodes, and while any listed node is filed the node posts to and fetches from listed nodes only, the nearest
+by hops for a post and each in turn for the automatic sync, which then runs every
+`propagation_sync_interval_secs` divided by their number so each is asked once per interval; `.mesh messaging sync`
+asks each of them. Nodes heard but not listed are used only when no listed node is filed, so on a public network held
+mail never goes to a stranger's node that your other machines do not fetch from. `.mesh config show` marks a listed
+node `configured` beside its hops and age,
 for example `(configured, 2 hop(s), 3m ago)`, and lists one not filed yet as `(configured, not resolved yet)`. See
 [Propagation nodes](Mesh-Deployment#propagation-nodes).
 

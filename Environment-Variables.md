@@ -24,7 +24,6 @@ Below are the most commonly used configuration settings and their corresponding 
 | `reasoning_effort`         | `COYOTE_REASONING_EFFORT`         |
 | `stream`                   | `COYOTE_STREAM`                   |
 | `save`                     | `COYOTE_SAVE`                     |
-| `ui`                       | `COYOTE_UI`                       |
 | `editor`                   | `COYOTE_EDITOR`                   |
 | `wrap`                     | `COYOTE_WRAP`                     |
 | `wrap_code`                | `COYOTE_WRAP_CODE`                |
@@ -70,7 +69,7 @@ These variables choose the interactive shell and connect tools to the user. See 
 
 | Environment Variable  | Description                                                                                                                                                                                                                                                                                       |
 |-----------------------|---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
-| `COYOTE_UI`           | Read at start: `tui` or `repl` picks the shell of an interactive run, over the `ui` setting; `--tui` and `--repl` win over it. An empty value or `headless` leaves the setting alone. <br>Set **by** Coyote for every tool call, background job and graph script node: `repl` or `tui` when a human can answer, `headless` when nobody can. |
+| `COYOTE_UI`           | Set **by** Coyote for every tool call, background job and graph script node: `repl` or `tui` when a human can answer, `headless` when nobody can. Coyote does not read it; pick the shell with the `ui` setting or `--tui` / `--repl`. |
 | `COYOTE_PROMPT_REPLY` | Set **by** Coyote for every tool call and background job: the channel the tool reads prompt replies from, a `/dev/fd/<n>` path on Unix or a named pipe path on Windows. Unset when no channel could be opened. **Not intended to be set by users.**                                              |
 | `LLM_PROMPT_UTILS_PY` | Set by the Python tool shim (`run-tool.py`) and graph script nodes: the path of the Python prompt helper, `functions/utils/prompt-utils.py`.                                                                                                                                                    |
 | `LLM_PROMPT_UTILS_TS` | Set by the TypeScript tool shim (`run-tool.ts`) and graph script nodes: the path of the TypeScript prompt helper, `functions/utils/prompt-utils.ts`.                                                                                                                                            |
