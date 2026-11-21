@@ -48,10 +48,20 @@ From top to bottom:
   tool or agent takes the composer's place inside the same rules, as a [prompt modal](#prompt-modal), until it is
   answered.
 * **Footer.** The active agent or role, the model, the session (or `no session`), `agents <n>` and `jobs <n>`, with
-  the REPL's usage line (tokens, cost, reasoning level) on the right.
+  the REPL's usage line (tokens, cost, reasoning level) on the right. Last on the left is the mouse mode:
+  `mouse scroll` while the TUI takes the mouse, `mouse select` while `Alt+M` has handed it to the terminal.
 
 The mouse wheel scrolls the transcript, or the transcript view or the key help when one is open, and a left click on
 a tool, job or agent row opens or closes it.
+
+`Alt+M` switches the mouse off and on again. With it off, the terminal gets the mouse back for its own text selection,
+and the wheel and clicks no longer reach the TUI; every return to the screen (after `Ctrl+Z`, the editor or a `!`
+command) keeps the choice. The TUI starts with the mouse on.
+
+`Alt+C` copies the whole output of the focused tool, job or agent row, escapes stripped, or with no row focused that
+of the newest open row. It goes to the system clipboard, or, where there is none (over SSH, say), to the terminal
+through an OSC 52 request. A notice says how many lines were copied, and whether the oldest part of a long output
+was already dropped.
 
 # Keys
 
@@ -84,10 +94,12 @@ Keys).
 |---------------|-----------------------------------|----------------------------------------------------------------------------------------------------------------|
 | Anywhere      | `Ctrl+Z`                          | Suspend Coyote to the shell (Unix); `fg` brings it back                                                        |
 | Anywhere      | `Ctrl+L`                          | Clear and repaint the screen                                                                                   |
+| Anywhere      | `Alt+M`                           | Switch the mouse between scrolling the TUI and selecting text in the terminal                                  |
 | Transcript    | `Ctrl+X`                          | Show or hide the todo panel                                                                                    |
 | Transcript    | `PageUp`, `PageDown`              | Scroll the transcript a page                                                                                   |
 | Transcript    | `Shift+Up`, `Shift+Down`          | Scroll the transcript a line                                                                                   |
 | Transcript    | `End`                             | Jump back to the bottom, when scrolled away from it                                                            |
+| Transcript    | `Alt+C`                           | Copy the focused tool row's whole output, or the newest open row's, to the clipboard                           |
 | Confirm       | `y`                               | Answer yes                                                                                                     |
 | Confirm       | `n`                               | Answer no                                                                                                      |
 | Confirm       | `a`                               | Answer yes for this session (a question from a tool only): the same question from that tool is not asked again; for a guarded tool it covers only that exact command or path, and anything different asks again |
@@ -372,9 +384,9 @@ TUI's own colors and keeps bold, dim and underline. The other appearance setting
 
 # Limits
 
-* **No copy mode.** The TUI takes the mouse for scrolling and clicks, so selecting text needs your terminal's own
-  override (Shift+drag in most terminals). To select and copy freely, use the REPL (`--repl`), or rely on the
-  transcript printed when the TUI leaves.
+* **No copy mode.** The TUI takes the mouse for scrolling and clicks, so selecting text needs `Alt+M` first or your
+  terminal's own override (Shift+drag in most terminals). `Alt+C` copies a tool row's output whole. To select and
+  copy freely, use the REPL (`--repl`), or rely on the transcript printed when the TUI leaves.
 * **Tools that read the terminal themselves.** A tool that prompts on `/dev/tty` directly stalls under the TUI: the UI
   owns the keyboard and the screen. Tools should ask through the
   [prompt protocol](Custom-Tools#prompting-the-user-from-a-tool), and the bundled prompt helpers refuse to fall back to
