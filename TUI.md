@@ -1,6 +1,6 @@
 Coyote has a full-screen terminal UI as an alternative to the line-editor [REPL](REPL). It runs the same commands,
 sessions, agents and tools as the REPL; what differs is the screen: the transcript stays on screen and can be scrolled,
-opened and searched, questions from tools appear as modals over the composer, and the tasks a turn spawned can be
+opened and searched, questions from tools appear in the composer's box, and the tasks a turn spawned can be
 watched and cancelled while it runs.
 
 ---
@@ -43,9 +43,10 @@ From top to bottom:
   (the roster) and the todo panel: `? = keys  Alt+T = tasks  Ctrl+X = todo`. With text in the composer or a popup
   open, where `?` types instead, it drops the first part: `Alt+T = tasks  Ctrl+X = todo`. It stays blank between
   turns while a question or the key help is up.
-* **Bottom pane.** The composer, with a band above it for whatever is open: the queued lines, the command palette,
-  history search, the rewind picker or tasks (the roster). A question from a tool or agent replaces the composer with
-  a [prompt modal](#prompt-modal) until it is answered.
+* **Bottom pane.** The composer, between a rule above and a rule below, with a band above it for whatever is open:
+  the queued lines, the command palette, history search, the rewind picker or tasks (the roster). A question from a
+  tool or agent takes the composer's place inside the same rules, as a [prompt modal](#prompt-modal), until it is
+  answered.
 * **Footer.** The active agent or role, the model, the session (or `no session`), `agents <n>` and `jobs <n>`, with
   the REPL's usage line (tokens, cost, reasoning level) on the right.
 
@@ -185,9 +186,10 @@ input history, so `Up` brings it back, but it is never written to the history fi
 # Composer
 
 The composer takes a prompt or a REPL command, exactly as the REPL prompt does, and shares the REPL's input history
-file (when `save_shell_history` is on). It grows with its text and keeps the vi or emacs bindings set by
-`keybindings`; under vi bindings it starts in Vim insert mode and shows `NORMAL` in Vim mode. Pasted text goes in as
-typed, line breaks included.
+file (when `save_shell_history` is on). It sits between two horizontal rules, wraps a long line at word boundaries
+(a word longer than the row breaks across rows) and grows with its text up to 8 rows. It keeps the vi or emacs
+bindings set by `keybindings`; under vi bindings it starts in Vim insert mode and shows `NORMAL` in Vim mode. Pasted
+text goes in as typed, line breaks included.
 
 ## Editing keys
 
@@ -242,14 +244,23 @@ dropping anything typed in between.
 
 # Prompt modal
 
-When a tool, an agent or a command needs an answer, the question replaces the composer. The row above the question
-names who is asking (`<tool> asks:` for a tool, `agent: <id>` for an agent), and questions asked while another is up
-wait their turn. There are five kinds:
+When a tool, an agent or a command needs an answer, the question takes the composer's place between its two rules,
+with the key legend under the lower rule. Your draft is out of sight while the question is up and comes back once it
+is answered or cancelled. The row above the question names who is asking (`<tool> asks:` for a tool, `agent: <id>` for
+an agent), and questions asked while another is up wait their turn. On a terminal too short to show the whole question
+with the rules, the rules give their rows to the question.
+
+The question is drawn in the question color (see [Color](#color)). Coyote's own questions and an agent's are rendered as
+markdown; a tool's question stays plain text, so every character of what you approve is on screen. Options are drawn
+plain and the one under the cursor bold in the highlight color. A long option wraps under its own text, and so does
+what you type in a text field.
+
+There are five kinds:
 
 | Kind     | Answer                                                                                                     |
 |----------|------------------------------------------------------------------------------------------------------------|
 | Confirm  | `y` or `n`; `Enter` gives the default (yes unless the question says otherwise); `a` answers yes for the rest of the session when a tool asks, and for a guarded tool only for that exact command or path; anything different asks again |
-| Input    | A one-line text field; a default shows as dim placeholder text and `Enter` alone accepts it                |
+| Input    | A text field; a default shows as dim placeholder text and `Enter` alone accepts it                         |
 | Password | A masked text field                                                                                        |
 | Select   | One row per option plus, unless the question rules it out, a last `Other (custom)` row that opens a text field for an answer of your own |
 | Checkbox | `Space` ticks rows, `Enter` sends the ticked ones                                                          |
@@ -340,6 +351,8 @@ The TUI takes its colors from the REPL and from the markdown `theme`, so the two
 * The status row draws what the turn is doing (`Running <tool>`) in one color and `Esc to interrupt` in another.
   Between turns it draws the keys (`?`, `Alt+T`, `Ctrl+X`) in one color and what they do in another.
 * The queued preview's `pending: <n>` header has a color of its own, apart from the queued lines.
+* A question takes the theme's heading color, the REPL's yellow when no theme gives one, and the option under the
+  cursor is bold in the REPL's highlight color (light cyan); the other options keep the terminal's text color.
 * The footer is drawn in a color of its own, apart from the status row.
 * Open todo items have a different color from done ones.
 
