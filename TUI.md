@@ -36,10 +36,19 @@ From top to bottom:
   row per tool call, background job and spawned agent. A row can be opened to show the output its call printed (the
   last lines of it; the [transcript view](#transcript-view) shows all of it). The todo panel (`Ctrl+X`) sits beside
   the transcript on a wide terminal and takes its place on a narrow one.
+  Until the first line is sent the transcript shows the welcome card: the version, the model and a few hints, with an
+  ASCII coyote's head beside it. The coyote is left out on a terminal narrower than 80 columns or too short for it;
+  a short terminal also drops the card's hints, the interrupt tip first, but keeps its border, the version and the
+  model.
 * **Rule.** A horizontal line under the transcript, so its last line never reads as part of the row below.
-* **Status row.** While a turn runs: `Running <tool>`, `Thinking for <n>s`, or `<activity> . <n>s` (`Working . <n>s`
-  when nothing more specific is going on), followed by `Esc to interrupt` unless a question, the key help or the
-  tasks pop-up is up.
+* **Status row.** While a turn runs: a turning braille frame, then `Working . <time> . <tool>` while a tool runs,
+  `Thinking for <time>`, or `<activity> . <time>` (`Working . <time>` when nothing more specific is going on),
+  followed by `Esc to interrupt` unless a question, the key help or the tasks pop-up is up. The frame turns every
+  100 ms; `<time>` is how long the turn has run, or for `Thinking for`, how long the model has been reasoning.
+  Running tool, job, agent and node rows, and running tasks in the tasks pop-up, show the same frame before
+  `running` and how long they have run.
+  Elapsed times, here and on tool, job, agent and node rows, in the tasks pop-up and in the transcript view, count
+  whole seconds: `42s`, `1m 3s`, `2h 36m 5s`.
   While the TUI shuts down the row reads `Leaving...`. Between turns it names the key help key and the chords of tasks
   (the roster) and the todo panel: `? = keys  Alt+T = tasks  Ctrl+X = todo`. With text in the composer or a popup
   open, where `?` types instead, it drops the first part: `Alt+T = tasks  Ctrl+X = todo`. It stays blank between
@@ -482,7 +491,9 @@ The TUI takes its colors from the REPL and from the markdown `theme`, so the two
 * The completion popup and the typed command use the REPL's command colors.
 * The rule under the transcript takes the theme's horizontal-rule color, and the key help's headings and the todo
   goal take its heading color.
-* The status row draws what the turn is doing (`Running <tool>`) in one color and `Esc to interrupt` in another.
+* The status row draws what the turn is doing (`Working . <time> . <tool>`) dim in one color, the turning frame in
+  front of it in the same color undimmed, and `Esc to interrupt` in another. A running row's frame takes that color
+  too.
   Between turns it draws the keys (`?`, `Alt+T`, `Ctrl+X`) in one color and what they do in another.
 * The queued preview's `pending: <n>` header has a color of its own, apart from the queued lines.
 * A question takes the theme's heading color, the REPL's yellow when no theme gives one, and the option under the
