@@ -367,9 +367,12 @@ and nothing is sent. When that announce fails the line is
 The connection to the relay need not drop for a session to need announcing again: when one of a `local` rnsd's
 upstream TCP connections comes back online, or this host's network changes, the line is
 `[mesh:relay] <interface> reconnected upstream; announced so other sessions can find this one again` or
-`[mesh:relay] This host's network changed; announced so other sessions can find this one again`, with the same
-`again (more than 4 times this hour), ...` and `, but announcing failed; ...` endings as above (a session with
-`mesh.announce` off prints nothing for these); see
+`[mesh:relay] This host's network changed; announced so other sessions can find this one again`.
+These two share one limit of four greetings an hour; past it the line ends
+`; this session already sent its 4 greetings for this hour, so it waits for its next heartbeat, within about an hour, to announce; .mesh off then .mesh on announces now`,
+and a failed announce ends it with
+`, but announcing failed; the next heartbeat will announce this session (details in the log).`
+A session with `mesh.announce` off prints nothing for these; see
 [Moving between networks](Mesh-Deployment#moving-between-networks).
 See [Joining with some interfaces down](Mesh-Deployment#joining-with-some-interfaces-down)
 and [Relay gotchas](Mesh-Deployment#relay-gotchas).

@@ -441,7 +441,9 @@ with a `local` rnsd, rnsd's TCP client interfaces from the same stats call the L
 change, or one of rnsd's upstream TCP connections comes back online after being down, it announces once at once and
 prints `[mesh:relay] This host's network changed; announced so other sessions can find this one again` or
 `[mesh:relay] <interface> reconnected upstream; announced so other sessions can find this one again`. These greetings
-share the limit of four an hour that a relay reconnect has, and do not move the heartbeat.
+share one limit of four an hour, the same number a relay reconnect is held to, and do not move the heartbeat. After a
+network change, the next poll that finds rnsd's upstream online announces once more, since that connection may still
+have been down, or have dropped and come back between two polls, when the change was greeted.
 
 ## Joining with some interfaces down
 
