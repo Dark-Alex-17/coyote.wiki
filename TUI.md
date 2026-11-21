@@ -275,6 +275,12 @@ Tools ask through the [prompt protocol](Custom-Tools#prompting-the-user-from-a-t
 `Ctrl+Up` and `Ctrl+Down` move a focus through the transcript rows, and `Enter` on an empty composer opens or closes
 the focused row; a left click opens or closes a row and focuses it. `Esc` clears the focus.
 
+A tool call's row starts folded, also while the call runs: one header line, `<tool>(<args>)  <state>`, behind an
+arrow pointing right. Opened, the arrow points down and the REPL's `Call <tool> {args}` line sits indented under the
+header, followed by the last lines of the call's output. While a confirm question that call asked is up, its row is
+held open so what you approve is on screen; once you answer, it folds back. Memory, skill and listing calls are one
+line that never opens; the [transcript view](#transcript-view) still shows their output.
+
 # Rewind
 
 Two presses of `Esc` within a second, on an empty composer with no turn running, open the rewind picker. It lists your
@@ -327,6 +333,7 @@ rendered as markdown the way the REPL prints them, tool, job and agent rows as t
 
 The TUI takes its colors from the REPL and from the markdown `theme`, so the two look alike:
 
+* Tool rows use the colors of the REPL's `Call <tool> {args}` line.
 * The completion popup and the typed command use the REPL's command colors.
 * The rule under the transcript takes the theme's horizontal-rule color, and the key help's headings and the todo
   goal take its heading color.
