@@ -364,6 +364,13 @@ and nothing is sent. When that announce fails the line is
 `[mesh] <label> reconnected, but announcing over it failed; the next heartbeat will announce this session (details in the log).`
 (the cause is logged as a warning), and a node with `mesh.announce` off prints
 ``[mesh] <label> reconnected; this session does not announce, so nothing was sent over it. To announce, set `mesh.announce` to true in the config and restart Coyote.``
+The connection to the relay need not drop for a session to need announcing again: when one of a `local` rnsd's
+upstream TCP connections comes back online, or this host's network changes, the line is
+`[mesh:relay] <interface> reconnected upstream; announced so other sessions can find this one again` or
+`[mesh:relay] This host's network changed; announced so other sessions can find this one again`, with the same
+`again (more than 4 times this hour), ...` and `, but announcing failed; ...` endings as above (a session with
+`mesh.announce` off prints nothing for these); see
+[Moving between networks](Mesh-Deployment#moving-between-networks).
 See [Joining with some interfaces down](Mesh-Deployment#joining-with-some-interfaces-down)
 and [Relay gotchas](Mesh-Deployment#relay-gotchas).
 

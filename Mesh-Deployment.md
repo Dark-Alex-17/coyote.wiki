@@ -432,6 +432,17 @@ Call the laptops A and B; every step runs on both unless it names one.
    - Peers listed but `.mesh access trust` refused: the user or the session is blocked; see
      [Mesh Trust Model](Mesh-Trust-Model#revoke-block-unblock-forget).
 
+## Moving between networks
+
+A host that moves to another network, a laptop going from the home LAN to a phone hotspot for example, is unreachable
+by every session that knew it until it announces again, and it announces on its own only about once an hour. Coyote
+watches for that: every 30 seconds it reads the host's interface addresses (loopback and link-local left out) and,
+with a `local` rnsd, rnsd's TCP client interfaces from the same stats call the LAN count uses. When the addresses
+change, or one of rnsd's upstream TCP connections comes back online after being down, it announces once at once and
+prints `[mesh:relay] This host's network changed; announced so other sessions can find this one again` or
+`[mesh:relay] <interface> reconnected upstream; announced so other sessions can find this one again`. These greetings
+share the limit of four an hour that a relay reconnect has, and do not move the heartbeat.
+
 ## Joining with some interfaces down
 
 `.mesh on` joins every configured interface on its own. With at least one up, the node is on: the summary is printed
