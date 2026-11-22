@@ -253,15 +253,17 @@ Not every command typed during a turn is held. Each falls in one of three classe
 * **At once**: commands that only read, and the `.edit` commands for files the next turn reads. They run straight
   away, beside the turn, on a copy of the state the turn started with, and show their output in the transcript as
   they would with no turn running. They never enter the `pending` strip. One runs at a time; another typed meanwhile
-  runs after it. A reply still streaming goes on below their output, so its latest text stays in view.
+  runs after it. A reply still streaming goes on below their output, so its latest text stays in view. Esc cancels
+  the one running, with the turn if one still runs, and the next typed runs in its place.
 * **Next turn**: `.set` and `.reasoning`, except the `.set` keys the table queues. The setting is checked straight
   away on that copy. A bad one shows the error it would show with no turn running; a good one shows
   `<line> applies from the next turn`. When the turn ends, interrupted or not, the settings taken this way are
   applied in the order typed, before any held line runs. One that fails then shows a notice naming it. Quitting
   drops them.
 * **Queued**: commands that change the agent, session, role, model, RAG, tools or conversation, or that ask
-  questions while they run, and `.set` for a key that starts or stops MCP servers, asks an MCP server for its tools
-  or saves the RAG. They are held like a prompt and run as a turn of their own when the turn ends.
+  questions while they run, and `.set` for a key that starts or stops MCP servers, asks an MCP server for its tools,
+  saves the RAG or changes how lines are read. They are held like a prompt and run as a turn of their own when the
+  turn ends.
 
 A line no row names, such as a macro or a `!` shell line, is queued. With no turn running, every command runs as a
 turn of its own, as it always does.
@@ -302,6 +304,7 @@ turn of its own, as it always does.
 | `.set mcp_tools.`    | Queued    | asks the MCP server for its tools              |
 | `.set rag_top_k`     | Queued    | saves the RAG                                  |
 | `.set rag_reranker_model` | Queued | saves the RAG                                |
+| `.set command_prefix` | Queued   | changes how lines are read                     |
 | `.reasoning`         | Next turn |                                                |
 | `.authenticate`      | Queued    | asks questions while it runs                   |
 | `.mcp auth`          | Queued    | asks questions while it runs                   |
@@ -446,7 +449,7 @@ session command (`.session`, `.agent <name>`, `.fork`, `.undo`, `.empty session`
 top border and its keys, ending in `Esc = close`, on its bottom one. It lists one row per agent and background job
 the session still tracks, with its state (running, finished, completed or failed), then one row per question a
 spawned agent is waiting on you to answer (`(no tasks and no questions)` when there is nothing). The rows follow the
-running turn.
+running turn. On a narrow frame the ids lose their start before any state is cut.
 
 * `x` cancels the highlighted agent or job.
 * `o` opens the highlighted task in the transcript view: an agent's own session, or a job's row in the transcript.
