@@ -35,7 +35,16 @@ From top to bottom:
 * **Transcript.** Everything the session said: your lines, the model's replies rendered as markdown, notices, and one
   row per tool call, background job and spawned agent. A row can be opened to show the output its call printed (the
   last lines of it; the [transcript view](#transcript-view) shows all of it). The todo panel (`Ctrl+X`) sits beside
-  the transcript on a wide terminal and takes its place on a narrow one.
+  the transcript on a wide terminal and takes its place on a narrow one. A list longer than the panel scrolls:
+  `Alt+PageUp` and `Alt+PageDown` move it a page, and the mouse wheel over it a line; its top border then reads
+  `(+N above)` and its bottom border `(+N below)` for the lines out of view.
+  A command's table (`.list skills`, for one) is drawn to fit the transcript's width: a long cell wraps inside its
+  column. A table keeps the width it was drawn at when the terminal is resized later.
+  A session resumed at launch (`-s <name>`), or with `.session <name>` or `.agent <name> <session>`, shows its whole
+  history, as the REPL prints it: each of your lines, each reply and each saved tool call as rows like the live
+  ones, the compressed part first under a divider of its own, and `--- previous conversation ---` under the last.
+  However long the history, only the rows on screen are laid out, so it opens quickly; scrolling up reaches the very
+  first message.
   Until the first line is sent the transcript shows the welcome card: the version, the model and a few hints, with an
   ASCII coyote's head beside it. The coyote is left out on a terminal narrower than 80 columns or too short for it;
   a short terminal also drops the card's hints, the interrupt tip first, but keeps its border, the version and the
@@ -61,8 +70,9 @@ From top to bottom:
   `mouse scroll` while the TUI takes the mouse, `mouse select` while `Alt+M` has handed it to the terminal. On a
   narrow terminal the left side is cut short first, so the mouse mode always shows whole.
 
-The mouse wheel scrolls the transcript, or the transcript view or the key help when one is open, and moves the
-highlight in the tasks pop-up. A left click on a tool, job or agent row opens or closes it.
+The mouse wheel scrolls the transcript, or the todo panel when the pointer is over it, or the transcript view or the
+key help when one is open, and moves the highlight in the tasks pop-up. A left click on a tool, job or agent row
+opens or closes it.
 
 `Alt+M` switches the mouse off and on again. With it off, the terminal gets the mouse back for its own text selection,
 and the wheel and clicks no longer reach the TUI; every return to the screen (after `Ctrl+Z`, the editor or a `!`
@@ -108,6 +118,7 @@ Keys).
 | Anywhere      | `Alt+M`                           | Switch the mouse between scrolling the TUI and selecting text in the terminal                                  |
 | Transcript    | `Ctrl+X`                          | Show or hide the todo panel                                                                                    |
 | Transcript    | `PageUp`, `PageDown`              | Scroll the transcript a page                                                                                   |
+| Transcript    | `Alt+PageUp`, `Alt+PageDown`      | Scroll the todo panel a page while it is open; with it hidden, the transcript                                  |
 | Transcript    | `Shift+Up`, `Shift+Down`          | Scroll the transcript a line                                                                                   |
 | Transcript    | `End`                             | Jump back to the bottom, when scrolled away from it                                                            |
 | Transcript    | `Alt+C`                           | Copy the focused tool row's whole output, or the newest open row's, to the clipboard                           |
@@ -135,8 +146,8 @@ Keys).
 | Composer      | `Alt+Up`                          | Take the newest queued line back into the composer                                                             |
 | Composer      | `Ctrl+Up`, `Ctrl+Down`            | Focus the previous or next transcript row                                                                      |
 | Composer      | `Shift+G`                         | Jump back to the bottom, when scrolled away from it and the composer is empty                                  |
-| Composer      | `Esc`                             | Interrupt the running turn; else clear the row focus; two within a second on an empty composer (under vi bindings, from Vim mode) open the rewind picker when there is an exchange to go back to |
-| Composer      | `Ctrl+C`                          | Interrupt the running turn; else clear the composer; on an empty composer, quit                                |
+| Composer      | `Esc`                             | Interrupt the running turn and send the held lines next; else clear the row focus; two within a second on an empty composer (under vi bindings, from Vim mode) open the rewind picker when there is an exchange to go back to |
+| Composer      | `Ctrl+C`                          | Interrupt the running turn and drop the held lines; else clear the composer; on an empty composer, quit                                |
 | Composer      | `Ctrl+D`                          | Quit on an empty composer; otherwise delete forward                                                            |
 | Composer      | `Ctrl+U`                          | Cut from the cursor to the start of its line; at the start of a line, join it to the line above               |
 | Composer      | `Ctrl+_`, `Ctrl+/`, `Ctrl+7`, `Ctrl+Shift+-` | Undo                                                                                                           |
@@ -154,6 +165,7 @@ Keys).
 | Roster        | `Down`, `j`, `Tab`                | Move the highlight down                                                                                        |
 | Roster        | `x`                               | Cancel the highlighted task                                                                                    |
 | Roster        | `o`                               | Show the highlighted task in the transcript view                                                               |
+| Roster        | `t`                               | Pick a thread to show in the transcript view                                                                   |
 | Roster        | `Enter`                           | Answer the highlighted question                                                                                |
 | Roster        | `Ctrl+T`                          | Open the transcript view                                                                                       |
 | Roster        | `Esc`, `Ctrl+C`, `Ctrl+D`, `Alt+T` | Close the tasks pop-up                                                                                        |
@@ -246,8 +258,13 @@ so a selection cannot be cut: use `Ctrl+K` then `Ctrl+Y` to kill and yank. `Ctrl
 prompt is offered to the model at its next tool call; once the model has it, it leaves the strip and appears in the
 transcript as a dim `> <text> (sent mid-turn)` line. A held command, and any prompt the model did not pick up, is
 sent on its own when the turn ends. `Alt+Up` takes the newest held line back into the composer to edit (a draft
-already in the composer takes its place in the queue). Interrupting the turn, or quitting, drops every held line
-with `Dropped <n> queued line(s)`.
+already in the composer takes its place in the queue).
+
+A held prompt does not stop a tool that is running: it reaches the model when the tool returns. The exception is a
+wait on background work: while the model is in `agent__collect`, `agent__wait`, `job__collect` or `job__wait`, a held
+prompt ends the wait at once and reaches the model with it, and the agents and jobs waited on keep running for the
+model to collect later. `Esc` interrupts the turn, stopping a running tool, and sends the held lines straight away
+as the next turn. `Ctrl+C`, or quitting, interrupts and drops every held line with `Dropped <n> queued line(s)`.
 
 Not every command typed during a turn is held. Each falls in one of three classes:
 
@@ -273,6 +290,7 @@ turn of its own, as it always does.
 |----------------------|-----------|------------------------------------------------|
 | `.help`              | At once   |                                                |
 | `.keys`              | At once   |                                                |
+| `.threads`           | At once   |                                                |
 | `.info`              | At once   |                                                |
 | `.info role`         | At once   |                                                |
 | `.info session`      | At once   |                                                |
@@ -456,6 +474,8 @@ running turn. On a narrow frame the ids lose their start before any state is cut
 * `o` opens the highlighted task in the transcript view: an agent's own session, or a job's row in the transcript.
   Closing the transcript view brings the pop-up back with the same row highlighted, so you know you are still in it.
   `Ctrl+T` does the same for the root thread.
+* `t` opens the transcript view on its thread picker, as `Ctrl+T` then `Tab` would; closing the transcript view
+  brings the pop-up back the same way.
 * `Enter` on a question opens it as a prompt modal; your answer is sent to the agent as its reply. A question whose
   agent has gone away is dropped from the list, and a reply to it is reported as a warning.
 * `Esc` closes it. A question from a tool or agent arriving while it is open closes it too.
@@ -472,6 +492,11 @@ tool, job and agent row open on everything its calls printed. It moves like `les
 text, and `Tab` opens the thread picker, which lists the root thread and every child session of this run with its
 status. A child that started in this TUI is listed too before its session is on disk, and after it finished, while
 the tasks pop-up still lists it.
+
+The `.threads` command (spelled with the active command prefix) opens the thread picker straight away, between turns
+or while one runs, with or without a thread running. Like `.keys` it belongs to the TUI: the REPL does not know it,
+the command palette does not list it, and an enabled macro named `threads` wins over it. Only the command alone
+opens the picker, and it is kept in this session's history only.
 
 Choosing a child shows its thread read-only. Its replies come from its saved session, read again each time the child
 saves it, at its next checkpoint. Its tool calls show live, as they run: each is a tool row like the transcript's,
