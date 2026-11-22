@@ -70,7 +70,8 @@ command) keeps the choice. The TUI starts with the mouse on.
 
 `Alt+C` copies the whole output of the focused tool, job or agent row, escapes stripped, or with no row focused that
 of the newest open row. It goes to the system clipboard, or, where there is none (over SSH, say), to the terminal
-through an OSC 52 request. An OSC 52 request carries at most the last 100,000 bytes, since many terminals drop more.
+through an OSC 52 request. An OSC 52 request carries at most the last 75,000 bytes of text (100,000 once encoded),
+since many terminals drop more, and it starts at a whole line. `.copy` copies the last reply the same way.
 Once the copy is done, a notice says where it went and how many lines it took, whether only the last lines fit the
 terminal's request, and whether the oldest part of a long output was already dropped.
 
