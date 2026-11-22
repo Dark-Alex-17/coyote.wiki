@@ -29,7 +29,7 @@ one tool call. There is no agent context inside a job for anything else to run a
 |------|---------|
 | `job__start` | Run a whitelisted tool call in the background. Returns a `job_<hex>` id immediately. |
 | `job__check` | Non-blocking status probe: status, elapsed time, and a tail of output captured so far. Never consumes the result. |
-| `job__collect` | Block until the job finishes, then return its result and remove the job. The single retrieval verb. Results over 50k chars are tail-capped by default; `full_result: true` skips the cap, `tail_lines: N` keeps only the last N lines. |
+| `job__collect` | Block until the job finishes, then return its result and remove the job. The single retrieval verb. Results over 50k chars are tail-capped by default; `full_result: true` skips the cap, `tail_lines: N` keeps only the last N lines. A line the user sends under the TUI returns `{"status":"user_message"}` and leaves the job running. |
 | `job__wait` | Block until ANY of the given jobs (default: every job you started) finishes, or until `timeout_secs` passes. Returns immediately if one is already finished. Consumes nothing: it lists the finished ids, each with its exact collect command in `next_action`, plus the still-running and unknown ids. An agent id lands under `unknown`; wait for agents with `agent__wait`. |
 | `job__cancel` | Kill the job's process group (SIGTERM, then SIGKILL after a 5s grace) and discard the handle. Returns partial output. |
 | `job__list` | List registered jobs with status, elapsed time, and bytes of output captured. |
@@ -46,11 +46,14 @@ It responds immediately:
 }
 ```
 
-`job__wait` answers with a `status` of `ready`, `timeout`, `interrupted`, `pending` or `none`, and each entry under
-`ready` carries an `outcome` of `success` or `failed` (a job whose task panicked counts as `failed`, as `job__collect`
+`job__wait` answers with a `status` of `ready`, `timeout`, `interrupted`, `pending`, `user_message` or `none`, and
+each entry under `ready` carries an `outcome` of `success` or `failed` (a job whose task panicked counts as `failed`,
+as `job__collect`
 reports it). Omit `ids` to watch every job you started; `timeout_secs: 0` checks once and returns, omitting it (or
 passing a value too large to represent) means no deadline, a negative or non-number value is an error, and `none`
-means there was nothing to wait for. A ready result looks like this:
+means there was nothing to wait for. `user_message` comes only under the [TUI](TUI#queued-input): you sent a line
+while the wait ran, the line rides along in the result, and the jobs keep running; `job__collect` answers the same
+way. A ready result looks like this:
 
 ```json
 {

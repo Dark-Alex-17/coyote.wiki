@@ -44,7 +44,7 @@ From top to bottom:
   history, as the REPL prints it: each of your lines, each reply and each saved tool call as rows like the live
   ones, the compressed part first under a divider of its own, and `--- previous conversation ---` under the last.
   However long the history, only the rows on screen are laid out, so it opens quickly; scrolling up reaches the very
-  first message.
+  first message. `.redraw session` says the transcript already shows the history rather than adding it again.
   Until the first line is sent the transcript shows the welcome card: the version, the model and a few hints, with an
   ASCII coyote's head beside it. The coyote is left out on a terminal narrower than 80 columns or too short for it;
   a short terminal also drops the card's hints, the interrupt tip first, but keeps its border, the version and the
@@ -265,6 +265,7 @@ wait on background work: while the model is in `agent__collect`, `agent__wait`, 
 prompt ends the wait at once and reaches the model with it, and the agents and jobs waited on keep running for the
 model to collect later. `Esc` interrupts the turn, stopping a running tool, and sends the held lines straight away
 as the next turn. `Ctrl+C`, or quitting, interrupts and drops every held line with `Dropped <n> queued line(s)`.
+A line typed after `Esc`, while the turn is still stopping, joins the held lines.
 
 Not every command typed during a turn is held. Each falls in one of three classes:
 
