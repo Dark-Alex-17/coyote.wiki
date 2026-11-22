@@ -57,8 +57,9 @@ From top to bottom:
   the queued lines, the command palette, history search or the rewind picker. A question from a tool or agent takes
   the composer's place inside the same rules, as a [prompt modal](#prompt-modal), until it is answered.
 * **Footer.** The active agent or role, the model, the session (or `no session`), `agents <n>` and `jobs <n>`, with
-  the REPL's usage line (tokens, cost, reasoning level) on the right. Last on the left is the mouse mode:
-  `mouse scroll` while the TUI takes the mouse, `mouse select` while `Alt+M` has handed it to the terminal.
+  the mouse mode and then the REPL's usage line (tokens, cost, reasoning level) on the right. The mouse mode reads
+  `mouse scroll` while the TUI takes the mouse, `mouse select` while `Alt+M` has handed it to the terminal. On a
+  narrow terminal the left side is cut short first, so the mouse mode always shows whole.
 
 The mouse wheel scrolls the transcript, or the transcript view or the key help when one is open, and moves the
 highlight in the tasks pop-up. A left click on a tool, job or agent row opens or closes it.
@@ -69,8 +70,9 @@ command) keeps the choice. The TUI starts with the mouse on.
 
 `Alt+C` copies the whole output of the focused tool, job or agent row, escapes stripped, or with no row focused that
 of the newest open row. It goes to the system clipboard, or, where there is none (over SSH, say), to the terminal
-through an OSC 52 request. A notice says how many lines were copied, and whether the oldest part of a long output
-was already dropped.
+through an OSC 52 request. An OSC 52 request carries at most the last 100,000 bytes, since many terminals drop more.
+Once the copy is done, a notice says where it went and how many lines it took, whether only the last lines fit the
+terminal's request, and whether the oldest part of a long output was already dropped.
 
 # Keys
 
@@ -251,13 +253,15 @@ Not every command typed during a turn is held. Each falls in one of three classe
 * **At once**: commands that only read, and the `.edit` commands for files the next turn reads. They run straight
   away, beside the turn, on a copy of the state the turn started with, and show their output in the transcript as
   they would with no turn running. They never enter the `pending` strip. One runs at a time; another typed meanwhile
-  runs after it.
-* **Next turn**: `.set` and `.reasoning`. The setting is checked straight away on that copy. A bad one shows the
-  error it would show with no turn running; a good one shows `<line> applies from the next turn`. When the turn
-  ends, interrupted or not, the settings taken this way are applied in the order typed, before any held line runs.
-  One that fails then shows a notice naming it. Quitting drops them.
+  runs after it. A reply still streaming goes on below their output, so its latest text stays in view.
+* **Next turn**: `.set` and `.reasoning`, except the `.set` keys the table queues. The setting is checked straight
+  away on that copy. A bad one shows the error it would show with no turn running; a good one shows
+  `<line> applies from the next turn`. When the turn ends, interrupted or not, the settings taken this way are
+  applied in the order typed, before any held line runs. One that fails then shows a notice naming it. Quitting
+  drops them.
 * **Queued**: commands that change the agent, session, role, model, RAG, tools or conversation, or that ask
-  questions while they run. They are held like a prompt and run as a turn of their own when the turn ends.
+  questions while they run, and `.set` for a key that starts or stops MCP servers, asks an MCP server for its tools
+  or saves the RAG. They are held like a prompt and run as a turn of their own when the turn ends.
 
 A line no row names, such as a macro or a `!` shell line, is queued. With no turn running, every command runs as a
 turn of its own, as it always does.
@@ -292,6 +296,12 @@ turn of its own, as it always does.
 | `.sources rag`       | At once   |                                                |
 | `.skill loaded`      | At once   |                                                |
 | `.set`               | Next turn |                                                |
+| `.set skills_enabled` | Queued   | starts or stops MCP servers                    |
+| `.set enabled_mcp_servers` | Queued | starts or stops MCP servers                 |
+| `.set mcp_server_support` | Queued | starts or stops MCP servers                  |
+| `.set mcp_tools.`    | Queued    | asks the MCP server for its tools              |
+| `.set rag_top_k`     | Queued    | saves the RAG                                  |
+| `.set rag_reranker_model` | Queued | saves the RAG                                |
 | `.reasoning`         | Next turn |                                                |
 | `.authenticate`      | Queued    | asks questions while it runs                   |
 | `.mcp auth`          | Queued    | asks questions while it runs                   |
@@ -461,10 +471,11 @@ the tasks pop-up still lists it.
 
 Choosing a child shows its thread read-only. Its replies come from its saved session, read again each time the child
 saves it, at its next checkpoint. Its tool calls show live, as they run: each is a tool row like the transcript's,
-folded, with its status and time, and a call from before the TUI started shows as a folded row that says `ok` with no
-time. A graph agent shows a row per node it ran, in start order, with the tool calls it made folded under it.
+folded, with its status and time, and a call from before the TUI started shows as a folded row that says `done` with
+no time. A graph agent shows a row per node it ran, in start order, with the tool calls it made folded under it.
 `Ctrl+Up` and `Ctrl+Down` move a focus through these rows, and `Enter` or a left click opens or closes one, showing
-the call and the tail of its output.
+everything the call printed; an open node row shows each of its calls with its own status. Find (`/`) searches the
+rows that are open. A call still running when its child ends shows as failed, with why the child ended.
 
 The transcript view keeps at most 4 MiB of output per call and 32 MiB over all calls. Past either cap the oldest
 output goes first, and the call's text starts with a line saying how many bytes were not kept.
