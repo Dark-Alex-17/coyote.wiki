@@ -155,6 +155,7 @@ Keys).
 | Composer      | `Ctrl+U`                          | Cut from the cursor to the start of its line; at the start of a line, join it to the line above               |
 | Composer      | `Ctrl+_`, `Ctrl+/`, `Ctrl+7`, `Ctrl+Shift+-` | Undo                                                                                                           |
 | Composer      | `Ctrl+O`                          | Edit the composer text in your editor (not during a turn)                                                      |
+| Composer      | `Ctrl+V`, `Alt+V`                 | Attach the image on the clipboard as an `[Image #N]` placeholder; text on the clipboard is pasted as text      |
 | Composer      | `Ctrl+R`                          | Search the input history                                                                                       |
 | Composer      | `Ctrl+T`                          | Open the transcript view                                                                                       |
 | Composer      | `Alt+T`                           | Open the tasks pop-up (the roster)                                                                             |
@@ -232,6 +233,15 @@ file (when `save_shell_history` is on). It sits between two horizontal rules, wr
 bindings set by `keybindings`; under vi bindings it starts in Vim insert mode and shows `NORMAL` in Vim mode. Pasted
 text goes in as typed, line breaks included.
 
+Images attach as they do in the [REPL](REPL#pasting-images). `Ctrl+V` or `Alt+V` reads the system clipboard and puts
+an `[Image #N]` placeholder at the cursor for each image on it; the image is sent where its placeholder stands. A
+dragged or pasted image path, and `.file`, work as in the REPL too. `Backspace` right after a placeholder, or `Delete`
+right before one, removes the whole placeholder, and its image is not sent; a number with no pasted image behind it
+is edited as plain text. On a model without vision support the paste is refused between turns; during a turn it is
+taken, and the send refuses it. The placeholders last for one line: sending it, `Ctrl+C` or recalling a history entry
+drops them. A line with placeholders is not [queued](#queued-input) during a turn: it stays in the composer with a
+notice, and `Enter` sends it once the turn has ended.
+
 ## Editing keys
 
 Keys the [keys table](#keys) does not take go to the text area, in the composer and in a question's text field
@@ -239,7 +249,7 @@ alike. The key help lists them, with the table's `Ctrl+U` and undo keys, under "
 
 * `Left`, `Right`, `Ctrl+F`: move a character; `Ctrl+Left`, `Ctrl+Right`, `Alt+B`, `Alt+F`: move a word.
 * `Up`, `Down`, `Ctrl+P`, `Ctrl+N`: move a line in a multi-line draft; `Alt+[`, `Alt+]`, `Alt+P`, `Alt+N`: move a
-  paragraph; `Alt+V`, `Ctrl+V`: move a page.
+  paragraph.
 * `Home`, `End`, `Ctrl+E`: start or end of the line; `Alt+<`, `Alt+>`: start or end of the draft.
 * `Tab`: indent with spaces, except on a command line, where it is the palette's.
 * `Backspace`, `Delete`: delete before or under the cursor; `Ctrl+D` deletes forward too when the composer has text.
