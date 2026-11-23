@@ -445,6 +445,22 @@ share one limit of four an hour, the same number a relay reconnect is held to, a
 network change, the next poll that finds rnsd's upstream online announces once more, since that connection may still
 have been down, or have dropped and come back between two polls, when the change was greeted.
 
+A move also leaves stale routes behind. Reticulum keeps one route per destination and replaces it only for one with no
+more hops, so after a move rnsd still holds the one-hop route it learned over the interface that is now down, and the
+live longer route over the one that is up never displaces it on its own. Coyote treats a route as stale when the
+interface it was learned over is down, has come back since the route was learned, or cannot be told. When a link over
+a stale route fails, Coyote drops the route (in rnsd's table as well as its own), asks the network for a new one once,
+and tries the link once more before it reports anything; a command you typed says
+`The route to <user> / <session> looked stale; asking the network for a new one...` while it does. After a network
+change, or one of rnsd's upstreams coming back, every route over that interface counts as stale before its next
+request, so that request asks the network first instead of waiting out a dead link. When an upstream comes back, the
+trusted sessions and the propagation nodes reached the long way round over another interface are asked for once more,
+so a laptop back on its LAN stops routing through the public hub without waiting for their hourly announces. A route
+over an interface that is up always wins over one over an interface that is down, whatever their hops. `rnpath -d` is
+no longer needed after a move. A first contact, a route learned just before, gets the same one extra try without the
+drop, since a link to a far session (several hops, a public gateway) can take longer than the link timeout the first
+time.
+
 ## Joining with some interfaces down
 
 `.mesh on` joins every configured interface on its own. With at least one up, the node is on: the summary is printed

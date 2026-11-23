@@ -449,6 +449,14 @@ answer within 5 s" refusal does the same: `.mesh access ask`, `.mesh files reque
 That peer then reads `no route` in `.mesh people list` until a link to it comes up or it announces again, and the next
 request to it waits on a path request only when you typed it, and then for at most 2 s; a request the model or a
 background fetch makes does not wait at all.
+A route that rests on an interface that is down, or that came back since the route was learned, is not simply waited
+out: the command says `The route to <user> / <session> looked stale; asking the network for a new one...`, the route
+is dropped and asked for once, and the link is tried once more before anything is reported (see
+[Moving between networks](Mesh-Deployment#moving-between-networks)). A first contact, a route learned or asked for just
+before the link, is tried once more as well, and when that try fails too the error is
+``No mesh link to <user> / <session> came up within <n> s. Far peers (several hops, a public gateway) can take longer; try once more. `.mesh people list` shows when it was last heard.``
+It never says the session may have left: a stale route or a slow first link says nothing of where the session is. A
+post or a sync with a propagation node gets the same recovery; its stale line names the node as `propagation node <hash>`.
 A session of yours on this computer that has ended (its row reads `you / <session> (ended)`, as after the process was
 killed) is not asked at all, by its name or by its hash, since its process is gone even while a relay still holds its
 path: `<user> / <session> ended (its process on this computer is gone), so it cannot answer; .mesh people list shows your running sessions.`
