@@ -45,10 +45,13 @@ From top to bottom:
   ones, the compressed part first under a divider of its own, and `--- previous conversation ---` under the last.
   However long the history, only the rows on screen are laid out, so it opens quickly; scrolling up reaches the very
   first message. `.redraw session` says the transcript already shows the history rather than adding it again.
-  Until the first line is sent the transcript shows the welcome card: the version, the model and a few hints, with an
-  ASCII coyote's head beside it. The coyote is left out on a terminal narrower than 80 columns or too short for it;
-  a short terminal also drops the card's hints, the interrupt tip first, but keeps its border, the version and the
-  model.
+  Until the first line is sent the transcript shows the welcome card: a "coyote" wordmark in ASCII letters, centred,
+  and under it a slim box, with no blank rows, holding the version and the model and a few hints. Once the screen
+  is up a bright band sweeps the wordmark from left to right, revealing it, for about a second and a half; a key, a
+  paste or a click settles it at once, a resize does not, and under `NO_COLOR` it does not run. A short terminal
+  gives up the box's hints before the wordmark, the interrupt tip leading, but keeps the box's border, the version
+  and the model; a terminal narrower than the wordmark leaves it out. At 40x20 the wordmark and the box both show,
+  the box without the tip.
 * **Rule.** A horizontal line under the transcript, so its last line never reads as part of the row below.
 * **Status row.** While a turn runs: a turning braille frame, then `Working . <time> . <tool>` while a tool runs,
   `Thinking for <time>`, or `<activity> . <time>` (`Working . <time>` when nothing more specific is going on),
@@ -532,6 +535,8 @@ The TUI takes its colors from the REPL and from the markdown `theme`, so the two
 * The completion popup and the typed command use the REPL's command colors.
 * The rule under the transcript takes the theme's horizontal-rule color, and the key help's headings and the todo
   goal take its heading color.
+* The welcome wordmark is bold in the theme's heading color; its startup sweep draws its band in white, the letters
+  it has yet to reach dim.
 * The status row draws what the turn is doing (`Working . <time> . <tool>`) dim in one color, the turning frame in
   front of it in the same color undimmed, and `Esc to interrupt` in another. A running row's frame takes that color
   too.
