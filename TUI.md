@@ -543,8 +543,9 @@ The TUI takes its colors from the REPL and from the markdown `theme`, so the two
 
 * Tool, job and agent rows use the colors of the REPL's `Call <tool> {args}` line.
 * The completion popup and the typed command use the REPL's command colors.
-* The rule under the transcript takes the theme's horizontal-rule color, and the key help's headings and the todo
-  goal take its heading color.
+* Every separator rule (the ones above and below the status row, the one under the composer, and the two around a
+  question) is bold, white on a dark theme and black on a light one; under `NO_COLOR` it stays bold with no color.
+* The key help's headings and the todo goal take the theme's heading color.
 * The welcome wordmark is bold in the theme's heading color; its startup sweep draws its band in white, the letters
   it has yet to reach dim.
 * The status row draws what the turn is doing (`Working . <time> . <tool>`) dim in one color, the turning frame in
