@@ -311,7 +311,7 @@ parse_input:
 
 You do not need to (and should not) put `initial_prompt` in `initial_state` as it is overwritten by the dispatcher,
 and `inputs.initial_prompt` on a parent's agent node is rejected (see
-[Passing state into a child graph agent](#passing-state-into-a-child-graph-agent-inputs)).
+[Passing state into a child agent](#passing-state-into-a-child-agent-inputs)).
 
 ### `{{previous_turns}}`: Automatically Seeded Under a Session
 
@@ -378,8 +378,8 @@ research_topic:
   timeout: 600                    # optional, seconds; default 300, 0 = no bound
   max_attempts: 2                 # optional; retry transient child failures (default 1)
   fallback: report_unavailable    # optional; route here when the child ultimately fails
-  inputs:                         # optional; only when the child is a GRAPH agent
-    max_parallel: "{{inner_width}}"  # seeds the child's initial_state (see below)
+  inputs:                         # optional; graph state keys and/or declared variables
+    max_parallel: "{{inner_width}}"  # seeds the child's initial_state or variable (see below)
   teammates: false                # optional; peer messaging with concurrent siblings (see below)
   state_updates:
     findings: "{{output}}"
@@ -423,22 +423,24 @@ research_topic:
   branch-local.
 - **`state_updates`:** Map of `state_key: "{{template}}"`. The child agent's
   final text is available inside this map as `{{output}}`.
-- **`inputs`:** Map of `child_state_key: "{{template}}"`. Each value is
-  interpolated against the **parent's** state and the resolved map is overlaid
-  on the child graph agent's `initial_state` before its first node runs. Only
-  valid when `agent` names a graph agent (one with a `graph.yaml`). See
-  [Passing state into a child graph agent](#passing-state-into-a-child-graph-agent-inputs).
+- **`inputs`:** Map of `key: "{{template}}"`. Each value is interpolated
+  against the **parent's** state. A graph agent gets the resolved map overlaid
+  on its `initial_state` before its first node runs; a key that names one of
+  the child's declared variables (graph or config agent) is also seated as
+  that variable. A config agent (`config.yaml`, no `graph.yaml`) takes only
+  its declared variables. See
+  [Passing state into a child agent](#passing-state-into-a-child-agent-inputs).
 - **`teammates`:** Opt-in peer messaging. When `true` and this node runs
   concurrently with other flagged agent nodes (as branches of one `map`
   fan-out, or alongside other `teammates: true` agent nodes in the same
   super-step), the sibling sub-agents can message each other during the
   run. See [Teammate messaging in fan-outs](#teammate-messaging-in-fan-outs).
 
-### Passing state into a child graph agent (inputs)
+### Passing state into a child agent (inputs)
 
-`prompt:` is the only thing an agent node hands to a config-only child. When
-the child is itself a **graph agent**, `inputs:` lets the parent seed any key
-of the child's `initial_state` as well:
+Besides `prompt:`, an agent node can hand its child values through `inputs:`.
+When the child is a **graph agent**, `inputs:` seeds any key of the child's
+`initial_state`:
 
 ```yaml
 research:
@@ -459,10 +461,40 @@ winning:
 2. the resolved `inputs` map (keys the child never declared are simply added);
 3. `initial_prompt`, which the dispatcher always sets from `prompt:`.
 
-Nothing is validated against the child's YAML, and nothing about `inputs`
-persists past the child's executor start: the child sees an ordinary
+As graph state, a key is not validated against the child's YAML and does not
+persist past the child's executor start: the child sees an ordinary
 `initial_state` and runs exactly as if those values had been written in its
-own file.
+own file. Keys seated as variables are different: a child's session records
+them, see **On resume** below.
+
+**Variables.** A child inherits the variables its parent runs with (the ones
+the parent was started or spawned with, not the parent's declared defaults).
+An `inputs` key that names one of the child's declared `variables:` is also
+seated as that variable, overriding the inherited value: strings stay as
+they are, other JSON values are serialized, and `null` leaves the inherited
+value in place. The child's `LLM_AGENT_VAR_*` environment and its own
+children see the seated value.
+
+A **config agent** (`config.yaml`, no `graph.yaml`) has no graph state, so it
+takes only its declared variables as `inputs:`. Naming a variable it does not
+declare, or an empty `inputs:` map, is an error (see below). On a graph agent
+`inputs: {}` is a no-op, and a key that is not a declared variable only seeds
+state.
+
+**On resume.** A child resumed on a stored session (an `agent_session`, or a
+`session_id` passed to `agent__spawn`) re-resolves each declared variable
+rather than taking the stored set wholesale. The session records which keys
+were given explicitly (the node's `inputs:`, the spawn's `variables`), and
+the order is: this run's explicit value, then the stored explicit value,
+then the inherited value, then the declared default, then the stored value
+(only when nothing else gives one). An agent node re-gives its `inputs:` on
+every run, so they win over whatever the session stored. A session stored
+before explicit keys were recorded is read as all explicit, so it keeps its
+stored values. The resumed child hands its own children the inherited
+variables overlaid with its explicit ones, as a fresh spawn does. When the
+re-resolved values differ from the stored ones, its instructions are
+re-rendered from the re-resolved values, and the stored System row with
+them, so the prompt names this run's values rather than the stored ones.
 
 **Typing rule.** Every value is a template against the *parent's* state,
 resolved strictly (a missing key fails the node before the child starts, with
@@ -482,20 +514,28 @@ resolved strictly (a missing key fails the node before the child starts, with
   transient completion binding is removed again once its templates render)
   instead of handing the child `x: null`.
 
-**Two things are rejected**, both at load time by the validator and again at
-runtime for graphs running with `validate_before_run: false`. The validator
-messages below name the node; the runtime guards name the agent instead
-(`agent '<name>' has no graph.yaml; ...` / `agent '<name>': `inputs.initial_prompt`
-is reserved ...`) and arrive wrapped in the usual `at node '<id>': Agent '<name>'
-failed:` context, so the node is still recoverable from the error chain.
+**What is rejected.** Each check runs at load time in the validator and again
+at runtime for graphs running with `validate_before_run: false`, in the same
+order and with the same message. Only the prefix differs: the validator
+names the node (``agent node '<id>': ``), the runtime names the agent
+(``agent '<name>': ``) and its error arrives wrapped in the usual
+`at node '<id>': Agent '<name>' failed:` context, so the node is still
+recoverable from the error chain.
 
-- `inputs:` on a node whose `agent` has a `config.yaml` but no `graph.yaml`
-  (`agent node '<id>': `inputs:` requires agent '<name>' to be a graph agent
-  (no graph.yaml found)`). Presence is what matters: `inputs: {}` on a
-  config-only agent is still an error, while on a graph agent it is a no-op.
-- An input named `initial_prompt` (`agent node '<id>': `inputs.initial_prompt`
-  is reserved (the dispatcher seeds it from `prompt:`)`). The dispatcher owns
-  that key; put the text in `prompt:`.
+- A reserved key, on any child:
+  `` `inputs.initial_prompt` is reserved (the dispatcher seeds it from `prompt:`) ``
+  and `` `inputs.previous_turns` is reserved (the dispatcher seeds it) ``. The
+  dispatcher owns both; put the text in `prompt:`. A reserved key is
+  reported only as reserved, never also as undeclared.
+- An empty map on a config agent:
+  `` `inputs:` is empty and agent '<name>' has no graph.yaml; a config agent takes only its declared variables as `inputs:` ``.
+- Keys a config agent does not declare, listed sorted and comma-separated:
+  `` `inputs` names variable(s) agent '<name>' does not declare: <keys>; a config agent takes only its declared variables as `inputs:` ``.
+  To pass one, declare it under that agent's `variables:`.
+- A config agent whose `config.yaml` does not parse is reported once, in
+  place of the empty-map and undeclared-key checks (a reserved key is still
+  reported):
+  ``config.yaml of agent '<name>' does not parse, so its declared variables are unknown: <error>``.
 
 `inputs` values are templated reads like any other, so the
 [cross-branch read check](#cross-branch-reads-are-not-visible-gotcha) covers
@@ -1631,7 +1671,7 @@ fan-out at run time; to size the child's, give the child a templated cap
 `initial_state`) and pass the width from the branch's agent node with
 `inputs: {max_parallel: "{{inner_width}}"}`. A lone `{{key}}` input keeps
 the parent's number a number, so the child's cap resolves to an integer.
-See [Passing state into a child graph agent](#passing-state-into-a-child-graph-agent-inputs).
+See [Passing state into a child agent](#passing-state-into-a-child-agent-inputs).
 
 ## Teammate messaging in fan-outs
 
