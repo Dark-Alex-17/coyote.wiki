@@ -562,6 +562,22 @@ Without a theme (`highlight: false`), fixed colors stand in. No distinction reli
 TUI's own colors and keeps bold, dim and underline. The other appearance settings (`highlight`, `theme`, `wrap`,
 `wrap_code`) apply as in the REPL.
 
+## Surfaces
+
+Each region of the screen sits on a background of its own, so the regions read apart. The shades are one blue-grey
+hue; a light theme (`theme: light`) mirrors their lightness. The tokens, in `src/tui/theme.rs`:
+
+| Token            | Dark      | Light     | Drawn under or as                                                       |
+|------------------|-----------|-----------|-------------------------------------------------------------------------|
+| `surface_base`   | `#1e2230` | `#eceff5` | The transcript, the todo panel and the rule under them; the transcript view's text |
+| `surface_raised` | `#2a3042` | `#dde2ec` | The composer and its two rules, the bands above it, a question, the pop-ups |
+| `surface_chrome` | `#161922` | `#f6f7fa` | The status row, the footer, the transcript view's title and hint rows   |
+| `faded`          | `#9aa5bf` | `#56607a` | Text that steps back: an echoed command, a line sent mid-turn, the placeholder, hint labels, queued lines, notices |
+
+Faded text keeps at least a 4.5:1 contrast on the base and the raised surfaces. A terminal without truecolor gets the
+nearest entry of its 256-color palette for each shade. Under `NO_COLOR` no region is filled, and faded text is drawn
+dim instead.
+
 # Windows
 
 * The TUI writes to the console through `WriteConsoleW`, so text outside the console's code page arrives intact, and
