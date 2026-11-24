@@ -195,6 +195,7 @@ Keys).
 | Transcript view | `Tab`                           | Open the thread picker                                                                                         |
 | Transcript view | `Ctrl+Up`, `Ctrl+Down`          | In a child's thread, focus the previous or next tool or node row                                               |
 | Transcript view | `Enter`                         | In a child's thread, open or close the focused row                                                             |
+| Transcript view | `Alt+C`                         | In a child's thread, copy the focused row's whole output to the clipboard                                      |
 | Transcript view | `q`, `Esc`, `Ctrl+C`, `Ctrl+D`, `Ctrl+T` | Close the transcript view                                                                             |
 | Transcript view find | `Enter`                    | Search for the text and close the field, keeping the text for `n` and `N`                                     |
 | Transcript view find | `Backspace`                | Delete the last character                                                                                      |
@@ -542,8 +543,10 @@ Its tool calls show live, as they run: each is a tool row like the transcript's,
 folded, with its status and time, and a call from before the TUI started shows as a folded row that says `done` with
 no time. A graph agent shows a row per node it ran, in start order, with the tool calls it made folded under it.
 `Ctrl+Up` and `Ctrl+Down` move a focus through these rows, and `Enter` or a left click opens or closes one, showing
-everything the call printed; an open node row shows each of its calls with its own status. Find (`/`) searches the
-rows that are open. A call still running when its child ends shows as failed, with why the child ended.
+everything the call printed; a built-in tool prints nothing as it runs, so its row opens on what it returned once the
+child has saved it. An open node row shows each of its calls with its own status. Find (`/`) searches folded rows too
+and opens the one a match is in; `Alt+C` copies the focused row's whole output. A call still running when its child
+ends shows as failed, with why the child ended.
 
 The transcript view keeps at most 4 MiB of output per call and 32 MiB over all calls. Past either cap the oldest
 output goes first, and the call's text starts with a line saying how many bytes were not kept.
