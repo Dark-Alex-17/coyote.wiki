@@ -452,10 +452,12 @@ background fetch makes does not wait at all.
 A route that rests on an interface that is down, or that came back since the route was learned, is not simply waited
 out: the command says `The route to <user> / <session> looked stale; asking the network for a new one...`, the route
 is dropped and asked for once, and the link is tried once more before anything is reported (see
-[Moving between networks](Mesh-Deployment#moving-between-networks)). A first contact, a route learned or asked for just
-before the link, is tried once more as well, and when that try fails too the error is
-``No mesh link to <user> / <session> came up within <n> s. Far peers (several hops, a public gateway) can take longer; try once more. `.mesh people list` shows when it was last heard.``
-It never says the session may have left: a stale route or a slow first link says nothing of where the session is. A
+[Moving between networks](Mesh-Deployment#moving-between-networks)). Over a route that is up and was not just asked
+for, a link that does not come up is reported as it is. A first contact, a link right after a path request was sent,
+is tried once more as well, without dropping the route, and when that try fails too the error is
+``No mesh link to <user> / <session> came up within <n> s. Far sessions (several hops, a public gateway) can take longer; try once more. `.mesh people list` shows when it was last heard.``
+It says the session may have left only when its row says it left: a stale route or a slow first link says nothing of
+where the session is. A
 post or a sync with a propagation node gets the same recovery; its stale line names the node as `propagation node <hash>`.
 A session of yours on this computer that has ended (its row reads `you / <session> (ended)`, as after the process was
 killed) is not asked at all, by its name or by its hash, since its process is gone even while a relay still holds its

@@ -457,9 +457,10 @@ request, so that request asks the network first instead of waiting out a dead li
 trusted sessions and the propagation nodes reached the long way round over another interface are asked for once more,
 so a laptop back on its LAN stops routing through the public hub without waiting for their hourly announces. A route
 over an interface that is up always wins over one over an interface that is down, whatever their hops. `rnpath -d` is
-no longer needed after a move. A first contact, a route learned just before, gets the same one extra try without the
-drop, since a link to a far session (several hops, a public gateway) can take longer than the link timeout the first
-time.
+no longer needed after a move. A route over an interface that is up, and not just asked for, gets no extra try: its
+failure is reported as it is. A first contact, a link right after a path request was sent, gets the same one extra try
+without the drop, since a link to a far session (several hops, a public gateway) can take longer than the link timeout
+the first time.
 
 ## Joining with some interfaces down
 
