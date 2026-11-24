@@ -679,12 +679,13 @@ public network the table fills with strangers' nodes that do not peer with one a
 them is never seen by a machine that fetches from another, so pin your own node when your rnsd reaches a public hub.
 
 To skip that wait of up to an hour, list the node's destination hash under
-[`mesh.propagation_nodes`](Mesh-Configuration#propagation_nodes) in `config.yaml`. At join, and again whenever no
-node is filed when a post or a sync needs one, Coyote sends a path request for each listed hash it does not hold; the
+[`mesh.propagation_nodes`](Mesh-Configuration#propagation_nodes) in `config.yaml`. At join, and again every 30 s
+while a listed node is not filed, whatever strangers' nodes are, Coyote sends a path request for each listed hash it
+does not hold; the
 path response carries the node's announce, which files the node as if it had been heard, and the join-time sync then
 runs. A listed hash that answers as something other than a propagation node, or does not answer, is logged once per
 run and not filed. `.mesh config show` marks the listed nodes `configured` beside their hops and age, and lists one
-that is not filed yet as `(configured, not resolved yet)`. `scripts/mesh-relay.sh --relay` ends by pointing at the key,
+that is not filed yet as `(configured, not resolved yet; asking again every 30 s)`. `scripts/mesh-relay.sh --relay` ends by pointing at the key,
 since a team relay is often the propagation node too.
 
 The shipped node announces every 61 minutes, not every hour or more often. Every relay between it and a Coyote

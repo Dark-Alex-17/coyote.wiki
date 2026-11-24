@@ -68,7 +68,7 @@ mesh:
                                       # propagation node is heard after the node joins (default: 300; 0 = fetch only on `.mesh messaging sync`; at most 31536000); off
                                       # while `announce` is false
   propagation_nodes: []          # Destination hashes (32 hex characters each) of propagation nodes to ask the mesh for by path request at join, and again
-                                 # whenever none is filed at a post or a sync, rather than waiting up to an hour for the node's next announce: a team relay
+                                 # every 30 s while one is not filed, rather than waiting up to an hour for the node's next announce: a team relay
                                  # that is also a propagation node, or a first run before the node's hourly announce; listed nodes are never evicted and
                                  # do not count against the 32 others kept, and while one is filed held mail is posted to and fetched from listed nodes
                                  # only, each synced once per interval (default: [] = none)
@@ -121,7 +121,7 @@ mesh:
 | `request_timeout_secs`       | seconds or null          | `null`           | How long to wait for a peer's answer on `/message`, `/knock`, `/list`, `/access` and `/status`; raises a path's built-in deadline (15 s; 30 s for `/status`) and never lowers one; `null` = each path's own; `/fetch` and the `mesh__peers` status sweep keep theirs. See [Timers](#timers) | 15 to 31536000 when enabled |
 | `link_timeout_secs`          | seconds or null          | `null`           | How long to wait for the link to open and identify before a request on the same five paths; raises the built-in 10 s and never lowers it; `null` = 10. See [Timers](#timers) | 10 to 31536000 when enabled |
 | `propagation_sync_interval_secs` | seconds              | `300`            | Seconds between automatic fetches from a propagation node; the first runs once a node is heard after the join; `0` = only on `.mesh messaging sync`; off while `announce` is false | <= 31536000 when enabled |
-| `propagation_nodes`          | list of hashes           | `[]`             | Propagation nodes asked for by path request at join, and whenever none is filed at a post or a sync, so none waits up to an hour for the node's announce. See [propagation_nodes](#propagation_nodes) | 32 hex characters each when enabled |
+| `propagation_nodes`          | list of hashes           | `[]`             | Propagation nodes asked for by path request at join, and every 30 s while one is not filed, so none waits up to an hour for the node's announce. See [propagation_nodes](#propagation_nodes) | 32 hex characters each when enabled |
 | `fetch.inline_max_bytes`     | bytes                    | `65536`          | Largest file a peer may attach inline to a message; larger files are dropped by the receiver                   | 1 to 98304 when enabled     |
 | `fetch.max_bytes`            | bytes                    | `4194304`        | Largest file this node serves to a peer that fetches it; a larger one is refused                                | 1 to 4194304 when enabled |
 | `fetch.inbox_dir`            | absolute path or null    | `null`           | Where files peers send inline and files this node fetches are staged, under `<inbox_dir>/<instance id>`; `null` = `<cache dir>/mesh/inbox/<instance id>` | absolute when set and enabled |
@@ -229,9 +229,9 @@ therefore reach it only when it runs `.mesh messaging sync`, however often your 
 
 A node hears a propagation node from its announce, and the shipped node announces about once an hour, so a first
 run, or one that has not heard the node within the last day, can wait up to an hour before it can post or sync.
-Listing the node's destination hash here (32 hex characters, either case) skips that wait: at join, and again whenever
-no node is filed when a post or a sync needs one, the node sends a path request for each listed hash it does not hold,
-in the background, so the join never waits on it. The path response carries the node's announce, which files it as if
+Listing the node's destination hash here (32 hex characters, either case) skips that wait: at join, and again every 30 s
+while a listed node is not filed (a post or a sync asks too, no more often), the node sends a path request for each
+listed hash it does not hold, in the background, so nothing waits on it; strangers' nodes being filed does not stop it. The path response carries the node's announce, which files it as if
 it had been heard, and the join-time sync then runs. Use it for a team relay that is also a propagation node, or for a
 first run before the node's hourly announce. A listed hash that answers as something other than a propagation node, or
 does not answer, is logged once per run and not filed. A listed node is also pinned: it is never evicted from the
@@ -242,7 +242,7 @@ by hops for a post and each in turn for the automatic sync, which then runs ever
 asks each of them. Nodes heard but not listed are used only when no listed node is filed, so on a public network held
 mail never goes to a stranger's node that your other machines do not fetch from. `.mesh config show` marks a listed
 node `configured` beside its hops and age,
-for example `(configured, 2 hop(s), 3m ago)`, and lists one not filed yet as `(configured, not resolved yet)`. See
+for example `(configured, 2 hop(s), 3m ago)`, and lists one not filed yet as `(configured, not resolved yet; asking again every 30 s)`. See
 [Propagation nodes](Mesh-Deployment#propagation-nodes).
 
 ## `collision_protection`

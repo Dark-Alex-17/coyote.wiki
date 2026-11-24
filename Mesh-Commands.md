@@ -1200,8 +1200,8 @@ REPL is idle a sync that brought something in prints one `[mesh:propagation] syn
 line (presence, duplicates, discarded, deferred and left-on-the-node counts are added when non-zero; `presence` counts
 the farewells a sync picked up, which mark their sender `left` and never reach the inbox); a sync that found nothing
 prints nothing, and
-a sync that failed prints `[mesh:propagation] sync from <node8> failed: <reason>` once, not again until the reason
-changes or a sync succeeds. `.mesh messaging sync` runs one now, prints
+a sync that failed prints `[mesh:propagation] sync from <node8> failed: <reason>` once per node, however the syncs
+alternate between nodes, not again until that node fails another way or a sync from it succeeds. `.mesh messaging sync` runs one now, prints
 `Asking the nearest propagation node for held messages; Ctrl-C cancels...`, then an empty line, then either
 `Nothing held for you at propagation node <node8>.` or
 `Fetched from propagation node <node8>: N listed, N wanted, N received, N delivered, N duplicates, N discarded, N deferred.`
