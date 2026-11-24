@@ -201,7 +201,10 @@ Keys).
 | Transcript view find | `Esc`, `Ctrl+C`            | Close the field without searching                                                                              |
 | Thread picker | `Up`, `k`                         | Move the highlight up                                                                                          |
 | Thread picker | `Down`, `j`                       | Move the highlight down                                                                                        |
-| Thread picker | `Enter`                           | Show the highlighted thread                                                                                    |
+| Thread picker | `Right`, `l`                      | Unfold the highlighted thread, or go to its first child when it is open                                        |
+| Thread picker | `Left`, `h`                       | Fold the highlighted thread, or go to its parent when it is folded or has no children                          |
+| Thread picker | `Space`                           | Fold or unfold the highlighted thread                                                                          |
+| Thread picker | `Enter`                           | Show the highlighted thread, at any depth                                                                      |
 | Thread picker | `Esc`, `Tab`, `q`, `Ctrl+C`, `Ctrl+D` | Close the picker                                                                                           |
 | Key help      | `Down`, `j`                       | Scroll down a line                                                                                             |
 | Key help      | `Up`, `k`                         | Scroll up a line                                                                                               |
@@ -503,9 +506,29 @@ prompt carries no history of them. The roster keeps them in view, so the TUI lea
 
 `Ctrl+T` opens the transcript view over the whole screen. It starts on the root thread: the transcript with every
 tool, job and agent row open on everything its calls printed. It moves like `less` (see the [keys](#keys)), `/` finds
-text, and `Tab` opens the thread picker, which lists the root thread and every child session of this run with its
-status. A child that started in this TUI is listed too before its session is on disk, and after it finished, while
-the tasks pop-up still lists it.
+text, and `Tab` opens the thread picker.
+
+The thread picker is a pop-up titled `Threads` over the transcript view, three quarters of the screen wide (60 to 100
+columns, less on a narrow screen), with its keys on its bottom border. It holds a tree of every sub-session of this
+run, running or ended, under `main`, the root thread. Each child agent sits under the agent that spawned it, at any
+depth, the way a file tree nests folders (fold arrows left out here):
+
+```
+main
+  review-gauntlet  running  14:02:11  2m 3s  review-gauntlet_20261124_0a1b2c
+    code-review  running  14:02:40  1m 34s  code-review_20261124_3d4e5f
+      file-review  completed  14:02:52  41s  file-review_20261124_6a7b8c
+  coder  completed  14:00:05  1m 58s  coder_20261124_9d0e1f
+```
+
+A row shows the agent, its state, when it was spawned, and how long it has run or ran for, then its session id. The
+running threads come first among their siblings, then the rest, each group oldest first. The state is colored too:
+orange while running, green once completed, red when failed, cancelled or crashed; under `NO_COLOR` the word alone
+says it. On a narrow screen the session id loses its start and then goes, then the times go. A thread with children
+has the tool rows' fold arrow in front of it, pointing down while it is open; a click on the arrow folds or unfolds
+it, and a click elsewhere on a row highlights it. The tree opens with every thread unfolded and keeps its folds while
+the transcript view stays open. A child that started in this TUI is listed before its session is on disk, and after
+it finished.
 
 The `.threads` command (spelled with the active command prefix) opens the thread picker straight away, between turns
 or while one runs, with or without a thread running. Like `.keys` it belongs to the TUI: the REPL does not know it,
@@ -513,7 +536,9 @@ the command palette does not list it, and an enabled macro named `threads` wins 
 opens the picker, and it is kept in this session's history only.
 
 Choosing a child shows its thread read-only. Its replies come from its saved session, read again each time the child
-saves it, at its next checkpoint. Its tool calls show live, as they run: each is a tool row like the transcript's,
+saves it, at its next checkpoint. The title shows where the thread sits in the tree, as a path from the root thread
+(`Thread: main > review-gauntlet > code-review`); on a narrow screen the path loses its first steps behind `... >`.
+Its tool calls show live, as they run: each is a tool row like the transcript's,
 folded, with its status and time, and a call from before the TUI started shows as a folded row that says `done` with
 no time. A graph agent shows a row per node it ran, in start order, with the tool calls it made folded under it.
 `Ctrl+Up` and `Ctrl+Down` move a focus through these rows, and `Enter` or a left click opens or closes one, showing
