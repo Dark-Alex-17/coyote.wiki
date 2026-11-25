@@ -106,14 +106,21 @@ than older posts.
    (the version Coyote is tested with); else `pipx install "rns==1.5.2"`; else a virtualenv under the Coyote config
    dir (`<config dir>/mesh/rns-venv`). The `rnsd` command in `/usr/local/bin` when it is writable, else
    `~/.local/bin`, is a symlink to the real one (a two-line shim for the venv; Windows: `rnsd.cmd` in
-   `%LOCALAPPDATA%\coyote\bin`). `--version` sets the version to install or upgrade to.
+   `%LOCALAPPDATA%\coyote\bin`). `--version` sets the version to install or upgrade to. On Windows the script also
+   writes `rnstatus.cmd` beside `rnsd.cmd`, which runs the `rnstatus` next to that rnsd with `PYTHONUTF8=1`: under the
+   default cp1252 console `rnstatus` crashes on the arrow in its traffic column (`UnicodeEncodeError`). Run it in
+   Windows Terminal; with its output redirected to a file or captured by PowerShell, `rnstatus` prints nothing at all,
+   which is Reticulum's own behaviour, not the shim's. pip runs with `--progress-bar off`, and a tool's stderr is
+   printed as plain lines, so a run over PowerShell remoting shows no `NativeCommandError`.
 2. Write the Reticulum config only if it is absent, in the directory rnsd itself reads, in rnsd's order:
    `/etc/reticulum` when it holds a `config` (then the script prints the stanzas and skips the service, since that
    daemon belongs to the system), else `~/.config/reticulum` when it holds a `config`, else `~/.reticulum` (Windows:
    `%USERPROFILE%\.config\reticulum` when it holds a `config`, else `%USERPROFILE%\.reticulum`). The plan prints which
    one and why (`Config dir: rnsd reads ~/.config/reticulum because it already holds a config`), and the service
    definition passes that directory with `rnsd --config <dir>`, so the daemon and the script never disagree about the
-   file. An existing config is never overwritten; the script prints
+   file. An existing config is never overwritten. When it is the one the script wrote (its first line is the script's
+   header, and it keeps the `127.0.0.1:4242` listener and `enable_transport`), a re-run says
+   `<config> is the one this script wrote (already there); not touched` and moves on. Any other config gets
    `already exists, not touched. Make sure it carries these settings and stanzas:` followed by the `[reticulum]`,
    `[logging]` and `[interfaces]` sections below (not the four header comment lines), and leaves the merge to you;
    when that config dials public Reticulum nodes it adds
@@ -204,7 +211,15 @@ than older posts.
    restart instead. Any other config is left alone: the stanza is printed and the run ends with
    `Next: add the [[Team Relay]] stanza above to <config>, then systemctl --user restart coyote-rnsd`
    (`launchctl kickstart -k gui/<uid>/com.coyote.rnsd` on macOS,
-   `Stop-ScheduledTask -TaskName 'Coyote rnsd'; Start-ScheduledTask -TaskName 'Coyote rnsd'` on Windows).
+   the Windows restart below on Windows).
+
+   On Windows, restarting rnsd means ending its whole process tree. `Stop-ScheduledTask 'Coyote rnsd'` ends only the
+   task's `cmd.exe`; the `rnsd.exe` and `python.exe` it started keep running with the config they read, so a task
+   started after it cannot open the port and the old rnsd stays dialed to the old relay. The script's own restart ends
+   every process whose command line carries the task's `--config "<config dir>"` (with `taskkill /T /F`) between
+   stopping and starting the task, and every restart it prints is the same one line, with your config dir filled in:
+   `Stop-ScheduledTask -TaskName 'Coyote rnsd'; Get-CimInstance Win32_Process | Where-Object { $_.CommandLine -and $_.CommandLine.Contains('--config "<config dir>"') } | ForEach-Object { taskkill.exe /PID $_.ProcessId /T /F }; Start-ScheduledTask -TaskName 'Coyote rnsd'`.
+   The task started after it is then the only rnsd, and reads the config as it is now.
 
 3. Register a user service so the daemon outlives the shell: a systemd user unit `coyote-rnsd`
    (`$XDG_CONFIG_HOME/systemd/user/coyote-rnsd.service`, so `~/.config/systemd/user/coyote-rnsd.service` by default;
@@ -217,8 +232,8 @@ than older posts.
    coyote-rnsd`; on macOS `launchctl bootout gui/<uid>/com.coyote.rnsd`, then a wait of up to 5 s for launchd to
    unload it, then `launchctl bootstrap gui/<uid> <plist>`, with your numeric uid filled in, because launchd cannot
    reload a loaded agent in place). On Windows the task is re-registered in place and a running instance is not
-   restarted; `Stop-ScheduledTask -TaskName 'Coyote rnsd'; Start-ScheduledTask -TaskName 'Coyote rnsd'` is printed
-   for you to run. An unchanged definition restarts nothing.
+   restarted; the Windows restart above (stop the task, end its process tree, start it) is printed for you to run.
+   An unchanged definition restarts nothing.
 4. Wait for the daemon: `rnsd is listening on 127.0.0.1:4242`, or exit 3 after 30 s, after printing which config the
    service passes (`The service starts rnsd with --config <dir>, so it read <dir>/config`) and the last 10 lines of
    the service log.
@@ -232,8 +247,11 @@ The script refuses to run as root or Administrator. On Linux and macOS:
 `running as root is a usage error: rnsd, its config and its service belong to your user. Re-run without sudo, or pass --allow-root.`
 On Windows:
 `running as Administrator is a usage error: rnsd, its config and its task belong to your user. Re-run from a normal PowerShell, or pass -AllowRoot.`
+Over SSH every session to an account in the Administrators group is elevated, so the script always refuses there:
+over SSH, pass `-AllowRoot`. The task, config and venv still belong to the account you logged in as.
 
-It ends with `Diagnostics: 'rnstatus' attaches to the shared instance and lists its interfaces` and
+It ends with `Diagnostics: 'rnstatus' attaches to the shared instance and lists its interfaces` (on Windows
+`Diagnostics: '<bin dir>\rnstatus.cmd' attaches to the shared instance and lists its interfaces; run it in Windows Terminal`) and
 `` Next: start coyote and run `.mesh on` ``; `rnstatus` is the first thing to run when a session cannot reach the
 daemon. It lists the daemon's interfaces, not Coyote sessions; the block to look at is the LAN one:
 

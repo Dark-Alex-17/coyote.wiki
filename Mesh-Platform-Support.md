@@ -58,6 +58,12 @@ several programs on one machine share them. The default `mesh.interfaces` attach
 - Windows: `scripts/mesh-relay.ps1` (or the installer with `-WithMesh`) registers the Scheduled Task `Coyote rnsd`,
   which runs `rnsd` hidden at logon; log `%LOCALAPPDATA%\coyote\logs\rnsd.log`, config
   `%USERPROFILE%\.reticulum\config` (or `%USERPROFILE%\.config\reticulum\config` when that one already exists).
+  Stopping the task does not stop rnsd: its `rnsd.exe` and `python.exe` keep running with the old config, so a
+  restart ends their process tree too ([Setting up rnsd](Mesh-Deployment#setting-up-rnsd) has the one line the
+  script prints). Run `rnstatus.cmd` (in `%LOCALAPPDATA%\coyote\bin`, beside `rnsd.cmd`) in Windows Terminal. Over
+  SSH pass `-AllowRoot`, since an SSH session to an administrator account is always elevated. Building Coyote itself
+  on Windows needs NASM, CMake and LLVM beside the Visual Studio build tools, and its tools need Git Bash on `PATH`:
+  see [Building from source on Windows](Installation#building-from-source-on-windows).
 
 The config enables AutoInterface, Reticulum's automatic discovery of other machines on the same local network, so
 macOS and Windows ask whether to allow incoming connections. Both scripts print:

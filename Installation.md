@@ -33,6 +33,32 @@ cargo install coyote-ai # Binary name is `coyote`
 cargo install --locked coyote-ai
 ```
 
+### Building from source on Windows
+CI builds on GitHub's `windows-latest` image, which ships every native tool the build needs, so nothing there catches
+a missing one. On a plain Windows 11 box with Rust (`rustup`, the MSVC toolchain) and the Visual Studio 2022 C++ build
+tools, `cargo build --release` (or `cargo install coyote-ai`) also needs three more, each with the error it prevents:
+
+* **NASM** (`aws-lc-sys` assembles with it): `winget install NASM.NASM`, then add `C:\Program Files\NASM` to your
+  user `Path` (System Properties > Environment Variables).
+  Without it: `NASM command not found`.
+* **CMake** (`aws-lc-sys` builds with it): `winget install Kitware.CMake`, or point `CMAKE` at the copy the Visual
+  Studio build tools ship, e.g. `setx CMAKE "C:\Program Files (x86)\Microsoft Visual Studio\2022\BuildTools\Common7\IDE\CommonExtensions\Microsoft\CMake\CMake\bin\cmake.exe"`.
+  Without it: `Missing dependency: cmake`.
+* **LLVM** (`bindgen` loads `libclang`): `winget install LLVM.LLVM`, then `setx LIBCLANG_PATH "C:\Program Files\LLVM\bin"`.
+  Without it: `Unable to find libclang`.
+
+`setx`, and the `PATH` the Python and LLVM installers prepend (the Python installer's `PrependPath`), apply to new
+logons only: open a new terminal, or sign out and back in, before building, or `python` and the variables above are
+missing from the shell you installed them in.
+
+### Running on Windows
+Coyote's function tools (`fs_read`, `fs_glob` and the rest) run through `bash`, so Windows needs
+[Git for Windows](https://gitforwindows.org/) with `C:\Program Files\Git\bin` on `PATH`. The Git installer puts only
+`C:\Program Files\Git\cmd` there by default, which holds `git` but not `bash`; without `\bin` every tool call fails
+with `'bash' is not recognized as an internal or external command`, and the model is left guessing why. Add it to
+your user `Path` under System Properties > Environment Variables (not with `setx PATH`, which cuts a long `Path` at
+1024 characters), then open a new terminal. Coyote does not check for it at startup.
+
 ## Homebrew (Mac/Linux)
 To install Coyote from Homebrew, install the `coyote` tap. Then you'll be able to install `coyote`:
 
