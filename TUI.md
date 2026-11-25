@@ -74,6 +74,13 @@ From top to bottom:
   while a question is up) the composer's rules, or the question's, take the theme's blue accent and the top rule ends
   in `your turn`. Once you send, the rules go back to the plain bold separator; typing while a turn runs draws them
   in a softer blue with no label. Under `NO_COLOR` the label still shows and the rules stay plain bold.
+  The top rule starts with the context label, what the REPL prompt shows before the model: the agent and the session
+  joined by ` > `, then `/role` and ` @rag` when they are active (for example `architect > coyote-tui`). On a narrow
+  terminal it loses its start behind `...` before it would reach `your turn`.
+  Entering or leaving an agent, a role, a session or a RAG adds a divider across the transcript that says so, such as
+  `left session coyote-tui saved` or `entered agent sisyphus`; it takes the place of the session-saved line. Leaving
+  a context also clears the transcript to a fresh screen under that divider. What came before is still in the
+  transcript view (`Ctrl+T`) and in the session.
 * **Footer.** The active agent or role, the model, the session (or `no session`), `agents <n>` and `jobs <n>`, with
   the REPL's usage line (tokens, cost, reasoning level) on the right. On a narrow terminal the left side is cut short
   first.
