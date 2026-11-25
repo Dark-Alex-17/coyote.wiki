@@ -126,6 +126,9 @@ Which keys apply depends on what has the keyboard. `?` on an empty composer, or 
 * **Transcript view**, **Transcript view find** and **Thread picker:** the transcript view is open; it takes every key
   but the Anywhere ones.
 * **Key help:** the key help is open; it takes every key but the Anywhere ones.
+* **Todo pop-up:** the todo pop-up (`Alt+X`) is open over the main screen: the goal and every item, wrapped whole,
+  scrolled by the keys below or the wheel. It takes every key but the Anywhere ones. The wheel over the todo panel
+  scrolls the panel.
 
 Letters in a chord match with or without Shift (`Ctrl+C` and `Ctrl+Shift+C` are the same key).
 
@@ -179,6 +182,7 @@ Keys).
 | Composer      | `Ctrl+T`                          | Open the transcript view                                                                                       |
 | Composer      | `Alt+T`                           | Open the tasks pop-up (the roster)                                                                             |
 | Composer      | `Alt+S`                           | Open the thread picker over the main screen                                                                    |
+| Composer      | `Alt+X`                           | Open the todo list in a pop-up; a click on the todo panel's title does the same                                |
 | Composer      | `?`                               | Open the key help, on an empty composer with no popup open (Vim mode too)                                      |
 | Popup         | `Up`, `Shift+Tab`                 | Move the highlight up                                                                                          |
 | Popup         | `Down`, `Tab`                     | Move the highlight down                                                                                        |
@@ -230,6 +234,11 @@ Keys).
 | Thread picker | `Space`                           | Fold or unfold the highlighted thread                                                                          |
 | Thread picker | `Enter`                           | Show the highlighted thread, at any depth                                                                      |
 | Thread picker | `Esc`, `Tab`, `q`, `Ctrl+C`, `Ctrl+D` | Close the picker and go back to the screen it was opened from                                              |
+| Todo pop-up   | `Down`, `j`                       | Scroll down a line                                                                                             |
+| Todo pop-up   | `Up`, `k`                         | Scroll up a line                                                                                               |
+| Todo pop-up   | `PageDown`, `PageUp`              | Scroll a page                                                                                                  |
+| Todo pop-up   | `Home`, `End`                     | Go to the top or the end                                                                                       |
+| Todo pop-up   | `q`, `Esc`, `Ctrl+C`, `Ctrl+D`, `Alt+X` | Close the pop-up and go back                                                                             |
 | Key help      | `Down`, `j`                       | Scroll down a line                                                                                             |
 | Key help      | `Up`, `k`                         | Scroll up a line                                                                                               |
 | Key help      | `PageDown`                        | Scroll down a page                                                                                             |
