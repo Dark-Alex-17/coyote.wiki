@@ -178,7 +178,7 @@ Keys).
 | Composer      | `Ctrl+R`                          | Search the input history                                                                                       |
 | Composer      | `Ctrl+T`                          | Open the transcript view                                                                                       |
 | Composer      | `Alt+T`                           | Open the tasks pop-up (the roster)                                                                             |
-| Composer      | `Alt+S`                           | Open the thread picker over the transcript view                                                                |
+| Composer      | `Alt+S`                           | Open the thread picker over the main screen                                                                    |
 | Composer      | `?`                               | Open the key help, on an empty composer with no popup open (Vim mode too)                                      |
 | Popup         | `Up`, `Shift+Tab`                 | Move the highlight up                                                                                          |
 | Popup         | `Down`, `Tab`                     | Move the highlight down                                                                                        |
@@ -229,7 +229,7 @@ Keys).
 | Thread picker | `Left`, `h`                       | Fold the highlighted thread, or go to its parent when it is folded or has no children                          |
 | Thread picker | `Space`                           | Fold or unfold the highlighted thread                                                                          |
 | Thread picker | `Enter`                           | Show the highlighted thread, at any depth                                                                      |
-| Thread picker | `Esc`, `Tab`, `q`, `Ctrl+C`, `Ctrl+D` | Close the picker                                                                                           |
+| Thread picker | `Esc`, `Tab`, `q`, `Ctrl+C`, `Ctrl+D` | Close the picker and go back to the screen it was opened from                                              |
 | Key help      | `Down`, `j`                       | Scroll down a line                                                                                             |
 | Key help      | `Up`, `k`                         | Scroll up a line                                                                                               |
 | Key help      | `PageDown`                        | Scroll down a page                                                                                             |
@@ -521,8 +521,8 @@ cut.
 * `o` opens the highlighted task in the transcript view: an agent's own session, or a job's row in the transcript.
   Closing the transcript view brings the pop-up back with the same row highlighted, so you know you are still in it.
   `Ctrl+T` does the same for the root thread.
-* `t` or `Alt+S` opens the transcript view on its thread picker, as `Ctrl+T` then `Tab` would; closing the
-  transcript view brings the pop-up back the same way.
+* `t` or `Alt+S` opens the thread picker over the tasks pop-up; closing the picker, or a thread opened from it,
+  brings the tasks pop-up back the same way.
 * `Enter` on a question opens it as a prompt modal; your answer is sent to the agent as its reply. A question whose
   agent has gone away is dropped from the list, and a reply to it is reported as a warning.
 * `Esc` closes it. A question from a tool or agent arriving while it is open closes it too.
@@ -560,7 +560,9 @@ it, and a click elsewhere on a row highlights it. The tree opens with every thre
 the transcript view stays open. A child that started in this TUI is listed before its session is on disk, and after
 it finished.
 
-`Alt+S` opens the thread picker from the main screen, without opening the transcript view by hand first. The
+`Alt+S` opens the thread picker over the main screen, and closing it goes back there; the picker always draws over
+the screen it was opened from (the main screen, the transcript view or the tasks pop-up) and goes back to it, and so
+does `Esc` from a thread chosen in it. The
 `.threads` command (spelled with the active command prefix) does the same; both open it straight away, between turns
 or while one runs, with or without a thread running. Like `.keys` it belongs to the TUI: the REPL does not know it,
 the command palette does not list it, and an enabled macro named `threads` wins over it. Only the command alone
