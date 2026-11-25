@@ -207,7 +207,8 @@ than older posts.
    `--relay` on a later run edits only a config whose first line is the script's own header: it replaces the
    `[[Team Relay]]` stanza there (or adds it), restarts the service and prints
    `Added [[Team Relay]] -> HOST:PORT to <config> and restarted coyote-rnsd.` (`com.coyote.rnsd` on macOS, restarted
-   with `launchctl kickstart -k`; on Windows the task is stopped and started). With `--no-service` it says how to
+   with `launchctl kickstart -k`; on Windows the task is stopped, the rnsd process tree it leaves is ended, and the
+   task is started). With `--no-service` it says how to
    restart instead. Any other config is left alone: the stanza is printed and the run ends with
    `Next: add the [[Team Relay]] stanza above to <config>, then systemctl --user restart coyote-rnsd`
    (`launchctl kickstart -k gui/<uid>/com.coyote.rnsd` on macOS,
@@ -218,8 +219,11 @@ than older posts.
    started after it cannot open the port and the old rnsd stays dialed to the old relay. The script's own restart ends
    every process whose command line carries the task's `--config "<config dir>"` (with `taskkill /T /F`) between
    stopping and starting the task, and every restart it prints is the same one line, with your config dir filled in:
-   `Stop-ScheduledTask -TaskName 'Coyote rnsd'; Get-CimInstance Win32_Process | Where-Object { $_.CommandLine -and $_.CommandLine.Contains('--config "<config dir>"') } | ForEach-Object { taskkill.exe /PID $_.ProcessId /T /F }; Start-ScheduledTask -TaskName 'Coyote rnsd'`.
-   The task started after it is then the only rnsd, and reads the config as it is now.
+   `Stop-ScheduledTask -TaskName 'Coyote rnsd'; Get-CimInstance Win32_Process | Where-Object { $_.CommandLine -and $_.CommandLine.Contains('--config "<config dir>"') -and $_.ProcessId -ne $PID } | ForEach-Object { taskkill.exe /PID $_.ProcessId /T /F }; Start-ScheduledTask -TaskName 'Coyote rnsd'`.
+   The line spares the shell running it (`$PID`), so it also works as `pwsh -Command "<line>"` over SSH. The task
+   started after it is then the only rnsd, and reads the config as it is now. A run that finds the task not running
+   but its rnsd still up (stopped with `Stop-ScheduledTask` alone) ends that rnsd before starting the task and says
+   `Ended an rnsd left running on <config dir> by a stopped 'Coyote rnsd'`.
 
 3. Register a user service so the daemon outlives the shell: a systemd user unit `coyote-rnsd`
    (`$XDG_CONFIG_HOME/systemd/user/coyote-rnsd.service`, so `~/.config/systemd/user/coyote-rnsd.service` by default;
