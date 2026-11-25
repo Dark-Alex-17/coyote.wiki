@@ -45,13 +45,14 @@ From top to bottom:
   ones, the compressed part first under a divider of its own, and `--- previous conversation ---` under the last.
   However long the history, only the rows on screen are laid out, so it opens quickly; scrolling up reaches the very
   first message. `.redraw session` says the transcript already shows the history rather than adding it again.
-  Until the first line is sent the transcript shows the welcome card: a "coyote" wordmark in ASCII letters, centred,
-  and under it a slim box, with no blank rows, holding the version and the model and a few hints. Once the screen
-  is up a bright band sweeps the wordmark from left to right, revealing it, for about a second and a half; a key, a
-  paste or a click settles it at once, a resize does not, and under `NO_COLOR` it does not run. A short terminal
-  gives up the box's hints before the wordmark, the interrupt tip leading, but keeps the box's border, the version
-  and the model; a terminal narrower than the wordmark leaves it out. At 40x20 the wordmark and the box both show,
-  the box without the tip.
+  Until the first line is sent the transcript shows the welcome: a large "COYOTE" wordmark in block letters, six rows
+  tall, centred, and under it one faded line with the version (`v<version>`) and nothing else; the model, agent and
+  session are already in the footer. The wordmark is drawn in a gradient across the theme's orange and red accents.
+  Once the screen is up the letters build in from the left, then a bright band sweeps across them, and the wordmark
+  settles; after that nothing redraws until something changes. A key, a paste or a click settles it at once, a
+  resize does not, and under `NO_COLOR` the letters are plain and still. Under 54 columns the small five-row
+  "coyote" wordmark stands in, with its own sweep, and a terminal too narrow or short even for that shows the version
+  line alone.
 * **Rule.** A horizontal line under the transcript, so its last line never reads as part of the row below.
 * **Status row.** While a turn runs: a turning braille frame, then `Working . <time> . <tool>` while a tool runs,
   `Thinking for <time>`, or `<activity> . <time>` (`Working . <time>` when nothing more specific is going on),
@@ -236,8 +237,8 @@ binding, grouped by where it applies, with what it does.
 `Ctrl+D` close it. `.keys` belongs to the TUI: the REPL does not know it, and the command palette does not list it. A
 macro named `keys` wins over it: with one enabled, `.keys` runs the macro (and the palette lists it as a macro), while
 `?` still opens the key help. A question that arrives while the help is open closes it. Only a line that is the
-command alone opens the help; `.keys foo` or a draft of more than one line is sent as typed. The welcome card points
-to it with `Empty prompt: "?" or ".keys" = keys`, spelled with the active prefix. `.keys` is kept in the session's
+command alone opens the help; `.keys foo` or a draft of more than one line is sent as typed. The status row points
+to it between turns with `? = keys`. `.keys` is kept in the session's
 input history, so `Up` brings it back, but it is never written to the history file the REPL shares.
 
 # Composer
@@ -592,8 +593,9 @@ The TUI takes its colors from the REPL and from the markdown `theme`, so the two
 * Every separator rule (the ones above and below the status row, the one under the composer, and the two around a
   question) is bold, white on a dark theme and black on a light one; under `NO_COLOR` it stays bold with no color.
 * The key help's headings and the todo goal take the theme's heading color.
-* The welcome wordmark is bold in the theme's heading color; its startup sweep draws its band in white, the letters
-  it has yet to reach dim.
+* The large welcome wordmark is a left-to-right gradient from the theme's running (orange) color to its failed (red)
+  one; its build-in reveals the letters column by column and its sweep draws its band in white. The small wordmark
+  is bold in the theme's heading color. The version line under either is faded.
 * The status row draws what the turn is doing (`Working . <time> . <tool>`) dim in one color, the turning frame in
   front of it in the same color undimmed, and `Esc to interrupt` in another. A running row's frame takes that color
   too.
