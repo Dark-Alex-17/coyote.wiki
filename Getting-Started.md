@@ -61,7 +61,7 @@ You can use the following settings to modify the behavior of Coyote:
 | `stream`      | `true`        | Controls whether to use stream-style APIs when querying for completions from LLM providers                                          |
 | `save`        | `true`        | Controls whether to save each query/response to every model to `messages.md` for posterity; Useful for debugging                    |
 | `keybindings` | `emacs`       | Specifies which keybinding schema to use; can either be `emacs` or `vi`                                                             |
-| `ui`          | `repl`        | Which shell starts for an interactive run: `repl` (the line-editor [REPL](REPL)) or `tui` (the full-screen [TUI](TUI)); <br>Also `COYOTE_UI`, or `--tui` / `--repl` for one run |
+| `ui`          | `null`        | Which shell starts for an interactive run: `tui` (the full-screen [TUI](TUI)) or `repl` (the line-editor [REPL](REPL)); <br>`null` starts the TUI when stdin and stdout are terminals and the REPL otherwise. Also `--tui` / `--repl` for one run |
 | `editor`      | `null`        | What text editor Coyote should use to edit the input buffer or session (e.g. `vim`, `emacs`, `nano`, `hx`); <br>Defaults to `$VISUAL`, then `$EDITOR` |
 | `wrap`        | `no`          | Controls whether text is wrapped (can be `no`, `auto`, or some `<max_width>`                                                        |
 | `wrap_code`   | `false`       | Enables or disables the wrapping of code blocks                                                                                     |

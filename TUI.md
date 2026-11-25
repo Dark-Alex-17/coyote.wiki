@@ -7,26 +7,26 @@ watched and cancelled while it runs.
 
 # Starting the TUI
 
-The TUI replaces the REPL for interactive runs only: a run given a prompt (an argument or `-f`), `--headless` or
-`--acp-server` never starts it. Pick it in any of three ways; a later one wins over an earlier one:
+The TUI is the default shell for interactive runs: a plain `coyote` starts it when stdin and stdout are both
+terminals, and the line-editor [REPL](REPL) otherwise. A run given a prompt (an argument or `-f`), `--headless` or
+`--acp-server` never starts it. Choose the shell yourself in either of two ways; the command line wins over the
+config:
 
 | Where                | Value                    | Notes                                                                                     |
 |----------------------|--------------------------|-------------------------------------------------------------------------------------------|
-| `config.yaml`        | `ui: tui`                | `ui` takes `repl` (the default) or `tui`                                                  |
-| Environment variable | `COYOTE_UI=tui`          | Also takes `repl`; an empty value or `headless` leaves the config value alone             |
-| Command line         | `--tui` or `--repl`      | For this run only. The two conflict with each other and with `--headless`, `--acp-server`, `-e`, `-f`, `--macro` and `--memory-migrate`; next to `--sandbox` the flag is forwarded and picks the shell inside the sandbox |
+| `config.yaml`        | `ui: repl`               | `ui` takes `tui` or `repl`; unset (`null`, the default), the terminals decide             |
+| Command line         | `--repl` or `--tui`      | For this run only. The two conflict with each other and with `--headless`, `--acp-server`, `-e`, `-f`, `--macro` and `--memory-migrate`; next to `--sandbox` the flag is forwarded and picks the shell inside the sandbox |
 
 ```shell
-coyote --tui
-COYOTE_UI=tui coyote --agent my-agent
+coyote          # the TUI on a terminal
 coyote --repl   # the line editor, whatever the config says
 ```
 
 Passing `--tui` or `--repl` together with a prompt fails with `--tui requires the interactive mode; drop the prompt`
 (or the same message naming `--repl`).
 
-The TUI needs a terminal on both stdin and stdout. Without one it refuses to start with `No TTY for TUI`; it never
-falls back to reading `/dev/tty`.
+Asked for by `ui: tui` or `--tui`, the TUI needs a terminal on both stdin and stdout. Without one it refuses to start
+with `No TTY for TUI`; it never falls back to reading `/dev/tty`.
 
 # Layout
 
@@ -601,7 +601,7 @@ with no session, or one you chose not to save, it prints nothing.
 
 | Setting            | Default | Description                                                                    |
 |--------------------|---------|--------------------------------------------------------------------------------|
-| `ui`               | `repl`  | Which shell starts for an interactive run: `repl` or `tui`                     |
+| `ui`               | `null`  | Which shell starts for an interactive run: `tui` or `repl`; `null` = the TUI on a terminal |
 
 `Ctrl+Z` suspends Coyote on Unix: the terminal is restored, and `fg` brings the TUI back and repaints it.
 
