@@ -169,7 +169,10 @@ Keys).
 | Popup         | `Esc`, `Ctrl+C`, `Ctrl+D`         | Close it                                                                                                       |
 | Roster        | `Up`, `k`, `Shift+Tab`            | Move the highlight up                                                                                          |
 | Roster        | `Down`, `j`, `Tab`                | Move the highlight down                                                                                        |
-| Roster        | `x`                               | Cancel the highlighted task                                                                                    |
+| Roster        | `Right`, `l`                      | Unfold the highlighted task, or go to its first child when it is open                                          |
+| Roster        | `Left`, `h`                       | Fold the highlighted task, or go to its parent when it is folded or has no children                            |
+| Roster        | `Space`                           | Fold or unfold the highlighted task                                                                            |
+| Roster        | `x`                               | Cancel the highlighted task while it runs                                                                      |
 | Roster        | `o`                               | Show the highlighted task in the transcript view                                                               |
 | Roster        | `t`, `Alt+S`                      | Pick a thread to show in the transcript view                                                                   |
 | Roster        | `Enter`                           | Answer the highlighted question                                                                                |
@@ -484,13 +487,19 @@ session command (`.session`, `.agent <name>`, `.fork`, `.undo`, `.empty session`
 
 # Roster
 
-`Alt+T` opens the tasks pop-up (the roster) over the transcript, framed like the key help: a `Tasks` title on its
-top border and its keys, ending in `Esc = close`, on its bottom one. It lists one row per agent and background job
-the session still tracks, with its state (running, finished, completed or failed), then one row per question a
-spawned agent is waiting on you to answer (`(no tasks and no questions)` when there is nothing). The rows follow the
-running turn. On a narrow frame the ids lose their start before any state is cut.
+`Alt+T` opens the tasks pop-up (the roster) over the transcript, sized like the thread picker: a `Tasks` title on its
+top border and its keys, starting with `Esc = close`, on its bottom one. It holds a tree of every agent and background
+job the session tracks, running or ended: a child agent sits under the agent that spawned it, at any depth, and a job
+under the agent that started it, or at the top. Each row shows the task's name, its state (running, finished,
+completed or failed, colored like the thread picker's and spelled out under `NO_COLOR`), when it started and how long
+it has run, then its id. Running tasks come first among their siblings, then the rest, each group oldest first. The
+fold arrows and keys are the thread picker's: `Right` or `l` unfolds, `Left` or `h` folds, `Space` toggles, and a
+click on the arrow folds or unfolds while a click elsewhere on a row highlights it. After the tree come one row per
+question a spawned agent is waiting on you to answer (`(no tasks and no questions)` when there is nothing). The rows
+follow the running turn. On a narrow frame the ids lose their start, then go, then the times go, before any state is
+cut.
 
-* `x` cancels the highlighted agent or job.
+* `x` cancels the highlighted agent or job while it runs; on an ended one it says there is nothing to cancel.
 * `o` opens the highlighted task in the transcript view: an agent's own session, or a job's row in the transcript.
   Closing the transcript view brings the pop-up back with the same row highlighted, so you know you are still in it.
   `Ctrl+T` does the same for the root thread.
