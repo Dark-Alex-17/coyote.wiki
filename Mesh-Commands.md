@@ -365,10 +365,12 @@ and nothing is sent. When that announce fails the line is
 (the cause is logged as a warning), and a node with `mesh.announce` off prints
 ``[mesh] <label> reconnected; this session does not announce, so nothing was sent over it. To announce, set `mesh.announce` to true in the config and restart Coyote.``
 The connection to the relay need not drop for a session to need announcing again: when one of a `local` rnsd's
-upstream TCP connections comes back online, or this host's network changes, the line is
+upstream TCP connections comes back online (or one of the upstreams of the rnsd a `private` interface on this host dials), or this
+host's network changes, the line is
 `[mesh:relay] <interface> reconnected upstream; announced so other sessions can find this one again` or
 `[mesh:relay] This host's network changed; announced so other sessions can find this one again`.
-These two share one limit of four greetings an hour; past it the line ends
+One network switch that brings several upstreams back is one transition and one line.
+These two share one limit of four greetings an hour, counted per transition; past it the line ends
 `; this session already sent its 4 greetings for this hour, so it waits for its next heartbeat, within about an hour, to announce; .mesh off then .mesh on announces now`,
 and a failed announce ends it with
 `, but announcing failed; the next heartbeat will announce this session (details in the log).`
@@ -983,6 +985,13 @@ or `<user> / <session> has no route (its last link failed and it has not announc
 `<user> / <session> left <age>`. A follow-up with `.mesh messaging follow-up` on a question you asked ends the same way, naming the session by
 `<user> / <session>`, except that a reply goes only to the session that asked:
 `Sent <id8> to <user> / <session> (<dest8>) as a reply to <id8> (via store-and-forward). <user> / <session> left 2h ago; held at the propagation node, delivered to the session that asked when it syncs. .mesh people list shows when it announces again.`
+When the first link to the session does not come up in time and the retry's does and carries the message but no
+acknowledgement follows, the message may well have arrived late, so it is not stored with a propagation node as well
+(that would deliver it twice) and the send says
+`Sent to <user> / <session> but no acknowledgement came within <n> s; it may have arrived - .mesh messaging inbox shows a reply`.
+A line about a propagation node names it as `propagation node <hash8>`, with `(configured)` when `mesh.propagation_nodes`
+lists it, never by its full hash: a store that found no path to it ends
+`The mesh link failed: no known path to propagation node 9af2fd91 (configured)`.
 With no propagation node known the send is refused at once with
 `` `That session is unreachable and no propagation node is known yet to hold the message for it. Run `.mesh people list` to see the sessions you have heard.` ``
 or, when the session said it was leaving the mesh, with the farewell first:

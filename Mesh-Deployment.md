@@ -458,14 +458,20 @@ Call the laptops A and B; every step runs on both unless it names one.
 
 A host that moves to another network, a laptop going from the home LAN to a phone hotspot for example, is unreachable
 by every session that knew it until it announces again, and it announces on its own only about once an hour. Coyote
-watches for that: every 30 seconds it reads the host's interface addresses (loopback and link-local left out) and,
-with a `local` rnsd, rnsd's TCP client interfaces from the same stats call the LAN count uses. When the addresses
-change, or one of rnsd's upstream TCP connections comes back online after being down, it announces once at once and
-prints `[mesh:relay] This host's network changed; announced so other sessions can find this one again` or
+watches for that: every 10 seconds it reads the host's interface addresses (loopback and link-local left out) and,
+with a `local` rnsd, rnsd's TCP client interfaces from the same stats call the LAN count uses. A `private` interface
+to this host's own rnsd (`127.0.0.1:4242`, or one of the host's own addresses) reads the same rnsd, so a session on
+`type: private` greets exactly as one on `type: local` does; a `private` interface to another host greets through its
+own reconnects instead. When the addresses change, or one of rnsd's upstream TCP connections comes back online after
+being down, that is a transition: Coyote reads again every 5 seconds until 10 seconds pass with nothing new (60 seconds
+at most), so one network switch that drops and brings back Team Relay, the propagation node and the public hub one
+after another is one transition, then announces once and prints
+`[mesh:relay] This host's network changed; announced so other sessions can find this one again` or
 `[mesh:relay] <interface> reconnected upstream; announced so other sessions can find this one again`. These greetings
-share one limit of four an hour, the same number a relay reconnect is held to, and do not move the heartbeat. After a
-network change, the next poll that finds rnsd's upstream online announces once more, since that connection may still
-have been down, or have dropped and come back between two polls, when the change was greeted.
+share one limit of four an hour, the same number a relay reconnect is held to, counted per transition and not per
+interface, and do not move the heartbeat. After a network change, the next poll that finds rnsd's upstream online
+announces once more when that comes after the transition settled, since that connection may still have been down when
+the change was greeted; inside the transition it joins the one greeting.
 
 A move also leaves stale routes behind. Reticulum keeps one route per destination and replaces it only for one with no
 more hops, so after a move rnsd still holds the one-hop route it learned over the interface that is now down, and the
@@ -477,7 +483,10 @@ and tries the link once more before it reports anything; a command you typed say
 change, or one of rnsd's upstreams coming back, every route over that interface counts as stale before its next
 request, so that request asks the network first instead of waiting out a dead link. When an upstream comes back, the
 trusted sessions and the propagation nodes reached the long way round over another interface are asked for once more,
-so a laptop back on its LAN stops routing through the public hub without waiting for their hourly announces. A route
+so a laptop back on its LAN stops routing through the public hub without waiting for their hourly announces. The ask
+goes out at the read that first sees the upstream back, within about 15 seconds of it, with no link having to fail
+first, and each destination is asked once per transition however many interfaces come back in it. A LAN that goes
+from reaching nobody to reaching someone (rnsd's AutoInterface, or Coyote's own `lan`) asks the same way. A route
 over an interface that is up always wins over one over an interface that is down, whatever their hops. `rnpath -d` is
 no longer needed after a move. A route over an interface that is up, and not just asked for, gets no extra try: its
 failure is reported as it is. A first contact, a link right after a path request was sent, gets the same one extra try
@@ -660,6 +669,14 @@ In each: `.session <name>`, then `.mesh on`. Then:
   peer unreachable at once rather than waiting 5 s for each.
 - `ingress_control = No` on the relay's TCP server interface keeps Reticulum from holding back a burst of announces
   from new identities. It is a per-interface setting; under `[reticulum]` it is never read.
+- A public hub is a transport node you do not control, and its ingress control is on: it holds back announces from a
+  client that connected or reconnected recently. After a flap or a network move, a session behind it can stay
+  invisible until it announces again and the hub accepts that announce. In the field, a heartbeat sent 22 minutes after
+  a reconnect never reached the hub's other clients, while a fresh announce 70 minutes later was taken at once
+  (`.mesh off` then `.mesh on` sends one now). Roaming through a hub you do not run is therefore best-effort. The
+  supported roaming shape is a relay you run: `scripts/mesh-relay.sh --relay <host>:4242` (`-Relay` on Windows) points
+  your rnsd at it, and the relay's own config, written by the same script, sets `ingress_control = No` on the server
+  interface that hosts dial.
 - `lan` nodes need IPv6 duplicate-address detection to finish (about 2 s after link-up) before they are heard.
 
 ## Propagation nodes
