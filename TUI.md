@@ -70,17 +70,24 @@ From top to bottom:
   the queued lines, the command palette, history search or the rewind picker. A question from a tool or agent takes
   the composer's place inside the same rules, as a [prompt modal](#prompt-modal), until it is answered.
 * **Footer.** The active agent or role, the model, the session (or `no session`), `agents <n>` and `jobs <n>`, with
-  the mouse mode and then the REPL's usage line (tokens, cost, reasoning level) on the right. The mouse mode reads
-  `mouse scroll` while the TUI takes the mouse, `mouse select` while `Alt+M` has handed it to the terminal. On a
-  narrow terminal the left side is cut short first, so the mouse mode always shows whole.
+  the REPL's usage line (tokens, cost, reasoning level) on the right. On a narrow terminal the left side is cut short
+  first.
 
 The mouse wheel scrolls the transcript, or the todo panel when the pointer is over it, or the transcript view or the
 key help when one is open, and moves the highlight in the tasks pop-up. A left click on a tool, job or agent row
 opens or closes it.
 
-`Alt+M` switches the mouse off and on again. With it off, the terminal gets the mouse back for its own text selection,
-and the wheel and clicks no longer reach the TUI; every return to the screen (after `Ctrl+Z`, the editor or a `!`
-command) keeps the choice. The TUI starts with the mouse on.
+The TUI always takes the mouse. Dragging over the transcript, or over a thread in the transcript view, selects text,
+highlighted as you go; dragging to the top or bottom edge scrolls the view and carries the selection on. A
+double-click selects a word and a triple-click a line. When you let go the selection is copied, without the indent
+or fold arrow a row adds in front of its text and with a line the view wrapped joined back into one. `Esc` or any
+other key clears the selection; an `Esc` with nothing else to do only clears it.
+
+To select with the terminal instead, hold `Shift` while dragging (`Option` in iTerm2): the terminal then handles the
+drag itself, as if the TUI did not take the mouse.
+
+A copy over SSH or inside tmux goes through an OSC 52 request (see below), which the terminal has to allow: in iTerm2
+turn on "Applications in terminal may access clipboard", and in tmux set `set-clipboard on`.
 
 `Alt+C` copies the whole output of the focused tool, job or agent row, escapes stripped, or with no row focused that
 of the newest open row. It goes to the system clipboard, or, where there is none (over SSH, say), to the terminal
@@ -119,7 +126,6 @@ Keys).
 |---------------|-----------------------------------|----------------------------------------------------------------------------------------------------------------|
 | Anywhere      | `Ctrl+Z`                          | Suspend Coyote to the shell (Unix); `fg` brings it back                                                        |
 | Anywhere      | `Ctrl+L`                          | Clear and repaint the screen                                                                                   |
-| Anywhere      | `Alt+M`                           | Switch the mouse between scrolling the TUI and selecting text in the terminal                                  |
 | Transcript    | `Ctrl+X`                          | Show or hide the todo panel                                                                                    |
 | Transcript    | `PageUp`, `PageDown`              | Scroll the transcript a page                                                                                   |
 | Transcript    | `Alt+PageUp`, `Alt+PageDown`      | Scroll the todo panel a page while it is open; with it hidden, the transcript                                  |
@@ -628,9 +634,8 @@ dim instead.
 
 # Limits
 
-* **No copy mode.** The TUI takes the mouse for scrolling and clicks, so selecting text needs `Alt+M` first or your
-  terminal's own override (Shift+drag in most terminals). `Alt+C` copies a tool row's output whole. To select and
-  copy freely, use the REPL (`--repl`), or rely on the transcript printed when the TUI leaves.
+* **No keyboard copy mode.** Selecting text takes the mouse (or the terminal's own Shift+drag); there is no keyboard
+  way to mark a range. `Alt+C` copies a tool row's output whole, and the transcript is printed when the TUI leaves.
 * **Tools that read the terminal themselves.** A tool that prompts on `/dev/tty` directly stalls under the TUI: the UI
   owns the keyboard and the screen. Tools should ask through the
   [prompt protocol](Custom-Tools#prompting-the-user-from-a-tool), and the bundled prompt helpers refuse to fall back to
