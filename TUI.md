@@ -70,6 +70,10 @@ From top to bottom:
 * **Bottom pane.** The composer, between a rule above and a rule below, with a band above it for whatever is open:
   the queued lines, the command palette, history search or the rewind picker. A question from a tool or agent takes
   the composer's place inside the same rules, as a [prompt modal](#prompt-modal), until it is answered.
+  Whenever Coyote is waiting on you (on boot, once a turn ends however it ends, after an auto-continue pause, and
+  while a question is up) the composer's rules, or the question's, take the theme's blue accent and the top rule ends
+  in `your turn`. Once you send, the rules go back to the plain bold separator; typing while a turn runs draws them
+  in a softer blue with no label. Under `NO_COLOR` the label still shows and the rules stay plain bold.
 * **Footer.** The active agent or role, the model, the session (or `no session`), `agents <n>` and `jobs <n>`, with
   the REPL's usage line (tokens, cost, reasoning level) on the right. On a narrow terminal the left side is cut short
   first.
