@@ -62,8 +62,9 @@ From top to bottom:
   Elapsed times, here and on tool, job, agent and node rows, in the tasks pop-up and in the transcript view, count
   whole seconds: `42s`, `1m 3s`, `2h 36m 5s`.
   While the TUI shuts down the row reads `Leaving...`. Between turns it names the key help key and the chords of tasks
-  (the roster) and the todo panel: `? = keys  Alt+T = tasks  Ctrl+X = todo`. With text in the composer or a popup
-  open, where `?` types instead, it drops the first part: `Alt+T = tasks  Ctrl+X = todo`. It stays blank between
+  (the roster), the thread picker and the todo panel: `? = keys  Alt+T = tasks  Alt+S = threads  Ctrl+X = todo`. With
+  text in the composer or a popup open, where `?` types instead, it drops the first part:
+  `Alt+T = tasks  Alt+S = threads  Ctrl+X = todo`. It stays blank between
   turns while a question, the key help or the tasks pop-up is up.
 * **Bottom pane.** The composer, between a rule above and a rule below, with a band above it for whatever is open:
   the queued lines, the command palette, history search or the rewind picker. A question from a tool or agent takes
@@ -159,6 +160,7 @@ Keys).
 | Composer      | `Ctrl+R`                          | Search the input history                                                                                       |
 | Composer      | `Ctrl+T`                          | Open the transcript view                                                                                       |
 | Composer      | `Alt+T`                           | Open the tasks pop-up (the roster)                                                                             |
+| Composer      | `Alt+S`                           | Open the thread picker over the transcript view                                                                |
 | Composer      | `?`                               | Open the key help, on an empty composer with no popup open (Vim mode too)                                      |
 | Popup         | `Up`, `Shift+Tab`                 | Move the highlight up                                                                                          |
 | Popup         | `Down`, `Tab`                     | Move the highlight down                                                                                        |
@@ -169,7 +171,7 @@ Keys).
 | Roster        | `Down`, `j`, `Tab`                | Move the highlight down                                                                                        |
 | Roster        | `x`                               | Cancel the highlighted task                                                                                    |
 | Roster        | `o`                               | Show the highlighted task in the transcript view                                                               |
-| Roster        | `t`                               | Pick a thread to show in the transcript view                                                                   |
+| Roster        | `t`, `Alt+S`                      | Pick a thread to show in the transcript view                                                                   |
 | Roster        | `Enter`                           | Answer the highlighted question                                                                                |
 | Roster        | `Ctrl+T`                          | Open the transcript view                                                                                       |
 | Roster        | `Esc`, `Ctrl+C`, `Ctrl+D`, `Alt+T` | Close the tasks pop-up                                                                                        |
@@ -492,8 +494,8 @@ running turn. On a narrow frame the ids lose their start before any state is cut
 * `o` opens the highlighted task in the transcript view: an agent's own session, or a job's row in the transcript.
   Closing the transcript view brings the pop-up back with the same row highlighted, so you know you are still in it.
   `Ctrl+T` does the same for the root thread.
-* `t` opens the transcript view on its thread picker, as `Ctrl+T` then `Tab` would; closing the transcript view
-  brings the pop-up back the same way.
+* `t` or `Alt+S` opens the transcript view on its thread picker, as `Ctrl+T` then `Tab` would; closing the
+  transcript view brings the pop-up back the same way.
 * `Enter` on a question opens it as a prompt modal; your answer is sent to the agent as its reply. A question whose
   agent has gone away is dropped from the list, and a reply to it is reported as a warning.
 * `Esc` closes it. A question from a tool or agent arriving while it is open closes it too.
@@ -531,7 +533,8 @@ it, and a click elsewhere on a row highlights it. The tree opens with every thre
 the transcript view stays open. A child that started in this TUI is listed before its session is on disk, and after
 it finished.
 
-The `.threads` command (spelled with the active command prefix) opens the thread picker straight away, between turns
+`Alt+S` opens the thread picker from the main screen, without opening the transcript view by hand first. The
+`.threads` command (spelled with the active command prefix) does the same; both open it straight away, between turns
 or while one runs, with or without a thread running. Like `.keys` it belongs to the TUI: the REPL does not know it,
 the command palette does not list it, and an enabled macro named `threads` wins over it. Only the command alone
 opens the picker, and it is kept in this session's history only.
