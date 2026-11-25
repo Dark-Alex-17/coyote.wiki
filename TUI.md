@@ -594,15 +594,14 @@ output goes first, and the call's text starts with a line saying how many bytes 
 
 # Leaving
 
-`Ctrl+D` on an empty composer, `Ctrl+C` on an empty composer with no turn running, or `.exit` quits. When the TUI
-leaves the screen it prints the transcript on the normal terminal screen, so it stays in your scrollback: replies
-rendered as markdown the way the REPL prints them, tool, job and agent rows as their one-line summary. Set
-`tui_dump_on_exit: false` to leave the screen without printing it.
+`Ctrl+D` on an empty composer, `Ctrl+C` on an empty composer with no turn running, or `.exit` quits. The TUI leaves
+the screen cleanly and prints no transcript. When the run ends with a saved session it prints one line saying how to
+pick it up again, `Session saved: <name> (resume: coyote -s <name>)` (with `-a <agent>` for an agent's session);
+with no session, or one you chose not to save, it prints nothing.
 
 | Setting            | Default | Description                                                                    |
 |--------------------|---------|--------------------------------------------------------------------------------|
 | `ui`               | `repl`  | Which shell starts for an interactive run: `repl` or `tui`                     |
-| `tui_dump_on_exit` | `true`  | Print the conversation on the normal screen when the TUI leaves                |
 
 `Ctrl+Z` suspends Coyote on Unix: the terminal is restored, and `fg` brings the TUI back and repaints it.
 
