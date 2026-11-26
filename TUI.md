@@ -508,15 +508,15 @@ indented under the header when open.
 
 # Diagrams
 
-A reply's fenced `` ```mermaid `` block is drawn as a box diagram in its place: flowcharts (`flowchart` or `graph`, in
-any direction), sequence diagrams and the other kinds [mermaid-text](https://crates.io/crates/mermaid-text) supports.
-The diagram is fitted to the transcript's width and drawn again when the terminal is resized. A block the renderer
-cannot draw (an unknown diagram kind, a parse error, a diagram wider than the transcript) shows its source instead,
-with a faded line under it saying why. A block still streaming in shows as source until its closing fence arrives.
+When a reply contains a `` ```mermaid `` block, the TUI draws it as a diagram with boxes and lines: flowcharts
+(`flowchart` or `graph`, in any direction), sequence diagrams, pie charts and most other Mermaid diagram kinds. The
+diagram fits the width of the screen and is drawn again when you resize the terminal. If a diagram can't be drawn
+(an unknown diagram kind, a mistake in it, or too wide for the screen), you see its text instead, with a faded line
+under it saying why. While a reply is still arriving, the diagram shows as text until the block is complete.
 
-The renderer ignores some directives (styles, `classDef`, `click`) without saying so, so `Alt+M` switches every
-diagram between drawn and source, and back. Selecting any part of a drawn diagram copies its whole fenced source,
-and the [transcript view](#transcript-view) shows the source. The REPL prints the source as before.
+Styling lines (`style`, `classDef`, `click`) are not drawn, so `Alt+M` switches every diagram between the drawing and
+its text, and back. Selecting any part of a diagram copies its text, and the [transcript view](#transcript-view)
+shows the text. The REPL shows the text as before.
 
 ## Charts
 
@@ -557,14 +557,14 @@ series:
 {"type": "bar", "title": "Languages", "bars": [{"label": "rust", "value": 7}, {"label": "go", "value": 4}]}
 ```
 
-A series holds at most 2000 points, and every number has to be finite. A chart takes `tui_chart_height` rows (12 by
-default) unless its spec gives a `height`. A spec that does not parse, names an unknown type or field, has no data,
-or does not fit (a transcript narrower than 20 columns) shows as source, with a faded line under it saying why.
-Colors follow the theme; under `NO_COLOR` each series gets its own marker and the legend is always drawn.
+A series holds at most 2000 points, and every value has to be a real number. A chart takes `tui_chart_height` rows
+(12 by default) unless its spec gives a `height`. If a spec has a mistake in it (an unknown type or field, no data)
+or the screen is narrower than 20 columns, you see the spec instead, with a faded line under it saying why. Colors
+follow the theme; under `NO_COLOR` each series gets its own marker and the legend is always shown.
 
-`Alt+M` switches charts between drawn and source together with the diagrams. Selecting any part of a chart copies
-its whole fenced spec, and the [transcript view](#transcript-view) shows the spec. Mermaid's own `xychart-beta` and
-`pie` diagrams are drawn by the diagram renderer above.
+`Alt+M` switches charts between the drawing and the spec, together with the diagrams. Selecting any part of a chart
+copies its spec, and the [transcript view](#transcript-view) shows the spec. Mermaid's own `xychart-beta` and `pie`
+diagrams are drawn as [diagrams](#diagrams).
 
 ## Math
 
@@ -579,10 +579,10 @@ space comes before it or a letter or digit right after it; a formula that is onl
 is text; and inline math never spans a line. Code spans, code blocks, links, images and HTML are never read for
 math, and a delimiter after a backslash (`\$`) is text.
 
-A formula is shown as written when it is longer than 4096 bytes, uses an environment the renderer does not lay out
+A formula is shown as written when it is longer than 4096 bytes, uses something the TUI can't lay out yet
 (`align`, `gather`, `array`, `aligned`, or a root with an index such as `\sqrt[3]{x}`), would be wider than the
-transcript less four columns, or still contains a command the renderer did not know. A display formula shown as
-written gets a faded line under it saying why.
+screen less four columns, or uses a command the TUI doesn't know. A display formula shown as written gets a faded
+line under it saying why.
 
 `Alt+M` switches math between drawn and written together with diagrams and charts. Selecting any part of a drawn
 formula copies it as written, delimiters included, and the [transcript view](#transcript-view) shows it as written.
