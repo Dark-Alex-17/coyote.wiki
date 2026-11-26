@@ -658,7 +658,8 @@ dim instead.
 # Limits
 
 * **No keyboard copy mode.** Selecting text takes the mouse (or the terminal's own Shift+drag); there is no keyboard
-  way to mark a range. `Alt+C` copies a tool row's output whole, and the transcript is printed when the TUI leaves.
+  way to mark a range. `Alt+C` copies a tool row's output whole, and a saved session keeps the whole conversation to
+  read back later.
 * **Tools that read the terminal themselves.** A tool that prompts on `/dev/tty` directly stalls under the TUI: the UI
   owns the keyboard and the screen. Tools should ask through the
   [prompt protocol](Custom-Tools#prompting-the-user-from-a-tool), and the bundled prompt helpers refuse to fall back to
