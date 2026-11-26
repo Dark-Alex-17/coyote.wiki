@@ -148,7 +148,7 @@ Keys).
 | Transcript    | `Shift+Up`, `Shift+Down`          | Scroll the transcript a line                                                                                   |
 | Transcript    | `End`                             | Jump back to the bottom, when scrolled away from it                                                            |
 | Transcript    | `Alt+C`                           | Copy the focused tool row's whole output, or the newest open row's, to the clipboard                           |
-| Transcript    | `Alt+M`                           | Show diagrams and charts as their source, or drawn again                                                       |
+| Transcript    | `Alt+M`                           | Show diagrams, charts and math as their source, or drawn again                                                 |
 | Confirm       | `y`                               | Answer yes                                                                                                     |
 | Confirm       | `n`                               | Answer no                                                                                                      |
 | Confirm       | `a`                               | Answer yes for this session (a question from a tool only): the same question from that tool is not asked again; for a guarded tool it covers only that exact command or path, and anything different asks again |
@@ -565,6 +565,27 @@ Colors follow the theme; under `NO_COLOR` each series gets its own marker and th
 `Alt+M` switches charts between drawn and source together with the diagrams. Selecting any part of a chart copies
 its whole fenced spec, and the [transcript view](#transcript-view) shows the spec. Mermaid's own `xychart-beta` and
 `pie` diagrams are drawn by the diagram renderer above.
+
+## Math
+
+LaTeX math in a reply is drawn as Unicode text, with fractions, sums with limits, matrices and cases laid out over
+several rows. Display math is a formula between `$$` and `$$`, or between `\[` and `\]`, on lines of its own; it is
+drawn indented under the text before it. Inline math sits between `\(` and `\)`, or between single `$` signs, and is
+drawn in its sentence when it fits on one row; a formula that needs more rows stays as written.
+
+A `$` is read as math only when it looks like math, so prices and shell variables stay text: `$5 and $10`,
+`$HOME`, `$PATH/bin`. A single `$` is not an opener when a space, `(` or `{` follows it, and not a closer when a
+space comes before it or a letter or digit right after it; a formula that is only a number, or only capital letters,
+is text; and inline math never spans a line. Code spans, code blocks, links, images and HTML are never read for
+math, and a delimiter after a backslash (`\$`) is text.
+
+A formula is shown as written when it is longer than 4096 bytes, uses an environment the renderer does not lay out
+(`align`, `gather`, `array`, `aligned`, or a root with an index such as `\sqrt[3]{x}`), would be wider than the
+transcript less four columns, or still contains a command the renderer did not know. A display formula shown as
+written gets a faded line under it saying why.
+
+`Alt+M` switches math between drawn and written together with diagrams and charts. Selecting any part of a drawn
+formula copies it as written, delimiters included, and the [transcript view](#transcript-view) shows it as written.
 
 # Rewind
 
