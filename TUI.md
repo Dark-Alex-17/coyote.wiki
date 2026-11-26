@@ -80,7 +80,8 @@ From top to bottom:
   Entering or leaving an agent, a role, a session or a RAG adds a divider across the transcript that says so, such as
   `left session coyote-tui saved` or `entered agent sisyphus`; it takes the place of the session-saved line. Leaving
   a context also clears the transcript to a fresh screen under that divider. What came before is still in the
-  transcript view (`Ctrl+T`) and in the session.
+  transcript view (`Ctrl+T`) and in the session. Saving the session under another name (`.save session <name>`) is not
+  a leave: the conversation stays on screen under a `session temp saved as <name>` divider.
 * **Footer.** The active agent or role, the model, the session (or `no session`), `agents <n>` and `jobs <n>`, with
   the REPL's usage line (tokens, cost, reasoning level) on the right. On a narrow terminal the left side is cut short
   first.
