@@ -587,7 +587,9 @@ saves it, at its next checkpoint. The title shows where the thread sits in the t
 (`Thread: main > review-gauntlet > code-review`); on a narrow screen the path loses its first steps behind `... >`.
 Its tool calls show live, as they run: each is a tool row like the transcript's,
 folded, with its status and time, and a call from before the TUI started shows as a folded row that says `done` with
-no time. A graph agent shows a row per node it ran, in start order, with the tool calls it made folded under it.
+no time. A graph agent shows a row per node it ran, in start order, with the tool calls it made under it. A node row
+starts open and stays open while it runs; once it ends it folds if it made more than three calls, unless you opened or
+closed it yourself. A node row's header says how many calls it made (`4 tool calls`).
 `Ctrl+Up` and `Ctrl+Down` move a focus through these rows, and `Enter` or a left click opens or closes one, showing
 everything the call printed; a built-in tool prints nothing as it runs, so its row opens on what it returned once the
 child has saved it. An open node row shows each of its calls with its own status. Find (`/`) searches folded rows too
