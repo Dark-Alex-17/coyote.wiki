@@ -233,7 +233,7 @@ Keys).
 | Thread picker | `Right`, `l`                      | Unfold the highlighted thread, or go to its first child when it is open                                        |
 | Thread picker | `Left`, `h`                       | Fold the highlighted thread, or go to its parent when it is folded or has no children                          |
 | Thread picker | `Space`                           | Fold or unfold the highlighted thread                                                                          |
-| Thread picker | `Enter`                           | Show the highlighted thread, at any depth                                                                      |
+| Thread picker | `Enter`, `o`                      | Show the highlighted thread, at any depth                                                                      |
 | Thread picker | `Esc`, `Tab`, `q`, `Ctrl+C`, `Ctrl+D` | Close the picker and go back to the screen it was opened from                                              |
 | Todo pop-up   | `Down`, `j`                       | Scroll down a line                                                                                             |
 | Todo pop-up   | `Up`, `k`                         | Scroll up a line                                                                                               |
