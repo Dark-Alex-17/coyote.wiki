@@ -370,7 +370,8 @@ host's network changes, the line is
 `[mesh:relay] <interface> reconnected upstream; announced so other sessions can find this one again` or
 `[mesh:relay] This host's network changed; announced so other sessions can find this one again`.
 One network switch that brings several upstreams back is one transition and one line.
-These two share one limit of four greetings an hour, counted per transition; past it the line ends
+The reconnect line shares one limit of four greetings an hour, counted per transition, and the network line is not
+counted against it; past it the reconnect line ends
 `; this session already sent its 4 greetings for this hour, so it waits for its next heartbeat, within about an hour, to announce; .mesh off then .mesh on announces now`,
 and a failed announce ends it with
 `, but announcing failed; the next heartbeat will announce this session (details in the log).`

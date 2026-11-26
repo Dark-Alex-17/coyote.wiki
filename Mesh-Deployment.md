@@ -463,13 +463,14 @@ with a `local` rnsd, rnsd's TCP client interfaces from the same stats call the L
 to this host's own rnsd (`127.0.0.1:4242`, or one of the host's own addresses) reads the same rnsd, so a session on
 `type: private` greets exactly as one on `type: local` does; a `private` interface to another host greets through its
 own reconnects instead. When the addresses change, or one of rnsd's upstream TCP connections comes back online after
-being down, that is a transition: Coyote reads again every 5 seconds until 10 seconds pass with nothing new (60 seconds
-at most), so one network switch that drops and brings back Team Relay, the propagation node and the public hub one
-after another is one transition, then announces once and prints
+being down, that is a transition: Coyote reads again every 5 seconds until 30 seconds pass with nothing new (60 seconds
+at most), so one network switch that changes the addresses and then drops and brings back Team Relay, the propagation
+node and the public hub one after another, seconds apart, is one transition, then announces once and prints
 `[mesh:relay] This host's network changed; announced so other sessions can find this one again` or
-`[mesh:relay] <interface> reconnected upstream; announced so other sessions can find this one again`. These greetings
-share one limit of four an hour, the same number a relay reconnect is held to, counted per transition and not per
-interface, and do not move the heartbeat. After a network change, the next poll that finds rnsd's upstream online
+`[mesh:relay] <interface> reconnected upstream; announced so other sessions can find this one again`. The reconnect
+greetings share one limit of four an hour, the same number a relay reconnect is held to, counted per transition and not
+per interface; a change of the host's addresses is not counted against it, so every move greets, at most once per 30
+seconds. Neither moves the heartbeat. After a network change, the next poll that finds rnsd's upstream online
 announces once more when that comes after the transition settled, since that connection may still have been down when
 the change was greeted; inside the transition it joins the one greeting.
 
@@ -676,7 +677,9 @@ In each: `.session <name>`, then `.mesh on`. Then:
   (`.mesh off` then `.mesh on` sends one now). Roaming through a hub you do not run is therefore best-effort. The
   supported roaming shape is a relay you run: `scripts/mesh-relay.sh --relay <host>:4242` (`-Relay` on Windows) points
   your rnsd at it, and the relay's own config, written by the same script, sets `ingress_control = No` on the server
-  interface that hosts dial.
+  interface that hosts dial. After your relay's connection to a hub is dropped and remade, the hub may keep routing to
+  the old connection until it hears your next announce, so peers can see your path yet fail to bring a link up for some
+  minutes.
 - `lan` nodes need IPv6 duplicate-address detection to finish (about 2 s after link-up) before they are heard.
 
 ## Propagation nodes
