@@ -513,6 +513,10 @@ once per exchange, and puts the chosen line back in the composer to edit. The pi
 session command (`.session`, `.agent <name>`, `.fork`, `.undo`, `.empty session` and the like) and says so with
 `Rewind stops at the last macro turn` or `Rewind stops at the last session command`.
 
+A line sent mid-turn is undone on its own: after one, `.undo` takes back that line and what followed it, keeps the
+prompt and the reply up to the line, and puts the line back in the composer; the next `.undo` takes back the prompt.
+The rewind picker does not list such a line, and choosing the prompt above it takes back both.
+
 # Roster
 
 `Alt+T` opens the tasks pop-up (the roster) over the transcript, sized like the thread picker: a `Tasks` title on its
