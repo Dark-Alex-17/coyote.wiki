@@ -148,7 +148,7 @@ Keys).
 | Transcript    | `Shift+Up`, `Shift+Down`          | Scroll the transcript a line                                                                                   |
 | Transcript    | `End`                             | Jump back to the bottom, when scrolled away from it                                                            |
 | Transcript    | `Alt+C`                           | Copy the focused tool row's whole output, or the newest open row's, to the clipboard                           |
-| Transcript    | `Alt+M`                           | Show diagrams as their source, or drawn again                                                                  |
+| Transcript    | `Alt+M`                           | Show diagrams and charts as their source, or drawn again                                                       |
 | Confirm       | `y`                               | Answer yes                                                                                                     |
 | Confirm       | `n`                               | Answer no                                                                                                      |
 | Confirm       | `a`                               | Answer yes for this session (a question from a tool only): the same question from that tool is not asked again; for a guarded tool it covers only that exact command or path, and anything different asks again |
@@ -518,6 +518,54 @@ The renderer ignores some directives (styles, `classDef`, `click`) without sayin
 diagram between drawn and source, and back. Selecting any part of a drawn diagram copies its whole fenced source,
 and the [transcript view](#transcript-view) shows the source. The REPL prints the source as before.
 
+## Charts
+
+A reply's fenced `` ```chart `` block holds a small spec, in YAML or JSON, and is drawn as a chart across the
+transcript's width. Tell a model about this format when you want it to draw charts. The spec's `type` is one of:
+
+* `line`: one or more series joined by lines.
+* `scatter`: the same fields as `line`, with the points left unjoined.
+* `bar`: labelled bars with whole-number values.
+* `sparkline`: one row of whole-number values, drawn as a compact strip.
+
+| Field      | Types                         | Meaning                                                                         |
+|------------|-------------------------------|---------------------------------------------------------------------------------|
+| `type`     | all                           | `line`, `scatter`, `bar` or `sparkline`                                         |
+| `title`    | all                           | Optional title over the chart                                                   |
+| `height`   | all                           | Optional rows the chart takes, from 6 to 30; overrides `tui_chart_height`       |
+| `x_label`  | `line`, `scatter`             | Optional label of the x axis                                                    |
+| `y_label`  | `line`, `scatter`             | Optional label of the y axis                                                    |
+| `x_bounds` | `line`, `scatter`             | Optional `[min, max]` of the x axis; taken from the data when left out          |
+| `y_bounds` | `line`, `scatter`             | Optional `[min, max]` of the y axis; taken from the data when left out          |
+| `marker`   | `line`, `scatter`             | Optional point marker: `braille` (the default), `dot` or `block`                |
+| `series`   | `line`, `scatter`             | Up to 8 series, each with an optional `name` (shown in the legend) and `data`   |
+| `data`     | a series, `sparkline`         | A series' points as `[x, y]` pairs, or as bare y values whose x is their index; a sparkline's whole-number values |
+| `bars`     | `bar`                         | Up to 64 bars, each a `label` and a whole-number `value`                        |
+
+```chart
+type: line
+title: Requests
+y_label: req/s
+series:
+  - name: api
+    data: [1, 3, 5, 8, 6]
+  - name: web
+    data: [[0, 2], [2, 2.5], [4, 6]]
+```
+
+```chart
+{"type": "bar", "title": "Languages", "bars": [{"label": "rust", "value": 7}, {"label": "go", "value": 4}]}
+```
+
+A series holds at most 2000 points, and every number has to be finite. A chart takes `tui_chart_height` rows (12 by
+default) unless its spec gives a `height`. A spec that does not parse, names an unknown type or field, has no data,
+or does not fit (a transcript narrower than 20 columns) shows as source, with a faded line under it saying why.
+Colors follow the theme; under `NO_COLOR` each series gets its own marker and the legend is always drawn.
+
+`Alt+M` switches charts between drawn and source together with the diagrams. Selecting any part of a chart copies
+its whole fenced spec, and the [transcript view](#transcript-view) shows the spec. Mermaid's own `xychart-beta` and
+`pie` diagrams are drawn by the diagram renderer above.
+
 # Rewind
 
 Two presses of `Esc` within a second, on an empty composer with no turn running, open the rewind picker. It lists your
@@ -622,6 +670,7 @@ with no session, or one you chose not to save, it prints nothing.
 | Setting            | Default | Description                                                                    |
 |--------------------|---------|--------------------------------------------------------------------------------|
 | `ui`               | `null`  | Which shell starts for an interactive run: `tui` or `repl`; `null` = the TUI on a terminal |
+| `tui_chart_height` | `12`    | Rows a `` ```chart `` block takes, from 6 to 30; a chart's own `height` overrides it |
 
 `Ctrl+Z` suspends Coyote on Unix: the terminal is restored, and `fg` brings the TUI back and repaints it.
 
