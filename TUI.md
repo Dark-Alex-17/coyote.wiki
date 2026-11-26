@@ -148,6 +148,7 @@ Keys).
 | Transcript    | `Shift+Up`, `Shift+Down`          | Scroll the transcript a line                                                                                   |
 | Transcript    | `End`                             | Jump back to the bottom, when scrolled away from it                                                            |
 | Transcript    | `Alt+C`                           | Copy the focused tool row's whole output, or the newest open row's, to the clipboard                           |
+| Transcript    | `Alt+M`                           | Show diagrams as their source, or drawn again                                                                  |
 | Confirm       | `y`                               | Answer yes                                                                                                     |
 | Confirm       | `n`                               | Answer no                                                                                                      |
 | Confirm       | `a`                               | Answer yes for this session (a question from a tool only): the same question from that tool is not asked again; for a guarded tool it covers only that exact command or path, and anything different asks again |
@@ -504,6 +505,18 @@ held open so what you approve is on screen; once you answer, it folds back. Memo
 line that never opens; the [transcript view](#transcript-view) still shows their output.
 Background job and spawned agent rows fold the same way, behind the same arrow, with the error and their calls' output
 indented under the header when open.
+
+# Diagrams
+
+A reply's fenced `` ```mermaid `` block is drawn as a box diagram in its place: flowcharts (`flowchart` or `graph`, in
+any direction), sequence diagrams and the other kinds [mermaid-text](https://crates.io/crates/mermaid-text) supports.
+The diagram is fitted to the transcript's width and drawn again when the terminal is resized. A block the renderer
+cannot draw (an unknown diagram kind, a parse error, a diagram wider than the transcript) shows its source instead,
+with a faded line under it saying why. A block still streaming in shows as source until its closing fence arrives.
+
+The renderer ignores some directives (styles, `classDef`, `click`) without saying so, so `Alt+M` switches every
+diagram between drawn and source, and back. Selecting any part of a drawn diagram copies its whole fenced source,
+and the [transcript view](#transcript-view) shows the source. The REPL prints the source as before.
 
 # Rewind
 
