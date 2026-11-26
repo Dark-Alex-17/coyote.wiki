@@ -469,15 +469,17 @@ node and the public hub one after another, seconds apart, is one transition, the
 `[mesh:relay] This host's network changed; announced so other sessions can find this one again` or
 `[mesh:relay] <interface> reconnected upstream; announced so other sessions can find this one again`. The reconnect
 greetings share one limit of four an hour, the same number a relay reconnect is held to, counted per transition and not
-per interface; a change of the host's addresses is not counted against it, so every move greets, at most once per 30
-seconds. Neither moves the heartbeat. After a network change, the next poll that finds rnsd's upstream online
+per interface. A change of the host's addresses is not counted against it: moves have a limit of their own, eight an
+hour, so relay flaps never use up the greeting a roam needs, and a relay link that comes back within 60 seconds of a
+move is greeted as part of the move. Neither moves the heartbeat. After a network change, the next poll that finds rnsd's upstream online
 announces once more when that comes after the transition settled, since that connection may still have been down when
 the change was greeted; inside the transition it joins the one greeting.
 
 A move also leaves stale routes behind. Reticulum keeps one route per destination and replaces it only for one with no
 more hops, so after a move rnsd still holds the one-hop route it learned over the interface that is now down, and the
 live longer route over the one that is up never displaces it on its own. Coyote treats a route as stale when the
-interface it was learned over is down, has come back since the route was learned, or cannot be told. When a link over
+interface it was learned over is down, has come back since the route was last heard (rnsd's row or this session's own
+copy, whichever is later, when rnsd is the session's only way in), or cannot be told. When a link over
 a stale route fails, Coyote drops the route (in rnsd's table as well as its own), asks the network for a new one once,
 and tries the link once more before it reports anything; a command you typed says
 `The route to <user> / <session> looked stale; asking the network for a new one...` while it does. After a network

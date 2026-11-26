@@ -444,7 +444,8 @@ An inbound message is routed like this:
   the peer was heard (an announce, a path response or a request over a link) is discarded: the peer is back. Over a
   link a farewell's time is when it arrived; synced from a propagation node, it is when it was sent, compared on the
   sender's own clock with the time it stamped on its latest announce. An announce a relay replays from a stored copy
-  does not count as hearing the peer.
+  does not count as hearing the peer. A farewell for your own running session, one a sibling session sharing its home
+  filed for its previous run, is discarded as well, and cleared when the session joins: its own row is never `left`.
 - An access request never reaches the envoy; it goes to you, as `[mesh:access]` and `.mesh files requests`.
 
 The envoy queues 8 jobs; past that, messages go to the inbox instead. One run is capped at 120 s. Held messages
