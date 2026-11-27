@@ -9,6 +9,10 @@ grown up so we don't have to wait!
 > Roles can disable the memory system for their scope by setting `memory: false` in their frontmatter. 
 > See [Memory](Memory) for the full toggle cascade.
 
+![Role demo in the TUI](./images/roles/tui-code.gif)
+
+In the [REPL](REPL):
+
 ![Role demo](./images/roles/code.gif)
 
 ---
@@ -276,5 +280,9 @@ for more examples.
 Coyote also enables you to create temporary roles that will be discarded once you're finished with them. This is done via
 the `.temp-role` REPL command (previously named `.prompt`; that name now invokes [MCP server prompts](REPL#prompt---invoke-an-mcp-server-prompt))
 or the `--temp-role` CLI flag (previously `--prompt`, which is now unbound):
+
+![prompt role in the TUI](./images/roles/tui-prompt-role.gif)
+
+In the [REPL](REPL):
 
 ![prompt role](./images/roles/prompt-role.gif)

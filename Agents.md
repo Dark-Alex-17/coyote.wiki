@@ -10,6 +10,10 @@ Agents in Coyote follow the same style as OpenAI's GPTs. They consist of 3 parts
 > Useful when an agent's behavior follows a fixed shape rather than a single
 > open-ended LLM loop.
 
+![Agent example in the TUI](./images/agents/tui-sql.gif)
+
+In the [REPL](REPL):
+
 ![Agent example](./images/agents/sql.gif)
 
 Agent configuration files are stored in the `agents` subdirectory of your Coyote configuration directory. The location of
@@ -497,6 +501,10 @@ conversation_starters:
   - How much disk space is left on my PC??
   - How to create an agent?
 ```
+
+![Conversation starters in the TUI](./images/agents/tui-conversation-starters.gif)
+
+In the [REPL](REPL):
 
 ![Example Conversation Starters](./images/agents/conversation-starters.gif)
 

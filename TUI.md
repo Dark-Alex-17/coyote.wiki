@@ -3,6 +3,8 @@ sessions, agents and tools. What the TUI adds is a screen to work in: the conver
 scroll back through it and search it, questions from tools pop up in place of the input box, and you can watch and
 cancel the agents and jobs a turn starts while it runs.
 
+![Typing a prompt in the TUI and watching the reply stream in](./images/tui/hero.gif)
+
 ---
 
 # Starting the TUI
@@ -11,8 +13,9 @@ Run `coyote` in a terminal and the TUI starts. When stdin or stdout is not a ter
 example) you get the REPL instead. Runs that are not interactive never start the TUI: a run given a prompt (as an
 argument or with `-f`), `--headless` and `--acp-server`.
 
-If you'd rather use the REPL, or want to pick the shell for one run, you have two options. The command line wins over
-the config:
+Everything the TUI does works the same in the REPL, for anyone who prefers the original AIChat look or a line-based
+prompt, so which one you use comes down to personal preference. If you'd rather use the REPL, or want to pick the shell
+for one run, you have two options. The command line wins over the config:
 
 | Where                | Value                    | Notes                                                                                     |
 |----------------------|--------------------------|-------------------------------------------------------------------------------------------|
@@ -52,6 +55,8 @@ From top to bottom, the screen has five parts:
 * **Footer.** The active agent or role, the model, the session (or `no session`), `agents <n>` and `jobs <n>`, and on
   the right the REPL's usage line (tokens, cost, reasoning level).
 
+![The main screen: a tool row, a reply with a table, the status row, the composer and the footer](./images/tui/main-screen.png)
+
 A few more things show up in the transcript:
 
 * **The todo panel.** `Ctrl+X` shows or hides the todo list beside the transcript (in its place on a narrow
@@ -68,6 +73,8 @@ A few more things show up in the transcript:
   before is still in the [transcript view](#transcript-view) (`Ctrl+T`) and in the session. Saving the session under
   another name (`.save session <name>`) does not count as leaving: the conversation stays on screen under a
   `session temp saved as <name>` line.
+
+![The todo panel opening beside the transcript, then the whole list in a pop-up](./images/tui/todo.gif)
 
 ## Mouse and copying
 
@@ -232,6 +239,8 @@ Keyboard), and in iTerm2 set Left Option to "Esc+" (Settings, Profiles, Keys).
 It opens over the transcript, with the composer and footer still in view. Scroll it with `j`, `k`, the arrows,
 `PageUp`, `PageDown` or the mouse wheel, and close it with `?`, `q`, `Esc`, `Ctrl+C` or `Ctrl+D`.
 
+![The key help, open over the transcript](./images/tui/help.png)
+
 `.keys` follows your command prefix (it is `/keys` under `command_prefix: slash`). It only works in the TUI, and
 only on its own: `.keys` with anything after it is handled like any other line. If you have a macro named `keys`
 enabled, `.keys` runs the macro instead, and `?` still opens the key help.
@@ -242,6 +251,8 @@ The composer takes a prompt or a REPL command, just like the REPL prompt, and sh
 `save_shell_history` is on). It sits between two horizontal rules, wraps long lines at word boundaries and grows with
 your text up to 8 rows. It uses the vi or emacs bindings set by `keybindings`; under vi bindings it starts in Vim
 insert mode and shows `NORMAL` in Vim mode. Pasted text goes in as typed, line breaks included.
+
+![A draft over several lines, with Ctrl+J for each line break](./images/tui/multiline.gif)
 
 Images attach as they do in the [REPL](REPL#pasting-images). `Ctrl+V` or `Alt+V` puts an `[Image #N]` placeholder at
 the cursor for each image on the clipboard, and the image is sent where its placeholder stands. A dragged or pasted
@@ -406,6 +417,8 @@ When you type a command (a line starting with the command prefix, `.` by default
 Tab completion would offer: commands, then their arguments. `Tab` or the arrows move the highlight, and `Enter` puts
 the highlighted entry into the composer. With nothing highlighted, `Enter` sends the line as usual.
 
+![The command palette opening on a dot, with Tab moving through it](./images/tui/palette.gif)
+
 ## History search
 
 `Ctrl+R` opens a `history: ` search above the composer. Type to filter your history, use the arrows to move through
@@ -459,6 +472,8 @@ calls are one line that doesn't open.
 `Ctrl+Up` and `Ctrl+Down` move a focus through the rows, and `Enter` on an empty composer opens or closes the focused
 one. A left click does the same. `Esc` clears the focus.
 
+![A tool row opened with Ctrl+Up and Enter, then folded again](./images/tui/tool-fold.gif)
+
 When a tool asks you to confirm something, its row is held open so what you approve is on screen, and folds back
 once you answer.
 
@@ -473,6 +488,8 @@ faded line under it saying why. While a reply is still arriving, the diagram sho
 Styling lines (`style`, `classDef`, `click`) are ignored. `Alt+M` switches every diagram between the drawing and its
 text, and back. Selecting any part of a diagram copies its text, and the [transcript view](#transcript-view) shows
 the text. The REPL always shows the text.
+
+![A flowchart, two charts and a formula, with Alt+M switching them to their source and back](./images/tui/diagrams.gif)
 
 ## Charts
 
@@ -529,6 +546,8 @@ the fifth series on), and the legend is always shown.
 copies its spec, and the [transcript view](#transcript-view) shows the spec. Mermaid's own `xychart-beta` and `pie`
 diagrams are drawn as [diagrams](#diagrams).
 
+![A bar chart and a sparkline drawn in a reply](./images/tui/chart.png)
+
 ## Math
 
 LaTeX math in a reply is drawn as Unicode text, with fractions, sums with limits, matrices and cases laid out over
@@ -559,6 +578,8 @@ A display formula shown as written gets a faded line under it saying why.
 `Alt+M` switches math between drawn and written together with diagrams and charts. Selecting any part of a drawn
 formula copies it as written, delimiters included, and the [transcript view](#transcript-view) shows it as written.
 
+![A sum with limits and a fraction drawn over several rows](./images/tui/math.png)
+
 # Rewind
 
 Press `Esc` twice within a second, on an empty composer with no turn running, to open the rewind picker. It lists your
@@ -573,6 +594,8 @@ A line you sent mid-turn counts as its own exchange for `.undo`: the first `.und
 followed it, and puts the line back in the composer; the next one removes the prompt. The rewind picker doesn't list
 such lines; choosing the prompt above one removes both.
 
+![A session: one exchange taken back with .undo, two more rewound with Esc Esc, then .exit session asking to save](./images/tui/sessions.gif)
+
 # Tasks pop-up
 
 `Alt+T` opens the tasks pop-up: a tree of every agent and background job in the session, running or finished. A child
@@ -583,6 +606,8 @@ Running tasks come first. Fold and unfold the tree with `Right`/`l`, `Left`/`h` 
 
 Below the tree, the pop-up lists any questions spawned agents are waiting on you to answer. With nothing to show it
 reads `(no tasks and no questions)`.
+
+![The tasks pop-up with a running agent and a running job](./images/tui/tasks.png)
 
 * `x` cancels the highlighted agent or job while it runs.
 * `o` shows the highlighted task in the transcript view: an agent's own conversation, or a job's row in the
@@ -602,6 +627,8 @@ running and stay in the tasks pop-up, where `x` cancels each one. This is differ
 agent row open on everything it printed. It moves like `less` (see the [keys](#keys)), `/` finds text, and `Tab`
 opens the thread picker.
 
+![The transcript view searched with / and n, then .copy copying the last reply](./images/tui/pager-copy.gif)
+
 The thread picker (`Threads`) lists every agent run in this session, running or ended, under `main`, the main
 conversation. Each child agent sits under the agent that spawned it, like folders in a file tree:
 
@@ -620,6 +647,8 @@ as the tasks pop-up.
 `Alt+S` or `.threads` opens the thread picker straight from the main screen, at any time. Closing the picker takes you
 back to wherever you opened it from. Like `.keys`, `.threads` only works in the TUI, and an enabled macro named
 `threads` wins over it.
+
+![The tasks pop-up (Alt+T), then the thread picker (Alt+S) and a child agent's thread](./images/tui/threads-tasks.gif)
 
 Choosing an agent shows its conversation, read-only. The title shows where it sits in the tree, such as
 `Thread: main > review-gauntlet > code-review`. Its replies appear each time the agent saves its session, so they can

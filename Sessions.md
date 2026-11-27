@@ -89,6 +89,10 @@ both locations.
 When you use a session in Coyote, you can either persist it or discard it once you're done. Sessions you discard are then
 just considered 'temporary' sessions.
 
+![Persistent session in the TUI](./images/sessions/tui-sessions.gif)
+
+In the [REPL](REPL):
+
 ![Persistent Session Example](./images/sessions/sessions-example.gif)
 
 Sessions you persist and then load again later will inherit the same configuration as was used during the last usage of 

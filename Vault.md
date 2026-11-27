@@ -5,6 +5,10 @@ It's built on the [G-Man library](https://github.com/Dark-Alex-17/gman), which s
 a local encrypted file, AWS Secrets Manager, Google Cloud Secret Manager, Azure Key Vault, gopass, and 1Password. You
 pick the one that fits your workflow and Coyote handles the rest.
 
+![Vault demo in the TUI](./images/vault/tui-vault-demo.gif)
+
+In the [REPL](REPL):
+
 ![Vault Demo](./images/vault/vault-demo.gif)
 
 ---
@@ -28,7 +32,12 @@ The vault is utilized from the CLI with the following flags:
 Coyote will guide you through manipulating your secrets to make usage easier.
 
 ## REPL Usage
-The vault can be accessed from within the Coyote REPL using the `.vault` commands:
+The vault can be accessed from within the Coyote TUI or REPL using the `.vault` commands:
+
+![Coyote Vault in the TUI](./images/vault/tui-vault-repl.png)
+![Coyote Vault commands in the TUI](./images/vault/tui-vault-repl-commands.png)
+
+In the [REPL](REPL):
 
 ![Coyote Vault REPL](./images/vault/vault-repl.png)
 ![Coyote Vault REPL Commands](./images/vault/vault-repl-commands.png)

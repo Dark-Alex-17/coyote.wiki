@@ -156,6 +156,10 @@ are globally enabled/disabled globally.
 When running in REPL-mode, the `function_calling_support` and `enabled_tools` settings can be overridden using the 
 `.set` command:
 
+![Set function calling in the TUI](./images/tools/tui-global-settings-overrides-repl.png)
+
+In the [REPL](REPL):
+
 ![REPL set function calling](./images/tools/global-settings-overrides-repl.png)
 
 You'll notice that mentioned above, some tools are disabled while others are enabled. How is that determined?

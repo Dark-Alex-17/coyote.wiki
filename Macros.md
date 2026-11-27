@@ -11,6 +11,10 @@ RAG, or agent state, and they will not affect your current context. This isolati
 clean and unaffected by macro operations. Macros that *should* affect your context can opt out of isolation with
 [`isolated: false`](#isolation).
 
+![Macro example in the TUI](./images/macros/tui-macros.gif)
+
+In the [REPL](REPL):
+
 ![Macro Example](./images/macros/macros-example.gif)
 
 For more information on Coyote's REPL, refer to the [REPL](REPL) documentation.

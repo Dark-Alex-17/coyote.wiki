@@ -4,6 +4,12 @@ Coyote comes pre-packaged with a handful of prompt helpers for your bash-based t
 can be used to prompt the user for various types of input, such as yes/no confirmations,
 text input, and selections from a list.
 
+In the [TUI](TUI), a tool's questions appear in the [prompt modal](TUI#prompt-modal) in place of the input box:
+
+![Tool questions in the TUI prompt modal](./images/tools/tui-prompt-modal.gif)
+
+The images further down this page show the same helpers run from a shell.
+
 The utility script is located at `functions/utils/prompt-utils.sh` within your Coyote `functions` directory.
 
 The Coyote `functions` directory varies between machines, so you can find its location on your system by running the following command in your terminal:

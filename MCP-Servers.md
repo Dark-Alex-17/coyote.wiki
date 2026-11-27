@@ -922,6 +922,10 @@ configured MCP servers in the `mcp.json` configuration.
 When running in REPL-mode, the `mcp_server_support` and `enabled_mcp_servers` settings can be overridden using the 
 `.set` command:
 
+![Set MCP servers in the TUI](./images/mcp/tui-global-settings-overrides-repl.png)
+
+In the [REPL](REPL):
+
 ![REPL set MCP servers](./images/mcp/global-settings-overrides-repl.png)
 
 ## Role Configuration

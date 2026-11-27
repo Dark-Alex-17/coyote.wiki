@@ -3,6 +3,10 @@ Welcome to the Coyote Wiki!
 A helpful way to use this wiki is to create a RAG from it and then ask questions about Coyote, with Coyote! Here's an example
 on how to create a RAG from this wiki and then ask a question about Coyote:
 
+![Coyote RAG in the TUI](./images/rag/tui-coyote-rag.gif)
+
+In the [REPL](REPL):
+
 ![Coyote RAG](images/coyote_rag.png)
 
 ---
@@ -17,6 +21,10 @@ can be installed directly from any Git repository.
 
 See [Bundles](Bundles) to learn how to create, install,
 and share Coyote bundles.
+
+![Agent example in the TUI](./images/agents/tui-sql.gif)
+
+In the [REPL](REPL):
 
 ![Agent example](./images/agents/sql.gif)
 
