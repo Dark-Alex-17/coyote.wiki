@@ -511,8 +511,8 @@ indented under the header when open.
 When a reply contains a `` ```mermaid `` block, the TUI draws it as a diagram with boxes and lines: flowcharts
 (`flowchart` or `graph`, in any direction), sequence diagrams, pie charts and most other Mermaid diagram kinds. The
 diagram fits the width of the screen and is drawn again when you resize the terminal. If a diagram can't be drawn
-(an unknown diagram kind, a mistake in it, or too wide for the screen), you see its text instead, with a faded line
-under it saying why. While a reply is still arriving, the diagram shows as text until the block is complete.
+(an unknown diagram kind, a mistake in it, too wide for the screen, or very large), you see its text instead, with a
+faded line under it saying why. While a reply is still arriving, the diagram shows as text until the block is complete.
 
 Styling lines (`style`, `classDef`, `click`) are not drawn, so `Alt+M` switches every diagram between the drawing and
 its text, and back. Selecting any part of a diagram copies its text, and the [transcript view](#transcript-view)
@@ -560,7 +560,9 @@ series:
 A series holds at most 2000 points, and every value has to be a real number. A chart takes `tui_chart_height` rows
 (12 by default) unless its spec gives a `height`. If a spec has a mistake in it (an unknown type or field, no data)
 or the screen is narrower than 20 columns, you see the spec instead, with a faded line under it saying why. Colors
-follow the theme; under `NO_COLOR` each series gets its own marker and the legend is always shown.
+follow the theme. Under `NO_COLOR` the series take the braille, dot, block and bar markers in turn, starting with the
+marker the spec asks for, so from the fifth series on the markers repeat; the legend is always shown. A spec that
+uses YAML aliases (`*name`) is shown as text.
 
 `Alt+M` switches charts between the drawing and the spec, together with the diagrams. Selecting any part of a chart
 copies its spec, and the [transcript view](#transcript-view) shows the spec. Mermaid's own `xychart-beta` and `pie`
