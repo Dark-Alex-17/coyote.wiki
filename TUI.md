@@ -540,7 +540,7 @@ transcript's width. Tell a model about this format when you want it to draw char
 | `marker`   | `line`, `scatter`             | Optional point marker: `braille` (the default), `dot` or `block`                |
 | `series`   | `line`, `scatter`             | Up to 8 series, each with an optional `name` (shown in the legend) and `data`   |
 | `data`     | a series, `sparkline`         | A series' points as `[x, y]` pairs, or as bare y values whose x is their index; a sparkline's whole-number values |
-| `bars`     | `bar`                         | Up to 64 bars, each a `label` and a whole-number `value`                        |
+| `bars`     | `bar`                         | Up to 40 bars, each a `label` and a whole-number `value`                        |
 
 ```chart
 type: line
@@ -557,9 +557,11 @@ series:
 {"type": "bar", "title": "Languages", "bars": [{"label": "rust", "value": 7}, {"label": "go", "value": 4}]}
 ```
 
-A series holds at most 2000 points, and every value has to be a real number. A chart takes `tui_chart_height` rows
-(12 by default) unless its spec gives a `height`. If a spec has a mistake in it (an unknown type or field, no data)
-or the screen is narrower than 20 columns, you see the spec instead, with a faded line under it saying why. Colors
+A series holds at most 2000 points, and every value has to be a real number. A sparkline takes at most 1000 values
+and shows the newest ones that fit the screen, one column each. A bar chart needs two columns per bar. A chart takes
+`tui_chart_height` rows (12 by default) unless its spec gives a `height`. If a spec has a mistake in it (an unknown
+type or field, no data) or doesn't fit the screen (narrower than 20 columns, or too many bars), you see the spec
+instead, with a faded line under it saying why. Colors
 follow the theme. Under `NO_COLOR` the series take the braille, dot, block and bar markers in turn, starting with the
 marker the spec asks for, so from the fifth series on the markers repeat; the legend is always shown. A spec that
 uses YAML aliases (`*name`) is shown as text.
@@ -583,7 +585,7 @@ math, and a delimiter after a backslash (`\$`) is text.
 
 A formula is shown as written when it is longer than 4096 bytes, uses something the TUI can't lay out yet
 (`align`, `gather`, `array`, `aligned`, or a root with an index such as `\sqrt[3]{x}`), would be wider than the
-screen less four columns, nests braces or powers more than 32 deep, or uses a command the TUI doesn't know. A
+screen less four columns, nests braces, powers or fractions too deeply or has too many of them, or uses a command the TUI doesn't know. A
 display formula shown as written gets a faded
 line under it saying why.
 
