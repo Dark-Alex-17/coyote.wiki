@@ -75,8 +75,8 @@ Things to know about the channel:
   `prompts are not available in the TUI without the reply channel` on stderr, and `guard_operation` and `guard_path`
   abort the operation they guard. A tool that reads `/dev/tty` itself stalls under the TUI for the same reason: the
   UI owns the keyboard and the screen.
-* The channel path needs `jq`. File descriptor 9 is reserved while the helpers are sourced: they keep the tool's real
-  stdout there, because callers wrap the helpers in `$(...)`.
+* The channel path needs `jq`. File descriptor 9 is taken while the helpers are sourced, so don't use it in a tool
+  that sources them.
 * The channel answers one question at a time. Do not run two helpers at once (for example in background subshells)
   in the same tool.
 * On Windows, under Git Bash or Cygwin, the helpers open the channel's named pipe through its `/proc` path for you.

@@ -207,11 +207,15 @@ The reply is one line on the channel:
 | `input`, `password`   | The text                                                                                                   |
 
 A select is open: the prompter adds an `Other (custom)` entry after the options, so the answer may be text of the
-user's own. The answer is `null` when the user cancelled, typed a blank custom answer, or gave an answer that does
-not fit the action, when the request line is malformed but has a readable `id`, and when nobody can answer (a
-`--headless` or `--acp-server` run). Treat `null` as "do not go ahead". A line that carries the marker but no readable
-`id` gets no reply and is passed on as ordinary output; a malformed line with a readable `id` is passed on as output
-as well as answered `null`.
+user's own. The answer is `null` when:
+
+* the user cancelled, or typed a blank custom answer;
+* the answer does not fit the action;
+* the request line is malformed but has a readable `id` (the line is also passed on as ordinary output);
+* nobody can answer (a `--headless` or `--acp-server` run).
+
+Treat `null` as "do not go ahead". A line that carries the marker but no readable `id` gets no reply and is passed
+on as ordinary output.
 
 Coyote labels every question a tool asks `<tool> asks:`, with the name taken from the tool it ran, never from the
 request line; any tool may ask any kind of question, `password` included.

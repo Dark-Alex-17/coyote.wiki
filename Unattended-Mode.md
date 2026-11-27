@@ -43,7 +43,8 @@ A `--headless` or `--acp-server` run has nobody to ask, so every prompt is answe
   A macro step that would create a role or a macro is refused before anything is asked, for example
   `Creating role 'reviewer' needs a human to answer the prompt and none is attached to this run; run it without --headless or --acp-server`.
 * **Questions from tools** through the [prompt channel](Custom-Tools#prompting-the-user-from-a-tool) are answered
-  `null`, a cancel, so the tool fails closed. Tools also see `COYOTE_UI=headless` and can skip the question.
+  `null`, a cancel, so the tool treats it as a no and stops. Tools also see `COYOTE_UI=headless` and can skip the
+  question.
 * **OAuth sign-in** for an MCP server, and client sign-in that needs a pasted code, is refused before any URL is
   printed or browser opened:
   `OAuth sign-in needs an interactive terminal; run it without --headless or --acp-server`.

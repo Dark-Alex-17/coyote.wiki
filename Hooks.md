@@ -179,10 +179,6 @@ Each hook runs with its **defining scope's directory** as the working directory,
   chatty event like `llm.request.started` or `tool.started` is your responsibility to rate-limit.
 - **Env values are bounded.** Every env value is truncated to 2048 bytes (UTF-8-safe); long error messages and
   escalation questions arrive trimmed.
-- **Also published in-process.** Every hook fire also publishes the event on Coyote's in-process event stream, with
-  the same variables minus `COYOTE_HOOK_NAME`, whether or not a hook is configured for it. The JSON payload travels
-  with the event itself, so no `COYOTE_HOOK_PAYLOAD_FILE` is written for it. Shell hooks run exactly as described on
-  this page either way.
 
 ---
 

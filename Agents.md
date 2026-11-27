@@ -672,7 +672,7 @@ agent__collect --id agent_explore_e5f6g7h8
 each entry under `ready` carries an `outcome` of `success`, `failed`, or `finished` for an agent whose task ended
 without recording a result. Its `ids` and `timeout_secs` follow the same rules as `job__wait` (see
 [The Six Tools](Background-Jobs#the-six-tools)). `user_message` comes only under the [TUI](TUI#queued-input): you
-sent a line while the wait ran, the line rides along in the result, and the agents keep running; `agent__collect`
+sent a line while the wait ran, the result includes your line, and the agents keep running; `agent__collect`
 answers the same way.
 
 Any agent defined in your `<coyote-config-dir>/agents/` directory can be spawned as a child. Child agents:

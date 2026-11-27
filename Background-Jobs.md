@@ -47,12 +47,12 @@ It responds immediately:
 ```
 
 `job__wait` answers with a `status` of `ready`, `timeout`, `interrupted`, `pending`, `user_message` or `none`, and
-each entry under `ready` carries an `outcome` of `success` or `failed` (a job whose task panicked counts as `failed`,
+each entry under `ready` carries an `outcome` of `success` or `failed` (a job that crashed counts as `failed`,
 as `job__collect`
 reports it). Omit `ids` to watch every job you started; `timeout_secs: 0` checks once and returns, omitting it (or
 passing a value too large to represent) means no deadline, a negative or non-number value is an error, and `none`
 means there was nothing to wait for. `user_message` comes only under the [TUI](TUI#queued-input): you sent a line
-while the wait ran, the line rides along in the result, and the jobs keep running; `job__collect` answers the same
+while the wait ran, the result includes your line, and the jobs keep running; `job__collect` answers the same
 way. A ready result looks like this:
 
 ```json

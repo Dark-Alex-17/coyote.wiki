@@ -1,157 +1,133 @@
-Coyote has a full-screen terminal UI as an alternative to the line-editor [REPL](REPL). It runs the same commands,
-sessions, agents and tools as the REPL; what differs is the screen: the transcript stays on screen and can be scrolled,
-opened and searched, questions from tools appear in the composer's box, and the tasks a turn spawned can be
-watched and cancelled while it runs.
+Coyote has a full-screen terminal UI, the TUI, as well as the line-editor [REPL](REPL). Both run the same commands,
+sessions, agents and tools. What the TUI adds is a screen to work in: the conversation stays on screen where you can
+scroll back through it and search it, questions from tools pop up in place of the input box, and you can watch and
+cancel the agents and jobs a turn starts while it runs.
 
 ---
 
 # Starting the TUI
 
-The TUI is the default shell for interactive runs: a plain `coyote` starts it when stdin and stdout are both
-terminals, and the line-editor [REPL](REPL) otherwise. A run given a prompt (an argument or `-f`), `--headless` or
-`--acp-server` never starts it. Choose the shell yourself in either of two ways; the command line wins over the
-config:
+Run `coyote` in a terminal and the TUI starts. When stdin or stdout is not a terminal (when you pipe into Coyote, for
+example) you get the REPL instead. Runs that are not interactive never start the TUI: a run given a prompt (as an
+argument or with `-f`), `--headless` and `--acp-server`.
+
+If you'd rather use the REPL, or want to pick the shell for one run, you have two options. The command line wins over
+the config:
 
 | Where                | Value                    | Notes                                                                                     |
 |----------------------|--------------------------|-------------------------------------------------------------------------------------------|
-| `config.yaml`        | `ui: repl`               | `ui` takes `tui` or `repl`; unset (`null`, the default), the terminals decide             |
-| Command line         | `--repl` or `--tui`      | For this run only. The two conflict with each other and with `--headless`, `--acp-server`, `-e`, `-f`, `--macro` and `--memory-migrate`; next to `--sandbox` the flag is forwarded and picks the shell inside the sandbox |
+| `config.yaml`        | `ui: repl`               | `ui` takes `tui` or `repl`. Left unset (`null`, the default), Coyote starts the TUI on a terminal and the REPL otherwise |
+| Command line         | `--repl` or `--tui`      | For this run only. They can't be combined with each other, or with `--headless`, `--acp-server`, `-e`, `-f`, `--macro` or `--memory-migrate`. Next to `--sandbox`, the flag picks the shell inside the sandbox |
 
 ```shell
 coyote          # the TUI on a terminal
-coyote --repl   # the line editor, whatever the config says
+coyote --repl   # the REPL, whatever the config says
 ```
 
 Passing `--tui` or `--repl` together with a prompt fails with `--tui requires the interactive mode; drop the prompt`
-(or the same message naming `--repl`).
-
-Asked for by `ui: tui` or `--tui`, the TUI needs a terminal on both stdin and stdout. Without one it refuses to start
-with `No TTY for TUI`; it never falls back to reading `/dev/tty`.
+(or the same message naming `--repl`). If you ask for the TUI (`ui: tui` or `--tui`) and stdin or stdout is not a
+terminal, it refuses to start with `No TTY for TUI`.
 
 # Layout
 
-From top to bottom:
+From top to bottom, the screen has five parts:
 
-* **Transcript.** Everything the session said: your lines, the model's replies rendered as markdown, notices, and one
-  row per tool call, background job and spawned agent. A row can be opened to show the output its call printed (the
-  last lines of it; the [transcript view](#transcript-view) shows all of it). The todo panel (`Ctrl+X`) sits beside
-  the transcript on a wide terminal and takes its place on a narrow one. A list longer than the panel scrolls:
-  `Alt+PageUp` and `Alt+PageDown` move it a page, and the mouse wheel over it a line; its top border then reads
-  `(+N above)` and its bottom border `(+N below)` for the lines out of view.
-  A command's table (`.list skills`, for one) is drawn to fit the transcript's width: a long cell wraps inside its
-  column. A table keeps the width it was drawn at when the terminal is resized later.
-  A session resumed at launch (`-s <name>`), or with `.session <name>` or `.agent <name> <session>`, shows its whole
-  history, as the REPL prints it: each of your lines, each reply and each saved tool call as rows like the live
-  ones, the compressed part first under a divider of its own, and `--- previous conversation ---` under the last.
-  However long the history, only the rows on screen are laid out, so it opens quickly; scrolling up reaches the very
-  first message. `.redraw session` says the transcript already shows the history rather than adding it again.
-  Until the first line is sent the transcript shows the welcome: a large "COYOTE" wordmark in block letters, six rows
-  tall, centred, and under it one faded line with the version (`v<version>`) and nothing else; the model, agent and
-  session are already in the footer. The wordmark is drawn in a gradient across the theme's orange and red accents.
-  Once the screen is up the letters build in from the left, then a bright band sweeps across them, and the wordmark
-  settles; after that nothing redraws until something changes. A key, a paste or a click settles it at once, a
-  resize does not, and under `NO_COLOR` the letters are plain and still. Under 54 columns the small five-row
-  "coyote" wordmark stands in, with its own sweep, and a terminal too narrow or short even for that shows the version
-  line alone.
-* **Rule.** A horizontal line under the transcript, so its last line never reads as part of the row below.
-* **Status row.** While a turn runs: a turning braille frame, then `Working . <time> . <tool>` while a tool runs,
-  `Thinking for <time>`, or `<activity> . <time>` (`Working . <time>` when nothing more specific is going on),
-  followed by `Esc to interrupt` unless a question, the key help or the tasks pop-up is up. The frame turns every
-  100 ms; `<time>` is how long the turn has run, or for `Thinking for`, how long the model has been reasoning.
-  Running tool, job, agent and node rows, and running tasks in the tasks pop-up, show the same frame before
-  `running` and how long they have run.
-  Elapsed times, here and on tool, job, agent and node rows, in the tasks pop-up and in the transcript view, count
-  whole seconds: `42s`, `1m 3s`, `2h 36m 5s`.
-  While the TUI shuts down the row reads `Leaving...`. Between turns it names the key help key and the chords of tasks
-  (the roster), the thread picker and the todo panel: `? = keys  Alt+T = tasks  Alt+S = threads  Ctrl+X = todo`. With
-  text in the composer or a popup open, where `?` types instead, it drops the first part:
-  `Alt+T = tasks  Alt+S = threads  Ctrl+X = todo`. It stays blank between
-  turns while a question, the key help or the tasks pop-up is up.
-* **Bottom pane.** The composer, between a rule above and a rule below, with a band above it for whatever is open:
-  the queued lines, the command palette, history search or the rewind picker. A question from a tool or agent takes
-  the composer's place inside the same rules, as a [prompt modal](#prompt-modal), until it is answered.
-  Whenever Coyote is waiting on you (on boot, once a turn ends however it ends, after an auto-continue pause, and
-  while a question is up) the composer's rules, or the question's, take the theme's blue accent and the top rule ends
-  in `your turn`. Once you send, the rules go back to the plain bold separator; typing while a turn runs draws them
-  in a softer blue with no label. Under `NO_COLOR` the label still shows and the rules stay plain bold.
-  The top rule starts with the context label, what the REPL prompt shows before the model: the agent and the session
-  joined by ` > `, then `/role` and ` @rag` when they are active (for example `architect > coyote-tui`). On a narrow
-  terminal it loses its start behind `...` before it would reach `your turn`.
-  Entering or leaving an agent, a role, a session or a RAG adds a divider across the transcript that says so, such as
-  `left session coyote-tui saved` or `entered agent sisyphus`; it takes the place of the session-saved line. Leaving
-  a context also clears the transcript to a fresh screen under that divider. What came before is still in the
-  transcript view (`Ctrl+T`) and in the session. Saving the session under another name (`.save session <name>`) is not
-  a leave: the conversation stays on screen under a `session temp saved as <name>` divider.
-* **Footer.** The active agent or role, the model, the session (or `no session`), `agents <n>` and `jobs <n>`, with
-  the REPL's usage line (tokens, cost, reasoning level) on the right. On a narrow terminal the left side is cut short
-  first.
+* **Transcript.** The conversation: your lines, the model's replies rendered as markdown, notices, and one row for
+  each tool call, background job and agent. You can open a row to see what it printed (see
+  [Transcript rows](#transcript-rows)). Before you send your first line, the transcript shows a large COYOTE wordmark
+  and the version; the model, agent and session are in the footer.
+* **Rule.** A horizontal line under the transcript.
+* **Status row.** While a turn runs, a spinner and what Coyote is doing: `Working . <time> . <tool>` while a tool
+  runs, `Thinking for <time>` while the model reasons, and `Esc to interrupt`. Times here, on rows and in the
+  transcript view count whole seconds: `42s`, `1m 3s`, `2h 36m 5s`. Between turns the row lists the keys for the
+  panels, `? = keys  Alt+T = tasks  Alt+S = threads  Ctrl+X = todo`, and with text in the composer (where `?` just
+  types a question mark) it leaves out the first one: `Alt+T = tasks  Alt+S = threads  Ctrl+X = todo`. While Coyote
+  shuts down it reads `Leaving...`.
+* **Composer.** The box you type in. A band above it shows whatever is open: your [queued lines](#queued-input), the
+  [command palette](#command-palette), [history search](#history-search) or the [rewind](#rewind) picker. When a tool
+  or an agent asks you something, the [question](#prompt-modal) takes the composer's place until you answer it.
+  Whenever Coyote is waiting on you, the composer's border turns blue and reads `your turn`. The top border also
+  shows where you are, like the REPL prompt does: the agent and the session joined by ` > `, then `/role` and ` @rag`
+  when they are active (for example `architect > coyote-tui`).
+* **Footer.** The active agent or role, the model, the session (or `no session`), `agents <n>` and `jobs <n>`, and on
+  the right the REPL's usage line (tokens, cost, reasoning level).
 
-The mouse wheel scrolls the transcript, or the todo panel when the pointer is over it, or the transcript view or the
-key help when one is open, and moves the highlight in the tasks pop-up. A left click on a tool, job or agent row
-opens or closes it.
+A few more things show up in the transcript:
 
-The TUI always takes the mouse. Dragging over the transcript, or over a thread in the transcript view, selects text,
-highlighted as you go; dragging to the top or bottom edge scrolls the view and carries the selection on. A
-double-click selects a word and a triple-click a line. When you let go the selection is copied, without the indent
-or fold arrow a row adds in front of its text and with a line the view wrapped joined back into one. `Esc` or any
-other key clears the selection; an `Esc` with nothing else to do only clears it.
+* **The todo panel.** `Ctrl+X` shows or hides the todo list beside the transcript (in its place on a narrow
+  terminal). `Alt+PageUp` and `Alt+PageDown`, or the mouse wheel over it, scroll a long list, and its borders say how
+  many lines are out of view (`(+N above)`, `(+N below)`). `Alt+X`, or a click on the panel's title, opens the whole
+  list in a pop-up.
+* **Command output.** A command's table (`.list skills`, for example) is fitted to the width of the transcript, with
+  long cells wrapped inside their column.
+* **Resumed sessions.** A session you resume (`-s <name>`, `.session <name>` or `.agent <name> <session>`) shows its
+  whole history, the way the REPL prints it, with `--- previous conversation ---` under it. `.redraw session` just
+  tells you the history is already on screen.
+* **Dividers.** Entering or leaving an agent, a role, a session or a RAG adds a line across the transcript that says
+  so, such as `entered agent sisyphus` or `left session coyote-tui saved`. Leaving also clears the screen; what came
+  before is still in the [transcript view](#transcript-view) (`Ctrl+T`) and in the session. Saving the session under
+  another name (`.save session <name>`) does not count as leaving: the conversation stays on screen under a
+  `session temp saved as <name>` line.
 
-To select with the terminal instead, hold `Shift` while dragging (`Option` in iTerm2): the terminal then handles the
-drag itself, as if the TUI did not take the mouse.
+## Mouse and copying
 
-A copy over SSH or inside tmux goes through an OSC 52 request (see below), which the terminal has to allow: in iTerm2
-turn on "Applications in terminal may access clipboard", and in tmux set `set-clipboard on`.
+The mouse wheel scrolls whatever is under the pointer or open on top: the transcript, the todo panel, the transcript
+view or the key help. In the tasks pop-up it moves the highlight. A left click on a tool, job or agent row opens or
+closes it.
 
-`Alt+C` copies the whole output of the focused tool, job or agent row, escapes stripped, or with no row focused that
-of the newest open row. It goes to the system clipboard, or, where there is none (over SSH, say), to the terminal
-through an OSC 52 request. An OSC 52 request carries at most the last 75,000 bytes of text (100,000 once encoded),
-since many terminals drop more, and it starts at a whole line. `.copy` copies the last reply the same way.
-Once the copy is done, a notice says where it went and how many lines it took, whether only the last lines fit the
-terminal's request, and whether the oldest part of a long output was already dropped.
+To copy text, drag over it. When you let go, the selection is copied to the clipboard. A double-click selects a word
+and a triple-click a line, and dragging to the top or bottom edge scrolls as you go. The copy leaves out the fold
+arrows and indents of rows, and joins lines that were only wrapped to fit the screen. `Esc` or any other key clears
+the selection. To use your terminal's own selection instead, hold `Shift` while you drag (`Option` in iTerm2).
+
+`Alt+C` copies the whole output of the focused tool, job or agent row (or, with no row focused, of the newest open
+row), and `.copy` copies the last reply. A notice tells you where the copy went and how many lines it took.
+
+Over SSH or inside tmux there is no system clipboard to write to, so Coyote asks your terminal to do the copy (an
+"OSC 52" request). Your terminal has to allow this: in iTerm2 turn on "Applications in terminal may access
+clipboard", and in tmux set `set-clipboard on`. Terminals limit how much they accept, so Coyote sends at most the last
+75,000 bytes, starting at a whole line, and the notice says when only the end of the text fit.
 
 # Keys
 
-Which keys apply depends on what has the keyboard. `?` on an empty composer, or the `.keys` command, opens the
-[key help](#key-help), which lists them on screen.
+Which keys work depends on what is on screen. Press `?` on an empty composer, or run `.keys`, to see them all in the
+[key help](#key-help).
 
-* **Anywhere:** whatever is on screen, the transcript view included.
-* **Transcript:** everywhere but the transcript view, the key help and the tasks pop-up, under a prompt modal too, so
-  you can scroll back to reread what a question is about.
-* **Confirm**, **Text field** and **List:** a prompt modal is up. Text field covers input and password questions and
-  the field a select opens for "Other (custom)"; List covers selects and checkboxes.
-* **Composer:** no modal is up.
-* **Popup:** the command palette, history search or rewind picker is open over the composer.
-* **Roster:** the tasks pop-up (the roster) is open; it takes every key but the Anywhere ones.
-* **Vim insert** and **Vim mode:** `keybindings: vi`. Vim insert mode uses the Composer keys; Vim mode adds its
-  letters on top of them.
-* **Transcript view**, **Transcript view find** and **Thread picker:** the transcript view is open; it takes every key
-  but the Anywhere ones.
-* **Key help:** the key help is open; it takes every key but the Anywhere ones.
-* **Todo pop-up:** the todo pop-up (`Alt+X`) is open over the main screen: the goal and every item, wrapped whole,
-  scrolled by the keys below or the wheel. It takes every key but the Anywhere ones. The wheel over the todo panel
-  scrolls the panel.
+The first column of the table says when a key applies:
 
-Letters in a chord match with or without Shift (`Ctrl+C` and `Ctrl+Shift+C` are the same key).
+* **Anywhere:** always, whatever is open.
+* **Transcript:** on the main screen, even while a question is up, so you can scroll back to reread what it is about.
+* **Confirm**, **Text field** and **List:** while a [question](#prompt-modal) is up. Text field covers typed and
+  password answers, and the field a select opens for "Other (custom)"; List covers selects and checkboxes.
+* **Composer:** on the main screen with no question up.
+* **Popup:** the command palette, history search or rewind picker is open.
+* **Roster:** the [tasks pop-up](#tasks-pop-up) is open.
+* **Vim insert** and **Vim mode:** with `keybindings: vi`. Vim insert mode uses the Composer keys, and Vim mode adds
+  its letters on top.
+* **Transcript view**, **Transcript view find** and **Thread picker:** the [transcript view](#transcript-view) is open.
+* **Key help** and **Todo pop-up:** that pop-up is open.
 
-The TUI binds no function keys: terminal multiplexers such as tmux and zellij claim them, so the panels open on
-`Ctrl` and `Alt` chords instead. On macOS, `Alt` chords need the terminal to send Option as Meta: in Terminal.app turn
-on "Use Option as Meta key" (Settings, Profiles, Keyboard); in iTerm2 set Left Option to "Esc+" (Settings, Profiles,
-Keys).
+While a pop-up or the transcript view is open, only its own keys and the Anywhere keys work.
+
+Letters in a chord work with or without Shift (`Ctrl+C` and `Ctrl+Shift+C` are the same key). There are no
+function-key bindings, since terminal multiplexers such as tmux and zellij take those keys. On macOS, the `Alt` chords
+need your terminal to send Option as Meta: in Terminal.app turn on "Use Option as Meta key" (Settings, Profiles,
+Keyboard), and in iTerm2 set Left Option to "Esc+" (Settings, Profiles, Keys).
 
 | Context       | Keys                              | Action                                                                                                         |
 |---------------|-----------------------------------|----------------------------------------------------------------------------------------------------------------|
-| Anywhere      | `Ctrl+Z`                          | Suspend Coyote to the shell (Unix); `fg` brings it back                                                        |
-| Anywhere      | `Ctrl+L`                          | Clear and repaint the screen                                                                                   |
+| Anywhere      | `Ctrl+Z`                          | Suspend Coyote to the shell (not on Windows); `fg` brings it back                                              |
+| Anywhere      | `Ctrl+L`                          | Clear and redraw the screen                                                                                    |
 | Transcript    | `Ctrl+X`                          | Show or hide the todo panel                                                                                    |
 | Transcript    | `PageUp`, `PageDown`              | Scroll the transcript a page                                                                                   |
-| Transcript    | `Alt+PageUp`, `Alt+PageDown`      | Scroll the todo panel a page while it is open; with it hidden, the transcript                                  |
+| Transcript    | `Alt+PageUp`, `Alt+PageDown`      | Scroll the todo panel a page while it is shown; otherwise the transcript                                       |
 | Transcript    | `Shift+Up`, `Shift+Down`          | Scroll the transcript a line                                                                                   |
 | Transcript    | `End`                             | Jump back to the bottom, when scrolled away from it                                                            |
-| Transcript    | `Alt+C`                           | Copy the focused tool row's whole output, or the newest open row's, to the clipboard                           |
-| Transcript    | `Alt+M`                           | Show diagrams, charts and math as their source, or drawn again                                                 |
+| Transcript    | `Alt+C`                           | Copy the focused row's whole output, or the newest open row's, to the clipboard                                |
+| Transcript    | `Alt+M`                           | Show diagrams, charts and math as their source text, or drawn again                                            |
 | Confirm       | `y`                               | Answer yes                                                                                                     |
 | Confirm       | `n`                               | Answer no                                                                                                      |
-| Confirm       | `a`                               | Answer yes for this session (a question from a tool only): the same question from that tool is not asked again; for a guarded tool it covers only that exact command or path, and anything different asks again |
+| Confirm       | `a`                               | Answer yes for this session (a question from a tool only): that tool does not ask the same question again; for a guarded tool it covers only that exact command or path, and anything different asks again |
 | Confirm       | `Enter`                           | Give the question's default answer                                                                             |
 | Confirm       | `Esc`                             | Cancel the question; the command that asked it may carry on                                                    |
 | Confirm       | `Ctrl+C`                          | Cancel the question and stop the command that asked it                                                         |
@@ -163,7 +139,7 @@ Keys).
 | List          | `Up`, `k`                         | Move the cursor up                                                                                             |
 | List          | `Down`, `j`                       | Move the cursor down                                                                                           |
 | List          | `Space`                           | Tick or untick the row under the cursor (checkbox)                                                             |
-| List          | `1-9`                             | Choose that row outright (select)                                                                              |
+| List          | `1-9`                             | Choose that row straight away (select)                                                                         |
 | List          | `Enter`                           | Choose the row under the cursor (select) or send the ticked rows (checkbox)                                    |
 | List          | `Esc`                             | Cancel the question; the command that asked it may carry on                                                    |
 | List          | `Ctrl+C`                          | Cancel the question and stop the command that asked it                                                         |
@@ -173,8 +149,8 @@ Keys).
 | Composer      | `Alt+Up`                          | Take the newest queued line back into the composer                                                             |
 | Composer      | `Ctrl+Up`, `Ctrl+Down`            | Focus the previous or next transcript row                                                                      |
 | Composer      | `Shift+G`                         | Jump back to the bottom, when scrolled away from it and the composer is empty                                  |
-| Composer      | `Esc`                             | Interrupt the running turn and send the held lines next; else clear the row focus; two within a second on an empty composer (under vi bindings, from Vim mode) open the rewind picker when there is an exchange to go back to |
-| Composer      | `Ctrl+C`                          | Interrupt the running turn and drop the held lines; else clear the composer; on an empty composer, quit                                |
+| Composer      | `Esc`                             | Interrupt the running turn and send your queued lines next; with no turn running, cancel a running command or clear the row focus. Pressed twice within a second on an empty composer (from Vim mode under vi bindings), open the rewind picker |
+| Composer      | `Ctrl+C`                          | Interrupt the running turn and drop your queued lines; otherwise clear the composer; on an empty composer, quit |
 | Composer      | `Ctrl+D`                          | Quit on an empty composer; otherwise delete forward                                                            |
 | Composer      | `Ctrl+U`                          | Cut from the cursor to the start of its line; at the start of a line, join it to the line above               |
 | Composer      | `Ctrl+_`, `Ctrl+/`, `Ctrl+7`, `Ctrl+Shift+-` | Undo                                                                                                           |
@@ -182,7 +158,7 @@ Keys).
 | Composer      | `Ctrl+V`, `Alt+V`                 | Attach the image on the clipboard as an `[Image #N]` placeholder; text on the clipboard is pasted as text      |
 | Composer      | `Ctrl+R`                          | Search the input history                                                                                       |
 | Composer      | `Ctrl+T`                          | Open the transcript view                                                                                       |
-| Composer      | `Alt+T`                           | Open the tasks pop-up (the roster)                                                                             |
+| Composer      | `Alt+T`                           | Open the tasks pop-up                                                                                          |
 | Composer      | `Alt+S`                           | Open the thread picker over the main screen                                                                    |
 | Composer      | `Alt+X`                           | Open the todo list in a pop-up; a click on the todo panel's title does the same                                |
 | Composer      | `?`                               | Open the key help, on an empty composer with no popup open (Vim mode too)                                      |
@@ -247,96 +223,85 @@ Keys).
 | Key help      | `PageUp`                          | Scroll up a page                                                                                               |
 | Key help      | `?`, `q`, `Esc`, `Ctrl+C`, `Ctrl+D` | Close the key help                                                                                           |
 
-`Shift+Enter` needs a terminal that reports Shift on Enter. Where it arrives as a plain Enter, use `Alt+Enter` or
+`Shift+Enter` needs a terminal that tells Coyote Shift was held. If yours sends a plain Enter, use `Alt+Enter` or
 `Ctrl+J` for a line break.
 
 ## Key help
 
-`?` on an empty composer, or `.keys` (spelled with the active command prefix, so `/keys` under `command_prefix:
-slash`), opens the key help in a pop-up over the transcript, with the composer and the footer still in view: every
-binding, grouped by where it applies, with what it does.
-`j`, `k`, the arrows and the mouse wheel scroll it, `PageUp` and `PageDown` a page, and `?`, `q`, `Esc`, `Ctrl+C` or
-`Ctrl+D` close it. `.keys` belongs to the TUI: the REPL does not know it, and the command palette does not list it. A
-macro named `keys` wins over it: with one enabled, `.keys` runs the macro (and the palette lists it as a macro), while
-`?` still opens the key help. A question that arrives while the help is open closes it. Only a line that is the
-command alone opens the help; `.keys foo` or a draft of more than one line is sent as typed. The status row points
-to it between turns with `? = keys`. `.keys` is kept in the session's
-input history, so `Up` brings it back, but it is never written to the history file the REPL shares.
+`?` on an empty composer, or `.keys`, opens the key help: every key, grouped by where it applies, with what it does.
+It opens over the transcript, with the composer and footer still in view. Scroll it with `j`, `k`, the arrows,
+`PageUp`, `PageDown` or the mouse wheel, and close it with `?`, `q`, `Esc`, `Ctrl+C` or `Ctrl+D`.
+
+`.keys` follows your command prefix (it is `/keys` under `command_prefix: slash`). It only works in the TUI, and
+only on its own: `.keys` with anything after it is handled like any other line. If you have a macro named `keys`
+enabled, `.keys` runs the macro instead, and `?` still opens the key help.
 
 # Composer
 
-The composer takes a prompt or a REPL command, exactly as the REPL prompt does, and shares the REPL's input history
-file (when `save_shell_history` is on). It sits between two horizontal rules, wraps a long line at word boundaries
-(a word longer than the row breaks across rows) and grows with its text up to 8 rows. It keeps the vi or emacs
-bindings set by `keybindings`; under vi bindings it starts in Vim insert mode and shows `NORMAL` in Vim mode. Pasted
-text goes in as typed, line breaks included.
+The composer takes a prompt or a REPL command, just like the REPL prompt, and shares the REPL's input history (when
+`save_shell_history` is on). It sits between two horizontal rules, wraps long lines at word boundaries and grows with
+your text up to 8 rows. It uses the vi or emacs bindings set by `keybindings`; under vi bindings it starts in Vim
+insert mode and shows `NORMAL` in Vim mode. Pasted text goes in as typed, line breaks included.
 
-Images attach as they do in the [REPL](REPL#pasting-images). `Ctrl+V` or `Alt+V` reads the system clipboard and puts
-an `[Image #N]` placeholder at the cursor for each image on it; the image is sent where its placeholder stands. A
-dragged or pasted image path, and `.file`, work as in the REPL too. `Backspace` right after a placeholder, or `Delete`
-right before one, removes the whole placeholder, and its image is not sent; a number with no pasted image behind it
-is edited as plain text. On a model without vision support the paste is refused between turns; during a turn it is
-taken, and the send refuses it. The placeholders last for one line: sending it, `Ctrl+C` or recalling a history entry
-drops them. A line with placeholders is not [queued](#queued-input) during a turn: it stays in the composer with a
-notice, and `Enter` sends it once the turn has ended.
+Images attach as they do in the [REPL](REPL#pasting-images). `Ctrl+V` or `Alt+V` puts an `[Image #N]` placeholder at
+the cursor for each image on the clipboard, and the image is sent where its placeholder stands. A dragged or pasted
+image path, and `.file`, work as in the REPL too. `Backspace` or `Delete` next to a placeholder removes the whole
+placeholder, and its image is not sent. A few things to know:
+
+* On a model without vision support, the paste is refused.
+* Placeholders last for one line: sending it, `Ctrl+C` or recalling a history entry drops them.
+* A line with images is not [queued](#queued-input) during a turn. It stays in the composer, and `Enter` sends it
+  once the turn has ended.
 
 ## Editing keys
 
-Keys the [keys table](#keys) does not take go to the text area, in the composer and in a question's text field
-alike. The key help lists them, with the table's `Ctrl+U` and undo keys, under "Composer and text field editing":
+Besides the keys in the [keys table](#keys), the composer and a question's text field share these editing keys. The
+key help lists them under "Composer and text field editing":
 
 * `Left`, `Right`, `Ctrl+F`: move a character; `Ctrl+Left`, `Ctrl+Right`, `Alt+B`, `Alt+F`: move a word.
 * `Up`, `Down`, `Ctrl+P`, `Ctrl+N`: move a line in a multi-line draft; `Alt+[`, `Alt+]`, `Alt+P`, `Alt+N`: move a
   paragraph.
 * `Home`, `End`, `Ctrl+E`: start or end of the line; `Alt+<`, `Alt+>`: start or end of the draft.
-* `Tab`: indent with spaces, except on a command line, where it is the palette's.
+* `Tab`: indent with spaces, except on a command line, where it moves through the command palette.
 * `Backspace`, `Delete`: delete before or under the cursor; `Ctrl+D` deletes forward too when the composer has text.
 * `Ctrl+W`, `Alt+Backspace`: cut the word before the cursor; `Alt+D`, `Alt+Delete`: cut the word after it;
   `Ctrl+K`: cut to the end of the line; `Ctrl+U`: cut to the start of the line, or at its start join it to the line
   above; `Ctrl+Y`: paste what was last cut.
-* `Ctrl+_`, `Ctrl+/`: undo. Most terminals send the same byte for both, and for `Ctrl+7`, which undoes too. A terminal
-  speaking the kitty keyboard protocol reports `Ctrl+_` as `Ctrl+Shift+-`, which undoes as well; `Ctrl+-` alone does not.
+* `Ctrl+_`, `Ctrl+/`, `Ctrl+7`: undo (most terminals send the same key for all three). Some terminals send `Ctrl+_` as
+  `Ctrl+Shift+-`, which undoes too.
 * `Shift+Left`, `Shift+Right`: select text to type over or delete.
 
-`Ctrl+X` opens the todo panel rather than cutting a selection, in the composer and in a question's text field alike,
-so a selection cannot be cut: use `Ctrl+K` then `Ctrl+Y` to kill and yank. `Ctrl+A`, `Ctrl+B`, `Ctrl+H` and
-`Ctrl+M` also reach the text area, but terminal multiplexers take the first two and terminals send the last two for
-`Backspace` and `Enter`, so the key help leaves them out.
+`Ctrl+X` opens the todo panel, so it does not cut a selection; use `Ctrl+K` and `Ctrl+Y` to cut and paste instead.
 
 ## Queued input
 
-`Enter` during a turn does not wait: the line is held and listed in a `pending: <n>` strip above the composer. A held
-prompt is offered to the model at its next tool call; once the model has it, it leaves the strip and appears in the
-transcript as a dim `> <text> (sent mid-turn)` line. A held command, and any prompt the model did not pick up, is
-sent on its own when the turn ends. `Alt+Up` takes the newest held line back into the composer to edit (a draft
-already in the composer takes its place in the queue).
+You don't have to wait for a turn to finish before typing. Press `Enter` during a turn and the line is held in a
+`pending: <n>` list above the composer. A held prompt is handed to the model at its next tool call, and shows up in
+the transcript as a dim `> <text> (sent mid-turn)` line. Anything the model does not pick up, and any held command, is
+sent on its own when the turn ends. `Alt+Up` takes the newest held line back into the composer so you can edit it.
 
-A held prompt does not stop a tool that is running: it reaches the model when the tool returns. The exception is a
-wait on background work: while the model is in `agent__collect`, `agent__wait`, `job__collect` or `job__wait`, a held
-prompt ends the wait at once and reaches the model with it, and the agents and jobs waited on keep running for the
-model to collect later. `Esc` interrupts the turn, stopping a running tool, and sends the held lines straight away
-as the next turn. `Ctrl+C`, or quitting, interrupts and drops every held line with `Dropped <n> queued line(s)`.
-A line typed after `Esc`, while the turn is still stopping, joins the held lines.
+A held prompt does not stop a tool that is running; the model gets it when the tool finishes. The exception is when
+the model is waiting on background work (`agent__collect`, `agent__wait`, `job__collect` or `job__wait`): your line
+ends the wait straight away, and the agents and jobs keep running for the model to collect later.
 
-Not every command typed during a turn is held. Each falls in one of three classes:
+* `Esc` interrupts the turn, stopping a running tool, and sends your held lines straight away as the next turn. A
+  line you type while the turn is still stopping joins them.
+* `Ctrl+C`, or quitting, interrupts the turn and drops every held line, with `Dropped <n> queued line(s)`.
 
-* **At once**: commands that only read, and the `.edit` commands for files the next turn reads. They run straight
-  away, beside the turn, on a copy of the state the turn started with, and show their output in the transcript as
-  they would with no turn running. They never enter the `pending` strip. One runs at a time; another typed meanwhile
-  runs after it. A reply still streaming goes on below their output, so its latest text stays in view. Esc cancels
-  the one running, with the turn if one still runs, and the next typed runs in its place.
-* **Next turn**: `.set` and `.reasoning`, except the `.set` keys the table queues. The setting is checked straight
-  away on that copy. A bad one shows the error it would show with no turn running; a good one shows
-  `<line> applies from the next turn`. When the turn ends, interrupted or not, the settings taken this way are
-  applied in the order typed, before any held line runs. One that fails then shows a notice naming it. Quitting
-  drops them.
-* **Queued**: commands that change the agent, session, role, model, RAG, tools or conversation, or that ask
-  questions while they run, and `.set` for a key that starts or stops MCP servers, asks an MCP server for its tools,
-  saves the RAG or changes how lines are read. They are held like a prompt and run as a turn of their own when the
-  turn ends.
+Commands typed during a turn don't all wait. Each one does one of three things:
 
-A line no row names, such as a macro or a `!` shell line, is queued. With no turn running, every command runs as a
-turn of its own, as it always does.
+* **At once:** commands that only show you something, and the `.edit` commands for files the next turn reads. They
+  run straight away, next to the turn, and show their output as usual. They show things as they stood when the turn
+  started; for example, `.info session` doesn't include the reply still being written. One runs at a time. Once the
+  turn has ended, `Esc` cancels one that is still running.
+* **Next turn:** `.set` (except the keys the table below queues) and `.reasoning`. The setting is checked straight
+  away: a bad one shows its error, and a good one shows `<line> applies from the next turn`. The settings are applied
+  in the order you typed them when the turn ends, interrupted or not, before any held line runs. Quitting drops them.
+* **Queued:** commands that change the agent, session, role, model, RAG, tools or conversation, or that ask you
+  questions. They are held like a prompt and run once the turn ends.
+
+Anything not in the table, such as a macro or a `!` shell line, is queued. With no turn running, every command runs
+straight away, as usual.
 
 | Command              | Class     | Why it is queued                               |
 |----------------------|-----------|------------------------------------------------|
@@ -437,35 +402,29 @@ turn of its own, as it always does.
 
 ## Command palette
 
-While the composer holds a command (a line starting with the command prefix, `.` by default), the palette lists what
-the REPL's Tab completion would offer for it: commands, then their arguments. `Tab` or the arrows move the
-highlight, and `Enter` puts the highlighted entry into the composer. With nothing highlighted, `Enter` sends the line
-as usual.
+When you type a command (a line starting with the command prefix, `.` by default), the palette lists what the REPL's
+Tab completion would offer: commands, then their arguments. `Tab` or the arrows move the highlight, and `Enter` puts
+the highlighted entry into the composer. With nothing highlighted, `Enter` sends the line as usual.
 
 ## History search
 
-`Ctrl+R` opens a `history: ` band over the composer. Typing filters the history, the arrows move through the matches,
-and `Enter` puts the highlighted entry into the composer.
+`Ctrl+R` opens a `history: ` search above the composer. Type to filter your history, use the arrows to move through
+the matches, and press `Enter` to put the highlighted entry into the composer.
 
 ## Editor
 
 `Ctrl+O` opens the composer text in your editor (the `editor` setting, else `$VISUAL`, else `$EDITOR`) and puts the
-saved text back in the composer when it exits. The `.edit` commands (`.edit config`, `.edit session`, ...) hand the
-terminal to the editor the same way. The TUI leaves the screen while the editor runs and comes back when it exits,
-dropping anything typed in between.
+saved text back in the composer when you close it. The `.edit` commands (`.edit config`, `.edit session`, ...) open
+the editor the same way. The TUI steps aside while the editor runs and comes back when it exits.
 
 # Prompt modal
 
-When a tool, an agent or a command needs an answer, the question takes the composer's place between its two rules,
-with the key legend under the lower rule. Your draft is out of sight while the question is up and comes back once it
-is answered or cancelled. The row above the question names who is asking (`<tool> asks:` for a tool, `agent: <id>` for
-an agent), and questions asked while another is up wait their turn. On a terminal too short to show the whole question
-with the rules, the rules give their rows to the question.
+When a tool, an agent or a command needs an answer from you, the question takes the composer's place, with its keys
+listed under it. Your draft comes back once you answer or cancel. The line above the question says who is asking:
+`<tool> asks:` for a tool, `agent: <id>` for an agent. Questions asked while another is up wait their turn.
 
-The question is drawn in the question color (see [Color](#color)). Coyote's own questions and an agent's are rendered as
-markdown; a tool's question stays plain text, so every character of what you approve is on screen. Options are drawn
-plain and the one under the cursor bold in the highlight color. A long option wraps under its own text, and so does
-what you type in a text field.
+Coyote's own questions and an agent's are shown as markdown, but a tool's question stays plain text, so you see every
+character of what you are approving. The option under the cursor is bold in the REPL's highlight color (light cyan).
 
 There are five kinds:
 
@@ -474,37 +433,34 @@ There are five kinds:
 | Confirm  | `y` or `n`; `Enter` gives the default (yes unless the question says otherwise); `a` answers yes for the rest of the session when a tool asks, and for a guarded tool only for that exact command or path; anything different asks again |
 | Input    | A text field; a default shows as dim placeholder text and `Enter` alone accepts it                         |
 | Password | A masked text field                                                                                        |
-| Select   | One row per option plus, unless the question rules it out, a last `Other (custom)` row that opens a text field for an answer of your own |
+| Select   | One row per option, plus (unless the question rules it out) a last `Other (custom)` row that opens a text field for an answer of your own |
 | Checkbox | `Space` ticks rows, `Enter` sends the ticked ones                                                          |
 
 `Esc` or `Ctrl+C` cancels any of them.
 
-So that a keystroke typed for the composer cannot answer a question that appears under it:
+So that something you were typing can't answer a question that pops up under your fingers:
 
-* On a Confirm, Select or Checkbox, the hotkeys (`y`, `n`, `a`, `j`, `k`, `Space`, the digits) and `Enter` only answer
-  once no key has been pressed for 1 second. The arrows move the cursor at any time.
-* On an Input or Password field, or the custom field of a select, `Enter` sends the text only once the modal has been
-  up for 1 second, counted from when it appeared (or from when the custom field opened). Typing does not restart that
-  second.
-* A question taller than the space it has is cut off with a marker, and it cannot be answered (`Enter`, `y`/`n`/`a`,
-  `Space`, digits) until the terminal is tall enough to show all of it. Scrolling, moving through a list and typing
-  still work, and `Esc` and `Ctrl+C` still cancel it.
+* On a Confirm, Select or Checkbox, the answer keys (`y`, `n`, `a`, `j`, `k`, `Space`, the digits) and `Enter` only
+  work once you have not pressed a key for 1 second. The arrows work at any time.
+* On a text field, `Enter` only sends once the question has been up for 1 second.
+* A question too tall for the screen is cut off, and can't be answered until you make the terminal tall enough to
+  show all of it. `Esc` and `Ctrl+C` still cancel it.
 
-Tools ask through the [prompt protocol](Custom-Tools#prompting-the-user-from-a-tool); see
-[Bash Prompt Helpers](Bash-Prompt-Helpers#the-prompt-channel) for the helpers that speak it.
+Tools ask their questions through the [prompt protocol](Custom-Tools#prompting-the-user-from-a-tool); see
+[Bash Prompt Helpers](Bash-Prompt-Helpers#the-prompt-channel) for helpers that do it for you.
 
 # Transcript rows
 
-`Ctrl+Up` and `Ctrl+Down` move a focus through the transcript rows, and `Enter` on an empty composer opens or closes
-the focused row; a left click opens or closes a row and focuses it. `Esc` clears the focus.
+Each tool call, background job and agent gets a row in the transcript. A row starts folded: one line,
+`<tool>(<args>)  <state>`, behind an arrow pointing right. Opened, the arrow points down and the row shows the call
+and the last lines of its output; the [transcript view](#transcript-view) shows all of it. Memory, skill and listing
+calls are one line that doesn't open.
 
-A tool call's row starts folded, also while the call runs: one header line, `<tool>(<args>)  <state>`, behind an
-arrow pointing right. Opened, the arrow points down and the REPL's `Call <tool> {args}` line sits indented under the
-header, followed by the last lines of the call's output. While a confirm question that call asked is up, its row is
-held open so what you approve is on screen; once you answer, it folds back. Memory, skill and listing calls are one
-line that never opens; the [transcript view](#transcript-view) still shows their output.
-Background job and spawned agent rows fold the same way, behind the same arrow, with the error and their calls' output
-indented under the header when open.
+`Ctrl+Up` and `Ctrl+Down` move a focus through the rows, and `Enter` on an empty composer opens or closes the focused
+one. A left click does the same. `Esc` clears the focus.
+
+When a tool asks you to confirm something, its row is held open so what you approve is on screen, and folds back
+once you answer.
 
 # Diagrams
 
@@ -514,9 +470,9 @@ diagram fits the width of the screen and is drawn again when you resize the term
 (an unknown diagram kind, a mistake in it, too wide for the screen, or too big or busy), you see its text instead, with a
 faded line under it saying why. While a reply is still arriving, the diagram shows as text until the block is complete.
 
-Styling lines (`style`, `classDef`, `click`) are not drawn, so `Alt+M` switches every diagram between the drawing and
-its text, and back. Selecting any part of a diagram copies its text, and the [transcript view](#transcript-view)
-shows the text. The REPL shows the text as before.
+Styling lines (`style`, `classDef`, `click`) are ignored. `Alt+M` switches every diagram between the drawing and its
+text, and back. Selecting any part of a diagram copies its text, and the [transcript view](#transcript-view) shows
+the text. The REPL always shows the text.
 
 ## Charts
 
@@ -557,14 +513,17 @@ series:
 {"type": "bar", "title": "Languages", "bars": [{"label": "rust", "value": 7}, {"label": "go", "value": 4}]}
 ```
 
-A series holds at most 2000 points, and every value has to be a real number. A sparkline takes at most 1000 values
-and shows the newest ones that fit the screen, one column each. A bar chart needs two columns per bar. A chart takes
-`tui_chart_height` rows (12 by default) unless its spec gives a `height`. If a spec has a mistake in it (an unknown
-type or field, no data) or doesn't fit the screen (narrower than 20 columns, or too many bars), you see the spec
-instead, with a faded line under it saying why. Colors
-follow the theme. Under `NO_COLOR` the series take the braille, dot, block and bar markers in turn, starting with the
-marker the spec asks for, so from the fifth series on the markers repeat; the legend is always shown. A spec that
-uses YAML aliases (`*name`) is shown as text.
+A chart takes `tui_chart_height` rows (12 by default) unless its spec gives a `height`. Some limits:
+
+* A series holds at most 2000 points, and every value has to be a real number.
+* A sparkline takes at most 1000 values and shows the newest ones that fit the screen, one column each.
+* A bar chart needs two columns per bar.
+* A spec that uses YAML aliases (`*name`) is shown as text.
+
+If a spec has a mistake in it (an unknown type or field, no data) or doesn't fit the screen (narrower than 20
+columns, or too many bars), you see the spec instead, with a faded line under it saying why. Colors follow the theme.
+Under `NO_COLOR` each series gets its own marker instead (braille, dot, block and bar in turn, so they repeat from
+the fifth series on), and the legend is always shown.
 
 `Alt+M` switches charts between the drawing and the spec, together with the diagrams. Selecting any part of a chart
 copies its spec, and the [transcript view](#transcript-view) shows the spec. Mermaid's own `xychart-beta` and `pie`
@@ -578,71 +537,73 @@ drawn indented under the text before it. Inline math sits between `\(` and `\)`,
 drawn in its sentence when it fits on one row; a formula that needs more rows stays as written.
 
 A `$` is read as math only when it looks like math, so prices and shell variables stay text: `$5 and $10`,
-`$HOME`, `$PATH/bin`. A single `$` is not an opener when a space, `(` or `{` follows it, and not a closer when a
-space comes before it or a letter or digit right after it; a formula that is only a number, or only capital letters,
-is text; and inline math never spans a line. Code spans, code blocks, links, images and HTML are never read for
-math, and a delimiter after a backslash (`\$`) is text.
+`$HOME`, `$PATH/bin`. In detail:
 
-A formula is shown as written when it is longer than 4096 bytes, uses something the TUI can't lay out yet
-(`align`, `gather`, `array`, `aligned`, or a root with an index such as `\sqrt[3]{x}`), would be wider than the
-screen less four columns, nests braces, powers or fractions too deeply or has too many of them, or uses a command the TUI doesn't know. A
-display formula shown as written gets a faded
-line under it saying why.
+* A `$` followed by a space, `(` or `{` doesn't start math. A closing `$` must not have a space before it, or a
+  letter or digit right after it.
+* A formula that is only a number, or only capital letters, is text.
+* Inline math never spans a line.
+* Code spans, code blocks, links, images and HTML are never read as math, and `\$` is a plain dollar sign.
+
+A formula is shown as written when:
+
+* it is longer than 4096 bytes;
+* it uses something the TUI can't lay out yet: `align`, `gather`, `array`, `aligned`, or a root with an index such as
+  `\sqrt[3]{x}`;
+* it would be wider than the screen minus four columns;
+* it nests braces, powers or fractions too deeply, or has too many of them;
+* or it uses a command the TUI doesn't know.
+
+A display formula shown as written gets a faded line under it saying why.
 
 `Alt+M` switches math between drawn and written together with diagrams and charts. Selecting any part of a drawn
 formula copies it as written, delimiters included, and the [transcript view](#transcript-view) shows it as written.
 
 # Rewind
 
-Two presses of `Esc` within a second, on an empty composer with no turn running, open the rewind picker. It lists your
-recent lines, newest first; choosing one takes that exchange and every later one out of the session, as `.undo` does
-once per exchange, and puts the chosen line back in the composer to edit. The picker stops at the last macro turn or
-session command (`.session`, `.agent <name>`, `.fork`, `.undo`, `.empty session` and the like) and says so with
-`Rewind stops at the last macro turn` or `Rewind stops at the last session command`.
+Press `Esc` twice within a second, on an empty composer with no turn running, to open the rewind picker. It lists your
+recent lines, newest first. Choosing one takes that exchange and every later one out of the session (as `.undo` does,
+one exchange at a time) and puts the chosen line back in the composer for you to edit.
 
-A line sent mid-turn is undone on its own: after one, `.undo` takes back that line and what followed it, keeps the
-prompt and the reply up to the line, and puts the line back in the composer; the next `.undo` takes back the prompt.
-The rewind picker does not list such a line, and choosing the prompt above it takes back both.
+The picker goes back only as far as the last macro turn or session command (`.session`, `.agent <name>`, `.fork`,
+`.undo`, `.empty session` and the like), and says so with `Rewind stops at the last macro turn` or
+`Rewind stops at the last session command`.
 
-# Roster
+A line you sent mid-turn counts as its own exchange for `.undo`: the first `.undo` removes just that line and what
+followed it, and puts the line back in the composer; the next one removes the prompt. The rewind picker doesn't list
+such lines; choosing the prompt above one removes both.
 
-`Alt+T` opens the tasks pop-up (the roster) over the transcript, sized like the thread picker: a `Tasks` title on its
-top border and its keys, starting with `Esc = close`, on its bottom one. It holds a tree of every agent and background
-job the session tracks, running or ended: a child agent sits under the agent that spawned it, at any depth, and a job
-under the agent that started it, or at the top. Each row shows the task's name, its state (running, finished,
-completed or failed, colored like the thread picker's and spelled out under `NO_COLOR`), when it started and how long
-it has run, then its id. Running tasks come first among their siblings, then the rest, each group oldest first. The
-fold arrows and keys are the thread picker's: `Right` or `l` unfolds, `Left` or `h` folds, `Space` toggles, and a
-click on the arrow folds or unfolds while a click elsewhere on a row highlights it. After the tree come one row per
-question a spawned agent is waiting on you to answer (`(no tasks and no questions)` when there is nothing). The rows
-follow the running turn. On a narrow frame the ids lose their start, then go, then the times go, before any state is
-cut.
+# Tasks pop-up
 
-* `x` cancels the highlighted agent or job while it runs; on an ended one it says there is nothing to cancel.
-* `o` opens the highlighted task in the transcript view: an agent's own session, or a job's row in the transcript.
-  Closing the transcript view brings the pop-up back with the same row highlighted, so you know you are still in it.
-  `Ctrl+T` does the same for the root thread.
-* `t` or `Alt+S` opens the thread picker over the tasks pop-up; closing the picker, or a thread opened from it,
-  brings the tasks pop-up back the same way.
-* `Enter` on a question opens it as a prompt modal; your answer is sent to the agent as its reply. A question whose
-  agent has gone away is dropped from the list, and a reply to it is reported as a warning.
-* `Esc` closes it. A question from a tool or agent arriving while it is open closes it too.
+`Alt+T` opens the tasks pop-up: a tree of every agent and background job in the session, running or finished. A child
+agent sits under the agent that spawned it, and a job under the agent that started it. Each row shows the task's
+name, its state, when it started and how long it has run, and its id. The state is `running`, `completed`, `failed`,
+or `finished`: stopped, but its result has not been collected yet (an agent shows this until the model collects it).
+Running tasks come first. Fold and unfold the tree with `Right`/`l`, `Left`/`h` and `Space`, or click a fold arrow.
 
-Interrupting a turn, with or without a session, keeps the background agents and jobs it started running; they stay
-on the roster, where `x` cancels them. This differs from the [REPL](Sessions#interrupting-a-turn-with-background-work):
-there, a sessionless interrupt cancels the turn's background agents and jobs at the first press, because the next
-prompt carries no history of them. The roster keeps them in view, so the TUI leaves them running.
+Below the tree, the pop-up lists any questions spawned agents are waiting on you to answer. With nothing to show it
+reads `(no tasks and no questions)`.
+
+* `x` cancels the highlighted agent or job while it runs.
+* `o` shows the highlighted task in the transcript view: an agent's own conversation, or a job's row in the
+  transcript. Closing the transcript view brings you back to the pop-up. `Ctrl+T` opens the main conversation.
+* `t` or `Alt+S` opens the [thread picker](#transcript-view).
+* `Enter` on a question opens it so you can answer; your answer goes to the agent that asked. If that agent has
+  already gone away, the question is dropped and you get a warning instead.
+* `Esc` closes the pop-up. A question from a tool or agent closes it too.
+
+Interrupting a turn in the TUI never cancels the agents and jobs it started, with or without a session: they keep
+running and stay in the tasks pop-up, where `x` cancels each one. This is different from the
+[REPL](Sessions#interrupting-a-turn-with-background-work), where interrupting a turn with no session cancels them.
 
 # Transcript view
 
-`Ctrl+T` opens the transcript view over the whole screen. It starts on the root thread: the transcript with every
-tool, job and agent row open on everything its calls printed. It moves like `less` (see the [keys](#keys)), `/` finds
-text, and `Tab` opens the thread picker.
+`Ctrl+T` opens the transcript view over the whole screen. It shows the main conversation with every tool, job and
+agent row open on everything it printed. It moves like `less` (see the [keys](#keys)), `/` finds text, and `Tab`
+opens the thread picker.
 
-The thread picker is a pop-up titled `Threads` over the transcript view, three quarters of the screen wide (60 to 100
-columns, less on a narrow screen), with its keys on its bottom border. It holds a tree of every sub-session of this
-run, running or ended, under `main`, the root thread. Each child agent sits under the agent that spawned it, at any
-depth, the way a file tree nests folders (fold arrows left out here):
+The thread picker (`Threads`) lists every agent run in this session, running or ended, under `main`, the main
+conversation. Each child agent sits under the agent that spawned it, like folders in a file tree:
 
 ```
 main
@@ -652,112 +613,66 @@ main
   coder  completed  14:00:05  1m 58s  coder_20261124_9d0e1f
 ```
 
-A row shows the agent, its state, when it was spawned, and how long it has run or ran for, then its session id. The
-running threads come first among their siblings, then the rest, each group oldest first. The state is colored too:
-orange while running, green once completed, red when failed, cancelled or crashed; under `NO_COLOR` the word alone
-says it. On a narrow screen the session id loses its start and then goes, then the times go. A thread with children
-has the tool rows' fold arrow in front of it, pointing down while it is open; a click on the arrow folds or unfolds
-it, and a click elsewhere on a row highlights it. The tree opens with every thread unfolded and keeps its folds while
-the transcript view stays open. A child that started in this TUI is listed before its session is on disk, and after
-it finished.
+A row shows the agent, its state, when it was spawned, how long it has run, and its session id. The state is colored:
+orange while running, green once completed, red when failed, cancelled or crashed. Fold and unfold with the same keys
+as the tasks pop-up.
 
-`Alt+S` opens the thread picker over the main screen, and closing it goes back there; the picker always draws over
-the screen it was opened from (the main screen, the transcript view or the tasks pop-up) and goes back to it, and so
-does `Esc` from a thread chosen in it. The
-`.threads` command (spelled with the active command prefix) does the same; both open it straight away, between turns
-or while one runs, with or without a thread running. Like `.keys` it belongs to the TUI: the REPL does not know it,
-the command palette does not list it, and an enabled macro named `threads` wins over it. Only the command alone
-opens the picker, and it is kept in this session's history only.
+`Alt+S` or `.threads` opens the thread picker straight from the main screen, at any time. Closing the picker takes you
+back to wherever you opened it from. Like `.keys`, `.threads` only works in the TUI, and an enabled macro named
+`threads` wins over it.
 
-Choosing a child shows its thread read-only. Its replies come from its saved session, read again each time the child
-saves it, at its next checkpoint. The title shows where the thread sits in the tree, as a path from the root thread
-(`Thread: main > review-gauntlet > code-review`); on a narrow screen the path loses its first steps behind `... >`.
-Its tool calls show live, as they run: each is a tool row like the transcript's,
-folded, with its status and time, and a call from before the TUI started shows as a folded row that says `done` with
-no time. A graph agent shows a row per node it ran, in start order, with the tool calls it made under it. A node row
-starts open and stays open while it runs; once it ends it folds if it made more than three calls, unless you opened or
-closed it yourself. A node row's header says how many calls it made (`4 tool calls`).
-`Ctrl+Up` and `Ctrl+Down` move a focus through these rows, and `Enter` or a left click opens or closes one, showing
-everything the call printed; a built-in tool prints nothing as it runs, so its row opens on what it returned once the
-child has saved it. An open node row shows each of its calls with its own status. Find (`/`) searches folded rows too
-and opens the one a match is in; `Alt+C` copies the focused row's whole output. A call still running when its child
-ends shows as failed, with why the child ended.
+Choosing an agent shows its conversation, read-only. The title shows where it sits in the tree, such as
+`Thread: main > review-gauntlet > code-review`. Its replies appear each time the agent saves its session, so they can
+lag a little behind. Its tool calls show live as rows like the transcript's. A graph agent shows a row for each node
+it ran, with the tool calls it made under it; a node row folds once it ends if it made more than three calls.
+`Ctrl+Up`, `Ctrl+Down` and `Enter` (or a click) focus and open these rows, `/` searches folded rows too, and `Alt+C`
+copies the focused row's whole output.
 
-The transcript view keeps at most 4 MiB of output per call and 32 MiB over all calls. Past either cap the oldest
-output goes first, and the call's text starts with a line saying how many bytes were not kept.
+The transcript view keeps at most 4 MiB of output per call and 32 MiB in total. Past either limit the oldest output
+goes first, and the call's text starts with a line saying how much was dropped.
+An agent whose saved session is bigger than 16 MiB is not shown; the view says so instead.
 
 # Leaving
 
-`Ctrl+D` on an empty composer, `Ctrl+C` on an empty composer with no turn running, or `.exit` quits. The TUI leaves
-the screen cleanly and prints no transcript. When the run ends with a saved session it prints one line saying how to
-pick it up again, `Session saved: <name> (resume: coyote -s <name>)` (with `-a <agent>` for an agent's session);
-with no session, or one you chose not to save, it prints nothing.
+`Ctrl+D` on an empty composer, `Ctrl+C` on an empty composer with no turn running, or `.exit` quits. The screen is
+cleared and no transcript is printed. If you were in a saved session, Coyote prints one line telling you how to pick
+it up again, `Session saved: <name> (resume: coyote -s <name>)` (with `-a <agent>` for an agent's session).
+
+`Ctrl+Z` suspends Coyote (not on Windows), and `fg` brings it back.
+
+# Settings
 
 | Setting            | Default | Description                                                                    |
 |--------------------|---------|--------------------------------------------------------------------------------|
 | `ui`               | `null`  | Which shell starts for an interactive run: `tui` or `repl`; `null` = the TUI on a terminal |
 | `tui_chart_height` | `12`    | Rows a `` ```chart `` block takes, from 6 to 30; a chart's own `height` overrides it |
 
-`Ctrl+Z` suspends Coyote on Unix: the terminal is restored, and `fg` brings the TUI back and repaints it.
+`tui_chart_height` can also be set with the `COYOTE_TUI_CHART_HEIGHT` environment variable. The other appearance
+settings (`highlight`, `theme`, `wrap`, `wrap_code`) apply as in the REPL.
 
 # Color
 
-The TUI takes its colors from the REPL and from the markdown `theme`, so the two look alike:
+The TUI uses the same colors as the REPL and your markdown `theme`, so the two look alike. Tool, job and agent rows
+use the colors of the REPL's `Call <tool> {args}` line, and commands use the REPL's command colors. A question takes
+the theme's heading color, or the REPL's yellow when no theme gives one. Each part of the screen sits on a slightly
+different background so the parts are easy to tell apart, and a light theme (`theme: light`) uses light versions of
+the same shades.
 
-* Tool, job and agent rows use the colors of the REPL's `Call <tool> {args}` line.
-* The completion popup and the typed command use the REPL's command colors.
-* Every separator rule (the ones above and below the status row, the one under the composer, and the two around a
-  question) is bold, white on a dark theme and black on a light one; under `NO_COLOR` it stays bold with no color.
-* The key help's headings and the todo goal take the theme's heading color.
-* The large welcome wordmark is a left-to-right gradient from the theme's running (orange) color to its failed (red)
-  one; its build-in reveals the letters column by column and its sweep draws its band in white. The small wordmark
-  is bold in the theme's heading color. The version line under either is faded.
-* The status row draws what the turn is doing (`Working . <time> . <tool>`) dim in one color, the turning frame in
-  front of it in the same color undimmed, and `Esc to interrupt` in another. A running row's frame takes that color
-  too.
-  Between turns it draws the keys (`?`, `Alt+T`, `Ctrl+X`) in one color and what they do in another.
-* The queued preview's `pending: <n>` header has a color of its own, apart from the queued lines.
-* A question takes the theme's heading color, the REPL's yellow when no theme gives one, and the option under the
-  cursor is bold in the REPL's highlight color (light cyan); the other options keep the terminal's text color.
-* The footer is drawn in a color of its own, apart from the status row.
-* Open todo items have a different color from done ones.
-
-Without a theme (`highlight: false`), fixed colors stand in. No distinction relies on bold alone. `NO_COLOR` drops the
-TUI's own colors and keeps bold, dim and underline. The other appearance settings (`highlight`, `theme`, `wrap`,
-`wrap_code`) apply as in the REPL.
-
-## Surfaces
-
-Each region of the screen sits on a background of its own, so the regions read apart. The shades are one blue-grey
-hue; a light theme (`theme: light`) mirrors their lightness. The tokens, in `src/tui/theme.rs`:
-
-| Token            | Dark      | Light     | Drawn under or as                                                       |
-|------------------|-----------|-----------|-------------------------------------------------------------------------|
-| `surface_base`   | `#1e2230` | `#eceff5` | The transcript, the todo panel and the rule under them; the transcript view's text |
-| `surface_raised` | `#2a3042` | `#dde2ec` | The composer and its two rules, the bands above it, a question, the pop-ups |
-| `surface_chrome` | `#161922` | `#f6f7fa` | The status row, the footer, the transcript view's title and hint rows   |
-| `faded`          | `#9aa5bf` | `#56607a` | Text that steps back: an echoed command, a line sent mid-turn, the placeholder, hint labels, queued lines, notices |
-
-Faded text keeps at least a 4.5:1 contrast on the base and the raised surfaces. A terminal without truecolor gets the
-nearest entry of its 256-color palette for each shade. Under `NO_COLOR` no region is filled, and faded text is drawn
-dim instead.
+Without a theme (`highlight: false`), fixed colors are used. `NO_COLOR` turns off the TUI's colors and backgrounds,
+but keeps bold, dim and underline, and nothing on screen relies on color alone.
 
 # Windows
 
-* The TUI writes to the console through `WriteConsoleW`, so text outside the console's code page arrives intact, and
-  it restores the console's modes when it leaves.
-* `Ctrl+Z` does nothing; suspending is a Unix feature.
-* Tools reach the prompt channel through a named pipe instead of an inherited descriptor; see
-  [Bash Prompt Helpers](Bash-Prompt-Helpers#the-prompt-channel).
+The TUI works the same on Windows, except that `Ctrl+Z` does nothing: suspending is a Unix feature.
 
 # Limits
 
-* **No keyboard copy mode.** Selecting text takes the mouse (or the terminal's own Shift+drag); there is no keyboard
-  way to mark a range. `Alt+C` copies a tool row's output whole, and a saved session keeps the whole conversation to
-  read back later.
-* **Tools that read the terminal themselves.** A tool that prompts on `/dev/tty` directly stalls under the TUI: the UI
-  owns the keyboard and the screen. Tools should ask through the
-  [prompt protocol](Custom-Tools#prompting-the-user-from-a-tool), and the bundled prompt helpers refuse to fall back to
+* **No keyboard selection.** Selecting text takes the mouse (or your terminal's own `Shift`+drag). `Alt+C` copies a
+  whole row's output, and a saved session keeps the whole conversation to read later.
+* **Tools that read the terminal themselves.** A tool that prompts on `/dev/tty` directly hangs under the TUI, because
+  the TUI is using the keyboard and the screen. Tools should ask through the
+  [prompt protocol](Custom-Tools#prompting-the-user-from-a-tool); the bundled prompt helpers refuse to fall back to
   the terminal when `COYOTE_UI` is `tui`.
-* **Escaped grandchildren.** On Unix, cancelling a turn kills a backtick command of `.file` together with everything
-  it started, except a process that left its process group with `setsid`; such a process keeps running.
+* **Background programs from `.file`.** On Unix, cancelling a turn stops a backtick command of `.file` and everything
+  it started, except a program it started that detached itself from the terminal (with `setsid`, for example); that
+  one keeps running.
