@@ -511,7 +511,7 @@ indented under the header when open.
 When a reply contains a `` ```mermaid `` block, the TUI draws it as a diagram with boxes and lines: flowcharts
 (`flowchart` or `graph`, in any direction), sequence diagrams, pie charts and most other Mermaid diagram kinds. The
 diagram fits the width of the screen and is drawn again when you resize the terminal. If a diagram can't be drawn
-(an unknown diagram kind, a mistake in it, too wide for the screen, or very large), you see its text instead, with a
+(an unknown diagram kind, a mistake in it, too wide for the screen, or too big or busy), you see its text instead, with a
 faded line under it saying why. While a reply is still arriving, the diagram shows as text until the block is complete.
 
 Styling lines (`style`, `classDef`, `click`) are not drawn, so `Alt+M` switches every diagram between the drawing and
@@ -583,7 +583,8 @@ math, and a delimiter after a backslash (`\$`) is text.
 
 A formula is shown as written when it is longer than 4096 bytes, uses something the TUI can't lay out yet
 (`align`, `gather`, `array`, `aligned`, or a root with an index such as `\sqrt[3]{x}`), would be wider than the
-screen less four columns, or uses a command the TUI doesn't know. A display formula shown as written gets a faded
+screen less four columns, nests braces or powers more than 32 deep, or uses a command the TUI doesn't know. A
+display formula shown as written gets a faded
 line under it saying why.
 
 `Alt+M` switches math between drawn and written together with diagrams and charts. Selecting any part of a drawn
