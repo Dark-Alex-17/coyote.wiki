@@ -36,6 +36,7 @@ The vault can be accessed from within the Coyote TUI or REPL using the `.vault` 
 
 ![Coyote Vault in the TUI](./images/vault/tui-vault-repl.png)
 ![Coyote Vault commands in the TUI](./images/vault/tui-vault-repl-commands.png)
+![Listing and deleting secrets in the TUI](./images/vault/tui-vault-list.png)
 
 In the [REPL](REPL):
 
