@@ -621,6 +621,7 @@ running and stay in the tasks pop-up, where `x` cancels each one. This is differ
 `Ctrl+T` opens the transcript view over the whole screen. It shows the main conversation with every tool, job and
 agent row open on everything it printed. It moves like `less` (see the [keys](#keys)), `/` finds text, and `Tab`
 opens the thread picker.
+While a [question](#prompt-modal) too tall for the screen is up, `Ctrl+T` shows that question full screen instead.
 
 The thread picker (`Threads`) lists every agent run in this session, running or ended, under `main`, the main
 conversation. Each child agent sits under the agent that spawned it, like folders in a file tree:
