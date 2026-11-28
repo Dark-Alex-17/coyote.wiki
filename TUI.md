@@ -457,8 +457,9 @@ So that something you were typing can't answer a question that pops up under you
 * A question too tall for the screen shows part of it at a time, with a line such as `lines 1-9 of 60` saying which
   part you are looking at. Scroll it with `PageUp` and `PageDown`, `Shift+Up` and `Shift+Down`, the mouse wheel over
   it, or on a Confirm `Up` and `Down`; or press `Ctrl+T` to read all of it in the transcript view, and `q` to come
-  back. The answer keys only work once you have scrolled to the end or read it in full that way (or made the
-  terminal tall enough to show all of it); after that, making the terminal smaller again doesn't take them away.
+  back (`Esc` there brings you back too, without cancelling the question). The answer keys only work once you have
+  scrolled to the end or read it in full that way (or made the terminal tall enough to show all of it); after that,
+  making the terminal smaller again doesn't take them away.
   `Esc` and `Ctrl+C` cancel it at any time.
 
 Tools ask their questions through the [prompt protocol](Custom-Tools#prompting-the-user-from-a-tool); see
