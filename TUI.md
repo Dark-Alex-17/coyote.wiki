@@ -121,9 +121,9 @@ Keyboard), and in iTerm2 set Left Option to "Esc+" (Settings, Profiles, Keys).
 | Anywhere      | `Ctrl+Z`                          | Suspend Coyote to the shell (not on Windows); `fg` brings it back                                              |
 | Anywhere      | `Ctrl+L`                          | Clear and redraw the screen                                                                                    |
 | Transcript    | `Ctrl+X`                          | Show or hide the todo panel                                                                                    |
-| Transcript    | `PageUp`, `PageDown`              | Scroll the transcript a page                                                                                   |
+| Transcript    | `PageUp`, `PageDown`              | Scroll the transcript a page, unless a question too tall for the screen is up                                  |
 | Transcript    | `Alt+PageUp`, `Alt+PageDown`      | Scroll the todo panel a page while it is shown; otherwise the transcript                                       |
-| Transcript    | `Shift+Up`, `Shift+Down`          | Scroll the transcript a line                                                                                   |
+| Transcript    | `Shift+Up`, `Shift+Down`          | Scroll the transcript a line, unless a question too tall for the screen is up                                  |
 | Transcript    | `End`                             | Jump back to the bottom, when scrolled away from it                                                            |
 | Transcript    | `Alt+C`                           | Copy the focused row's whole output, or the newest open row's, to the clipboard                                |
 | Transcript    | `Alt+M`                           | Show diagrams, charts and math as their source text, or drawn again                                            |
@@ -135,7 +135,7 @@ Keyboard), and in iTerm2 set Left Option to "Esc+" (Settings, Profiles, Keys).
 | Confirm       | `Ctrl+C`                          | Cancel the question and stop the command that asked it                                                         |
 | Confirm       | `PageUp`, `PageDown`              | Scroll a question too tall for the screen a page                                                               |
 | Confirm       | `Up`, `Down`, `Shift+Up`, `Shift+Down` | Scroll a question too tall for the screen a line                                                          |
-| Confirm       | `Ctrl+T`                          | Read the whole question full screen                                                                            |
+| Confirm       | `Ctrl+T`                          | Read a question too tall for the screen, full screen                                                           |
 | Text field    | `Enter`                           | Send the text                                                                                                  |
 | Text field    | `Esc`                             | Cancel the question; the command that asked it may carry on                                                    |
 | Text field    | `Ctrl+C`                          | Cancel the question and stop the command that asked it                                                         |
@@ -143,7 +143,7 @@ Keyboard), and in iTerm2 set Left Option to "Esc+" (Settings, Profiles, Keys).
 | Text field    | `Ctrl+_`, `Ctrl+/`, `Ctrl+7`, `Ctrl+Shift+-` | Undo                                                                                                           |
 | Text field    | `PageUp`, `PageDown`              | Scroll a question too tall for the screen a page                                                               |
 | Text field    | `Shift+Up`, `Shift+Down`          | Scroll a question too tall for the screen a line                                                               |
-| Text field    | `Ctrl+T`                          | Read the whole question full screen                                                                            |
+| Text field    | `Ctrl+T`                          | Read a question too tall for the screen, full screen                                                           |
 | List          | `Up`, `k`                         | Move the cursor up                                                                                             |
 | List          | `Down`, `j`                       | Move the cursor down                                                                                           |
 | List          | `Space`                           | Tick or untick the row under the cursor (checkbox)                                                             |
@@ -153,7 +153,7 @@ Keyboard), and in iTerm2 set Left Option to "Esc+" (Settings, Profiles, Keys).
 | List          | `Ctrl+C`                          | Cancel the question and stop the command that asked it                                                         |
 | List          | `PageUp`, `PageDown`              | Scroll a question too tall for the screen a page                                                               |
 | List          | `Shift+Up`, `Shift+Down`          | Scroll a question too tall for the screen a line                                                               |
-| List          | `Ctrl+T`                          | Read the whole question full screen                                                                            |
+| List          | `Ctrl+T`                          | Read a question too tall for the screen, full screen                                                           |
 | Composer      | `Enter`                           | Send the line; during a turn, queue it; on an empty composer with a focused row, open or close that row        |
 | Composer      | `Shift+Enter`, `Alt+Enter`, `Ctrl+J` | Insert a line break                                                                                         |
 | Composer      | `Up`, `Down`, `Ctrl+P`, `Ctrl+N`  | Walk the input history, while the composer holds one line                                                      |
@@ -208,7 +208,7 @@ Keyboard), and in iTerm2 set Left Option to "Esc+" (Settings, Profiles, Keys).
 | Transcript view | `/`                             | Open the find field                                                                                            |
 | Transcript view | `n`                             | Go to the next match                                                                                           |
 | Transcript view | `N`                             | Go to the previous match                                                                                       |
-| Transcript view | `Tab`                           | Open the thread picker                                                                                         |
+| Transcript view | `Tab`                           | Open the thread picker, unless the view shows a question                                                       |
 | Transcript view | `Ctrl+Up`, `Ctrl+Down`          | In a child's thread, focus the previous or next tool or node row                                               |
 | Transcript view | `Enter`                         | In a child's thread, open or close the focused row                                                             |
 | Transcript view | `Alt+C`                         | In a child's thread, copy the focused row's whole output to the clipboard                                      |
@@ -455,7 +455,8 @@ So that something you were typing can't answer a question that pops up under you
   work once you have not pressed a key for 1 second. The arrows work at any time.
 * On a text field, `Enter` only sends once the question has been up for 1 second.
 * A question too tall for the screen shows part of it at a time, with a line such as `lines 1-9 of 60` saying which
-  part you are looking at. Scroll it with `PageUp` and `PageDown`, `Shift+Up` and `Shift+Down`, the mouse wheel over
+  part you are looking at. The list or text field under it stays on screen while the question scrolls. Scroll it
+  with `PageUp` and `PageDown`, `Shift+Up` and `Shift+Down`, the mouse wheel over
   it, or on a Confirm `Up` and `Down`; or press `Ctrl+T` to read the whole question full screen, and `q` to come
   back (`Esc` there brings you back too, without cancelling the question). The answer keys only work once you have
   scrolled to the end, here or in the full screen view (going back early does not count), or made the terminal tall
