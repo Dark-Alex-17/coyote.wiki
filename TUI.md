@@ -72,8 +72,8 @@ A few more things show up in the transcript:
 ## Mouse and copying
 
 The mouse wheel scrolls whatever is under the pointer or open on top: the transcript, the todo panel, the transcript
-view or the key help. In the tasks pop-up it moves the highlight. A left click on a tool, job or agent row opens or
-closes it.
+view, the key help or a question too tall for the screen. In the tasks pop-up it moves the highlight. A left click on
+a tool, job or agent row opens or closes it.
 
 To copy text, drag over it. When you let go, the selection is copied to the clipboard. A double-click selects a word
 and a triple-click a line, and dragging to the top or bottom edge scrolls as you go. The copy leaves out the fold
@@ -97,6 +97,8 @@ The first column of the table says when a key applies:
 
 * **Anywhere:** always, whatever is open.
 * **Transcript:** on the main screen, even while a question is up, so you can scroll back to reread what it is about.
+  While a question is too tall for the screen, its own paging keys (`PageUp`, `PageDown`, `Shift+Up`, `Shift+Down`)
+  scroll the question instead.
 * **Confirm**, **Text field** and **List:** while a [question](#prompt-modal) is up. Text field covers typed and
   password answers, and the field a select opens for "Other (custom)"; List covers selects and checkboxes.
 * **Composer:** on the main screen with no question up.
@@ -131,11 +133,17 @@ Keyboard), and in iTerm2 set Left Option to "Esc+" (Settings, Profiles, Keys).
 | Confirm       | `Enter`                           | Give the question's default answer                                                                             |
 | Confirm       | `Esc`                             | Cancel the question; the command that asked it may carry on                                                    |
 | Confirm       | `Ctrl+C`                          | Cancel the question and stop the command that asked it                                                         |
+| Confirm       | `PageUp`, `PageDown`              | Scroll a question too tall for the screen a page                                                               |
+| Confirm       | `Up`, `Down`, `Shift+Up`, `Shift+Down` | Scroll a question too tall for the screen a line                                                          |
+| Confirm       | `Ctrl+T`                          | Read a question too tall for the screen in full, in the transcript view                                        |
 | Text field    | `Enter`                           | Send the text                                                                                                  |
 | Text field    | `Esc`                             | Cancel the question; the command that asked it may carry on                                                    |
 | Text field    | `Ctrl+C`                          | Cancel the question and stop the command that asked it                                                         |
 | Text field    | `Ctrl+U`                          | Cut from the cursor to the start of the field                                                                  |
 | Text field    | `Ctrl+_`, `Ctrl+/`, `Ctrl+7`, `Ctrl+Shift+-` | Undo                                                                                                           |
+| Text field    | `PageUp`, `PageDown`              | Scroll a question too tall for the screen a page                                                               |
+| Text field    | `Shift+Up`, `Shift+Down`          | Scroll a question too tall for the screen a line                                                               |
+| Text field    | `Ctrl+T`                          | Read a question too tall for the screen in full, in the transcript view                                        |
 | List          | `Up`, `k`                         | Move the cursor up                                                                                             |
 | List          | `Down`, `j`                       | Move the cursor down                                                                                           |
 | List          | `Space`                           | Tick or untick the row under the cursor (checkbox)                                                             |
@@ -143,6 +151,9 @@ Keyboard), and in iTerm2 set Left Option to "Esc+" (Settings, Profiles, Keys).
 | List          | `Enter`                           | Choose the row under the cursor (select) or send the ticked rows (checkbox)                                    |
 | List          | `Esc`                             | Cancel the question; the command that asked it may carry on                                                    |
 | List          | `Ctrl+C`                          | Cancel the question and stop the command that asked it                                                         |
+| List          | `PageUp`, `PageDown`              | Scroll a question too tall for the screen a page                                                               |
+| List          | `Shift+Up`, `Shift+Down`          | Scroll a question too tall for the screen a line                                                               |
+| List          | `Ctrl+T`                          | Read a question too tall for the screen in full, in the transcript view                                        |
 | Composer      | `Enter`                           | Send the line; during a turn, queue it; on an empty composer with a focused row, open or close that row        |
 | Composer      | `Shift+Enter`, `Alt+Enter`, `Ctrl+J` | Insert a line break                                                                                         |
 | Composer      | `Up`, `Down`, `Ctrl+P`, `Ctrl+N`  | Walk the input history, while the composer holds one line                                                      |
@@ -443,8 +454,12 @@ So that something you were typing can't answer a question that pops up under you
 * On a Confirm, Select or Checkbox, the answer keys (`y`, `n`, `a`, `j`, `k`, `Space`, the digits) and `Enter` only
   work once you have not pressed a key for 1 second. The arrows work at any time.
 * On a text field, `Enter` only sends once the question has been up for 1 second.
-* A question too tall for the screen is cut off, and can't be answered until you make the terminal tall enough to
-  show all of it. `Esc` and `Ctrl+C` still cancel it.
+* A question too tall for the screen shows part of it at a time, with a line such as `lines 1-9 of 60` saying which
+  part you are looking at. Scroll it with `PageUp` and `PageDown`, `Shift+Up` and `Shift+Down`, the mouse wheel over
+  it, or on a Confirm `Up` and `Down`; or press `Ctrl+T` to read all of it in the transcript view, and `q` to come
+  back. The answer keys only work once you have scrolled to the end or read it in full that way (or made the
+  terminal tall enough to show all of it); after that, making the terminal smaller again doesn't take them away.
+  `Esc` and `Ctrl+C` cancel it at any time.
 
 Tools ask their questions through the [prompt protocol](Custom-Tools#prompting-the-user-from-a-tool); see
 [Bash Prompt Helpers](Bash-Prompt-Helpers#the-prompt-channel) for helpers that do it for you.
