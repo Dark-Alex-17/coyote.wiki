@@ -113,7 +113,7 @@ secrets_provider:
 
 When `secrets_provider` is set, the legacy `vault_password_file` field is ignored.
 
-> ⚠️ **Important:** The `secrets_provider` block itself cannot use `{{SECRET_NAME}}` interpolation. Coyote needs to
+> **Important:** The `secrets_provider` block itself cannot use `{{SECRET_NAME}}` interpolation. Coyote needs to
 > initialize the vault *before* it can resolve any secrets, so the provider's own configuration must be literal values.
 > All *other* fields in your config (API keys, MCP server env vars, agent variables, etc.) support `{{SECRET_NAME}}`
 > references as normal.
@@ -138,7 +138,7 @@ If you set up Coyote with one provider and later want to switch, just edit your 
 The vault is **not active** inside a [Docker Sandbox](Sandboxes). Coyote registers your LLM API credentials and MCP 
 secrets with the sbx secret store **on your host** before the sandbox starts. LLM providers under their service 
 name (`sbx secret set anthropic`) and each distinct MCP secret under its kebab-cased secret name 
-(`{{GITHUB_PAT}}` → `sbx secret set github-pat`; any number of secrets per server). Inside the sandbox, 
+(`{{GITHUB_PAT}}` -> `sbx secret set github-pat`; any number of secrets per server). Inside the sandbox, 
 header-only secrets are injected into requests by the sbx network proxy, and everything else is exposed as 
 `COYOTE_SECRET_<NAME>` environment variables; no vault password file is copied, and no vault provider CLI is 
 installed or configured inside the VM.

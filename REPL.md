@@ -34,7 +34,7 @@ things like
   * You can type `:::` to start multi-line editing, and use `:::` to finish it.
   * And finally, you can use hotkeys like `{ctrl/shift/alt}+enter` or `ctrl-j` to insert a new line directly in the 
     REPL.
-* **History Search** Press `ctrl+r` to search the REPL history, and navigate it with `↑↓`
+* **History Search** Press `ctrl+r` to search the REPL history, and navigate it with the up and down arrow keys
 * [**Image Input:**](#pasting-images) Drag an image file onto the terminal, paste its path, or press `Ctrl+V` to
   put images in your message when the current model supports vision
 * **Configurable Keybindings:** You can switch between `emacs` style keybindings or `vi` style keybindings
@@ -220,16 +220,18 @@ commands available in Coyote:
 ## `.model` - Change the current LLM
 When browsing models in the REPL, use the following legend to understand the purpose of each column in the model table:
 ```
-openai:gpt-4o     128000 /     4096  |       5 /     15    👁 ⚒ 
-|                 |            |             |       |     |  └─ supports function calling
-|                 |            |             |       |     └─ support vision (multi-modal)
-|                 |            |             |       └─ output price ($/1M)
-|                 |            |             └─ input price ($/1M)
+openai:gpt-4o     128000 /     4096  |       5 /     15
+|                 |            |             |       |
+|                 |            |             |       `- output price ($/1M)
+|                 |            |             `- input price ($/1M)
 |                 |            |
-|                 |            └─ max output tokens
-|                 └─ max input tokens
-└─ model id
+|                 |            `- max output tokens
+|                 `- max input tokens
+`- model id
 ```
+After the prices, each row ends with capability icons: an eye if the model supports vision (multi-modal input), a
+hammer-and-pick if it supports function calling, and a brain if it supports configurable reasoning effort.
+
 ![model in the TUI](./images/repl/tui-model.gif)
 
 In the REPL:

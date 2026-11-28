@@ -36,13 +36,13 @@ Agent configurations often have the following directory structure:
 
 ```
 <coyote-config-dir>/agents
-    └── my-agent
-        ├── config.yaml
-        ├── tools.sh
+    `-- my-agent
+        |-- config.yaml
+        |-- tools.sh
             or
-        ├── tools.py
+        |-- tools.py
             or
-        ├── tools.ts
+        |-- tools.ts
 ```
 
 This means that agent configurations often are only two files: the agent configuration file (`config.yaml`), and the 
@@ -460,7 +460,7 @@ export async function get_ip_address_from_aws(): Promise<string> {
   return await resp.text();
 }
 
-// Non-exported helper — invisible to the LLM
+// Non-exported helper, invisible to the LLM
 function formatResponse(data: string): string {
   return data.trim();
 }
@@ -883,7 +883,7 @@ REPL mode when function calling is enabled.
 
 | Tool              | Description                                                                                                                  | Returns                          |
 |-------------------|------------------------------------------------------------------------------------------------------------------------------|----------------------------------|
-| `user__select`    | Present a list of named options and ask the user to pick exactly one. Use this — not `confirm` — whenever there are 2+ named options to choose between. | The selected option string       |
+| `user__select`    | Present a list of named options and ask the user to pick exactly one. Use this, not `confirm`, whenever there are 2+ named options to choose between. | The selected option string       |
 | `user__confirm`   | Ask a genuinely binary yes/no question with no other choices. Do NOT use for "A or B?" situations; use `select` instead.   | `"yes"` or `"no"`                |
 | `user__input`     | Collect free-form text from the user when no predefined options exist.                                                       | The text entered by the user     |
 | `user__checkbox`  | Ask the user to pick one or more options from a list (multi-select). Use when multiple answers are valid simultaneously.     | Array of selected option strings |
@@ -1027,9 +1027,9 @@ Coyote comes packaged with some useful built-in agents:
    be lost, and each slice is reviewed in parallel by a `domain-reviewer` leader with peer messaging between
    leaders; every leader report passes a completeness gate (mandatory sections present even when clean,
    reject-and-retry once). A synthesis node with NO verdict authority merges findings, `finding-verifier`
-   re-validates every 🔴/🟡 on an unskippable graph edge, and a SCRIPT computes the rigor folding
-   (below-threshold `[convention]` findings defer; 🔴 never folds) and the `MERGE-READY`/`NEEDS-HUMAN` verdict with
-   deterministic always-human triggers (destructive migrations, auth surface) — the model that wrote the findings
+   re-validates every critical and warning finding on an unskippable graph edge, and a SCRIPT computes the rigor folding
+   (below-threshold `[convention]` findings defer; a critical finding never folds) and the `MERGE-READY`/`NEEDS-HUMAN` verdict with
+   deterministic always-human triggers (destructive migrations, auth surface). The model that wrote the findings
    never grades its own homework. Optional lanes: operational history (`prior_art_agent`), org context
    (`org_context_agent`), and a downstream-consumers sweep (`consumers_root`/`github_org`).
 * `demo`: An example agent to use for reference when learning to create your own agents
@@ -1063,7 +1063,7 @@ Coyote comes packaged with some useful built-in agents:
    rigor folding and the evidence-cited rejection protocol downstream.
 * `finding-verifier`: A graph-based fact-checker for code-review findings (wired into the `code-reviewer`
    graph as an unskippable edge).
-   Maps over a review's 🔴/🟡 findings in parallel, fresh context per finding, so the verifier inherits none of
+   Maps over a review's critical and warning findings in parallel, fresh context per finding, so the verifier inherits none of
    the reviewer's assumptions, re-reads the cited code, and returns `VERIFIED` (with quoted evidence), `FALSE`
    (only with proof, e.g. the "missing" guard exists at another path:line), or `UNVERIFIABLE` (kept, marked). Each branch's verdict passes a deterministic contract gate
    (machine-validated JSON, authoritative id stamped from the finding itself, retry once; malformed output
@@ -1129,10 +1129,10 @@ Coyote comes packaged with some useful built-in agents:
    self-made call in a `Decisions taken autonomously` digest: secrets, money movement, and destructive
    actions always escalate. Also supports plan-driven workflows: authoring phased implementation plans (via the `plan-authoring` 
    skill), having `oracle` review them, and executing them one reviewed step at a time. Handles review findings
-   quality-bar-aware: the plan's `rigor` calibrates which severities block (🔴 always does) and maps to a default
+   quality-bar-aware: the plan's `rigor` calibrates which severities block (critical always does) and maps to a default
    `security_posture`; below-threshold `[convention]` findings defer into follow-ups instead of blocking; and a
    convention finding can be rejected only with cited evidence (a repo convention at file:line or a recorded plan
-   decision). Never 🔴 or `[correctness]` findings.
+   decision). Never critical or `[correctness]` findings.
 * `sql`: A universal SQL agent that enables you to talk to any relational database in natural language
 * `step-runner`: A graph-based agent that executes ONE step of a phased implementation plan (a `plans/` repo authored 
    with the `plan-authoring` skill) with the step protocol enforced as graph edges: orient from the previous handoff -> 
@@ -1174,11 +1174,11 @@ Layout:
 
 ```
 <coyote-config-dir>/agents/<my-agent>/
-├── config.yaml
-├── tools.sh
-└── kits/
-    └── <handle>/
-        └── <handle>.yaml     # <- applied alongside the embedded base kit at sandbox create
+|-- config.yaml
+|-- tools.sh
+`-- kits/
+    `-- <handle>/
+        `-- <handle>.yaml     # <- applied alongside the embedded base kit at sandbox create
 ```
 
 The directory name, the yaml stem and the kit's handle are the same string, and the yaml is the whole kit: static

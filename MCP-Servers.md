@@ -57,15 +57,15 @@ This lets you ship project-specific MCP servers alongside your code without touc
 
 Coyote checks the following locations in order and loads the **first** file it finds:
 
-1. `.coyote/mcp.json` — the native location
-2. `.coyote/.mcp.json` — Claude-style file name (leading dot) inside the workspace config directory
-3. `.mcp.json` — project root; [Claude Code's project-scope convention](https://code.claude.com/docs/en/mcp)
+1. `.coyote/mcp.json`: the native location
+2. `.coyote/.mcp.json`: Claude-style file name (leading dot) inside the workspace config directory
+3. `.mcp.json`: project root; [Claude Code's project-scope convention](https://code.claude.com/docs/en/mcp)
 
 ```
 <project-root>/
-├── .coyote/
-│   └── mcp.json       # same format as the global mcp.json (preferred)
-└── .mcp.json          # Claude Code-compatible fallback
+|-- .coyote/
+|   `-- mcp.json       # same format as the global mcp.json (preferred)
+`-- .mcp.json          # Claude Code-compatible fallback
 ```
 
 This means a repository that only ships a Claude Code `.mcp.json` works with Coyote out of the box. The `.coyote/`
@@ -811,7 +811,8 @@ still show everything.
 ## Inspecting the Effective Filter
 
 The `.info mcp-server <server>` REPL command shows a running server's transport, capabilities, active filter
-layers, and the per-tool verdict:
+layers, and the per-tool verdict. The output looks roughly like this (the real output adds the status symbols
+described below):
 
 ```
 > .info mcp-server github
@@ -821,33 +822,37 @@ filter layers  global (mcp.json):  get_* | list_* | search_* | create_pull_reque
                role (reviewer):    get_* | search_* | bogus_*
 
 tools (2 allowed / 4 total)
-  ✗ create_pull_request  hidden by role layer
-  ✓ get_issue            get_* (global) ∧ get_* (role)
-  ✗ list_issues          hidden by role layer
-  ✓ search_code          search_* (global) ∧ search_* (role)
-⚠ role pattern 'bogus_*' matches no allowed tools
+  create_pull_request  hidden by role layer
+  get_issue            get_* (global) and get_* (role)
+  list_issues          hidden by role layer
+  search_code          search_* (global) and search_* (role)
+role pattern 'bogus_*' matches no allowed tools
 ```
 
-* ✓ rows show which pattern matched in each layer, joined with `∧`.
-* ✗ rows name the first layer that hid the tool.
+* Each tool gets one line. Allowed tools get a check mark and show which pattern matched in each layer, joined by a
+  logical "and" sign.
+* Hidden tools get a cross and name the first layer that hid the tool.
 * The `capabilities` line live-probes prompts and resources: capabilities with served items show a count (e.g.
   `prompts (2)`, `resources (3)`, resources count includes templates), while a capability the server declares but
   serves nothing for is omitted entirely. Some SDKs advertise prompts/resources unconditionally, and a capability
   with zero items is not worth listing. If a probe errors, the capability can't be proven empty and is shown as
   `prompts (declared, list failed)`. `tools` is never annotated; the tool table below it tells the full story.
-* ⚠ lines flag **dead patterns**: patterns that match none of the server's allowed tools (usually typos). Dead
-  patterns are also logged as warnings when the server's catalog is fetched.
-* With no active filter, the header shows `filter layers  (none — all tools allowed)` and every tool is a bare ✓.
+* A line with a warning sign flags a **dead pattern**: a pattern that matches none of the server's allowed tools
+  (usually a typo). Dead patterns are also logged as warnings when the server's catalog is fetched.
+* With no active filter, the header shows `filter layers  (none, all tools allowed)` and every tool gets a plain
+  check mark.
 
 The command errors for servers that are not configured, and for configured servers that aren't running
 (start the server with `.mcp enable <server>` first).
 
-Additionally, `.list mcp-servers` tags every server (or alias) that has at least one active filter layer:
+Additionally, `.list mcp-servers` tags every server (or alias) that has at least one active filter layer. Each server
+line starts with a check mark when the server is enabled and a cross when it is not; without those marks the list
+reads:
 
 ```
 MCP servers:
-  ✓ github [filtered]
-  ✗ slack
+  github [filtered]
+  slack
 ```
 
 ## Adjusting Filters at Runtime
@@ -1000,7 +1005,7 @@ path table.
 
 ## Sandbox caveats
 
-- **Servers whose URL lives in `args` are not auto-allowed** (e.g. `npx mcp-remote https://…`). Coyote only derives
+- **Servers whose URL lives in `args` are not auto-allowed** (e.g. `npx mcp-remote https://...`). Coyote only derives
   egress from each server's `url` field; add such domains to a kit of your own.
 - **Containerized MCP servers (`docker run -i ...`) require their image registry in the network allow list.** The
   sandbox's nested Docker daemon needs to pull the image. Declare `ghcr.io`, `registry-1.docker.io`, and

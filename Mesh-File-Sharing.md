@@ -189,18 +189,16 @@ Inspection only; it works with the node off and never prints a file's contents.
 
 ```text
 Share rules (global <config_dir>/mesh/shares.yaml; workspace <root>/.coyote/mesh-shares.yaml (absent)):
-┌──────────┬─────────────────────┬────────┬───────────────────────────────────────┐
-│ kind     ┆ pattern             ┆ layer  ┆ note                                  │
-╞══════════╪═════════════════════╪════════╪═══════════════════════════════════════╡
-│ allow    ┆ docs/**             ┆ global ┆ every trusted session                 │
-├╌╌╌╌╌╌╌╌╌╌┼╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌┼╌╌╌╌╌╌╌╌┼╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌┤
-│ allow    ┆ src/lib.rs          ┆ global ┆ only 1a2b3c4d                         │
-├╌╌╌╌╌╌╌╌╌╌┼╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌┼╌╌╌╌╌╌╌╌┼╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌┤
-│ deny     ┆ src/vault/*         ┆ global ┆                                       │
-├╌╌╌╌╌╌╌╌╌╌┼╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌┼╌╌╌╌╌╌╌╌┼╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌┤
-│ override ┆ config/.env.example ┆ global ┆ lifts the built-in deny for this file │
-└──────────┴─────────────────────┴────────┴───────────────────────────────────────┘
 ```
+
+The rules follow in a table like this:
+
+| kind | pattern | layer | note |
+| --- | --- | --- | --- |
+| allow | `docs/**` | global | every trusted session |
+| allow | `src/lib.rs` | global | only 1a2b3c4d |
+| deny | `src/vault/*` | global | |
+| override | `config/.env.example` | global | lifts the built-in deny for this file |
 
 A workspace override carries `ignored: overrides are honoured from the global file only`; an allow whose `peer`
 is not a hash carries `` scoped to no user or session (`<text>` is not a user or session hash) ``. With no rules:
@@ -210,16 +208,13 @@ when none is left). `--effective` resolves the rules against the disk and prints
 
 ```text
 Files every trusted session can fetch from <root>:
-┌─────────────────────┬───────────────┐
-│ path                ┆ verdict       │
-╞═════════════════════╪═══════════════╡
-│ docs/.env.local     ┆ built-in deny │
-├╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌┼╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌┤
-│ docs/guide.md       ┆ shared        │
-├╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌┼╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌┤
-│ src/vault/keys.yaml ┆ denied        │
-└─────────────────────┴───────────────┘
 ```
+
+| path | verdict |
+| --- | --- |
+| `docs/.env.local` | built-in deny |
+| `docs/guide.md` | shared |
+| `src/vault/keys.yaml` | denied |
 
 The verdict reads `shared` for a file a fetch would get and `built-in deny`, `denied`, `protected` or `not allowed` where
 it would be refused. A list past 1000 entries ends with

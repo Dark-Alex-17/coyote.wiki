@@ -28,13 +28,13 @@ directory, mirroring the layout of the global configuration directory under `.co
 
 ```
 <project-root>/
-└── .coyote/
-    ├── sessions/
-    │   └── <name>.yaml                 # workspace session (no agent)
-    └── agents/
-        └── <agent-name>/
-            └── sessions/
-                └── <name>.yaml         # workspace session for that agent
+`-- .coyote/
+    |-- sessions/
+    |   `-- <name>.yaml                 # workspace session (no agent)
+    `-- agents/
+        `-- <agent-name>/
+            `-- sessions/
+                `-- <name>.yaml         # workspace session for that agent
 ```
 
 This works the same way as [workspace-local MCP servers](MCP-Servers#workspace-local-mcp-servers), 
@@ -425,7 +425,7 @@ The [turn-end guardrail](Background-Jobs#the-turn-end-guardrail) does not run on
 no forced cancellation. Background agents and jobs stay registered and running, and a dim notice tells you so:
 
 ```
-⏸ Turn interrupted; 2 background task(s) still running: a1 (agent), j2 (job). Press Ctrl-C again to cancel them, or type to continue.
+Turn interrupted; 2 background task(s) still running: a1 (agent), j2 (job). Press Ctrl-C again to cancel them, or type to continue.
 ```
 
 When only a sub-agent's own children are still alive, the notice reads `Turn interrupted; background work is still

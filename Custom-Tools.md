@@ -47,11 +47,11 @@ tool needs inside the sandbox travels inline as a lifecycle `files[]` entry. See
 
 ```
 <coyote-config-dir>/functions/
-├── tools/
-│   └── my_httpie_tool.sh
-└── kits/
-    └── my-httpie-tool/
-        └── my-httpie-tool.yaml
+|-- tools/
+|   `-- my_httpie_tool.sh
+`-- kits/
+    `-- my-httpie-tool/
+        `-- my-httpie-tool.yaml
 ```
 
 `my-httpie-tool.yaml`:

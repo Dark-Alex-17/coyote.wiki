@@ -22,7 +22,7 @@ present **and valid**, it is loaded as the complete model registry instead of th
 is missing, malformed, or the version stamp doesn't match your installed Coyote, Coyote silently falls back to the 
 baked-in registry.
 
-> **⚠️ The override file replaces the entire registry. It does not extend it.**
+> **The override file replaces the entire registry. It does not extend it.**
 >
 > If you hand-author an override file with only your custom model, you will lose access to every built-in model. To add 
 > a custom model while keeping the built-ins, copy the entire upstream `models.yaml` first and then append your 
@@ -126,12 +126,9 @@ provider releases without having to wait for a Coyote release.
 coyote --sync-models
 ```
 
-You'll see output like:
-
-```
-✓ Fetched 'https://.../models.yaml'
-✓ Updated '/home/<user>/.config/coyote/models-override.yaml'
-```
+Coyote prints a `Fetched '<url>'` line for the file it downloaded (for example `https://.../models.yaml`) and an
+`Updated '<path>'` line for the file it wrote (for example `/home/<user>/.config/coyote/models-override.yaml`), each
+starting with a check mark.
 
 After the sync, any new models are immediately available. You can confirm this with `coyote --list-models` or set one 
 explicitly with `--model <name>`.
@@ -187,7 +184,7 @@ source file.
 # Troubleshooting
 
 ## A synced model isn't showing up
-- Confirm the sync completed without errors: `coyote --sync-models` should print `✓ Updated` lines.
+- Confirm the sync completed without errors: `coyote --sync-models` should print `Updated` lines.
 - Confirm the file was written to the expected path: `coyote --info | grep config_dir`.
 - Confirm the model is actually in the upstream source you synced from: `curl <sync_models_url> | grep <model-name>`.
 - Confirm the `version:` field in `models-override.yaml` matches `coyote --version`. A mismatch causes a silent fallback 

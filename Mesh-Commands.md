@@ -14,50 +14,36 @@ of what a session is doing (its name, objective, state, repo and todo) that trus
 
 The help is in the REPL itself, top down. `.mesh` or `.mesh help` prints a table of the top-level commands and the
 groups, one line each, and a short table of the words every group uses (user, session, envoy, trust, propagation
-node), sized to the terminal (this one is 118 columns wide):
+node), sized to the terminal. It starts with this line:
 
 ```text
 Mesh commands. `.mesh <group>` lists a group's commands and what its words mean; `--help` after a command shows its usage.
-┌─────────────────┬────────────────────────────────────────────────────────────────────────────────┐
-│ command         ┆ what it does                                                                   │
-╞═════════════════╪════════════════════════════════════════════════════════════════════════════════╡
-│ .mesh on        ┆ Join the mesh for this session only; config.yaml is not changed                │
-├╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌┼╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌┤
-│ .mesh off       ┆ Leave the mesh and drop the mesh__* tools                                      │
-├╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌┼╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌┤
-│ .mesh status    ┆ Show your session's status card or set its objective                           │
-├╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌┼╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌┤
-│ .mesh help      ┆ List the mesh commands by group                                                │
-├╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌┼╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌┤
-│ .mesh people    ┆ See the users and sessions you have heard from, and what one session is doing  │
-├╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌┼╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌┤
-│ .mesh access    ┆ Decide whom you trust, block or forget, and answer requests to be trusted      │
-├╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌┼╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌┤
-│ .mesh messaging ┆ Send to people's sessions, read your inbox and follow up on what you asked     │
-├╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌┼╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌┤
-│ .mesh envoy     ┆ Shape what your envoy tells other sessions and handle what it escalates to you │
-├╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌┼╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌┤
-│ .mesh files     ┆ Share files, decide requests for them and fetch other sessions' files          │
-├╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌┼╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌┤
-│ .mesh config    ┆ Show your mesh settings and replace your mesh key                              │
-└─────────────────┴────────────────────────────────────────────────────────────────────────────────┘
-
-What the words mean:
-┌──────────────────┬─────────────────────────────────────────────────────────────────────────────────────────────────┐
-│ word             ┆ meaning                                                                                         │
-╞══════════════════╪═════════════════════════════════════════════════════════════════════════════════════════════════╡
-│ user             ┆ Someone, or one installation, on the mesh; one user can run several sessions. You are `you`.      │
-├╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌┼╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌┤
-│ session          ┆ One running Coyote session of a user; you reach a user through their sessions.                  │
-├╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌┼╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌┤
-│ envoy            ┆ The agent that answers other sessions for yours from your brief, so they do not interrupt you.  │
-├╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌┼╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌┤
-│ trust            ┆ Only sessions you trust can message you, ask your envoy or fetch the files you share; `.mesh    │
-│                  ┆ access` manages it.                                                                             │
-├╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌┼╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌┤
-│ propagation node ┆ Where messages wait while a session is away; `.mesh messaging sync` fetches them now.           │
-└──────────────────┴─────────────────────────────────────────────────────────────────────────────────────────────────┘
 ```
+
+Then comes the command table, with these rows:
+
+| command | what it does |
+| --- | --- |
+| .mesh on | Join the mesh for this session only; config.yaml is not changed |
+| .mesh off | Leave the mesh and drop the `mesh__*` tools |
+| .mesh status | Show your session's status card or set its objective |
+| .mesh help | List the mesh commands by group |
+| .mesh people | See the users and sessions you have heard from, and what one session is doing |
+| .mesh access | Decide whom you trust, block or forget, and answer requests to be trusted |
+| .mesh messaging | Send to people's sessions, read your inbox and follow up on what you asked |
+| .mesh envoy | Shape what your envoy tells other sessions and handle what it escalates to you |
+| .mesh files | Share files, decide requests for them and fetch other sessions' files |
+| .mesh config | Show your mesh settings and replace your mesh key |
+
+After it, under `What the words mean:`, comes the table of words:
+
+| word | meaning |
+| --- | --- |
+| user | Someone, or one installation, on the mesh; one user can run several sessions. You are `you`. |
+| session | One running Coyote session of a user; you reach a user through their sessions. |
+| envoy | The agent that answers other sessions for yours from your brief, so they do not interrupt you. |
+| trust | Only sessions you trust can message you, ask your envoy or fetch the files you share; `.mesh access` manages it. |
+| propagation node | Where messages wait while a session is away; `.mesh messaging sync` fetches them now. |
 
 `.mesh <group>`, `.mesh <group> help`, `.mesh <group> --help` and `.mesh help <group>` print that group's commands as
 a table, a table of what its words mean (`.mesh people help` carries what every column, state and name of
@@ -512,24 +498,21 @@ lists the commands and what every column, state and name of `.mesh people list` 
 
 ### `.mesh people list`
 
+`.mesh people list` prints a table like this:
+
+| user | session | trust | hops | last seen | state | hashes |
+| --- | --- | --- | ---: | --- | --- | --- |
+| you | test-session-2 | trusted | 1 | 3s ago | | 8b9c0d1e / 2c3d4e5f |
+| you | temp (ended) | trusted | 1 | 5m ago | (no route: no path, its link failed or its session ended; a restarted relay has none until the session announces; it may have left; run .mesh people list after its next announce) | 8b9c0d1e / 6a7b8c9d |
+| Bob | 7c8d9e0f | trusted | 1 | 40s ago | (no route: no path, its link failed or its session ended; a restarted relay has none until the session announces; it may have left; run .mesh people list after its next announce) | 4a5b6c7d / 7c8d9e0f |
+| Bob | 3b4c5d6e | trusted | 1 | 2h ago | (superseded by 7c8d9e0f: same user announced a new session) | 4a5b6c7d / 3b4c5d6e |
+| carol | 4d5e6f7a | trusted | 1 | 25m ago | (left 3m ago: it said it was leaving the mesh) | 5f6a7b8c / 4d5e6f7a |
+| Coworker A | review | trusted | 1 | 12s ago | | 9f8e7d6c / 1a2b3c4d |
+| 0c1d2e3f | 5e6f7a8b | untrusted | 2 | 2h ago | (stale: no announce for 2 heartbeats; forgotten after about 3 h) | 0c1d2e3f / 5e6f7a8b |
+
+Lines like these follow the table:
+
 ```text
-┌────────────┬────────────────┬───────────┬──────┬───────────┬────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────┬─────────────────────┐
-│ user       ┆ session        ┆ trust     ┆ hops ┆ last seen ┆ state                                                                                                                                                                              ┆ hashes              │
-╞════════════╪════════════════╪═══════════╪══════╪═══════════╪════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════╪═════════════════════╡
-│ you        ┆ test-session-2 ┆ trusted   ┆    1 ┆ 3s ago    ┆                                                                                                                                                                                    ┆ 8b9c0d1e / 2c3d4e5f │
-├╌╌╌╌╌╌╌╌╌╌╌╌┼╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌┼╌╌╌╌╌╌╌╌╌╌╌┼╌╌╌╌╌╌┼╌╌╌╌╌╌╌╌╌╌╌┼╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌┼╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌┤
-│ you        ┆ temp (ended)   ┆ trusted   ┆    1 ┆ 5m ago    ┆ (no route: no path, its link failed or its session ended; a restarted relay has none until the session announces; it may have left; run .mesh people list after its next announce) ┆ 8b9c0d1e / 6a7b8c9d │
-├╌╌╌╌╌╌╌╌╌╌╌╌┼╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌┼╌╌╌╌╌╌╌╌╌╌╌┼╌╌╌╌╌╌┼╌╌╌╌╌╌╌╌╌╌╌┼╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌┼╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌┤
-│ Bob        ┆ 7c8d9e0f       ┆ trusted   ┆    1 ┆ 40s ago   ┆ (no route: no path, its link failed or its session ended; a restarted relay has none until the session announces; it may have left; run .mesh people list after its next announce) ┆ 4a5b6c7d / 7c8d9e0f │
-├╌╌╌╌╌╌╌╌╌╌╌╌┼╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌┼╌╌╌╌╌╌╌╌╌╌╌┼╌╌╌╌╌╌┼╌╌╌╌╌╌╌╌╌╌╌┼╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌┼╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌┤
-│ Bob        ┆ 3b4c5d6e       ┆ trusted   ┆    1 ┆ 2h ago    ┆ (superseded by 7c8d9e0f: same user announced a new session)                                                                                                                        ┆ 4a5b6c7d / 3b4c5d6e │
-├╌╌╌╌╌╌╌╌╌╌╌╌┼╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌┼╌╌╌╌╌╌╌╌╌╌╌┼╌╌╌╌╌╌┼╌╌╌╌╌╌╌╌╌╌╌┼╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌┼╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌┤
-│ carol      ┆ 4d5e6f7a       ┆ trusted   ┆    1 ┆ 25m ago   ┆ (left 3m ago: it said it was leaving the mesh)                                                                                                                                     ┆ 5f6a7b8c / 4d5e6f7a │
-├╌╌╌╌╌╌╌╌╌╌╌╌┼╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌┼╌╌╌╌╌╌╌╌╌╌╌┼╌╌╌╌╌╌┼╌╌╌╌╌╌╌╌╌╌╌┼╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌┼╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌┤
-│ Coworker A ┆ review         ┆ trusted   ┆    1 ┆ 12s ago   ┆                                                                                                                                                                                    ┆ 9f8e7d6c / 1a2b3c4d │
-├╌╌╌╌╌╌╌╌╌╌╌╌┼╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌┼╌╌╌╌╌╌╌╌╌╌╌┼╌╌╌╌╌╌┼╌╌╌╌╌╌╌╌╌╌╌┼╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌┼╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌┤
-│ 0c1d2e3f   ┆ 5e6f7a8b       ┆ untrusted ┆    2 ┆ 2h ago    ┆ (stale: no announce for 2 heartbeats; forgotten after about 3 h)                                                                                                                   ┆ 0c1d2e3f / 5e6f7a8b │
-└────────────┴────────────────┴───────────┴──────┴───────────┴────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────┴─────────────────────┘
 1a2b3c4d key changed: announced under the key of user 2b3c4d5e 5m ago; the grant stays with user 9f8e7d6c. If they changed their key, verify out of band, then .mesh access trust session 6d7e8f9a6d7e8f9a6d7e8f9a6d7e8f9a; otherwise .mesh access block user 2b3c4d5e2b3c4d5e2b3c4d5e2b3c4d5e; .mesh access revoke session 1a2b3c4d1a2b3c4d1a2b3c4d1a2b3c4d stops serving the old key
 5 users and 7 sessions.
 `.mesh people help` says what the columns, states and names mean.
@@ -894,14 +877,16 @@ TAB offers: `user` (then the trusted users, then the blocked ones, labelled `blo
 
 ### `.mesh access requests`
 
+`.mesh access requests` prints a table like this:
+
+| who | name | age | intro | user | session |
+| --- | --- | --- | --- | --- | --- |
+| 0c1d2e3f / 5e6f7a8b | bob | 4m ago | hello from bob | 0c1d2e3f | 5e6f7a8b |
+| 9a8b7c6d / 1e2f3a4b | carol | 12m ago | (no intro) | 9a8b7c6d | 1e2f3a4b |
+
+Lines such as these follow it:
+
 ```text
-┌─────────────────────┬───────┬─────────┬────────────────┬──────────┬──────────┐
-│ who                 ┆ name  ┆ age     ┆ intro          ┆ user     ┆ session  │
-╞═════════════════════╪═══════╪═════════╪════════════════╪══════════╪══════════╡
-│ 0c1d2e3f / 5e6f7a8b ┆ bob   ┆ 4m ago  ┆ hello from bob ┆ 0c1d2e3f ┆ 5e6f7a8b │
-├╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌┼╌╌╌╌╌╌╌┼╌╌╌╌╌╌╌╌╌┼╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌┼╌╌╌╌╌╌╌╌╌╌┼╌╌╌╌╌╌╌╌╌╌┤
-│ 9a8b7c6d / 1e2f3a4b ┆ carol ┆ 12m ago ┆ (no intro)     ┆ 9a8b7c6d ┆ 1e2f3a4b │
-└─────────────────────┴───────┴─────────┴────────────────┴──────────┴──────────┘
 2 requests. Names and intros are those sessions' own text; .mesh access trust session <who> trusts one.
 2 request(s) from 0c1d2e3f dropped in the last 10 min (rate limit; next accepted in 6m); their earlier requests are listed above, .mesh access trust session 5e6f7a8b5e6f7a8b5e6f7a8b5e6f7a8b on one of them trusts it
 ```
@@ -1658,29 +1643,18 @@ host's loopback, so it is the local daemon and only its own `rnstatus` knows wha
 `the configured relay relay.example:4242 and the sessions it reaches` (a relay elsewhere; several list as
 `the configured relays a, b and the sessions they reach`), `world-visible via a public community interface`, or
 that text plus `, plus the configured relay and the sessions it reaches`. The node facts, shown here without the
-settings rows above them in the same table:
+settings rows above them in the same table, look like this:
 
-```text
-┌───────────────────┬───────────────────────────────────────────┐
-│ key               ┆ value                                     │
-╞═══════════════════╪═══════════════════════════════════════════╡
-│ user hash         ┆ <user hash>                               │
-├╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌┼╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌┤
-│ session hash      ┆ <session hash>                            │
-├╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌┼╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌┤
-│ session id        ┆ <session id>                              │
-├╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌┼╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌┤
-│ interfaces[0]     ┆ local rnsd at 127.0.0.1:37428  connected  │
-├╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌┼╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌┤
-│ joined            ┆ <age>                                     │
-├╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌┼╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌┤
-│ last announce     ┆ <age> (next in <span>)                    │
-├╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌┼╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌┤
-│ envoy memory      ┆ off                                       │
-├╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌┼╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌┤
-│ propagation_nodes ┆ none heard yet                            │
-└───────────────────┴───────────────────────────────────────────┘
-```
+| key | value |
+| --- | --- |
+| user hash | `<user hash>` |
+| session hash | `<session hash>` |
+| session id | `<session id>` |
+| interfaces[0] | `local rnsd at 127.0.0.1:37428  connected` |
+| joined | `<age>` |
+| last announce | `<age> (next in <span>)` |
+| envoy memory | off |
+| propagation_nodes | none heard yet |
 
 While the node is on, the `interfaces[i]  <label>  <state>` rows replace the config block's `interfaces[i]` rows, one
 per configured interface; the state is `connected`, `unreachable, retrying: <reason>` (a TCP relay, retried every

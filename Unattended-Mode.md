@@ -162,7 +162,7 @@ that fails into its `fallback` route is not a failed run; the graph continues an
 # ACP Agent Server (`--acp-server`)
 
 `--acp-server` starts Coyote as an ACP agent server over stdio. It is designed for host applications that need to drive 
-Coyote programmatically — the host sends JSON-RPC requests over stdin and reads JSON-RPC responses from stdout.
+Coyote programmatically: the host sends JSON-RPC requests over stdin and reads JSON-RPC responses from stdout.
 
 Every byte on stdout is a valid JSON-RPC 2.0 frame. Diagnostic logs go to the log file (`<user-cache-dir>/coyote/coyote.log`,
 or wherever `COYOTE_LOG_PATH` points), not to stdout. The flag implies `--headless`.
@@ -180,7 +180,7 @@ coyote --acp-server --rag my-index --no-memory
 coyote --acp-server --model gpt-4o
 ```
 
-The server then inherits the fully-configured context — the client manages sessions via `session/new` / `session/load` 
+The server then inherits the fully-configured context; the client manages sessions via `session/new` / `session/load` 
 as normal.
 
 ## Protocol
@@ -225,11 +225,11 @@ The server may emit notifications (messages without an `id`) between a request a
 
 | Code     | Meaning                                                            |
 |----------|--------------------------------------------------------------------|
-| `-32700` | Parse error — request line was not valid JSON                      |
+| `-32700` | Parse error: request line was not valid JSON                       |
 | `-32601` | Method not found                                                   |
-| `-32602` | Invalid params — a required field is missing                       |
-| `-32600` | Invalid request — e.g. `session/prompt` before `session/new`       |
-| `-32000` | Application error — e.g. no active session, session already active |
+| `-32602` | Invalid params: a required field is missing                        |
+| `-32600` | Invalid request: e.g. `session/prompt` before `session/new`        |
+| `-32000` | Application error: e.g. no active session, session already active  |
 
 ## Smoke Testing
 

@@ -10,12 +10,12 @@ The fastest path is the bootstrap command:
 # Workspace memory (per-project)
 cd /path/to/your/project
 coyote --init-memory workspace
-# → creates <git_root>/.coyote/memory/MEMORY.md with a skeleton (falls back to the
+# -> creates <git_root>/.coyote/memory/MEMORY.md with a skeleton (falls back to the
 #   current directory outside a git repo) and appends .coyote/memory/ to .gitignore
 
 # Global memory (per-user, applies everywhere)
 coyote --init-memory global
-# → creates <config_dir>/memory/MEMORY.md
+# -> creates <config_dir>/memory/MEMORY.md
 ```
 
 Then edit the index with anything you want the LLM to remember:
@@ -32,7 +32,7 @@ Run coyote in that directory and the memory content is injected into every syste
 
 > **Write-side exception:** if the LLM calls `memory__write(scope=workspace)` and no marker exists, coyote auto-bootstraps a structured layout at the git root (and adds `.coyote/memory/` to `.gitignore`), or, outside a git repo, under a `.coyote` directory in the current directory. See [Workspace Auto-Bootstrap](#workspace-auto-bootstrap) below. With neither, the write fails with a hint to run `coyote --init-memory workspace`.
 
-> **Re-running is safe.** `--init-memory` refuses to overwrite an existing marker — it prints `Memory marker already exists at '...'` and exits without touching the file. Useful in setup scripts.
+> **Re-running is safe.** `--init-memory` refuses to overwrite an existing marker: it prints `Memory marker already exists at '<path>'.` and exits without touching the file. Useful in setup scripts.
 
 ## How It Works
 
@@ -87,10 +87,10 @@ Workspace memory always uses the structured layout:
 
 ```
 <workspace>/.coyote/memory/
-├── MEMORY.md            # index (always injected)
-├── project_compliance.md
-├── feedback_terse.md
-└── reference_dashboards.md
+|-- MEMORY.md            # index (always injected)
+|-- project_compliance.md
+|-- feedback_terse.md
+`-- reference_dashboards.md
 ```
 
 Each drill file has YAML frontmatter:

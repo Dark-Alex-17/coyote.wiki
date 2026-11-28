@@ -161,10 +161,10 @@ A second checkpoint trigger commits the pile when the whole in-progress request 
 last reported count if larger) has already reached the valve limit. This trigger is latched: once it fires it stays
 quiet until the session shrinks below the size it had after the commit, so it cannot fire on every reply.
 
-When a checkpoint fires the REPL prints a line starting with a paperclip emoji:
+When a checkpoint fires the REPL prints a notice like this one:
 
 ```text
-📎 Checkpointed 7 tool results (~52500 tokens) to the session; the tool loop continues.
+Checkpointed 7 tool results (~52500 tokens) to the session; the tool loop continues.
 ```
 
 The committed bytes are identical to what was already in the request, so the provider's prompt cache is not
@@ -181,7 +181,7 @@ and retries the same request, provided the session has at least one user message
 "exceeds the context window", "exceeds the maximum number of input tokens", "exceed max_input_tokens" and
 "request_too_large". Only one retry is made per input.
 
-If compression itself fails, Coyote prints a warning on stderr starting with `⚠️ Compression failed:` followed by
+If compression itself fails, Coyote prints a warning on stderr starting with `Compression failed:` followed by
 the reason, and the original error is returned.
 
 # Child sessions
@@ -225,9 +225,9 @@ Nothing to compress: the kept tail is the whole session; lower compression_keep_
 ```
 
 [Agents](Agents) can override `compression_threshold`, `compression_keep_last` and `compression_model` in their own
-`config.yaml`. `compression_safety_valve` is global only. When auto-compression fires the REPL prints
-`📢 Compressing the session.`; a manual `.compress session` prints `✓ Successfully compressed the session.` when it
-finishes.
+`config.yaml`. `compression_safety_valve` is global only. When auto-compression fires the REPL prints the notice
+`Compressing the session.`; a manual `.compress session` prints the notice `Successfully compressed the session.` when
+it finishes.
 
 ## Reading the numbers
 
@@ -308,8 +308,8 @@ tokens to the in-flight pile. After each reply that contains tool calls, Coyote 
 - After reply 7: pile 52,500. That is at least 50,000, so the checkpoint fires.
 
 Three messages land in the session: your big-job prompt (about 200 tokens), one tool message holding all seven rounds
-(about 52,500 tokens) and the checkpoint note. The REPL prints `📎 Checkpointed 7 tool results (~52500 tokens) to the
-session; the tool loop continues.` The session is now about 110,000 tokens. The loop continues with the internal
+(about 52,500 tokens) and the checkpoint note. The REPL prints the notice `Checkpointed 7 tool results (~52500 tokens)
+to the session; the tool loop continues.` The session is now about 110,000 tokens. The loop continues with the internal
 "continue where you left off" prompt.
 
 ## Step 3: the next request compresses
@@ -323,7 +323,7 @@ Before sending the continuation request, Coyote runs the pre-request check and n
   prompt. That exchange alone is about 52,700 tokens, still over 40,000, so the start moves forward once more. There
   is no later user message, so the tail is empty.
 - Reclaimable: everything after the system prompt, about 108,000 tokens. That is well over the 20,000 minimum, so
-  compression runs and the REPL prints `📢 Compressing the session.`
+  compression runs and the REPL prints the notice `Compressing the session.`
 
 The 108,000 tokens are cut into chunks of at most 60% of the summarizer's window (120,000 tokens for a 200,000-token
 summarizer, so one chunk here) and summarized.
@@ -360,7 +360,7 @@ request cheaper but loses more detail to summaries, wipes the cache more often, 
 
 > [!NOTE]
 > These recommendations are starting points. They were calibrated on one observed case where the local
-> estimate was about 1.5x below the provider's real count. Watch how often `📢 Compressing the session.` appears in
+> estimate was about 1.5x below the provider's real count. Watch how often the `Compressing the session.` notice appears in
 > your own sessions and adjust from there.
 
 ## Starting points

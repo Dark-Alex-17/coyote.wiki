@@ -174,8 +174,8 @@ Coyote asks which one you want whenever it builds a knowledge base interactively
 
 ```text
 ? RAG storage driver:
-> yaml   — portable, in-memory HNSW; usable from several Coyote processes at once (default)
-  duckdb — persistent on-disk store; vectors and content survive restarts; HNSW approximate search.
+> yaml:   portable, in-memory HNSW; usable from several Coyote processes at once (default)
+  duckdb: persistent on-disk store; vectors and content survive restarts; HNSW approximate search.
 ```
 
 If you don't care, take the default. `yaml` is what Coyote has always done.
