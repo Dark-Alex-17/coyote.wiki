@@ -173,7 +173,7 @@ system reminder instead of ending the turn:
 Still running (1):
 - job_a1b2c3d4 (job): call `job__collect` (blocks until done, returns output) or `job__cancel` (discards)
 ...
-Completed but UNCOLLECTED, collect NOW (1):
+Completed but UNCOLLECTED. Collect NOW (1):
 - `job__collect --id job_ffee0011`
 ```
 
