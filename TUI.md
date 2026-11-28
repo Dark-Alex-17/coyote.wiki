@@ -492,7 +492,8 @@ the text. The REPL always shows the text.
 ## Charts
 
 A reply's fenced `` ```chart `` block holds a small spec, in YAML or JSON, and is drawn as a chart across the
-transcript's width. Tell a model about this format when you want it to draw charts. The spec's `type` is one of:
+transcript's width. Set `tui_chart_hint: true` and Coyote tells the model about this format with one short line, so it
+can draw charts on its own; otherwise tell the model yourself when you want a chart. The spec's `type` is one of:
 
 * `line`: one or more series joined by lines.
 * `scatter`: the same fields as `line`, with the points left unjoined.
@@ -661,9 +662,10 @@ it up again, `Session saved: <name> (resume: coyote -s <name>)` (with `-a <agent
 |--------------------|---------|--------------------------------------------------------------------------------|
 | `ui`               | `null`  | Which shell starts for an interactive run: `tui` or `repl`; `null` = the TUI on a terminal |
 | `tui_chart_height` | `12`    | Rows a `` ```chart `` block takes, from 6 to 30; a chart's own `height` overrides it |
+| `tui_chart_hint`   | `false` | When `true`, the TUI tells the model it can draw charts with a `` ```chart `` block |
 
-`tui_chart_height` can also be set with the `COYOTE_TUI_CHART_HEIGHT` environment variable. The other appearance
-settings (`highlight`, `theme`, `wrap`, `wrap_code`) apply as in the REPL.
+`tui_chart_height` and `tui_chart_hint` can also be set with the `COYOTE_TUI_CHART_HEIGHT` and `COYOTE_TUI_CHART_HINT`
+environment variables. The other appearance settings (`highlight`, `theme`, `wrap`, `wrap_code`) apply as in the REPL.
 
 # Color
 
