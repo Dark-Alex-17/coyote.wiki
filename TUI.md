@@ -260,7 +260,8 @@ insert mode and shows `NORMAL` in Vim mode. Pasted text goes in as typed, line b
 Images attach as they do in the [REPL](REPL#pasting-images). `Ctrl+V` or `Alt+V` puts an `[Image #N]` placeholder at
 the cursor for each image on the clipboard, and the image is sent where its placeholder stands. A dragged or pasted
 image path, and `.file`, work as in the REPL too. `Backspace` or `Delete` next to a placeholder removes the whole
-placeholder, and its image is not sent. A few things to know:
+placeholder, and its image is not sent. A placeholder for an image you pasted is shown in blue, in the composer and in
+the transcript, so you can tell it from text you typed. A few things to know:
 
 * On a model without vision support, the paste is refused.
 * Placeholders last for one line: sending it, `Ctrl+C` or recalling a history entry drops them.
