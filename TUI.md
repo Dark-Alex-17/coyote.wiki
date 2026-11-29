@@ -558,9 +558,10 @@ diagrams are drawn as [diagrams](#diagrams).
 LaTeX math in a reply is drawn as Unicode text, with fractions, sums with limits, matrices and cases laid out over
 several rows. Display math is a formula between `$$` and `$$`, or between `\[` and `\]`, on lines of its own; it is
 drawn indented under the text before it. Inline math sits between `\(` and `\)`, or between single `$` signs, and is
-drawn on one line in its sentence with Unicode characters: `x^2` shows as `x²`, `a_i` as `aᵢ`, `\alpha` as `α`,
-`\frac{a}{b}` as `a/b` and `\sqrt{2}` as `√2`. A power or index with a character that has no small Unicode form is
-shown as `x^(n+1)`. An inline formula with a command the TUI doesn't know stays as written.
+drawn on one line in its sentence with Unicode characters: `x^2` shows as x with a small raised 2, `a_i` as a with a
+small lowered i, `\alpha` as the Greek letter alpha, `\frac{a}{b}` as `a/b` and `\sqrt{2}` as a root sign before the 2.
+A power or index with a character that has no small Unicode form is shown as `x^(n+1)`. An inline formula with a
+command the TUI doesn't know stays as written.
 
 A `$` is read as math only when it looks like math, so prices and shell variables stay text: `$5 and $10`,
 `$HOME`, `$PATH/bin`. In detail:
