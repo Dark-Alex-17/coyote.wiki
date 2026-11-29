@@ -36,7 +36,7 @@ From top to bottom, the screen has five parts:
   each tool call, background job and agent. You can open a row to see what it printed (see
   [Transcript rows](#transcript-rows)). Before you send your first line, the transcript shows a large COYOTE wordmark
   and the version; the model, agent and session are in the footer.
-  Your own lines sit on a lightly tinted row with a blue bar at their left (a `>` when color is off), so they are easy
+  Your own prompts sit on a lightly tinted row with a blue bar at their left (a `>` when color is off), so they are easy
   to find when you scroll back.
 * **Rule.** A horizontal line under the transcript.
 * **Status row.** While a turn runs, a spinner and what Coyote is doing: `Working . <time> . <tool>` while a tool
