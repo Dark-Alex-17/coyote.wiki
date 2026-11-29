@@ -36,6 +36,8 @@ From top to bottom, the screen has five parts:
   each tool call, background job and agent. You can open a row to see what it printed (see
   [Transcript rows](#transcript-rows)). Before you send your first line, the transcript shows a large COYOTE wordmark
   and the version; the model, agent and session are in the footer.
+  Your own lines once looked like the model's; each one sits on a lightly tinted row with a blue bar at its left
+  instead (a `>` when color is off), so they are easy to find when you scroll back.
 * **Rule.** A horizontal line under the transcript.
 * **Status row.** While a turn runs, a spinner and what Coyote is doing: `Working . <time> . <tool>` while a tool
   runs, `Thinking for <time>` while the model reasons, and `Esc to interrupt`. Times here, on rows and in the
@@ -77,8 +79,9 @@ a tool, job or agent row opens or closes it.
 
 To copy text, drag over it. When you let go, the selection is copied to the clipboard. A double-click selects a word
 and a triple-click a line, and dragging to the top or bottom edge scrolls as you go. The copy leaves out the fold
-arrows and indents of rows, and joins lines that were only wrapped to fit the screen. `Esc` or any other key clears
-the selection. To use your terminal's own selection instead, hold `Shift` while you drag (`Option` in iTerm2).
+arrows and indents of rows and the bar in front of your own lines, and joins lines that were only wrapped to fit the
+screen. `Esc` or any other key clears the selection. To use your terminal's own selection instead, hold `Shift` while
+you drag (`Option` in iTerm2).
 
 `Alt+C` copies the whole output of the focused tool, job or agent row (or, with no row focused, of the newest open
 row), and `.copy` copies the last reply. A notice tells you where the copy went and how many lines it took.
@@ -288,8 +291,9 @@ key help lists them under "Composer and text field editing":
 
 You don't have to wait for a turn to finish before typing. Press `Enter` during a turn and the line is held in a
 `pending: <n>` list above the composer. A held prompt is handed to the model at its next tool call, and shows up in
-the transcript as a dim `> <text> (sent mid-turn)` line. Anything the model does not pick up, and any held command, is
-sent on its own when the turn ends. `Alt+Up` takes the newest held line back into the composer so you can edit it.
+the transcript as one of your lines with a dim `(sent mid-turn)` after it. Anything the model does not pick up, and any
+held command, is sent on its own when the turn ends. `Alt+Up` takes the newest held line back into the composer so you
+can edit it.
 
 A held prompt does not stop a tool that is running; the model gets it when the tool finishes. The exception is when
 the model is waiting on background work (`agent__collect`, `agent__wait`, `job__collect` or `job__wait`): your line
@@ -681,7 +685,8 @@ different background so the parts are easy to tell apart, and a light theme (`th
 the same shades.
 
 Without a theme (`highlight: false`), fixed colors are used. `NO_COLOR` turns off the TUI's colors and backgrounds,
-but keeps bold, dim and underline, and nothing on screen relies on color alone.
+but keeps bold, dim and underline, and nothing on screen relies on color alone: your own lines, for example, keep a
+`>` in front in place of the blue bar.
 
 # Windows
 
