@@ -560,8 +560,11 @@ LaTeX math in a reply is drawn as Unicode text, with fractions, sums with limits
 several rows. Display math is a formula between `$$` and `$$`, or between `\[` and `\]`, on lines of its own; it is
 drawn indented under the text before it. Inline math sits between `\(` and `\)`, or between single `$` signs, and is
 drawn on one line in its sentence with Unicode characters: `x^2` shows as `x²`, `a_i` as `aᵢ`, `\alpha` as `α`,
-`\frac{a}{b}` as `a/b` and `\sqrt{2}` as `√2`. A power or index with a character that has no small Unicode form is
-shown as `x^(n+1)`. An inline formula with a command the TUI doesn't know stays as written.
+`\frac{a}{b}` as `a/b` and `\sqrt{2}` as `√2`. Parentheses are added where they are needed to keep the meaning, so
+`\frac{1}{2x}` shows as `1/(2x)` and `\frac{1}{2}mv^2` as `(1/2)mv²`. A power or index with a character that has no
+small Unicode form is shown as `x^(n+1)`. An inline formula that can't be written on one line like this, such as one
+with a command the TUI doesn't know, is laid out the way display math is if the result fits on one row; otherwise it
+stays as written.
 
 A `$` is read as math only when it looks like math, so prices and shell variables stay text: `$5 and $10`,
 `$HOME`, `$PATH/bin`. In detail:
