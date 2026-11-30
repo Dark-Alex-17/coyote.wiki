@@ -46,6 +46,7 @@ Below are the most commonly used configuration settings and their corresponding 
 | `raw_markdown`             | `COYOTE_RAW_MARKDOWN`             |
 | `theme`                    | `COYOTE_THEME`                    |
 | `tui_chart_height`         | `COYOTE_TUI_CHART_HEIGHT`         |
+| `tui_chart_hint`           | `COYOTE_TUI_CHART_HINT`           |
 | `serve_addr`               | `COYOTE_SERVE_ADDR`               |
 | `user_agent`               | `COYOTE_USER_AGENT`               |
 | `save_shell_history`       | `COYOTE_SAVE_SHELL_HISTORY`       |

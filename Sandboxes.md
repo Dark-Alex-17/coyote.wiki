@@ -309,6 +309,7 @@ when it starts inside the sandbox:
 1. Pick your API provider.
 2. For providers that support OAuth (Claude, OpenAI, Gemini, and any openai-compatible provider with bundled OAuth), optionally choose OAuth instead of an API key.
 3. Pick a model.
+4. Pick whether commands start with `.` (the default), `/`, or either one.
 
 The resulting `config.yaml` contains no secrets. Credentials are still managed entirely by the sbx proxy.
 

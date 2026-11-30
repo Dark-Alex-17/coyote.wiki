@@ -129,6 +129,8 @@ The first time you start Coyote without a config file, a wizard walks you throug
 4. For the Local provider, Coyote prompts you to create a password file.
 
 Once the provider is set up, the wizard continues with your LLM/API provider selection and writes your `config.yaml`.
+Just before it writes the file, it asks whether commands start with `.` (the default), `/`, or either one, and saves
+your answer as `command_prefix`.
 
 If you set up Coyote with one provider and later want to switch, just edit your `config.yaml` to change (or add) the
 `secrets_provider` block.

@@ -39,6 +39,8 @@ From top to bottom, the screen has five parts:
   each tool call, background job and agent. You can open a row to see what it printed (see
   [Transcript rows](#transcript-rows)). Before you send your first line, the transcript shows a large COYOTE wordmark
   and the version; the model, agent and session are in the footer.
+  Your own prompts sit on a lightly tinted row with a blue bar at their left (a `>` when color is off), so they are easy
+  to find when you scroll back.
 * **Rule.** A horizontal line under the transcript.
 * **Status row.** While a turn runs, a spinner and what Coyote is doing: `Working . <time> . <tool>` while a tool
   runs, `Thinking for <time>` while the model reasons, and `Esc to interrupt`. Times here, on rows and in the
@@ -79,13 +81,14 @@ A few more things show up in the transcript:
 ## Mouse and copying
 
 The mouse wheel scrolls whatever is under the pointer or open on top: the transcript, the todo panel, the transcript
-view or the key help. In the tasks pop-up it moves the highlight. A left click on a tool, job or agent row opens or
-closes it.
+view, the key help or a question too tall for the screen. In the tasks pop-up it moves the highlight. A left click on
+a tool, job or agent row opens or closes it.
 
 To copy text, drag over it. When you let go, the selection is copied to the clipboard. A double-click selects a word
 and a triple-click a line, and dragging to the top or bottom edge scrolls as you go. The copy leaves out the fold
-arrows and indents of rows, and joins lines that were only wrapped to fit the screen. `Esc` or any other key clears
-the selection. To use your terminal's own selection instead, hold `Shift` while you drag (`Option` in iTerm2).
+arrows and indents of rows and the bar in front of your own lines, and joins lines that were only wrapped to fit the
+screen. `Esc` or any other key clears the selection. To use your terminal's own selection instead, hold `Shift` while
+you drag (`Option` in iTerm2).
 
 `Alt+C` copies the whole output of the focused tool, job or agent row (or, with no row focused, of the newest open
 row), and `.copy` copies the last reply. A notice tells you where the copy went and how many lines it took.
@@ -104,6 +107,8 @@ The first column of the table says when a key applies:
 
 * **Anywhere:** always, whatever is open.
 * **Transcript:** on the main screen, even while a question is up, so you can scroll back to reread what it is about.
+  While a question is too tall for the screen, its own paging keys (`PageUp`, `PageDown`, `Shift+Up`, `Shift+Down`)
+  scroll the question instead.
 * **Confirm**, **Text field** and **List:** while a [question](#prompt-modal) is up. Text field covers typed and
   password answers, and the field a select opens for "Other (custom)"; List covers selects and checkboxes.
 * **Composer:** on the main screen with no question up.
@@ -126,9 +131,9 @@ Keyboard), and in iTerm2 set Left Option to "Esc+" (Settings, Profiles, Keys).
 | Anywhere      | `Ctrl+Z`                          | Suspend Coyote to the shell (not on Windows); `fg` brings it back                                              |
 | Anywhere      | `Ctrl+L`                          | Clear and redraw the screen                                                                                    |
 | Transcript    | `Ctrl+X`                          | Show or hide the todo panel                                                                                    |
-| Transcript    | `PageUp`, `PageDown`              | Scroll the transcript a page                                                                                   |
+| Transcript    | `PageUp`, `PageDown`              | Scroll the transcript a page, unless a question too tall for the screen is up                                  |
 | Transcript    | `Alt+PageUp`, `Alt+PageDown`      | Scroll the todo panel a page while it is shown; otherwise the transcript                                       |
-| Transcript    | `Shift+Up`, `Shift+Down`          | Scroll the transcript a line                                                                                   |
+| Transcript    | `Shift+Up`, `Shift+Down`          | Scroll the transcript a line, unless a question too tall for the screen is up                                  |
 | Transcript    | `End`                             | Jump back to the bottom, when scrolled away from it                                                            |
 | Transcript    | `Alt+C`                           | Copy the focused row's whole output, or the newest open row's, to the clipboard                                |
 | Transcript    | `Alt+M`                           | Show diagrams, charts and math as their source text, or drawn again                                            |
@@ -138,11 +143,17 @@ Keyboard), and in iTerm2 set Left Option to "Esc+" (Settings, Profiles, Keys).
 | Confirm       | `Enter`                           | Give the question's default answer                                                                             |
 | Confirm       | `Esc`                             | Cancel the question; the command that asked it may carry on                                                    |
 | Confirm       | `Ctrl+C`                          | Cancel the question and stop the command that asked it                                                         |
+| Confirm       | `PageUp`, `PageDown`              | Scroll a question too tall for the screen a page                                                               |
+| Confirm       | `Up`, `Down`, `Shift+Up`, `Shift+Down` | Scroll a question too tall for the screen a line                                                          |
+| Confirm       | `Ctrl+T`                          | Read a question too tall for the screen, full screen                                                           |
 | Text field    | `Enter`                           | Send the text                                                                                                  |
 | Text field    | `Esc`                             | Cancel the question; the command that asked it may carry on                                                    |
 | Text field    | `Ctrl+C`                          | Cancel the question and stop the command that asked it                                                         |
 | Text field    | `Ctrl+U`                          | Cut from the cursor to the start of the field                                                                  |
 | Text field    | `Ctrl+_`, `Ctrl+/`, `Ctrl+7`, `Ctrl+Shift+-` | Undo                                                                                                           |
+| Text field    | `PageUp`, `PageDown`              | Scroll a question too tall for the screen a page                                                               |
+| Text field    | `Shift+Up`, `Shift+Down`          | Scroll a question too tall for the screen a line                                                               |
+| Text field    | `Ctrl+T`                          | Read a question too tall for the screen, full screen                                                           |
 | List          | `Up`, `k`                         | Move the cursor up                                                                                             |
 | List          | `Down`, `j`                       | Move the cursor down                                                                                           |
 | List          | `Space`                           | Tick or untick the row under the cursor (checkbox)                                                             |
@@ -150,6 +161,9 @@ Keyboard), and in iTerm2 set Left Option to "Esc+" (Settings, Profiles, Keys).
 | List          | `Enter`                           | Choose the row under the cursor (select) or send the ticked rows (checkbox)                                    |
 | List          | `Esc`                             | Cancel the question; the command that asked it may carry on                                                    |
 | List          | `Ctrl+C`                          | Cancel the question and stop the command that asked it                                                         |
+| List          | `PageUp`, `PageDown`              | Scroll a question too tall for the screen a page                                                               |
+| List          | `Shift+Up`, `Shift+Down`          | Scroll a question too tall for the screen a line                                                               |
+| List          | `Ctrl+T`                          | Read a question too tall for the screen, full screen                                                           |
 | Composer      | `Enter`                           | Send the line; during a turn, queue it; on an empty composer with a focused row, open or close that row        |
 | Composer      | `Shift+Enter`, `Alt+Enter`, `Ctrl+J` | Insert a line break                                                                                         |
 | Composer      | `Up`, `Down`, `Ctrl+P`, `Ctrl+N`  | Walk the input history, while the composer holds one line                                                      |
@@ -204,7 +218,7 @@ Keyboard), and in iTerm2 set Left Option to "Esc+" (Settings, Profiles, Keys).
 | Transcript view | `/`                             | Open the find field                                                                                            |
 | Transcript view | `n`                             | Go to the next match                                                                                           |
 | Transcript view | `N`                             | Go to the previous match                                                                                       |
-| Transcript view | `Tab`                           | Open the thread picker                                                                                         |
+| Transcript view | `Tab`                           | Open the thread picker, unless the view shows a question                                                       |
 | Transcript view | `Ctrl+Up`, `Ctrl+Down`          | In a child's thread, focus the previous or next tool or node row                                               |
 | Transcript view | `Enter`                         | In a child's thread, open or close the focused row                                                             |
 | Transcript view | `Alt+C`                         | In a child's thread, copy the focused row's whole output to the clipboard                                      |
@@ -257,7 +271,8 @@ insert mode and shows `NORMAL` in Vim mode. Pasted text goes in as typed, line b
 Images attach as they do in the [REPL](REPL#pasting-images). `Ctrl+V` or `Alt+V` puts an `[Image #N]` placeholder at
 the cursor for each image on the clipboard, and the image is sent where its placeholder stands. A dragged or pasted
 image path, and `.file`, work as in the REPL too. `Backspace` or `Delete` next to a placeholder removes the whole
-placeholder, and its image is not sent. A few things to know:
+placeholder, and its image is not sent. A placeholder for an image you pasted is shown in blue, in the composer, the
+transcript and the transcript view, so you can tell it from text you typed. A few things to know:
 
 * On a model without vision support, the paste is refused.
 * Placeholders last for one line: sending it, `Ctrl+C` or recalling a history entry drops them.
@@ -288,8 +303,9 @@ key help lists them under "Composer and text field editing":
 
 You don't have to wait for a turn to finish before typing. Press `Enter` during a turn and the line is held in a
 `pending: <n>` list above the composer. A held prompt is handed to the model at its next tool call, and shows up in
-the transcript as a dim `> <text> (sent mid-turn)` line. Anything the model does not pick up, and any held command, is
-sent on its own when the turn ends. `Alt+Up` takes the newest held line back into the composer so you can edit it.
+the transcript as one of your lines with a dim `(sent mid-turn)` after it. Anything the model does not pick up, and any
+held command, is sent on its own when the turn ends. `Alt+Up` takes the newest held line back into the composer so you
+can edit it.
 
 A held prompt does not stop a tool that is running; the model gets it when the tool finishes. The exception is when
 the model is waiting on background work (`agent__collect`, `agent__wait`, `job__collect` or `job__wait`): your line
@@ -456,8 +472,15 @@ So that something you were typing can't answer a question that pops up under you
 * On a Confirm, Select or Checkbox, the answer keys (`y`, `n`, `a`, `j`, `k`, `Space`, the digits) and `Enter` only
   work once you have not pressed a key for 1 second. The arrows work at any time.
 * On a text field, `Enter` only sends once the question has been up for 1 second.
-* A question too tall for the screen is cut off, and can't be answered until you make the terminal tall enough to
-  show all of it. `Esc` and `Ctrl+C` still cancel it.
+* A question too tall for the screen shows part of it at a time, with a line such as `lines 1-9 of 60` saying which
+  part you are looking at. The list or text field under it stays on screen while the question scrolls. Scroll it
+  with `PageUp` and `PageDown`, `Shift+Up` and `Shift+Down`, the mouse wheel over
+  it, or on a Confirm `Up` and `Down`; or press `Ctrl+T` to read the whole question full screen, and `q` to come
+  back (`Esc` there brings you back too, without cancelling the question). The answer keys only work once you have
+  scrolled to the end, here or in the full screen view (going back early does not count), or made the terminal tall
+  enough to show all of it. After that, making the terminal smaller again doesn't take them away. If the terminal
+  gets wider or narrower before you reach the end, the question starts again from its top.
+  `Esc` and `Ctrl+C` cancel it at any time.
 
 Tools ask their questions through the [prompt protocol](Custom-Tools#prompting-the-user-from-a-tool); see
 [Bash Prompt Helpers](Bash-Prompt-Helpers#the-prompt-channel) for helpers that do it for you.
@@ -494,7 +517,9 @@ the text. The REPL always shows the text.
 ## Charts
 
 A reply's fenced `` ```chart `` block holds a small spec, in YAML or JSON, and is drawn as a chart across the
-transcript's width. Tell a model about this format when you want it to draw charts. The spec's `type` is one of:
+transcript's width. Set `tui_chart_hint: true` and, while the TUI is open, Coyote adds one short line to your
+conversation with the model telling it about this format, so it can draw charts on its own; otherwise tell the model
+yourself when you want a chart. The spec's `type` is one of:
 
 * `line`: one or more series joined by lines.
 * `scatter`: the same fields as `line`, with the points left unjoined.
@@ -553,7 +578,12 @@ diagrams are drawn as [diagrams](#diagrams).
 LaTeX math in a reply is drawn as Unicode text, with fractions, sums with limits, matrices and cases laid out over
 several rows. Display math is a formula between `$$` and `$$`, or between `\[` and `\]`, on lines of its own; it is
 drawn indented under the text before it. Inline math sits between `\(` and `\)`, or between single `$` signs, and is
-drawn in its sentence when it fits on one row; a formula that needs more rows stays as written.
+drawn on one line in its sentence with Unicode characters: `x^2` shows as `x²`, `a_i` as `aᵢ`, `\alpha` as `α`,
+`\frac{a}{b}` as `a/b` and `\sqrt{2}` as `√2`. Parentheses are added where they are needed to keep the meaning, so
+`\frac{1}{2x}` shows as `1/(2x)` and `\frac{1}{2}mv^2` as `(1/2)mv²`. A power or index with a character that has no
+small Unicode form is written after `^` or `_` instead, so `x^{q+1}` shows as `x^(q+1)`. An inline formula that can't
+be written on one line like this, such as one with a command the TUI doesn't know, is laid out the way display math
+is if the result fits on one row; otherwise it stays as written.
 
 A `$` is read as math only when it looks like math, so prices and shell variables stay text: `$5 and $10`,
 `$HOME`, `$PATH/bin`. In detail:
@@ -626,6 +656,7 @@ running and stay in the tasks pop-up, where `x` cancels each one. This is differ
 `Ctrl+T` opens the transcript view over the whole screen. It shows the main conversation with every tool, job and
 agent row open on everything it printed. It moves like `less` (see the [keys](#keys)), `/` finds text, and `Tab`
 opens the thread picker.
+While a [question](#prompt-modal) too tall for the screen is up, `Ctrl+T` shows that question full screen instead.
 
 ![The transcript view searched with / and n, then .copy copying the last reply](./images/tui/pager-copy.gif)
 
@@ -675,9 +706,10 @@ it up again, `Session saved: <name> (resume: coyote -s <name>)` (with `-a <agent
 |--------------------|---------|--------------------------------------------------------------------------------|
 | `ui`               | `null`  | Which shell starts for an interactive run: `tui` or `repl`; `null` = the TUI on a terminal |
 | `tui_chart_height` | `12`    | Rows a `` ```chart `` block takes, from 6 to 30; a chart's own `height` overrides it |
+| `tui_chart_hint`   | `false` | When `true`, the TUI tells the model in your conversation that it can draw charts with a `` ```chart `` block |
 
-`tui_chart_height` can also be set with the `COYOTE_TUI_CHART_HEIGHT` environment variable. The other appearance
-settings (`highlight`, `theme`, `wrap`, `wrap_code`) apply as in the REPL.
+`tui_chart_height` and `tui_chart_hint` can also be set with the `COYOTE_TUI_CHART_HEIGHT` and `COYOTE_TUI_CHART_HINT`
+environment variables. The other appearance settings (`highlight`, `theme`, `wrap`, `wrap_code`) apply as in the REPL.
 
 # Color
 
@@ -688,7 +720,8 @@ different background so the parts are easy to tell apart, and a light theme (`th
 the same shades.
 
 Without a theme (`highlight: false`), fixed colors are used. `NO_COLOR` turns off the TUI's colors and backgrounds,
-but keeps bold, dim and underline, and nothing on screen relies on color alone.
+but keeps bold, dim and underline, and nothing on screen relies on color alone: your own lines, for example, keep a
+`>` in front in place of the blue bar.
 
 # Windows
 
