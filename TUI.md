@@ -275,6 +275,12 @@ insert mode and shows `NORMAL` in Vim mode. Pasted text goes in as typed, line b
 
 ![A draft over several lines, with Ctrl+J for each line break](./images/tui/multiline.gif)
 
+The composer colors the markdown in your draft the way the transcript shows it: inline code, bold, italic, headings,
+list markers, links, and the text inside a `` ``` `` code block. The marks themselves (backticks, `**`, `#`, `-`) stay
+where you typed them, just dimmed, so what you see is exactly what is sent and the cursor moves over them as usual. A
+line that starts with a command keeps the command colors, and an image placeholder keeps its blue. Set
+`tui_composer_markdown: false` to turn this off; under `NO_COLOR` it is off too.
+
 Images attach as they do in the [REPL](REPL#pasting-images). `Ctrl+V` or `Alt+V` puts an `[Image #N]` placeholder at
 the cursor for each image on the clipboard, and the image is sent where its placeholder stands. A dragged or pasted
 image path, and `.file`, work as in the REPL too. `Backspace` or `Delete` next to a placeholder removes the whole
@@ -709,14 +715,16 @@ it up again, `Session saved: <name> (resume: coyote -s <name>)` (with `-a <agent
 
 # Settings
 
-| Setting            | Default | Description                                                                    |
-|--------------------|---------|--------------------------------------------------------------------------------|
-| `ui`               | `null`  | Which shell starts for an interactive run: `tui` or `repl`; `null` = the TUI on a terminal |
-| `tui_chart_height` | `12`    | Rows a `` ```chart `` block takes, from 6 to 30; a chart's own `height` overrides it |
-| `tui_chart_hint`   | `false` | When `true`, the TUI tells the model in your conversation that it can draw charts with a `` ```chart `` block |
+| Setting                 | Default | Description                                                                    |
+|-------------------------|---------|--------------------------------------------------------------------------------|
+| `ui`                    | `null`  | Which shell starts for an interactive run: `tui` or `repl`; `null` = the TUI on a terminal |
+| `tui_chart_height`      | `12`    | Rows a `` ```chart `` block takes, from 6 to 30; a chart's own `height` overrides it |
+| `tui_chart_hint`        | `false` | When `true`, the TUI tells the model in your conversation that it can draw charts with a `` ```chart `` block |
+| `tui_composer_markdown` | `true`  | Colors the markdown in your draft as you type it; the marks stay visible, just dimmed (see [Composer](#composer)) |
 
-`tui_chart_height` and `tui_chart_hint` can also be set with the `COYOTE_TUI_CHART_HEIGHT` and `COYOTE_TUI_CHART_HINT`
-environment variables. The other appearance settings (`highlight`, `theme`, `wrap`, `wrap_code`) apply as in the REPL.
+`tui_chart_height`, `tui_chart_hint` and `tui_composer_markdown` can also be set with the `COYOTE_TUI_CHART_HEIGHT`,
+`COYOTE_TUI_CHART_HINT` and `COYOTE_TUI_COMPOSER_MARKDOWN` environment variables. The other appearance settings
+(`highlight`, `theme`, `wrap`, `wrap_code`) apply as in the REPL.
 
 # Color
 
