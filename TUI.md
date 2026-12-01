@@ -108,7 +108,8 @@ The first column of the table says when a key applies:
 * **Anywhere:** always, whatever is open.
 * **Transcript:** on the main screen, even while a question is up, so you can scroll back to reread what it is about.
   While a question is too tall for the screen, its own paging keys (`PageUp`, `PageDown`, `Shift+Up`, `Shift+Down`)
-  scroll the question instead.
+  scroll the question instead. `Ctrl+D` and `Ctrl+U` scroll it half a page too, unless the question has a text field,
+  where they edit the field.
 * **Confirm**, **Text field** and **List:** while a [question](#prompt-modal) is up. Text field covers typed and
   password answers, and the field a select opens for "Other (custom)"; List covers selects and checkboxes.
 * **Composer:** on the main screen with no question up.
