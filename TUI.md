@@ -260,7 +260,7 @@ Keyboard), and in iTerm2 set Left Option to "Esc+" (Settings, Profiles, Keys).
 It opens over the transcript, with the composer and footer still in view. Scroll it with `j`, `k`, the arrows,
 `PageUp`, `PageDown`, `Ctrl+D`, `Ctrl+U` or the mouse wheel, and close it with `?`, `q`, `Esc` or `Ctrl+C`.
 
-![The key help, open over the transcript](./images/tui/help.png)
+![The key help, open above the composer and the footer](./images/tui/help.png)
 
 `.keys` follows your command prefix (it is `/keys` under `command_prefix: slash`). It only works in the TUI, and
 only on its own: `.keys` with anything after it is handled like any other line. If you have a macro named `keys`

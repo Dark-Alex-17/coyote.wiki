@@ -40,7 +40,7 @@ to load into the ephemeral RAG, and what follows is the query to pass to the mod
 
 ```shell
 .file prompt.md # Read the file as a prompt
-.file %% -- translate the last reply to italian
+.file %% -- translate the last reply to French
 .file `git diff` -- generate a commit message
 ```
 
@@ -57,7 +57,7 @@ In addition to the usual documents that can be specified for persistent RAG, eph
 This value references the content of the last reply. So you can use it like this:
 
 ```shell
-.file %% -- translate the last reply to italian
+.file %% -- translate the last reply to French
 ```
 
 The `--` indicates that this is the end of your documents and the beginning of your prompt.
