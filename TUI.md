@@ -275,11 +275,12 @@ insert mode and shows `NORMAL` in Vim mode. Pasted text goes in as typed, line b
 
 ![A draft over several lines, with Ctrl+J for each line break](./images/tui/multiline.gif)
 
-The composer colors the markdown in your draft the way the transcript shows it: inline code, bold, italic, headings,
-list markers, links, and the text inside a `` ``` `` code block. The marks themselves (backticks, `**`, `#`, `-`) stay
-where you typed them, just dimmed, so what you see is exactly what is sent and the cursor moves over them as usual. A
-line that starts with a command keeps the command colors, and an image placeholder keeps its blue. Set
-`tui_composer_markdown: false` to turn this off; under `NO_COLOR` it is off too.
+The composer colors the markdown in your draft: inline code, bold, italic, headings, list markers, links, and the text
+inside a `` ``` `` code block. It uses the same colors as the transcript when you have a markdown theme, and fixed
+colors when you don't. The marks themselves (backticks, `**`, `#`, `-`) stay where you typed them, just dimmed, so
+what you see is exactly what is sent and the cursor moves over them as usual. A line that starts with a command keeps
+the command colors, and an image placeholder keeps its blue. Turning off `highlight` does not turn this off; set
+`tui_composer_markdown: false` to do that. Under `NO_COLOR` it is off too.
 
 Images attach as they do in the [REPL](REPL#pasting-images). `Ctrl+V` or `Alt+V` puts an `[Image #N]` placeholder at
 the cursor for each image on the clipboard, and the image is sent where its placeholder stands. A dragged or pasted
