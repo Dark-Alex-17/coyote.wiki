@@ -526,6 +526,8 @@ shows in the transcript, under the `> !<command>` line, once the command finishe
 tool row, and a long output keeps its last lines in the row; the [transcript view](#transcript-view) shows all of it.
 A command that fails adds `[exit N]`, `Esc` stops a command that is still running, and nothing is sent to the model.
 
+![A shell command's output in the transcript, folded and opened again](./images/tui/bang-cmd.gif)
+
 The command gets no keyboard input, so a program that needs the terminal, such as `vim`, `top` or `less`, can't run
 this way. Press `Ctrl+Z` to suspend Coyote, run the program in your shell, then type `fg` to come back.
 

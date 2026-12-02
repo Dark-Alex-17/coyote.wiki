@@ -894,6 +894,10 @@ Prefix any line with `!` to run the rest of the line as a shell command instead 
 straight to your terminal in real time, and you don't spend any tokens and no output is sent to the LLM.
 In the [TUI](TUI#shell-commands) the output shows in the transcript instead, once the command finishes.
 
+![A shell command's output in the TUI transcript, folded and opened again](./images/tui/bang-cmd.gif)
+
+And the same in the REPL, where the output goes straight to your terminal:
+
 ![command-passthrough](./images/repl/command-passthrough.png)
 
 Particularly useful inside [`coyote --sandbox`](Sandboxes) where you need to modify the sandbox itself without running 
