@@ -291,8 +291,9 @@ transcript and the transcript view, so you can tell it from text you typed. A fe
 
 * On a model without vision support, the paste is refused.
 * Placeholders last for one line: sending it, `Ctrl+C` or recalling a history entry drops them.
-* A line with images is not [queued](#queued-input) during a turn. It stays in the composer, and `Enter` sends it
-  once the turn has ended.
+* A line with images can be sent during a turn, like any other [queued](#queued-input) line. If the model is
+  waiting on a background agent or job, the wait stops and the model gets your text and images right away.
+  `.undo` gives the line back with its images.
 
 ## Editing keys
 
@@ -514,6 +515,16 @@ one. A left click does the same. `Esc` clears the focus.
 
 When a tool asks you to confirm something, its row is held open so what you approve is on screen, and folds back
 once you answer.
+
+## Shell commands
+
+A line that starts with `!` runs the rest of the line in your shell, as in the [REPL](REPL). In the TUI the output
+shows in the transcript, under the `> !<command>` line, once the command finishes. That row opens and folds like a
+tool row, and a long output keeps its last lines in the row; the [transcript view](#transcript-view) shows all of it.
+A command that fails adds `[exit N]`, `Esc` stops a command that is still running, and nothing is sent to the model.
+
+The command gets no keyboard input, so a program that needs the terminal, such as `vim`, `top` or `less`, can't run
+this way. Press `Ctrl+Z` to suspend Coyote, run the program in your shell, then type `fg` to come back.
 
 # Diagrams
 

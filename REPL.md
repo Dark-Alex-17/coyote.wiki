@@ -892,6 +892,7 @@ That's when you use the `.help` command.
 
 Prefix any line with `!` to run the rest of the line as a shell command instead of sending it to the LLM. Output streams
 straight to your terminal in real time, and you don't spend any tokens and no output is sent to the LLM.
+In the [TUI](TUI#shell-commands) the output shows in the transcript instead, once the command finishes.
 
 ![command-passthrough](./images/repl/command-passthrough.png)
 
