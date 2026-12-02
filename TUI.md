@@ -202,7 +202,7 @@ Keyboard), and in iTerm2 set Left Option to "Esc+" (Settings, Profiles, Keys).
 | Roster        | `t`, `Alt+S`                      | Pick a thread to show in the transcript view                                                                   |
 | Roster        | `Enter`                           | Answer the highlighted question                                                                                |
 | Roster        | `Ctrl+T`                          | Open the transcript view                                                                                       |
-| Roster        | `Esc`, `Ctrl+C`, `Alt+T`          | Close the tasks pop-up                                                                                         |
+| Roster        | `q`, `Esc`, `Ctrl+C`, `Alt+T`     | Close the tasks pop-up                                                                                         |
 | Vim insert    | `Esc`                             | Switch to Vim mode                                                                                             |
 | Vim mode      | `h`, `l`                          | Move left or right                                                                                             |
 | Vim mode      | `j`, `k`                          | Move down or up                                                                                                |
@@ -671,7 +671,7 @@ reads `(no tasks and no questions)`.
 * `t` or `Alt+S` opens the [thread picker](#transcript-view).
 * `Enter` on a question opens it so you can answer; your answer goes to the agent that asked. If that agent has
   already gone away, the question is dropped and you get a warning instead.
-* `Esc` closes the pop-up. A question from a tool or agent closes it too.
+* `Esc` or `q` closes the pop-up. A question from a tool or agent closes it too.
 
 Interrupting a turn in the TUI never cancels the agents and jobs it started, with or without a session: they keep
 running and stay in the tasks pop-up, where `x` cancels each one. This is different from the
