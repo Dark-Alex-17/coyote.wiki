@@ -508,9 +508,6 @@ Each tool call, background job and agent gets a row in the transcript. A row sta
 and the last lines of its output; the [transcript view](#transcript-view) shows all of it. Memory, skill and listing
 calls are one line that doesn't open.
 
-Arguments that look like secrets are masked as `***` wherever a row shows them, such as a `password` or `token` field,
-or `API_TOKEN=...` in a shell command. Only the screen changes: the tool still gets the real value.
-
 `Ctrl+Up` and `Ctrl+Down` move a focus through the rows, and `Enter` on an empty composer opens or closes the focused
 one. A left click does the same. `Esc` clears the focus.
 
