@@ -202,7 +202,7 @@ Keyboard), and in iTerm2 set Left Option to "Esc+" (Settings, Profiles, Keys).
 | Roster        | `t`, `Alt+S`                      | Pick a thread to show in the transcript view                                                                   |
 | Roster        | `Enter`                           | Answer the highlighted question                                                                                |
 | Roster        | `Ctrl+T`                          | Open the transcript view                                                                                       |
-| Roster        | `q`, `Esc`, `Ctrl+C`, `Alt+T`     | Close the tasks pop-up                                                                                         |
+| Roster        | `q`, `Alt+Q`, `Esc`, `Ctrl+C`, `Alt+T` | Close the tasks pop-up                                                                                    |
 | Vim insert    | `Esc`                             | Switch to Vim mode                                                                                             |
 | Vim mode      | `h`, `l`                          | Move left or right                                                                                             |
 | Vim mode      | `j`, `k`                          | Move down or up                                                                                                |
@@ -227,7 +227,7 @@ Keyboard), and in iTerm2 set Left Option to "Esc+" (Settings, Profiles, Keys).
 | Transcript view | `Ctrl+Up`, `Ctrl+Down`          | In a child's thread, focus the previous or next tool or node row                                               |
 | Transcript view | `Enter`                         | In a child's thread, open or close the focused row                                                             |
 | Transcript view | `Alt+C`                         | In a child's thread, copy the focused row's whole output to the clipboard                                      |
-| Transcript view | `q`, `Esc`, `Ctrl+C`, `Ctrl+T`  | Close the transcript view                                                                                      |
+| Transcript view | `q`, `Alt+Q`, `Esc`, `Ctrl+C`, `Ctrl+T` | Close the transcript view                                                                               |
 | Transcript view find | `Enter`                    | Search for the text and close the field, keeping the text for `n` and `N`                                     |
 | Transcript view find | `Backspace`                | Delete the last character                                                                                      |
 | Transcript view find | `Esc`, `Ctrl+C`            | Close the field without searching                                                                              |
@@ -238,19 +238,19 @@ Keyboard), and in iTerm2 set Left Option to "Esc+" (Settings, Profiles, Keys).
 | Thread picker | `Left`, `h`                       | Fold the highlighted thread, or go to its parent when it is folded or has no children                          |
 | Thread picker | `Space`                           | Fold or unfold the highlighted thread                                                                          |
 | Thread picker | `Enter`, `o`                      | Show the highlighted thread, at any depth                                                                      |
-| Thread picker | `Esc`, `Tab`, `q`, `Ctrl+C`       | Close the picker and go back to the screen it was opened from                                                  |
+| Thread picker | `Esc`, `Tab`, `q`, `Alt+Q`, `Ctrl+C` | Close the picker and go back to the screen it was opened from                                           |
 | Todo pop-up   | `Down`, `j`                       | Scroll down a line                                                                                             |
 | Todo pop-up   | `Up`, `k`                         | Scroll up a line                                                                                               |
 | Todo pop-up   | `PageDown`, `PageUp`              | Scroll a page                                                                                                  |
 | Todo pop-up   | `Ctrl+D`, `Ctrl+U`                | Scroll half a page down or up                                                                                  |
 | Todo pop-up   | `Home`, `End`                     | Go to the top or the end                                                                                       |
-| Todo pop-up   | `q`, `Esc`, `Ctrl+C`, `Alt+X`     | Close the pop-up and go back                                                                                   |
+| Todo pop-up   | `q`, `Alt+Q`, `Esc`, `Ctrl+C`, `Alt+X` | Close the pop-up and go back                                                                              |
 | Key help      | `Down`, `j`                       | Scroll down a line                                                                                             |
 | Key help      | `Up`, `k`                         | Scroll up a line                                                                                               |
 | Key help      | `PageDown`                        | Scroll down a page                                                                                             |
 | Key help      | `PageUp`                          | Scroll up a page                                                                                               |
 | Key help      | `Ctrl+D`, `Ctrl+U`                | Scroll half a page down or up                                                                                  |
-| Key help      | `?`, `q`, `Esc`, `Ctrl+C`         | Close the key help                                                                                             |
+| Key help      | `?`, `q`, `Alt+Q`, `Esc`, `Ctrl+C` | Close the key help                                                                                            |
 
 `Shift+Enter` needs a terminal that tells Coyote Shift was held. If yours sends a plain Enter, use `Alt+Enter` or
 `Ctrl+J` for a line break.

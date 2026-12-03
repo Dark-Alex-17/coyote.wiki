@@ -573,6 +573,11 @@ Note that `.undo` only modifies the in-memory session state. The append-only `me
 If you save the session after undoing (via `.save session` or automatic save-on-exit), the saved file will reflect
 the trimmed history.
 
+> **Prompts with images:** in the REPL, `.undo` of a prompt that carried pasted images gives back only its text,
+> with the `[Image #N]` placeholders removed; paste the images again before re-sending. `.file` attaches its images
+> after the text rather than where placeholders stand, so it cannot rebuild the same prompt. The [TUI](TUI) gives the
+> images back with the line.
+
 > **Compressed sessions:** `.undo` can only walk back through the uncompressed message tail. If the session has been
 > compressed (via `.compress session` or automatic compression), exchanges that were folded into the compressed
 > summary cannot be undone. `.undo` will return "Nothing to undo" once the uncompressed tail is exhausted, even
