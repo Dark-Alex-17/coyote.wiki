@@ -9,6 +9,10 @@ grown up so we don't have to wait!
 > Roles can disable the memory system for their scope by setting `memory: false` in their frontmatter. 
 > See [Memory](Memory) for the full toggle cascade.
 
+![Role demo in the TUI](./images/roles/tui-code.gif)
+
+In the [REPL](REPL):
+
 ![Role demo](./images/roles/code.gif)
 
 ---
@@ -62,7 +66,7 @@ The following table lists the available configuration settings and their default
 | `reasoning_effort`         | `null`                                                         | Reasoning effort level for models that support configurable reasoning. Supported values vary by model (e.g. `low`, `medium`, `high`). See `models.yaml` for per-model levels |
 | `enabled_tools`            | Global setting for `enabled_tools`                             | The tools that this role utilizes. Accepts either a YAML list or a comma-separated string                     |
 | `enabled_mcp_servers`      | Global setting for `enabled_mcp_servers`                       | The MCP servers that this role utilizes. Accepts either a YAML list or a comma-separated string               |
-| `mcp_tools`                | `null` (no role-level filter)                                  | Per-server MCP tool whitelists. A YAML map of server name → tool-name patterns (`*`/`?` globs); each value accepts a YAML list or a comma-separated string, and a bare `null` value blocks all of that server's tools. See [Restricting MCP Tools](MCP-Servers#restricting-mcp-tools-tool-whitelists) |
+| `mcp_tools`                | `null` (no role-level filter)                                  | Per-server MCP tool whitelists. A YAML map of server name to tool-name patterns (`*`/`?` globs); each value accepts a YAML list or a comma-separated string, and a bare `null` value blocks all of that server's tools. See [Restricting MCP Tools](MCP-Servers#restricting-mcp-tools-tool-whitelists) |
 | `skills_enabled`           | Global setting for `skills_enabled`                            | Master switch for [skills](Skills) under this role. Set to `false` to hide all skills                         |
 | `enabled_skills`           | Global setting for `enabled_skills`                            | The [skills](Skills) this role activates. Accepts either a YAML list or a comma-separated string              |
 | `auto_continue`            | Global setting for `auto_continue`                             | Enable the [Todo System](TODO-System) auto-continuation for this role                                         |
@@ -191,8 +195,9 @@ Convert all given input words into emojis
 Usage:
 ```shell
 $ coyote -r emoji music joy
-🎵 😊
 ```
+
+The model answers with a musical-note emoji and a smiling-face emoji.
 
 Without the instructions (i.e. the prompt after the metadata header), this role would simply generate the following 
 messages for the model:
@@ -276,5 +281,9 @@ for more examples.
 Coyote also enables you to create temporary roles that will be discarded once you're finished with them. This is done via
 the `.temp-role` REPL command (previously named `.prompt`; that name now invokes [MCP server prompts](REPL#prompt---invoke-an-mcp-server-prompt))
 or the `--temp-role` CLI flag (previously `--prompt`, which is now unbound):
+
+![prompt role in the TUI](./images/roles/tui-prompt-role.gif)
+
+In the [REPL](REPL):
 
 ![prompt role](./images/roles/prompt-role.gif)

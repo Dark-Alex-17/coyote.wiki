@@ -17,7 +17,7 @@ Instructions complement [Memory](Memory): instructions are **human-curated and r
 ```bash
 cd /path/to/your/project
 coyote --init-instructions
-# → creates ./COYOTE.md with a skeleton
+# -> creates ./COYOTE.md with a skeleton
 ```
 
 Edit `COYOTE.md` with your project's instructions, commit it, and every Coyote invocation in that repository (or any
@@ -30,10 +30,10 @@ Re-running `--init-instructions` is safe: it refuses to overwrite an existing fi
 Coyote walks up from the current directory. In each directory it checks the file chain **in order** and injects the
 first non-empty match:
 
-1. `COYOTE.md` — Coyote-native
-2. `AGENTS.md` — the [cross-tool agent instructions standard](https://agents.md) (Codex, opencode, Cline, and others)
-3. `CLAUDE.md` — [Claude Code's](https://code.claude.com/docs/en/memory) instructions file
-4. `GEMINI.md` — [Gemini CLI's](https://github.com/google-gemini/gemini-cli) context file
+1. `COYOTE.md`: Coyote-native
+2. `AGENTS.md`: the [cross-tool agent instructions standard](https://agents.md) (Codex, opencode, Cline, and others)
+3. `CLAUDE.md`: [Claude Code's](https://code.claude.com/docs/en/memory) instructions file
+4. `GEMINI.md`: [Gemini CLI's](https://github.com/google-gemini/gemini-cli) context file
 
 This means a repository that only ships an `AGENTS.md` or `CLAUDE.md` gives Coyote full project context with zero
 configuration. A file closer to your working directory wins over a higher-priority file name further up the tree, so
@@ -100,12 +100,12 @@ Verify what is being picked up with `coyote --info`, which reports the resolved 
 
 | Tool        | Instructions file        | Coyote reads it?             |
 |-------------|--------------------------|------------------------------|
-| Coyote      | `COYOTE.md`              | ✅ (first priority)           |
-| Codex CLI   | `AGENTS.md`              | ✅ (second priority)          |
-| opencode    | `AGENTS.md`              | ✅ (second priority)          |
-| Claude Code | `CLAUDE.md`              | ✅ (third priority)           |
-| Gemini CLI  | `GEMINI.md`              | ✅ (fourth priority)          |
-| Cursor      | `.cursor/rules/*.mdc`    | ❌                            |
+| Coyote      | `COYOTE.md`              | Yes (first priority)         |
+| Codex CLI   | `AGENTS.md`              | Yes (second priority)        |
+| opencode    | `AGENTS.md`              | Yes (second priority)        |
+| Claude Code | `CLAUDE.md`              | Yes (third priority)         |
+| Gemini CLI  | `GEMINI.md`              | Yes (fourth priority)        |
+| Cursor      | `.cursor/rules/*.mdc`    | No                           |
 
 Unlike Claude Code, Coyote does not concatenate instruction files from every ancestor directory, support `@path`
 imports, or load nested files on demand. The first match wins. The [Memory](Memory) system's eagerly-injected index

@@ -38,8 +38,8 @@ The on-disk layout:
 
 ```
 <coyote-config-dir>/skills/
-└── <skill-name>/
-    └── SKILL.md       # YAML frontmatter + body
+`-- <skill-name>/
+    `-- SKILL.md       # YAML frontmatter + body
 ```
 
 **Example:** A skill that teaches the model git conventions and grants shell access for running git commands.
@@ -61,7 +61,7 @@ it.
 
 ## Commit messages
 
-- Subject line: imperative mood, ≤50 characters, no trailing period.
+- Subject line: imperative mood, 50 characters or fewer, no trailing period.
 - Blank line.
 - Body: explain WHY, not WHAT.
 ```
@@ -75,10 +75,10 @@ in your project root and it becomes available whenever you run Coyote from that 
 
 ```
 <project-root>/
-└── .coyote/
-    └── skills/
-        └── <skill-name>/
-            └── SKILL.md
+`-- .coyote/
+    `-- skills/
+        `-- <skill-name>/
+            `-- SKILL.md
 ```
 
 Workspace skills work identically to global skills; same `SKILL.md` format, same frontmatter fields, same composition rules.
@@ -191,7 +191,7 @@ skill_instructions: null                                 # override the built-in
 
 - **`skills_enabled: false`** at the global level turns skills off entirely. The `skill__list`/`skill__load`/`skill__unload`
   tools are not exposed to the model. Equivalent to skills not existing.
-- **`visible_skills`** declares the universe — the set of skills allowed to be referenced by any context. If omitted,
+- **`visible_skills`** declares the universe: the set of skills allowed to be referenced by any context. If omitted,
   all installed skills are eligible.
 - **`enabled_skills`** is the default-active subset in the no-role/no-agent/no-session context. Skills outside this list
   are not loadable in the default REPL.
@@ -259,7 +259,7 @@ Four validation points enforce these rules:
 `graph.yaml`, and a per-node *auto-load* set on `llm` nodes. Other node types (script, approval, input, rag, map, end)
 have no skill surface. Skills only apply where a model call happens.
 
-## Graph level — the universe
+## Graph level: the universe
 
 The top-level `skills_enabled`, `enabled_skills`, `inject_skill_instructions`, and `skill_instructions` fields in
 `graph.yaml` work just like they do on a normal agent's `config.yaml`: they declare the policy ceiling and the
@@ -374,7 +374,7 @@ context in its system prompt.
 processes are kept running until the next role/agent/session switch (when the full tool scope rebuilds). This is
 intentional: if the skill is reloaded later in the same session, the MCP server is already warm and the reload is
 instantaneous. The model can't invoke those servers in subsequent turns because they're no longer in the effective MCP
-whitelist — but their processes stay cached for fast re-load.
+whitelist, but their processes stay cached for fast re-load.
 
 ---
 
@@ -411,7 +411,7 @@ Coyote ships with thirty-five built-in skills, installed automatically on first 
 | `verification-gates`  | `execute_command`                                                        | Evidence requirements (diagnostics, builds, tests) before claiming completion. |
 | `plan-authoring`      | `fs_read, fs_grep, fs_glob, fs_ls, fs_cat, fs_write`                     | Author executable high-level plans and per-step implementation plans for phased work; defines the plan repo layout and step-plan schema. |
 | `plan-review`         | `fs_read, fs_grep, fs_glob, fs_ls, fs_cat`                               | Adversarial review of implementation plans against executability, verifiability, and completeness standards. |
-| `plan-gatekeeping`    | `fs_read, fs_grep, fs_glob, fs_cat, fs_ls`                               | Gatekeep a plan for *self-containedness* before finalization: the "sealed container" test — every implementer question answered inline or via a verified pointer; verdict `PLAN_GATE: SEALED`/`LEAKY` with the missing questions. |
+| `plan-gatekeeping`    | `fs_read, fs_grep, fs_glob, fs_cat, fs_ls`                               | Gatekeep a plan for *self-containedness* before finalization: the "sealed container" test (every implementer question answered inline or via a verified pointer); verdict `PLAN_GATE: SEALED`/`LEAKY` with the missing questions. |
 | `usage-pattern-testing` | `fs_read, fs_cat, fs_grep, fs_glob, fs_ls, fs_write, fs_patch, execute_command` | Black-box verification of a change's consumer-facing surface (HTTP APIs, RPCs, CLIs) against a locally running instance with clean state: run the repo's existing usage suites first (regression check, whatever their format, e.g. Hurl files, curl scripts, collections), then author spec-first tests for the uncovered delta in the repo's suite conventions (tools like Hurl/grpcurl are examples, not requirements); every failure classified BUG / EXPECTED-CHANGE / ENV; verdict `USAGE_PROBE: PASS`/`FAIL`/`INCONCLUSIVE`. The only review gate that tests *behavior* by using the thing, not reading it. |
 | `review-misses`       | none (knowledge-only)                                                    | The review-miss ledger: escaped defects (bugs that survived review and were caught later) recorded as reusable detection patterns in `~/.config/coyote/share/review-misses.md`. Review orchestrators load the skill, read the ledger, and route matching entries to reviewers as first-class checks. The feedback loop that makes the review stack converge instead of plateau. Companion macro: `record-miss` (record one escape); `whetstone` and PR-review-round reconciliation feed a candidates inbox automatically. Promotion into the ledger stays approval-gated. |
 | `design-session`      | `fs_read, fs_grep, fs_glob, fs_ls, fs_cat, fs_write`                     | AI-first design decomposition: ground a design doc in the actual codebase, produce a PLAN file with approach, alternatives, and a ~1-engineer-day task breakdown with measurable acceptance criteria. Includes a quality-bar round declaring `rigor` (poc/prototype/production) and `surfaces`, which calibrate every downstream review gate. |
@@ -420,7 +420,7 @@ Coyote ships with thirty-five built-in skills, installed automatically on first 
 | `handoff-protocol`    | `fs_read, fs_cat, fs_ls, fs_write`                                       | Schema and discipline for writing and reading step handoff documents between implementation steps. |
 | `iwe-knowledge-base`  | MCP server: `iwe`                                                        | Navigate and curate large markdown knowledgebases (plans, specs, notes) via [IWE](https://github.com/iwe-org/iwe) graph tools. Requires the `iwec` binary. |
 
-Each is intentionally short — they're starter templates. Fork them via `.skill <name>` to customize.
+Each is intentionally short; they're starter templates. Fork them via `.skill <name>` to customize.
 
 To reinstall the bundled built-ins (e.g., to restore a built-in you've modified):
 
@@ -442,9 +442,9 @@ laid out as:
 
 ```
 <repo>/
-└── skills/
-    └── <skill-name>/
-        └── SKILL.md
+`-- skills/
+    `-- <skill-name>/
+        `-- SKILL.md
 ```
 
 installs with:

@@ -21,6 +21,10 @@ adding RAG to a single specific query.
 ## Persistent RAG
 In the REPL, persistent RAG is initialized via the `.rag` command:
 
+![Persistent RAG in the TUI](./images/rag/tui-persistent-rag.gif)
+
+In the [REPL](REPL):
+
 ![Persistent RAG example](./images/rag/persistent-rag.gif)
 
 The generated RAG is then saved to the `rag` subdirectory of the Coyote configuration, and can then be loaded whenever you
@@ -36,9 +40,13 @@ to load into the ephemeral RAG, and what follows is the query to pass to the mod
 
 ```shell
 .file prompt.md # Read the file as a prompt
-.file %% -- translate the last reply to italian
+.file %% -- translate the last reply to French
 .file `git diff` -- generate a commit message
 ```
+
+![Ephemeral RAG in the TUI](./images/rag/tui-ephemeral-rag.gif)
+
+In the [REPL](REPL):
 
 ![Ephemeral RAG Example](./images/rag/ephemeral-rag.gif)
 
@@ -49,7 +57,7 @@ In addition to the usual documents that can be specified for persistent RAG, eph
 This value references the content of the last reply. So you can use it like this:
 
 ```shell
-.file %% -- translate the last reply to italian
+.file %% -- translate the last reply to French
 ```
 
 The `--` indicates that this is the end of your documents and the beginning of your prompt.
@@ -166,8 +174,8 @@ Coyote asks which one you want whenever it builds a knowledge base interactively
 
 ```text
 ? RAG storage driver:
-> yaml   — portable, in-memory HNSW; usable from several Coyote processes at once (default)
-  duckdb — persistent on-disk store; vectors and content survive restarts; HNSW approximate search.
+> yaml:   portable, in-memory HNSW; usable from several Coyote processes at once (default)
+  duckdb: persistent on-disk store; vectors and content survive restarts; HNSW approximate search.
 ```
 
 If you don't care, take the default. `yaml` is what Coyote has always done.
@@ -312,6 +320,11 @@ Once you have your loaders defined, you can specify when Coyote should use them 
 with the name of the loader.
 
 **Example: Load a git repo into RAG**
+
+![Git repo loader in the TUI](./images/rag/tui-git-loader.png)
+
+In the [REPL](REPL):
+
 ![Git Repo Loader Example](./images/rag/git-loader.png)
 
 **Example: Use pdf loader for ephemeral RAG**

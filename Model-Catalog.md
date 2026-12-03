@@ -102,13 +102,13 @@ behavior survives every refresh.
 
 ## Capability glyphs
 
-Model listings (`.model` tab-completion, `--list-models`) show per-model capability glyphs:
+Model listings (`.model` tab-completion, `--list-models`) show per-model capability icons:
 
-| Glyph | Meaning |
-|-------|---------|
-| 👁 | Supports vision (image input) |
-| ⚒ | Supports function calling (tools) |
-| 🧠 | Supports configurable reasoning effort |
+| Icon | Meaning |
+|------|---------|
+| An eye | Supports vision (image input) |
+| A hammer and pick | Supports function calling (tools) |
+| A brain | Supports configurable reasoning effort |
 
 The vision flag (`supports_vision`) is more than a label: Coyote only sends images to models that have it. For models
 outside the catalog, set it in your config; see

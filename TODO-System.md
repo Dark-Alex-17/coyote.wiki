@@ -6,6 +6,10 @@ interactions, especially with smaller models. It provides structured task manage
 - Automatically continue work until all tasks are complete
 - Avoid forgetting steps or losing context
 
+![Todo panel in the TUI](./images/agents/tui-todo-system.png)
+
+In the [REPL](REPL):
+
 ![Todo System Example](./images/agents/todo-system.png)
 
 # Why Use the Todo System?

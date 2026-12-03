@@ -28,13 +28,13 @@ directory, mirroring the layout of the global configuration directory under `.co
 
 ```
 <project-root>/
-└── .coyote/
-    ├── sessions/
-    │   └── <name>.yaml                 # workspace session (no agent)
-    └── agents/
-        └── <agent-name>/
-            └── sessions/
-                └── <name>.yaml         # workspace session for that agent
+`-- .coyote/
+    |-- sessions/
+    |   `-- <name>.yaml                 # workspace session (no agent)
+    `-- agents/
+        `-- <agent-name>/
+            `-- sessions/
+                `-- <name>.yaml         # workspace session for that agent
 ```
 
 This works the same way as [workspace-local MCP servers](MCP-Servers#workspace-local-mcp-servers), 
@@ -88,6 +88,10 @@ both locations.
 # Usage
 When you use a session in Coyote, you can either persist it or discard it once you're done. Sessions you discard are then
 just considered 'temporary' sessions.
+
+![Persistent session in the TUI](./images/sessions/tui-sessions.gif)
+
+In the [REPL](REPL):
 
 ![Persistent Session Example](./images/sessions/sessions-example.gif)
 
@@ -405,8 +409,8 @@ prints when every agent stops in time; when the wait gives up first, a second li
 for example `1 background agent(s) still running after 5s: a2. Press Ctrl-C again at the idle prompt to cancel them.`
 Finished agents and jobs stay registered, so a later collect still returns their result. With nothing running, no
 notice prints.
-This first-press cancel is the REPL's. The [TUI](TUI#roster) never cancels on the interrupt, with or without a
-session: the turn's background agents and jobs keep running and stay on the roster, where you can cancel each one.
+This applies to the REPL. In the [TUI](TUI#tasks-pop-up), interrupting a turn never cancels its background agents and
+jobs, with or without a session: they keep running, and you can cancel each one from the tasks pop-up (`Alt+T`).
 
 **First press, mid-turn.** In a session, the turn ends after the current tool batch completes, so every tool call still gets its
 result. If the model was blocked in `agent__collect`, `job__collect`, `agent__wait` or `job__wait`, that call returns
@@ -421,7 +425,7 @@ The [turn-end guardrail](Background-Jobs#the-turn-end-guardrail) does not run on
 no forced cancellation. Background agents and jobs stay registered and running, and a dim notice tells you so:
 
 ```
-⏸ Turn interrupted; 2 background task(s) still running: a1 (agent), j2 (job). Press Ctrl-C again to cancel them, or type to continue.
+Turn interrupted; 2 background task(s) still running: a1 (agent), j2 (job). Press Ctrl-C again to cancel them, or type to continue.
 ```
 
 When only a sub-agent's own children are still alive, the notice reads `Turn interrupted; background work is still

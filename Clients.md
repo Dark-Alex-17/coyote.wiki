@@ -242,10 +242,10 @@ writes by that ratio until the catalog grows a 1-hour write price.
 > [!NOTE]
 > * On Bedrock, cache points are only added for Anthropic models (`anthropic.*` / `*claude*` model IDs); requests for
 >   all other Bedrock models are unaffected.
-> * Cache activity is visible in the REPL: the default right prompt shows a ⚡ segment with the tokens read from cache
->   on the most recent call (see the [token usage prompt variables](REPL-Prompt#variables)), and `.info session` shows
->   cumulative cache reads/writes for the session.
-> * Coyote also tracks the real USD cost of each call (input/output/cache-read/cache-write tokens × the model's
+> * Cache activity is visible in the REPL: the default right prompt shows a lightning-bolt symbol followed by the
+>   tokens read from cache on the most recent call (see the [token usage prompt variables](REPL-Prompt#variables)), and
+>   `.info session` shows cumulative cache reads/writes for the session.
+> * Coyote also tracks the real USD cost of each call (input/output/cache-read/cache-write tokens times the model's
 >   catalog prices): the default right prompt shows the session's running `$` total, and `.info session` / session
 >   exports include `total_cost`. Cost is only reported when every billed component has a known price. No estimates.
 > * Setting `prompt_cache: false` produces request bodies byte-identical to Coyote versions that predate prompt caching.
@@ -535,7 +535,7 @@ Look at your provider's own login docs or CLI for signal words:
 | Opens your browser, redirects to a `http://localhost` or `http://127.0.0.1` URL | Authorization Code + PKCE (loopback callback) | [Flow 1, Mode A](#flow-1-authorization-code--pkce) |
 | Opens your browser, redirects to a `https://...` URL you'd copy from the address bar | Authorization Code + PKCE (browser-paste) | [Flow 1, Mode B](#flow-1-authorization-code--pkce) |
 | Displays a short user code you enter at a URL, with no browser callback | Device Authorization Grant (RFC 8628) | [Flow 2](#flow-2-device-authorization-grant-rfc-8628) |
-| No user at all; just `client_id` + `client_secret` exchanged headlessly | Client Credentials (RFC 6749 §4.4) | [Flow 3](#flow-3-client-credentials-m2m) |
+| No user at all; just `client_id` + `client_secret` exchanged headlessly | Client Credentials (RFC 6749 section 4.4) | [Flow 3](#flow-3-client-credentials-m2m) |
 
 If your provider's OAuth app is already registered with a specific redirect URI, Coyote's routing follows it: put the
 value in `redirect_uri` and Coyote does the right thing based on the URL shape (loopback vs public).

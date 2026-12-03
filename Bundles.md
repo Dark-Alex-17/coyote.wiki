@@ -50,7 +50,7 @@ or from inside the Coyote REPL:
 .install someuser/oh-my-coyote
 ```
 
-> ⚠️ **Heads up: Sandbox implications.** If you use [Sandbox mode](Sandboxes) and the bundle includes any
+> **Heads up: Sandbox implications.** If you use [Sandbox mode](Sandboxes) and the bundle includes any
 > sbx kit dirs (`agents/<agent>/kits/<handle>/<handle>.yaml`), installing it grants those kits network access and
 > install privileges inside the next sandbox you create with `coyote --sandbox`. See
 > [Sandbox Implications](#sandbox-implications) at the bottom of this page before installing bundles from sources you
@@ -156,30 +156,30 @@ Coyote recognizes these top-level directories. Anything outside them is ignored.
 
 ```
 <repo>/
-├── coyote-bundle.yaml            # Optional bundle manifest (identity only)
-├── agents/
-│   └── <agent-name>/             # One subdirectory per agent
-│       ├── config.yaml           # LLM-loop agent
-│       │   └── (or graph.yaml)   # Graph agent
-│       ├── README.md             # Optional
-│       ├── tools.sh              # Optional agent-local tools
-│       ├── scripts/              # Optional graph-node scripts
-│       └── hooks/                # Optional hook scripts for this agent's `hooks:` wiring
-├── roles/
-│   ├── <role-name>.md            # Markdown with YAML frontmatter + prompt body
-│   └── hooks/                    # Optional hook scripts for role `hooks:` wiring
-├── skills/
-│   └── <skill-name>/             # One subdirectory per skill
-│       └── SKILL.md              # YAML frontmatter + body
-├── macros/
-│   └── <macro-name>.yaml         # Positional/rest variables + REPL command steps
-├── hooks/                        # Hook scripts, installed into your hooks/ directory
-│   └── *.sh                      # (wire them up yourself under `hooks:` in config.yaml)
-├── functions/
-│   ├── tools/
-│   │   └── *.sh / *.py / *.ts    # Global tools (auto chmod +x on install)
-│   └── mcp.json                  # Historical MCP config location (still supported)
-└── mcp.json                      # MCP server config (merged with local, not overwritten)
+|-- coyote-bundle.yaml            # Optional bundle manifest (identity only)
+|-- agents/
+|   `-- <agent-name>/             # One subdirectory per agent
+|       |-- config.yaml           # LLM-loop agent
+|       |   `-- (or graph.yaml)   # Graph agent
+|       |-- README.md             # Optional
+|       |-- tools.sh              # Optional agent-local tools
+|       |-- scripts/              # Optional graph-node scripts
+|       `-- hooks/                # Optional hook scripts for this agent's `hooks:` wiring
+|-- roles/
+|   |-- <role-name>.md            # Markdown with YAML frontmatter + prompt body
+|   `-- hooks/                    # Optional hook scripts for role `hooks:` wiring
+|-- skills/
+|   `-- <skill-name>/             # One subdirectory per skill
+|       `-- SKILL.md              # YAML frontmatter + body
+|-- macros/
+|   `-- <macro-name>.yaml         # Positional/rest variables + REPL command steps
+|-- hooks/                        # Hook scripts, installed into your hooks/ directory
+|   `-- *.sh                      # (wire them up yourself under `hooks:` in config.yaml)
+|-- functions/
+|   |-- tools/
+|   |   `-- *.sh / *.py / *.ts    # Global tools (auto chmod +x on install)
+|   `-- mcp.json                  # Historical MCP config location (still supported)
+`-- mcp.json                      # MCP server config (merged with local, not overwritten)
 ```
 
 A few things to note:

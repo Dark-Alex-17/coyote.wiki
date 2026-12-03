@@ -43,7 +43,8 @@ A `--headless` or `--acp-server` run has nobody to ask, so every prompt is answe
   A macro step that would create a role or a macro is refused before anything is asked, for example
   `Creating role 'reviewer' needs a human to answer the prompt and none is attached to this run; run it without --headless or --acp-server`.
 * **Questions from tools** through the [prompt channel](Custom-Tools#prompting-the-user-from-a-tool) are answered
-  `null`, a cancel, so the tool fails closed. Tools also see `COYOTE_UI=headless` and can skip the question.
+  `null`, a cancel, so the tool treats it as a no and stops. Tools also see `COYOTE_UI=headless` and can skip the
+  question.
 * **OAuth sign-in** for an MCP server, and client sign-in that needs a pasted code, is refused before any URL is
   printed or browser opened:
   `OAuth sign-in needs an interactive terminal; run it without --headless or --acp-server`.
@@ -161,7 +162,7 @@ that fails into its `fallback` route is not a failed run; the graph continues an
 # ACP Agent Server (`--acp-server`)
 
 `--acp-server` starts Coyote as an ACP agent server over stdio. It is designed for host applications that need to drive 
-Coyote programmatically — the host sends JSON-RPC requests over stdin and reads JSON-RPC responses from stdout.
+Coyote programmatically: the host sends JSON-RPC requests over stdin and reads JSON-RPC responses from stdout.
 
 Every byte on stdout is a valid JSON-RPC 2.0 frame. Diagnostic logs go to the log file (`<user-cache-dir>/coyote/coyote.log`,
 or wherever `COYOTE_LOG_PATH` points), not to stdout. The flag implies `--headless`.
@@ -179,7 +180,7 @@ coyote --acp-server --rag my-index --no-memory
 coyote --acp-server --model gpt-4o
 ```
 
-The server then inherits the fully-configured context — the client manages sessions via `session/new` / `session/load` 
+The server then inherits the fully-configured context; the client manages sessions via `session/new` / `session/load` 
 as normal.
 
 ## Protocol
@@ -224,11 +225,11 @@ The server may emit notifications (messages without an `id`) between a request a
 
 | Code     | Meaning                                                            |
 |----------|--------------------------------------------------------------------|
-| `-32700` | Parse error — request line was not valid JSON                      |
+| `-32700` | Parse error: request line was not valid JSON                       |
 | `-32601` | Method not found                                                   |
-| `-32602` | Invalid params — a required field is missing                       |
-| `-32600` | Invalid request — e.g. `session/prompt` before `session/new`       |
-| `-32000` | Application error — e.g. no active session, session already active |
+| `-32602` | Invalid params: a required field is missing                        |
+| `-32600` | Invalid request: e.g. `session/prompt` before `session/new`        |
+| `-32000` | Application error: e.g. no active session, session already active  |
 
 ## Smoke Testing
 

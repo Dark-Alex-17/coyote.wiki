@@ -1,7 +1,12 @@
 In addition to being a CLI, Coyote also has a built-in REPL (Read-Execute-Print-Loop). This enables users to quickly try
 out prompts, commands, configurations, and everything in between without having to modify the same command every time.
 
-You can enter the REPL by simply typing `coyote` without any follow-up flags or arguments.
+Start the REPL with `coyote --repl`, or set `ui: repl` in your config to make it the default. Plain `coyote` with no
+flags or arguments opens the [TUI](TUI).
+
+Everything works the same in both: the same commands, sessions, agents and tools. The REPL is there for people who
+prefer the original AIChat look or a line-based prompt, so which one you use comes down to personal preference. Each
+example on this page shows the TUI first, then the REPL.
 
 ---
 
@@ -29,7 +34,7 @@ things like
   * You can type `:::` to start multi-line editing, and use `:::` to finish it.
   * And finally, you can use hotkeys like `{ctrl/shift/alt}+enter` or `ctrl-j` to insert a new line directly in the 
     REPL.
-* **History Search** Press `ctrl+r` to search the REPL history, and navigate it with `↑↓`
+* **History Search** Press `ctrl+r` to search the REPL history, and navigate it with the up and down arrow keys
 * [**Image Input:**](#pasting-images) Drag an image file onto the terminal, paste its path, or press `Ctrl+V` to
   put images in your message when the current model supports vision
 * **Configurable Keybindings:** You can switch between `emacs` style keybindings or `vi` style keybindings
@@ -215,16 +220,22 @@ commands available in Coyote:
 ## `.model` - Change the current LLM
 When browsing models in the REPL, use the following legend to understand the purpose of each column in the model table:
 ```
-openai:gpt-4o     128000 /     4096  |       5 /     15    👁 ⚒ 
-|                 |            |             |       |     |  └─ supports function calling
-|                 |            |             |       |     └─ support vision (multi-modal)
-|                 |            |             |       └─ output price ($/1M)
-|                 |            |             └─ input price ($/1M)
+openai:gpt-4o     128000 /     4096  |       5 /     15
+|                 |            |             |       |
+|                 |            |             |       `- output price ($/1M)
+|                 |            |             `- input price ($/1M)
 |                 |            |
-|                 |            └─ max output tokens
-|                 └─ max input tokens
-└─ model id
+|                 |            `- max output tokens
+|                 `- max input tokens
+`- model id
 ```
+After the prices, each row ends with capability icons: an eye if the model supports vision (multi-modal input), a
+hammer-and-pick if it supports function calling, and a brain if it supports configurable reasoning effort.
+
+![model in the TUI](./images/repl/tui-model.gif)
+
+In the REPL:
+
 ![model](./images/repl/model.gif)
 
 For more information about how to add models to Coyote, refer to the [clients documentation](Clients).
@@ -240,6 +251,10 @@ Coyote offers the following commands to manage your roles:
 | `.save role` | Save the active role and its configurations to a configuration file     |
 | `.exit role` | Exit the active role                                                    |
 
+![role in the TUI](./images/roles/tui-code.gif)
+
+In the REPL:
+
 ![role](./images/roles/code.gif)
 
 For more information about roles in Coyote and how to build them, refer to the [roles documentation](Roles).
@@ -252,6 +267,10 @@ roles cannot be persisted to a file and saved.
 > (see [`.prompt`](#prompt---invoke-an-mcp-server-prompt) below). If you have muscle memory or macros built around
 > `.prompt <text>`, update them to `.temp-role <text>`. The CLI flag followed the same rename: use `--temp-role <text>`
 > (the old `--prompt` flag is unbound and rejected).
+
+![prompt-role in the TUI](./images/roles/tui-prompt-role.gif)
+
+In the REPL:
 
 ![prompt-role](./images/roles/prompt-role.gif)
 
@@ -335,6 +354,10 @@ Use the following commands to manage sessions in Coyote:
 | `.fork`             | Fork the active session into a new named copy in the same scope (`.fork [name]`)            |
 | `.exit session`     | Exit the active session                                                                     |
 
+![sessions in the TUI](./images/sessions/tui-sessions.gif)
+
+In the REPL:
+
 ![sessions](./images/sessions/sessions-example.gif)
 
 For more information on sessions, including workspace-local sessions and the `--workspace`/`--global` flags, refer to
@@ -355,6 +378,10 @@ Coyote:
 | `.edit agent-config` | Open the agent configuration in your preferred text editor                                   |
 | `.info agent`        | Display information about the active agent                                                   |
 | `.exit agent`        | Leave the active agent                                                                       |
+
+![agent in the TUI](./images/agents/tui-sql.gif)
+
+In the REPL:
 
 ![agent](./images/agents/sql.gif)
 
@@ -414,6 +441,10 @@ complete tasks using the documents as additional context.
 | `.info rag`          | Display information about the active RAG                                                                          |
 | `.exit rag`          | Exit the active RAG                                                                                               |
 
+![rag in the TUI](./images/rag/tui-persistent-rag.gif)
+
+In the REPL:
+
 ![rag](./images/rag/persistent-rag.gif)
 
 For more information about RAG in Coyote and how to utilize it, refer to the [rag documentation](RAG).
@@ -436,6 +467,10 @@ Availability is scoped with `enabled_macros` (global/role/agent/session, most-sp
 loaded per-project from `.coyote/macros/` in the working directory. `.list macros` shows every macro's source, isolation,
 and state.
 
+![macro in the TUI](./images/macros/tui-macros.gif)
+
+In the REPL:
+
 ![macro](./images/macros/macros-example.gif)
 
 For more information on macros in Coyote and how to create them, refer to the [macros documentation](Macros).
@@ -448,6 +483,10 @@ what files or values you can pass to it, simply run the command `.file` with no 
 openai:gpt-4o)> .file
 Usage: .file <file|dir|url|%%|cmd>... [-- <text>...]
 ```
+
+![ephemeral-rag in the TUI](./images/rag/tui-ephemeral-rag.gif)
+
+In the REPL:
 
 ![ephemeral-rag](./images/rag/ephemeral-rag.gif)
 
@@ -463,6 +502,10 @@ For more information about ephemeral RAG, refer to the [ephemeral RAG documentat
 The Coyote vault lets users store sensitive secrets and credentials securely so that there's no plaintext secrets
 anywhere in your configurations.
 
+![vault in the TUI](./images/vault/tui-vault-demo.gif)
+
+In the REPL:
+
 ![vault](./images/vault/vault-demo.gif)
 
 For more information about the Coyote vault, refer to the [vault documentation](Vault).
@@ -470,6 +513,10 @@ For more information about the Coyote vault, refer to the [vault documentation](
 ## `.continue` - Continue the previous response
 When you have a response that exceeds the context length, you can use the `.continue` command to continue the generation
 of the last response.
+
+![continue in the TUI](./images/repl/tui-continue.gif)
+
+In the REPL:
 
 ![continue](./images/repl/continue.gif)
 
@@ -497,6 +544,10 @@ See [Error Recovery](Sessions#error-recovery) in the sessions documentation for 
 If ever your response is interrupted, or you want to try generating it again, you can use the `.regenerate` command to do
 this without having to retype your query:
 
+![regenerate in the TUI](./images/repl/tui-regenerate.gif)
+
+In the REPL:
+
 ![regenerate](./images/repl/regenerate.gif)
 
 ## `.undo` - Undo the last exchange
@@ -521,6 +572,11 @@ with "Nothing to undo" once the session has no more messages to remove.
 Note that `.undo` only modifies the in-memory session state. The append-only `messages.md` log is not affected.
 If you save the session after undoing (via `.save session` or automatic save-on-exit), the saved file will reflect
 the trimmed history.
+
+> **Prompts with images:** in the REPL, `.undo` of a prompt that carried pasted images gives back only its text,
+> with the `[Image #N]` placeholders removed; paste the images again before re-sending. `.file` attaches its images
+> after the text rather than where placeholders stand, so it cannot rebuild the same prompt. The [TUI](TUI) gives the
+> images back with the line.
 
 > **Compressed sessions:** `.undo` can only walk back through the uncompressed message tail. If the session has been
 > compressed (via `.compress session` or automatic compression), exchanges that were folded into the compressed
@@ -555,6 +611,10 @@ model's default, run `.set reasoning_effort null`.
 ## `.copy` - Copy the last response to your clipboard
 If you're trying to copy the last response (like copying some code), you can use the `.copy` command to copy the entire
 last response to your system clipboard:
+
+![copy in the TUI](./images/repl/tui-copy.gif)
+
+In the REPL:
 
 ![copy](./images/repl/copy.gif)
 
@@ -604,6 +664,10 @@ The following settings can be adjusted at runtime:
 | `save`                     | boolean | Enable/disable saving responses                                                                                                                                             |
 | `highlight`                | boolean | Enable/disable syntax highlighting                                                                                                                                          |
 | `raw_markdown`             | boolean | When `true`, render markdown as raw text with syntax highlighting only. When `false` (default), the rich markdown renderer transforms syntax (headings, bold, lists, etc.) into styled terminal output |
+
+![set in the TUI](./images/repl/tui-set.gif)
+
+In the REPL:
 
 ![set](./images/repl/set.gif)
 
@@ -833,6 +897,11 @@ That's when you use the `.help` command.
 
 Prefix any line with `!` to run the rest of the line as a shell command instead of sending it to the LLM. Output streams
 straight to your terminal in real time, and you don't spend any tokens and no output is sent to the LLM.
+In the [TUI](TUI#shell-commands) the output shows in the transcript instead, once the command finishes.
+
+![A shell command's output in the TUI transcript, folded and opened again](./images/tui/bang-cmd.gif)
+
+And the same in the REPL, where the output goes straight to your terminal:
 
 ![command-passthrough](./images/repl/command-passthrough.png)
 

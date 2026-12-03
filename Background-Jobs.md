@@ -47,12 +47,12 @@ It responds immediately:
 ```
 
 `job__wait` answers with a `status` of `ready`, `timeout`, `interrupted`, `pending`, `user_message` or `none`, and
-each entry under `ready` carries an `outcome` of `success` or `failed` (a job whose task panicked counts as `failed`,
+each entry under `ready` carries an `outcome` of `success` or `failed` (a job that crashed counts as `failed`,
 as `job__collect`
 reports it). Omit `ids` to watch every job you started; `timeout_secs: 0` checks once and returns, omitting it (or
 passing a value too large to represent) means no deadline, a negative or non-number value is an error, and `none`
 means there was nothing to wait for. `user_message` comes only under the [TUI](TUI#queued-input): you sent a line
-while the wait ran, the line rides along in the result, and the jobs keep running; `job__collect` answers the same
+while the wait ran, the result includes your line, and the jobs keep running; `job__collect` answers the same
 way. A ready result looks like this:
 
 ```json
@@ -79,7 +79,7 @@ way. A ready result looks like this:
 
    ```
    job__start --tool execute_command --arguments {"command": "cargo build --release"}
-   → { "status": "ok", "job_id": "job_a1b2c3d4", ... }
+   -> { "status": "ok", "job_id": "job_a1b2c3d4", ... }
    ```
 
 2. **Keep working:** The model edits files, runs other tools, or answers questions. An occasional
@@ -108,10 +108,10 @@ Everything else is rejected with a teaching error explaining what to do instead:
 
 | Attempted tool | Error |
 |---|---|
-| `agent__*`, `job__*` | `'<tool>' is already asynchronous — call it directly. Agents may start jobs, but jobs never start agents or other jobs.` |
-| `user__*` | `'<tool>' is interactive and must run in-turn — a background job cannot touch the terminal. Call it directly.` |
+| `agent__*`, `job__*` | `'<tool>' is already asynchronous; call it directly. Agents may start jobs, but jobs never start agents or other jobs.` |
+| `user__*` | `'<tool>' is interactive and must run in-turn, because a background job cannot touch the terminal. Call it directly.` |
 | `todo__*`, `memory__*`, `skill__*`, `rag__*` | `'<tool>' mutates agent/session state and must run in-turn. Call it directly.` |
-| `fs_*`, `ast_grep` | `'<tool>' is fast — invoke it directly instead of backgrounding it.` |
+| `fs_*`, `ast_grep` | `'<tool>' is fast; invoke it directly instead of backgrounding it.` |
 | `mcp_search_*`, `mcp_describe_*`, `mcp_read_*`, `mcp_prompt_*` | `'<tool>' is a sub-second call; invoke it directly.` |
 
 Each rejection ends with: `Backgroundable tools: external command tools (e.g. execute_command) and mcp_invoke_* calls.`
@@ -120,7 +120,7 @@ Two more gates always apply:
 
 * **Context availability:** `job__start` can only background tools that were actually declared to the model in the
   current request. A tool filtered out by a role/session/agent/graph-node `enabled_tools` list is rejected with
-  `'<tool>' is not enabled in this context — job__start can only background tools declared to you in this request.
+  `'<tool>' is not enabled in this context: job__start can only background tools declared to you in this request.
   Use the exact name of a tool from your current catalog.` Backgrounding is never a way around tool filters.
 * **Capacity:** At the concurrency limit, `job__start` rejects with
   `At capacity: N/M jobs running. Collect or cancel one first.`
@@ -131,9 +131,10 @@ declarations at all. One carve-out: while a context still owns registered jobs (
 it used was then disabled mid-session), the lifecycle verbs (`job__check`/`collect`/`wait`/`cancel`/`list`) stay declared
 until the registry drains, only `job__start` disappears. A running job can never become unreachable.
 
-Other errors you may see: `No job '<id>' is registered — it may have already been collected or cancelled. job__list
-shows active jobs.` (unknown/consumed id), and cross-kind teaching errors — `'<id>' is a spawned agent, not a
-background job — use agent__check / agent__collect / agent__cancel` (and the inverse from the `agent__*` tools).
+Other errors you may see: `No job '<id>' is registered; it may have already been collected or cancelled. job__list
+shows active jobs.` (unknown/consumed id), and cross-kind teaching errors: `'<id>' is a spawned agent, not a
+background job. Use agent__check / agent__collect / agent__cancel` (and the inverse from the `agent__*` tools,
+`'<id>' is a background job, not an agent. Use job__check / job__collect / job__cancel`).
 
 ## Push Notifications
 
@@ -172,7 +173,7 @@ system reminder instead of ending the turn:
 Still running (1):
 - job_a1b2c3d4 (job): call `job__collect` (blocks until done, returns output) or `job__cancel` (discards)
 ...
-Completed but UNCOLLECTED — collect NOW (1):
+Completed but UNCOLLECTED. Collect NOW (1):
 - `job__collect --id job_ffee0011`
 ```
 
@@ -198,11 +199,11 @@ max_concurrent_jobs: 2      # this agent gets its own budget; omit to inherit th
 ```
 
 ```yaml
-# agents/<name>/graph.yaml (graph-agent override, agent-level — next to model/temperature)
+# agents/<name>/graph.yaml (graph-agent override, agent-level, next to model/temperature)
 max_concurrent_jobs: 2      # budget for the whole graph run; omit to inherit the global value
 ```
 
-* Resolution is agent-override → global → default `5`, exactly like `max_tool_result_chars`.
+* Resolution is agent-override, then global, then default `5`, exactly like `max_tool_result_chars`.
 * Also settable via the `COYOTE_MAX_CONCURRENT_JOBS` environment variable
   (see [Environment Variables](Environment-Variables)).
 * **`0` disables the feature** for that context: the `job__*` tools and their prompt instructions are simply never

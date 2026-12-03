@@ -24,7 +24,6 @@ Below are the most commonly used configuration settings and their corresponding 
 | `reasoning_effort`         | `COYOTE_REASONING_EFFORT`         |
 | `stream`                   | `COYOTE_STREAM`                   |
 | `save`                     | `COYOTE_SAVE`                     |
-| `ui`                       | `COYOTE_UI`                       |
 | `editor`                   | `COYOTE_EDITOR`                   |
 | `wrap`                     | `COYOTE_WRAP`                     |
 | `wrap_code`                | `COYOTE_WRAP_CODE`                |
@@ -46,6 +45,9 @@ Below are the most commonly used configuration settings and their corresponding 
 | `highlight`                | `COYOTE_HIGHLIGHT`                |
 | `raw_markdown`             | `COYOTE_RAW_MARKDOWN`             |
 | `theme`                    | `COYOTE_THEME`                    |
+| `tui_chart_height`         | `COYOTE_TUI_CHART_HEIGHT`         |
+| `tui_chart_hint`           | `COYOTE_TUI_CHART_HINT`           |
+| `tui_composer_markdown`    | `COYOTE_TUI_COMPOSER_MARKDOWN`    |
 | `serve_addr`               | `COYOTE_SERVE_ADDR`               |
 | `user_agent`               | `COYOTE_USER_AGENT`               |
 | `save_shell_history`       | `COYOTE_SAVE_SHELL_HISTORY`       |
@@ -62,18 +64,20 @@ The following environment variables are available for clients in Coyote:
 | `COYOTE_PATCH_{client}_CHAT_COMPLETIONS` | Patch chat completion requests to models on the corresponding client; Can modify the URL, body, <br>or headers.                                                                                                                                    | 
 | `COYOTE_SHELL`                           | Specify the shell that Coyote should be using when executing commands                                                                                                                                                                              |
 | `COYOTE_TOOL_TIMEOUT`                    | Wall-clock cap in seconds for any single tool-call subprocess (built-in and custom tools alike). <br>When exceeded, the tool process is killed and a `tool_call_error` is returned to the model instead of hanging the session forever. <br>Set to `0` for unlimited. Default: `1800` (30 minutes). <br>Counterpart of the `tool_timeout` config key; the environment variable takes precedence.                                        |
-| `COYOTE_CURRENT_MODEL`                   | Set **by** Coyote (not read by it) in the environment of every tool-call subprocess: the running session's active model in `client:name` form (e.g. `claude:claude-opus-5`). <br>Lets tools adapt to the model driving the session — e.g. `web_search_coyote.sh` prefers the current model for native web search when it supports it, falling back to `WEB_SEARCH_MODEL` otherwise. <br>Agent-declared `variables:` envs with the same name take precedence.                                        |
+| `COYOTE_CURRENT_MODEL`                   | Set **by** Coyote (not read by it) in the environment of every tool-call subprocess: the running session's active model in `client:name` form (e.g. `claude:claude-opus-5`). <br>Lets tools adapt to the model driving the session; e.g. `web_search_coyote.sh` prefers the current model for native web search when it supports it, falling back to `WEB_SEARCH_MODEL` otherwise. <br>Agent-declared `variables:` envs with the same name take precedence.                                        |
 
 # UI and Prompt Related Variables
-These variables choose the interactive shell and connect tools to the user. See [TUI](TUI) and
+Coyote sets these variables for your tools, so a tool can tell whether someone is there to answer a question and
+knows how to ask it. You don't set them yourself. To choose between the TUI and the REPL, use the `ui` setting or
+`--tui` / `--repl` (see [TUI](TUI#starting-the-tui)). See also
 [Custom Tools: Prompting the user from a tool](Custom-Tools#prompting-the-user-from-a-tool).
 
 | Environment Variable  | Description                                                                                                                                                                                                                                                                                       |
 |-----------------------|---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
-| `COYOTE_UI`           | Read at start: `tui` or `repl` picks the shell of an interactive run, over the `ui` setting; `--tui` and `--repl` win over it. An empty value or `headless` leaves the setting alone. <br>Set **by** Coyote for every tool call, background job and graph script node: `repl` or `tui` when a human can answer, `headless` when nobody can. |
-| `COYOTE_PROMPT_REPLY` | Set **by** Coyote for every tool call and background job: the channel the tool reads prompt replies from, a `/dev/fd/<n>` path on Unix or a named pipe path on Windows. Unset when no channel could be opened. **Not intended to be set by users.**                                              |
-| `LLM_PROMPT_UTILS_PY` | Set by the Python tool shim (`run-tool.py`) and graph script nodes: the path of the Python prompt helper, `functions/utils/prompt-utils.py`.                                                                                                                                                    |
-| `LLM_PROMPT_UTILS_TS` | Set by the TypeScript tool shim (`run-tool.ts`) and graph script nodes: the path of the TypeScript prompt helper, `functions/utils/prompt-utils.ts`.                                                                                                                                            |
+| `COYOTE_UI`           | Set **by** Coyote (not read by it) for every tool call, background job and graph script node: `repl` or `tui` when someone can answer a question, `headless` when nobody can (`--headless`, `--acp-server`). Setting it yourself does not choose the shell. |
+| `COYOTE_PROMPT_REPLY` | Set **by** Coyote for every tool call and background job: where the tool reads the answers to its questions, a `/dev/fd/<n>` path on Unix or a named pipe path on Windows. Unset when no channel could be opened. **Not intended to be set by users.**                                              |
+| `LLM_PROMPT_UTILS_PY` | Set for Python tools (by `run-tool.py`) and graph script nodes: the path of the Python prompt helper, `functions/utils/prompt-utils.py`.                                                                                                                                                         |
+| `LLM_PROMPT_UTILS_TS` | Set for TypeScript tools (by `run-tool.ts`) and graph script nodes: the path of the TypeScript prompt helper, `functions/utils/prompt-utils.ts`.                                                                                                                                                 |
 
 # Files and Directory Related Variables
 You can also customize the files and directories that Coyote loads its configuration files from:
@@ -191,5 +195,5 @@ can also pass the `--disable-log-colors` flag as well.
 | Environment Variable | Description                                                                                                                                                                                                                                                                                                                      | Default Value |
 |----------------------|----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|---------------|
 | `AUTO_CONFIRM`       | Bypass all `guard_*` checks in the bash prompt helpers; useful for agent composition and routing. Set automatically when passing `--dangerously-skip-permissions`, `--headless`, or `--acp-server` (Coyote sets `AUTO_CONFIRM=true` for the process and all spawned tools/agents). See [Unattended Mode](Unattended-Mode).        |               |
-| `LLM_TOOL_DATA_FILE` | Set automatically by Coyote on Windows. Points to a temporary file containing the JSON tool call data. <br>Tool scripts (`run-tool.sh`, `run-agent.sh`, etc.) read from this file instead of command-line args <br>to avoid JSON escaping issues when data passes through `cmd.exe` → bash. **Not intended to be set by users.** |               |
+| `LLM_TOOL_DATA_FILE` | Set automatically by Coyote on Windows. Points to a temporary file containing the JSON tool call data. <br>Tool scripts (`run-tool.sh`, `run-agent.sh`, etc.) read from this file instead of command-line args <br>to avoid JSON escaping issues when data passes from `cmd.exe` to bash. **Not intended to be set by users.** |               |
 | `COYOTE_SHOW_TOOL_CALLS` | Force tool-call log lines ("Call fs_ls ...") even when stdout is not a terminal, e.g. when running under pueue, cron, or with output piped to a file. Opt in with COYOTE_SHOW_TOOL_CALLS=1 (or "true"). |               |

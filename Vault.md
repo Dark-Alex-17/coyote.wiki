@@ -5,6 +5,10 @@ It's built on the [G-Man library](https://github.com/Dark-Alex-17/gman), which s
 a local encrypted file, AWS Secrets Manager, Google Cloud Secret Manager, Azure Key Vault, gopass, and 1Password. You
 pick the one that fits your workflow and Coyote handles the rest.
 
+![Vault demo in the TUI](./images/vault/tui-vault-demo.gif)
+
+In the [REPL](REPL):
+
 ![Vault Demo](./images/vault/vault-demo.gif)
 
 ---
@@ -28,7 +32,13 @@ The vault is utilized from the CLI with the following flags:
 Coyote will guide you through manipulating your secrets to make usage easier.
 
 ## REPL Usage
-The vault can be accessed from within the Coyote REPL using the `.vault` commands:
+The vault can be accessed from within the Coyote TUI or REPL using the `.vault` commands:
+
+![Coyote Vault in the TUI](./images/vault/tui-vault-repl.png)
+![Coyote Vault commands in the TUI](./images/vault/tui-vault-repl-commands.png)
+![Listing and deleting secrets in the TUI](./images/vault/tui-vault-list.png)
+
+In the [REPL](REPL):
 
 ![Coyote Vault REPL](./images/vault/vault-repl.png)
 ![Coyote Vault REPL Commands](./images/vault/vault-repl-commands.png)
@@ -103,7 +113,7 @@ secrets_provider:
 
 When `secrets_provider` is set, the legacy `vault_password_file` field is ignored.
 
-> ⚠️ **Important:** The `secrets_provider` block itself cannot use `{{SECRET_NAME}}` interpolation. Coyote needs to
+> **Important:** The `secrets_provider` block itself cannot use `{{SECRET_NAME}}` interpolation. Coyote needs to
 > initialize the vault *before* it can resolve any secrets, so the provider's own configuration must be literal values.
 > All *other* fields in your config (API keys, MCP server env vars, agent variables, etc.) support `{{SECRET_NAME}}`
 > references as normal.
@@ -119,6 +129,8 @@ The first time you start Coyote without a config file, a wizard walks you throug
 4. For the Local provider, Coyote prompts you to create a password file.
 
 Once the provider is set up, the wizard continues with your LLM/API provider selection and writes your `config.yaml`.
+Just before it writes the file, it asks whether commands start with `.` (the default), `/`, or either one, and saves
+your answer as `command_prefix`.
 
 If you set up Coyote with one provider and later want to switch, just edit your `config.yaml` to change (or add) the
 `secrets_provider` block.
@@ -128,7 +140,7 @@ If you set up Coyote with one provider and later want to switch, just edit your 
 The vault is **not active** inside a [Docker Sandbox](Sandboxes). Coyote registers your LLM API credentials and MCP 
 secrets with the sbx secret store **on your host** before the sandbox starts. LLM providers under their service 
 name (`sbx secret set anthropic`) and each distinct MCP secret under its kebab-cased secret name 
-(`{{GITHUB_PAT}}` → `sbx secret set github-pat`; any number of secrets per server). Inside the sandbox, 
+(`{{GITHUB_PAT}}` -> `sbx secret set github-pat`; any number of secrets per server). Inside the sandbox, 
 header-only secrets are injected into requests by the sbx network proxy, and everything else is exposed as 
 `COYOTE_SECRET_<NAME>` environment variables; no vault password file is copied, and no vault provider CLI is 
 installed or configured inside the VM.

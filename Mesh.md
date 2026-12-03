@@ -42,11 +42,13 @@ Alice lists who she has heard:
 
 ```text
 > .mesh people list
-┌──────────┬──────────┬───────────┬──────┬───────────┬───────┬─────────────────────┐
-│ user     ┆ session  ┆ trust     ┆ hops ┆ last seen ┆ state ┆ hashes              │
-╞══════════╪══════════╪═══════════╪══════╪═══════════╪═══════╪═════════════════════╡
-│ 5ad7e82c ┆ 5ab7189b ┆ untrusted ┆    2 ┆ 18s ago   ┆       ┆ 5ad7e82c / 5ab7189b │
-└──────────┴──────────┴───────────┴──────┴───────────┴───────┴─────────────────────┘
+```
+
+| user | session | trust | hops | last seen | state | hashes |
+| --- | --- | --- | ---: | --- | --- | --- |
+| 5ad7e82c | 5ab7189b | untrusted | 2 | 18s ago | | 5ad7e82c / 5ab7189b |
+
+```text
 1 user and 1 session.
 `.mesh people help` says what the columns, states and names mean.
 ```
@@ -85,11 +87,13 @@ Alice gives Bea a name of her own, which stays on her computer, and the list rea
 > .mesh people name 5ad7e82c "Bea"
 5ad7e82c is now Bea; type `Bea` in place of its hash (5ad7e82c). The name stays on this computer and is never sent to anyone.
 > .mesh people list
-┌──────┬─────────┬─────────┬──────┬───────────┬───────┬─────────────────────┐
-│ user ┆ session ┆ trust   ┆ hops ┆ last seen ┆ state ┆ hashes              │
-╞══════╪═════════╪═════════╪══════╪═══════════╪═══════╪═════════════════════╡
-│ Bea  ┆ review  ┆ trusted ┆    2 ┆ 1m ago    ┆       ┆ 5ad7e82c / 5ab7189b │
-└──────┴─────────┴─────────┴──────┴───────────┴───────┴─────────────────────┘
+```
+
+| user | session | trust | hops | last seen | state | hashes |
+| --- | --- | --- | ---: | --- | --- | --- |
+| Bea | review | trusted | 2 | 1m ago | | 5ad7e82c / 5ab7189b |
+
+```text
 1 user and 1 session.
 `.mesh people help` says what the columns, states and names mean.
 ```
