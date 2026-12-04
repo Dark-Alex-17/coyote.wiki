@@ -90,8 +90,13 @@ arrows and indents of rows and the bar in front of your own lines, and joins lin
 screen. `Esc` or any other key clears the selection. To use your terminal's own selection instead, hold `Shift` while
 you drag (`Option` in iTerm2).
 
+Dragging over your draft in the composer selects it the same way and copies it when you let go; a plain click just
+moves the cursor there. The selection stays highlighted, and `Alt+C` copies it again, as it copies a selection made
+with `Shift+Left` and `Shift+Right`. `Esc` or a click anywhere outside the composer clears it.
+
 `Alt+C` copies the whole output of the focused tool, job or agent row (or, with no row focused, of the newest open
-row), and `.copy` copies the last reply. A notice tells you where the copy went and how many lines it took.
+row), unless text is selected in the composer, and `.copy` copies the last reply. A notice tells you where the copy
+went and how many lines it took.
 
 Over SSH or inside tmux there is no system clipboard to write to, so Coyote asks your terminal to do the copy (an
 "OSC 52" request). Your terminal has to allow this: in iTerm2 turn on "Applications in terminal may access
@@ -178,7 +183,8 @@ Keyboard), and in iTerm2 set Left Option to "Esc+" (Settings, Profiles, Keys).
 | Composer      | `Ctrl+D`                          | Quit on an empty composer; otherwise delete forward                                                            |
 | Composer      | `Ctrl+U`                          | Cut from the cursor to the start of its line; at the start of a line, join it to the line above               |
 | Composer      | `Ctrl+_`, `Ctrl+/`, `Ctrl+7`, `Ctrl+Shift+-` | Undo                                                                                                           |
-| Composer      | `Ctrl+O`                          | Edit the composer text in your editor (not during a turn)                                                      |
+| Composer      | `Ctrl+O`                          | Edit the composer text in your editor                                                        |
+| Composer      | `Alt+C`                           | Copy the text selected in the composer, ahead of any tool output                                               |
 | Composer      | `Ctrl+V`, `Alt+V`                 | Attach the image on the clipboard as an `[Image #N]` placeholder; text on the clipboard is pasted as text      |
 | Composer      | `Ctrl+R`                          | Search the input history                                                                                       |
 | Composer      | `Ctrl+T`                          | Open the transcript view                                                                                       |
@@ -311,7 +317,7 @@ key help lists them under "Composer and text field editing":
   above; `Ctrl+Y`: paste what was last cut.
 * `Ctrl+_`, `Ctrl+/`, `Ctrl+7`: undo (most terminals send the same key for all three). Some terminals send `Ctrl+_` as
   `Ctrl+Shift+-`, which undoes too.
-* `Shift+Left`, `Shift+Right`: select text to type over or delete.
+* `Shift+Left`, `Shift+Right`: select text to type over or delete; `Alt+C` copies the selection.
 
 `Ctrl+X` opens the todo panel, so it does not cut a selection; use `Ctrl+K` and `Ctrl+Y` to cut and paste instead.
 
@@ -520,7 +526,9 @@ once you answer.
 
 A line that starts with `!` runs the rest of the line in your shell, as in the [REPL](REPL). In the TUI the output
 shows in the transcript, under the `> !<command>` line, once the command finishes. That row opens and folds like a
-tool row, and a long output keeps its last lines in the row; the [transcript view](#transcript-view) shows all of it.
+tool row. Open, it shows the whole output. An output longer than 20 lines starts folded instead, showing its last 20
+lines under a `[... N earlier lines, click to expand]` note; click the row (or focus it and press `Enter`) to see all
+of it, as the [transcript view](#transcript-view) does.
 A command that fails adds `[exit N]`, `Esc` stops a command that is still running, and nothing is sent to the model.
 
 ![A shell command's output in the transcript, folded and opened again](./images/tui/bang-cmd.gif)
@@ -714,7 +722,8 @@ Choosing an agent shows its conversation, read-only. The title shows where it si
 lag a little behind. Its tool calls show live as rows like the transcript's. A graph agent shows a row for each node
 it ran, with the tool calls it made under it; a node row folds once it ends if it made more than three calls.
 `Ctrl+Up`, `Ctrl+Down` and `Enter` (or a click) focus and open these rows, `/` searches folded rows too, and `Alt+C`
-copies the focused row's whole output.
+copies the focused row's whole output. An opened call whose arguments were cut short in its header, such as a long
+`execute_command`, shows them in full above its output.
 
 The transcript view keeps at most 4 MiB of output per call and 32 MiB in total. Past either limit the oldest output
 goes first, and the call's text starts with a line saying how much was dropped.
@@ -759,8 +768,9 @@ The TUI works the same on Windows, except that `Ctrl+Z` does nothing: suspending
 
 # Limits
 
-* **No keyboard selection.** Selecting text takes the mouse (or your terminal's own `Shift`+drag). `Alt+C` copies a
-  whole row's output, and a saved session keeps the whole conversation to read later.
+* **No keyboard selection in the transcript.** Selecting transcript text takes the mouse (or your terminal's own
+  `Shift`+drag); only the composer selects from the keyboard. `Alt+C` copies a whole row's output, and a saved session
+  keeps the whole conversation to read later.
 * **Tools that read the terminal themselves.** A tool that prompts on `/dev/tty` directly hangs under the TUI, because
   the TUI is using the keyboard and the screen. Tools should ask through the
   [prompt protocol](Custom-Tools#prompting-the-user-from-a-tool); the bundled prompt helpers refuse to fall back to
