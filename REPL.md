@@ -684,7 +684,8 @@ Setting `enabled_tools` or `enabled_mcp_servers` via `.set` requires retyping th
 
 These write through the same layer cascade as `.set` (session > agent > role, else the global in-memory config), and the
 confirmation message tells you which layer was written. Tab completion is state-aware: `enable` offers only entries
-not currently enabled, `disable` offers only the current list.
+not currently enabled, `disable` offers only the current list. Under an agent, `.mcp enable/disable` works differently;
+see the last note below.
 
 Notes on edge cases:
 
@@ -698,8 +699,11 @@ Notes on edge cases:
   into a concrete list minus that tool. The filter is in-memory only and resets when the agent is reloaded. Graph
   agents are the exception: they define tools per-node via `tools:` in `graph.yaml`, so `.tool` and
   `.set enabled_tools` are rejected there.
-* `.mcp enable/disable` is unavailable in agent contexts entirely; agent MCP servers are defined by the agent's own
-  config (`.edit agent-config`).
+* Under an agent you started yourself, `.mcp enable <server>` adds a server on top of the agent's `mcp_servers` for
+  now (kept in the session if one is active, otherwise in memory) without touching the agent's configuration, and
+  `.mcp disable <server>` removes one you added. The agent's own servers cannot be disabled this way; change them with
+  `.edit agent-config`. Graph agents and spawned sub-agents reject both commands. See
+  [Adding MCP Servers to an Agent at Runtime](MCP-Servers#adding-mcp-servers-to-an-agent-at-runtime).
 
 ## `.edit` - Modify configuration files
 The `.edit` command lets you modify configuration files for the current mode of the REPL. It will open the selected 
