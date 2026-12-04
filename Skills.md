@@ -108,6 +108,10 @@ grants when loaded. All fields are optional.
 | `mcp_tools`           | none    | Per-server MCP tool whitelists applied while the skill is loaded, as one extra filter layer. A YAML map of server name -> tool-name patterns; each value accepts a YAML list or a comma-separated string, and a bare `null` value blocks all of that server's tools. Entries only apply to servers the skill enables. See [Restricting MCP Tools](MCP-Servers#restricting-mcp-tools-tool-whitelists). |
 | `auto_unload`         | `false` | If `true`, the skill is automatically removed from the registry at the end of every turn where the model produced a final response (no more tool calls).                                                                                 |
 
+Under an [agent](Agents), a skill only gets the MCP servers the agent declares in `mcp_servers`, plus any you added
+with `.mcp enable` (see [Adding MCP Servers to an Agent at Runtime](MCP-Servers#adding-mcp-servers-to-an-agent-at-runtime)).
+Other servers it names are withheld, and loading it prints a warning that says how to enable them.
+
 ## Body
 
 Everything after the frontmatter is the **skill body**; i.e. the instructional content that gets injected into the model's

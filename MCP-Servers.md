@@ -878,6 +878,10 @@ Notes:
   `server: []` entry, or a bare `server:` null value in YAML frontmatter).
 * Graph agents reject the command entirely: `Graph agents define MCP tool filters per-node via 'mcp_tools:' in
   graph.yaml`. Use node-level `mcp_tools:` instead (see [Graph Agents](Graph-Agents)).
+* Under a top-level agent, `.set mcp_tools.<server>` only works for a server you added with `.mcp enable` (see
+  [Adding MCP Servers to an Agent at Runtime](#adding-mcp-servers-to-an-agent-at-runtime)). The agent's own servers
+  and their tool filters come from its configuration, so the command is refused for them, and bare
+  `.set mcp_tools null` is refused too. Edit them with `.edit agent-config`.
 * Tab completion offers `mcp_tools.<server>` for every configured server and alias.
 
 # Coyote Configuration
@@ -963,6 +967,49 @@ The values for `mapping_mcp_servers` are inherited from the [global configuratio
 For more information about agents, refer to the [Agents](Agents) documentation.
 
 For a full example configuration for an agent, see the [Agent Configuration Example](https://github.com/Dark-Alex-17/coyote/blob/main/config.agent.example.yaml) file.
+
+### Adding MCP Servers to an Agent at Runtime
+While an agent you started yourself (with `.agent` or `--agent`) is active, `.mcp enable <server>` adds a server from
+`mcp.json` on top of the agent's `mcp_servers`. This is a temporary addition for what you're doing right now; it never
+changes the agent's configuration. To change the servers an agent always uses, edit its `config.yaml`
+(`.edit agent-config`).
+
+* **Enabling** starts the server immediately and offers its meta-functions to the model. A [skill](Skills) loaded
+  afterwards that lists the server in its `enabled_mcp_servers` can use it too.
+* **Disabling** with `.mcp disable <server>` removes a server you added and stops it at once. Skills loaded after that
+  can no longer use it, and if a loaded skill was using it, Coyote notes that the skill loses the server.
+* **The agent's own servers are fixed.** `.mcp disable` on a server the agent declares (directly, through a
+  `mapping_mcp_servers` alias, or via `all`) is refused and points you to `.edit agent-config`, and `.mcp enable` on
+  one just reports that it is already enabled. `.mcp enable all` is refused; add servers one at a time. Disabling a
+  server that an alias you added still covers is refused; disable the alias instead.
+* **Where additions are kept.** In a [session](Sessions), they are stored in the session's `mcp_server_additions` and
+  saved with it. Without a session they live only in memory, and are carried into a session you start later.
+  `.exit session` keeps them in memory while the agent stays active; `.exit agent` drops them.
+* **Which servers run.** Always the agent's *current* `mcp_servers` plus your additions. Removing a server from the
+  agent's configuration therefore also takes effect in sessions saved earlier, and a server the agent has since
+  declared is dropped from a session's additions when it is resumed.
+* **Resuming a session** that carries additions prints a notice listing them. If an older session's
+  `enabled_mcp_servers` names servers the agent no longer runs, Coyote names them and suggests `.mcp enable` to add
+  them back.
+* **MCP support off.** With `mcp_server_support: false`, `.mcp enable` is refused. Starting a session in that state
+  keeps any additions you made in memory instead of adding them to the session, and the warning lists them.
+* **Tool filters.** Added servers get the usual filters (`allowedTools` in `mcp.json` and the global `mcp_tools`).
+  You can narrow one further with `.set mcp_tools.<server>`.
+* **Not available** under [graph agents](Graph-Agents), while a graph agent's chat delegate is answering, or in
+  spawned sub-agents. Those always use the servers their own configuration declares.
+
+`.set enabled_mcp_servers` is refused while such an agent is active (use `.mcp enable`/`.mcp disable`), and also
+whenever it would rewrite any agent's own server list (an agent with no session).
+
+`.list mcp-servers` marks both the agent's servers and your additions as enabled, and tab completion offers
+`.mcp enable` only for configured servers that aren't available yet, and `.mcp disable` only for your additions.
+
+```
+> .mcp enable github
+✓ Enabled MCP server 'github' for agent 'my-agent' (session).
+> .mcp disable docker
+Error: MCP server 'docker' comes from the config of agent 'my-agent' ('mcp_servers'); edit it there with `.edit agent-config` instead.
+```
 
 # Sandbox Compatibility
 
