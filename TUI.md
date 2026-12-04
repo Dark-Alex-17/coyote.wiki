@@ -183,7 +183,7 @@ Keyboard), and in iTerm2 set Left Option to "Esc+" (Settings, Profiles, Keys).
 | Composer      | `Ctrl+D`                          | Quit on an empty composer; otherwise delete forward                                                            |
 | Composer      | `Ctrl+U`                          | Cut from the cursor to the start of its line; at the start of a line, join it to the line above               |
 | Composer      | `Ctrl+_`, `Ctrl+/`, `Ctrl+7`, `Ctrl+Shift+-` | Undo                                                                                                           |
-| Composer      | `Ctrl+O`                          | Edit the composer text in your editor, during a turn too                                                       |
+| Composer      | `Ctrl+O`                          | Edit the composer text in your editor                                                        |
 | Composer      | `Alt+C`                           | Copy the text selected in the composer, ahead of any tool output                                               |
 | Composer      | `Ctrl+V`, `Alt+V`                 | Attach the image on the clipboard as an `[Image #N]` placeholder; text on the clipboard is pasted as text      |
 | Composer      | `Ctrl+R`                          | Search the input history                                                                                       |
@@ -467,10 +467,6 @@ the matches, and press `Enter` to put the highlighted entry into the composer.
 `Ctrl+O` opens the composer text in your editor (the `editor` setting, else `$VISUAL`, else `$EDITOR`) and puts the
 saved text back in the composer when you close it. The `.edit` commands (`.edit config`, `.edit session`, ...) open
 the editor the same way. The TUI steps aside while the editor runs and comes back when it exits.
-
-`Ctrl+O` works during a turn too: the editor draws on the terminal while the turn's output keeps being collected, and
-the transcript catches up when you close it. If Coyote could not keep a handle on the terminal when it started (always
-the case on Windows), a running turn shows a notice instead, and the editor opens once the turn ends.
 
 # Prompt modal
 
