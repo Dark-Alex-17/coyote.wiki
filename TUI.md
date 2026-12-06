@@ -733,7 +733,7 @@ never write into the transcript.
 * **Footer.** `notifications`, a dot and a number count the unread ones. The dot turns orange when at least one of
   them needs you (an envoy question, a contact request or a file request). When the footer is short of room the word
   goes first, leaving the dot and the number, and the agents, jobs and session fields are dropped before the count
-  is. While notifications are unread, the status row also lists `Alt+A = notices`.
+  is. While notifications are unread, the status row also lists `Alt+A = notifications`.
 * **Muting.** `Alt+Z` stops the toasts for the rest of the run; notifications still arrive and the footer adds
   `(muted)` after the count. Notifications that arrive while muted do not pop up later when you unmute.
 * **The list.** `Alt+A` opens every notification, newest first: unread ones in bold, a dot on the ones that need
