@@ -277,7 +277,8 @@ short user hash and session hash. A name a peer advertised for itself on its sta
 never a bare value: where `.mesh people list` would show it, the result carries it in `advertised_names`, fenced as that
 session's data (`advertised user: ...` and `advertised session: ...` lines). The tools still take the full session
 hash, never a name. A refusal
-that names a session it could not use (not trusted, could not be reached, busy) opens on
+that names a session it could not use (not trusted, could not be reached, busy, or left with no propagation node to
+hold the message) opens on
 `<user> / <session> (session hash <hash>)`.
 
 `thread` continues a conversation; it is never made up. Omit it to start a new conversation: a root message is then its

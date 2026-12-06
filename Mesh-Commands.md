@@ -1016,6 +1016,9 @@ followed by a tally:
 Bulletin <id8>: 1 delivered, 1 store-and-forward, 1 unreachable, 0 refused.
 ```
 
+Each row names its session once, by the label: a `<reason>` that would open on the session (`Session <hash>` for an
+unreachable row, the short hash for a throttled one) is printed without that opening.
+
 A recipient that has not trusted this session is counted refused, and its line carries the peer's own refusal in
 place of a `refused: <reason>`, in the words `.mesh messaging send` prints for it:
 `  carol / 0c1d2e3f (0c1d2e3f): "carol / 0c1d2e3f" (0c1d2e3f) refused the request: it has not trusted this session (<hash>). Its user can run .mesh access trust session <hash> (or .mesh access unblock session <hash> if they blocked this session). (You do trust them.)`
@@ -1023,7 +1026,7 @@ place of a `refused: <reason>`, in the words `.mesh messaging send` prints for i
 A recipient still busy with a message from you, and one whose wait ran out before the peer could have
 stayed silent (your own side was slow, or the answer was still in transfer), keep rows of their own, each with
 the sentence `.mesh messaging send` prints for it, and nothing is stored for either:
-`  dave (4d5e6f70): throttled, not stored: 4d5e6f70 refused it: it is already answering a message from you (one at a time per user). Try again in a minute.`
+`  dave (4d5e6f70): throttled, not stored: refused it: it is already answering a message from you (one at a time per user). Try again in a minute.`
 ``  erin (8a9b0c1d): not stored: The message could not be sent: <reason>. Try again in a minute; `.mesh people list` shows when that session was last heard ``
 The tally then adds `, <n> throttled` and `, <n> to retry` (each only when non-zero), for example
 `Bulletin <id8>: 1 delivered, 0 store-and-forward, 0 unreachable, 0 refused, 1 throttled, 1 to retry.`
