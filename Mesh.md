@@ -427,6 +427,12 @@ for its next heartbeat, within about an hour, to announce; .mesh off then .mesh 
 announce and a node with `mesh.announce` off still print the reconnect, saying what became of the announce; no hook
 fires for any of them.
 
+The [full-screen UI](TUI#notifications) shows these same arrivals as notifications (a toast, the footer count and the
+`Alt+A` list) instead of printing them, and writes each to the log too. Some of the REPL's between-turn mesh work
+does not run there yet: the automatic propagation fetch (run `.mesh messaging sync` to fetch), the folding of a burst
+of lines from one peer into a summary, and the note to the model about an arrival between turns, so the model learns
+of it only when it next checks (`mesh__check_inbox`). Run `coyote --repl` for all of it.
+
 The inbox holds 64 messages and two readers that never take from each other: you (`.mesh messaging inbox`, which
 marks what you have not seen as new and removes nothing) and the model (`mesh__check_inbox`, which returns only what
 the model has not read). When it is full the oldest goes, and each reader that had not seen it is told how many it
@@ -463,6 +469,8 @@ question under `.mesh envoy questions`, you see `` <who> asks: <text>; answer wi
 immediate; otherwise the run is held up to that many seconds (never past the 120 s ceiling) for your `.mesh envoy answer`.
 Escalations reach you only through the REPL, as that idle line, `.mesh envoy questions` and `.mesh envoy answer`; a headless or ACP
 session has no way to see or answer them.
+In the [full-screen UI](TUI#notifications) an escalation arrives as an `Envoy needs you` notification, marked as
+needing you; opening it and pressing `c` puts its `.mesh envoy answer` command in the composer.
 An escalated question you never answer expires after 7 days; the node then prints one `[mesh:message]` line saying it
 expired unanswered, and the peer is told nothing. `.mesh envoy dismiss <id>` closes one earlier and tells the peer you declined.
 

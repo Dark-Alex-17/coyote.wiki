@@ -202,7 +202,10 @@ example) is printed as the same error and the mesh stays off; the REPL goes on. 
 and a prompt given on the command line never start a node, so nothing outlives the command. The mesh needs a session:
 started without `--session` the REPL prints `Mesh needs a session: ...` and joins as soon as `.session <name>` or
 `.agent <name> <session>` has run. A macro run from the prompt whose steps enter a session joins once the macro is
-done. A typed `.mesh off` holds for the rest of the run (its notice says so) and the sessions entered after it stay
+done. The [full-screen UI](TUI) joins the same way, but without a session it keeps its start screen and says nothing
+at start; after the reply to your first line it shows one dim note instead: `The mesh starts with a session; start or
+resume one with .session to join. (mesh.enabled is on in your config.)` A typed `.mesh off` holds for the rest of
+the run (its notice says so) and the sessions entered after it stay
 off until `.mesh on`. `.exit session` leaves the mesh, and so does `.exit agent` while the agent holds a session,
 since the node's instance id belongs to the session being exited, without taking that decision: the next session
 joins again.
