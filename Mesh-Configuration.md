@@ -393,8 +393,10 @@ cap as `propagation_sync_interval_secs`. `/fetch` and the status sweep behind `m
 `with_status: true` (5 s / 5 s) keep their own deadlines whatever the two keys say. `.mesh config show` shows both keys,
 `null` while unset. Before any of those deadlines runs, a request to a trusted peer the transport holds no route to
 (one known only from the saved peer table, after a restart) waits up to 5 s for the network to answer a path
-request; that wait is fixed, and the status sweep skips it, reporting such a peer unreachable at once instead of
-waiting for each.
+request; that wait is fixed, and the status sweep skips it, reporting a peer rnsd holds no path to unreachable at
+once instead of waiting for each. A listing (`.mesh people list`, `mesh__peers`) asks this host's rnsd only for
+the paths it already holds, up to 32 per listing, waiting up to 2 s in total for all of them, and asks the same
+path again at most once every 20 s; a peer rnsd holds no path to is reported unreachable at once.
 
 ## `display_name_on_public`
 
