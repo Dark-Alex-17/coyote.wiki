@@ -997,8 +997,11 @@ and when the answer does not come from a Coyote session, with `<dest8> answered,
 A trusted peer that has not trusted this session in turn refuses the message out loud, and the line says which side
 has to act (`<hash>` is your own session hash, the one the peer's owner trusts; the peer's name stays in its quotes):
 `"<user> / <session>" (<dest8>) refused the request: it has not trusted this session (<hash>). Its user can run .mesh access trust session <hash> (or .mesh access unblock session <hash> if they blocked this session). (You do trust them.)`
-`--yes` counts either directly before the destination or as the first word after it; anywhere else it is text to
-send. `--attach <path> [--force]` works as it does for `.mesh envoy answer`; the attaching line is printed before
+`--yes` counts directly before the destination, as the first word after it, or as the last word after a quoted text
+(on either side of `--attach <path>`); after unquoted text, or inside the quotes, it is text to send. In the
+[full-screen UI](TUI), which cannot ask `Send it?` yet, a send without `--yes` is refused with
+`Send it? The full-screen UI cannot ask this yet; pass --yes before the text, or after it when the text is quoted, to confirm: /mesh messaging send <session> [--yes] "text" [--attach <path> [--force]]`
+(spelled with the command prefix in use). `--attach <path> [--force]` works as it does for `.mesh envoy answer`; the attaching line is printed before
 `Send it?`, and a reference's lend is taken back if the send fails.
 
 TAB offers: the heard sessions you trust and `--yes`; after the session `--attach `, share-root paths after it, then
@@ -1035,6 +1038,10 @@ node and counted store-and-forward, as for an unreachable peer.
 
 With no trusted peer reachable:
 `` `No trusted session has a known path right now; nothing was sent. `.mesh people list` lists the sessions you have heard.` ``
+
+`--yes` counts as the first word, or as the last word after a quoted text; after unquoted text, or inside the quotes,
+it is text to send. The [full-screen UI](TUI) refuses a broadcast without it with
+`Send the bulletin? The full-screen UI cannot ask this yet; pass --yes before the text, or after it when the text is quoted, to confirm: /mesh messaging broadcast [--yes] "text"`.
 
 TAB offers: `--yes` (as the first word only).
 
@@ -1377,7 +1384,7 @@ TAB offers: the open escalated questions, one row each: `<id8> . <name> (<dest8>
 
 ### `.mesh envoy memory forget`
 
-What the envoy remembers of a trusted session's threads, and why it is off by default, is on
+What the envoy remembers of a trusted session's threads, and how to turn that off, is on
 [Mesh](Mesh#conversation-memory); here is the one command that touches it at will. `.mesh access forget user` is the
 access command that erases a user, memory included; see [`.mesh access forget`](#mesh-access-forget).
 
@@ -1656,7 +1663,7 @@ settings rows above them in the same table, look like this:
 | interfaces[0] | `local rnsd at 127.0.0.1:37428  connected` |
 | joined | `<age>` |
 | last announce | `<age> (next in <span>)` |
-| envoy memory | off |
+| envoy memory | 0 conversations, 0 users |
 | propagation_nodes | none heard yet |
 
 While the node is on, the `interfaces[i]  <label>  <state>` rows replace the config block's `interfaces[i]` rows, one

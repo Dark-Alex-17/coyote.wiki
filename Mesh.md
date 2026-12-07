@@ -501,12 +501,11 @@ envoy says within them is prompt-level instruction, and peer text is one of its 
 
 ### Conversation memory
 
-By default the envoy remembers nothing between runs (`mesh.envoy_memory.enabled: false`): a follow-up in the same
-thread is answered as if it were the peer's first message, and nothing is created on disk. The inbox files every
-message and reply either way.
-
-With `mesh.envoy_memory.enabled: true` the envoy keeps, per conversation, the peer's fenced turns and what the node sent
-back: the answer, the decline, the hand-off line, the refusal line, and your late `.mesh envoy answer` when it comes. A
+By default (`mesh.envoy_memory.enabled: true`) the envoy keeps, per conversation, the peer's fenced turns and what the
+node sent back: the answer, the decline, the hand-off line, the refusal line, and your late `.mesh envoy answer` when
+it comes. With `mesh.envoy_memory.enabled: false` it remembers nothing between runs: a follow-up in the same thread is
+answered as if it were the peer's first message, and nothing is created on disk. The inbox files every message and
+reply either way. A
 follow-up `message` or `ask` whose `thread` names a conversation already held for the same identity at the same
 instance is run with those turns in the model's context; a Coyote sender names only a thread its own session sent or
 received, so your other sessions start their own conversations. Never stored: the brief, the per-run peer section

@@ -80,10 +80,10 @@ mesh:
     inbox_dir: null              # Absolute directory where files peers send inline, and files this node fetches, are staged, under <inbox_dir>/<instance id>;
                                  # keep it outside any workspace you share, or peers could fetch each other's staged files
                                  # (default: null = <cache dir>/mesh/inbox/<instance id>)
-  envoy_memory:                  # What the envoy remembers of a trusted peer's thread between messages; off by default, so the envoy carries nothing a peer
-                                 # said into its next run (the inbox still files every message and reply)
-    enabled: false               # Keep the peer's turns and the envoy's answers per (sender identity, sending destination, thread) so a follow-up in the same thread is answered
-                                 # in context; kept under <cache dir>/mesh/envoy-sessions/<instance id>, owner-only (default: false)
+  envoy_memory:                  # What the envoy remembers of a trusted peer's thread between messages; on by default, so a follow-up in the same thread
+                                 # is answered with the earlier turns (the inbox files every message and reply either way)
+    enabled: true                # Keep the peer's turns and the envoy's answers per (sender identity, sending destination, thread) so a follow-up in the same thread is answered
+                                 # in context; kept under <cache dir>/mesh/envoy-sessions/<instance id>, owner-only; false carries nothing a peer said into its next run (default: true)
     max_sessions: 256            # Most threads remembered across all peers; the least recently used go first (default: 256; must be 1 or more)
     max_per_identity: 16         # Most threads remembered for one peer identity; the least recently used go first (default: 16; must be 1 or more)
     max_turns: 40                # Most turns kept per thread; the oldest exchange goes first (default: 40; must be 1 or more)
@@ -125,7 +125,7 @@ mesh:
 | `fetch.inline_max_bytes`     | bytes                    | `65536`          | Largest file a peer may attach inline to a message; larger files are dropped by the receiver                   | 1 to 98304 when enabled     |
 | `fetch.max_bytes`            | bytes                    | `4194304`        | Largest file this node serves to a peer that fetches it; a larger one is refused                                | 1 to 4194304 when enabled |
 | `fetch.inbox_dir`            | absolute path or null    | `null`           | Where files peers send inline and files this node fetches are staged, under `<inbox_dir>/<instance id>`; `null` = `<cache dir>/mesh/inbox/<instance id>` | absolute when set and enabled |
-| `envoy_memory.enabled`       | bool                     | `false`          | Remember a trusted peer's thread between messages: the peer's turns and what the node sent back, per (proved sender identity, sending destination, thread), owner-only under `<cache dir>/mesh/envoy-sessions/<instance id>`; off by default, so nothing a peer says is carried into its next run. See [envoy_memory](#envoy_memory) | - |
+| `envoy_memory.enabled`       | bool                     | `true`           | Remember a trusted peer's thread between messages: the peer's turns and what the node sent back, per (proved sender identity, sending destination, thread), owner-only under `<cache dir>/mesh/envoy-sessions/<instance id>`; `false` carries nothing a peer says into its next run. See [envoy_memory](#envoy_memory) | - |
 | `envoy_memory.max_sessions`  | count                    | `256`            | Most threads remembered across all peers; the least recently used go first                                     | >= 1 when enabled           |
 | `envoy_memory.max_per_identity` | count                 | `16`             | Most threads remembered for one peer identity; the least recently used go first                                | >= 1 when enabled           |
 | `envoy_memory.max_turns`     | count                    | `40`             | Most turns kept per thread; the oldest exchange goes first                                                     | >= 1 when enabled           |
@@ -290,10 +290,10 @@ files appear in. Nothing sweeps it: staged files stay until `.mesh messaging inb
 The seven `envoy_memory.*` keys govern what the envoy remembers of a trusted peer's thread between messages; what is
 stored, and what never is, is on [Mesh](Mesh#conversation-memory).
 
-`enabled` is off by default: the envoy starts every run with no memory of the peer, nothing is created under
-`<cache dir>/mesh/envoy-sessions/`, and the inbox still files every message and reply. On, the envoy keeps the peer's
-turns and what the node sent back per (proved sender identity, sending destination, thread), and a follow-up in the
-same thread is answered with them in context. A Coyote sender continues a thread only from the session that sent or
+`enabled` is on by default: the envoy keeps a trusted peer's turns and what the node sent back per (proved sender
+identity, sending destination, thread), and a follow-up in the same thread is answered with them in context. With
+`enabled: false` the envoy starts every run with no memory of the peer, nothing is created under
+`<cache dir>/mesh/envoy-sessions/`, and the inbox still files every message and reply. A Coyote sender continues a thread only from the session that sent or
 received it, so a different session of the same identity starts a new conversation. The receiving node holds to the
 same line: another instance of the identity naming the same thread is answered as a new conversation.
 
