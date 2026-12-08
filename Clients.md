@@ -223,10 +223,12 @@ clients:
 
 Anthropic caches a breakpoint for 5 minutes by default, or for 1 hour at a higher write price. A root session paced
 by a human is often idle for more than 5 minutes between turns, and every idle gap longer than the TTL rewrites the
-whole cached prefix on the next call, so Coyote requests the 1-hour TTL for the system prompt and tool declarations
-on long-lived root session turns. The two message breakpoints keep the 5-minute TTL (Anthropic requires TTLs to be
-non-increasing from tools through system to messages), and spawned children, graph nodes, and detached one-shots
-always use 5 minutes because they run back to back.
+whole cached prefix on the next call, so Coyote requests the 1-hour TTL on long-lived turns: root and spawned-agent
+session turns, and the multi-turn conversation of a graph `llm` node. It goes on all four breakpoints (the tool
+declarations, the system prompt, and the two message breakpoints): the conversation history is most of the prompt,
+and an agent that waits on a subagent or a slow tool (a long build or test run) for more than 5 minutes would
+otherwise rewrite all of it. One-shot calls (titles, compression summaries, route classification, structured-output
+extraction) keep 5 minutes, since nothing reads their cache back.
 
 The app-level `prompt_cache_ttl` knob in `config.yaml` controls this:
 
@@ -235,9 +237,19 @@ prompt_cache_ttl: null       # Optional - "1h" (default; null = 1h) or "5m" (any
 ```
 
 It applies to Anthropic models on every client that caches (`claude`, `bedrock`, `vertexai`). Anthropic bills a
-1-hour cache write at 2x the input price (a 5-minute write is 1.25x), but the model catalog carries a single
-`cache_write_price` (the 5-minute rate), so the `$` figures in the prompt and `.info session` under-count 1-hour
-writes by that ratio until the catalog grows a 1-hour write price.
+1-hour cache write at 2x the input price (a 5-minute write is 1.25x). Coyote reads the per-TTL split the API reports
+(`cache_creation.ephemeral_1h_input_tokens` on Anthropic and Vertex, `cacheDetails` on Bedrock) and prices the
+1-hour part at twice the model's `input_price` and the rest at `cache_write_price`. When Bedrock's breakdown is
+missing or does not add up to the reported total, every write is priced at the 5-minute rate.
+
+To watch cache behaviour per request, run with `COYOTE_LOG_LEVEL=debug`. Every API call then logs one line:
+
+```text
+token-usage: agent=root model=claude:claude-opus-5-5 prompt=412233 input=3 cache_read=401870 cache_write_5m=0 cache_write_1h=10360 output=812 cache_hit=97.5% cost=$0.1795
+```
+
+`agent` is the spawned agent's id, or `root`. A line ending in `cache_miss` wrote more to the cache than it read back
+(a cold start, an expired cache, or a changed prefix), so `grep cache_miss` on the log finds the expensive rewrites.
 
 > [!NOTE]
 > * On Bedrock, cache points are only added for Anthropic models (`anthropic.*` / `*claude*` model IDs); requests for
