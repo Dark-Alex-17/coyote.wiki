@@ -444,7 +444,7 @@ protected from serving.
 
 ## What the model sees
 
-Three of the nine `mesh__*` tools are the file side; the full table is on [Mesh](Mesh#talking-to-peers-tools).
+Three of the ten `mesh__*` tools are the file side; the full table is on [Mesh](Mesh#talking-to-peers-tools).
 
 | Tool                   | Parameters                                                                   | Returns                                                                                  |
 |------------------------|------------------------------------------------------------------------------|------------------------------------------------------------------------------------------|
