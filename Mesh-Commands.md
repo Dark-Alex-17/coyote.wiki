@@ -680,8 +680,9 @@ user hash, written `<user>`.
 There is no peer-level `deny` verb: `.mesh files deny` is a share rule (a pattern of files never served, see
 [Files](#files)), and refusing one session is `.mesh access block session <who>`, which `.mesh access unblock session <who>` lifts;
 `.mesh access trust session <who>` lifts it too, and after a restart that leaves the session out of the peer table it
-asks the mesh for the session's announce first, as every verb that names one does. Only with the node off, when
-there is no mesh to ask, does `trust` answer with its generic error:
+asks the mesh for the session's announce first, as every verb that names one does. A running node refuses this
+session's own hash at once instead, with `<own8> is this session's own hash; a session cannot message or ask itself.`
+Only with the node off, when there is no mesh to ask, does `trust` answer with its generic error:
 `` `Session <hash> has not been heard and has not asked to be trusted. Run `.mesh people list` to see the sessions you have heard or `.mesh access requests` to see who asked to be trusted, and trust one of those.` ``
 
 ### `.mesh access trust`
@@ -933,6 +934,8 @@ A destination not in the peer table is asked of the mesh first, behind
 `Asking the mesh for <dest8>'s announce; Ctrl-C cancels...`; when nothing answers, the request is refused with
 `` `Session <dest8> did not answer within 5 s: it may not be running, it may be on a network you have not joined, or it may not have announced itself yet (after a relay restart nothing can reach it until it does). Check the hash, or wait until it shows in `.mesh people list`.` ``
 and when the answer does not come from a Coyote session, with `<dest8> answered, but not as a Coyote session; check the hash.`
+This session's own hash is not asked for: the request is refused at once with
+`<own8> is this session's own hash; a session cannot message or ask itself.`
 One in the table that the transport holds no route to is asked for first, behind
 `No route to <dest8> yet; asking the network for one (up to 5 s); Ctrl-C cancels...`, then an empty line, then the
 `Asking <who> ...` line once a route arrives; when that path request of up to 5 s goes unanswered the request
@@ -994,6 +997,8 @@ A destination not in the peer table is asked of the mesh first, behind
 `Asking the mesh for <dest8>'s announce; Ctrl-C cancels...`; when nothing answers, the message is refused with
 `` `Session <dest8> did not answer within 5 s: it may not be running, it may be on a network you have not joined, or it may not have announced itself yet (after a relay restart nothing can reach it until it does). Check the hash, or wait until it shows in `.mesh people list`.` ``
 and when the answer does not come from a Coyote session, with `<dest8> answered, but not as a Coyote session; check the hash.`
+This session's own hash is not asked for: the message is refused at once with
+`<own8> is this session's own hash; a session cannot message or ask itself.`
 A trusted peer that has not trusted this session in turn refuses the message out loud, and the line says which side
 has to act (`<hash>` is your own session hash, the one the peer's owner trusts; the peer's name stays in its quotes):
 `"<user> / <session>" (<dest8>) refused the request: it has not trusted this session (<hash>). Its user can run .mesh access trust session <hash> (or .mesh access unblock session <hash> if they blocked this session). (You do trust them.)`
@@ -1713,6 +1718,8 @@ the mesh first, behind `Asking the mesh for <dest8>'s announce; Ctrl-C cancels..
 is refused with
 `` `Session <dest8> did not answer within 5 s: it may not be running, it may be on a network you have not joined, or it may not have announced itself yet (after a relay restart nothing can reach it until it does). Check the hash, or wait until it shows in `.mesh people list`.` ``
 and when the answer does not come from a Coyote session, with `<dest8> answered, but not as a Coyote session; check the hash.`
+This session's own hash is not asked for: the verb is refused at once with
+`<own8> is this session's own hash; a session cannot message or ask itself.`
 A session you already hold is asked for the same way once its route has expired: the link to it sends one path
 request and waits up to 5 s for a route, and a `message`, `knock` or `request` that hears no answer then falls back
 to store-and-forward on a propagation node.

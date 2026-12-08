@@ -65,7 +65,9 @@ Trusted 5ad7e82c / 5ab7189b - added. 5ad7e82c is now known - their other session
 
 Either may go first. A session that joined after you is not in your list until it announces again, so the command
 first asks the mesh for it (`Asking the mesh for <dest8>'s announce; Ctrl-C cancels...`); that is why the whole hash
-is typed. Once both have trusted each other, Alice can read Bea's status card, which carries her session's name:
+is typed. This session's own hash is not asked for: the command is refused at once with
+`<own8> is this session's own hash; a session cannot message or ask itself.` Once both have trusted each other, Alice
+can read Bea's status card, which carries her session's name:
 
 ```text
 > .mesh people status 5ab7189b
@@ -249,7 +251,9 @@ hash you have not heard announce yet
 (`.mesh access trust`, `.mesh people info`, `.mesh access ask`, `.mesh people status`, `.mesh messaging send`,
 `.mesh files fetch`) asks the mesh for that session's announce once, waits a few seconds for it, then carries on;
 if nothing answers, check the hash or wait for its announce in
-`.mesh people list`. The other session's envoy, the built-in agent described below, answers a `.mesh messaging send`;
+`.mesh people list`. A command typed with this session's own hash asks nothing: it is refused at once with
+`<own8> is this session's own hash; a session cannot message or ask itself.` The other session's envoy, the built-in
+agent described below, answers a `.mesh messaging send`;
 its user sees your text as well, in `.mesh messaging inbox`. Every command is on [Mesh Commands](Mesh-Commands); the per-host
 daemon setup is on [Mesh Deployment](Mesh-Deployment). Two laptops? See
 [Two laptops on one network](Mesh-Deployment#two-laptops-on-one-network) on Mesh Deployment.

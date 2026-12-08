@@ -642,7 +642,8 @@ In each: `.session <name>`, then `.mesh on`. Then:
   once. First contact does not wait for that: a verb typed with a full destination hash the node has not heard
   (`.mesh access trust`, `info`, `knock`, `status`, `message`, `fetch`) asks the network for that destination's announce
   once and waits up to 5 s, so either side may join first. If nothing answers, the verb says so; check the hash, or
-  wait for the peer's announce in `.mesh people list`.
+  wait for the peer's announce in `.mesh people list`. A verb typed with the node's own session hash asks nothing and
+  is refused at once: a session cannot message or ask itself.
 - When the relay restarts (an rnsd upgrade, a host reboot) it forgets every path it held through the closed
   sockets, and it answers path requests only from its own table, so a node it lost is unreachable until that node
   announces again. Each Coyote session's client reconnects on its own, and the node announces again as soon as the
