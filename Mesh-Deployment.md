@@ -664,15 +664,19 @@ In each: `.session <name>`, then `.mesh on`. Then:
   no route to asks the network for a path and waits up to 5 s for the answer, which the relay gives from its own
   path table (it keeps a path for days). So a request to one peer (`.mesh people status`, `.mesh messaging send`, a `mesh__ask`)
   from a restarted node reaches a peer it already knew at once, without waiting for a heartbeat. A bulletin
-  (`.mesh messaging broadcast`) still goes only to peers the transport already has a route to, so right after a restart it
-  reaches none of the persisted peers until their next heartbeat. The answer to a path request is not a sighting:
+  (`.mesh messaging broadcast`) still goes only to peers the transport already has a route to. When this node reaches
+  the network through this host's rnsd, it asks rnsd at join, and again when an rnsd interface comes back up, for the
+  paths rnsd already holds to the peers in the table, in the background, so a bulletin sent a few seconds after a
+  restart reaches those peers without waiting for their next heartbeat; a peer rnsd holds no path to is reached only
+  after its next heartbeat. The answer to a path request is not a sighting:
   `last seen` does not move, and
   `mesh.peer.discovered` does not fire. Only when nothing on the network answers for the peer does the request
   fail, and then within those 5 s. A message to a peer whose key the table kept from its announce is then held on a
   propagation node instead; only a peer with no stored key gets this refusal:
   `` `Session <hash> could not be reached: you asked the network for a route to it and got no answer within 5 s (a relay that restarted has no path to it until it announces again). It may be offline or on a network you cannot reach. Nothing was queued for it: you hold no key for that session yet, and a propagation node can hold a message for it only once its announce has brought the key. Try again after it announces; `.mesh people list` shows when it was last heard.` ``
-  Listings never ask: `.mesh people list` reads the table, and `mesh__peers` with `with_status: true` reports such a
-  peer unreachable at once rather than waiting 5 s for each.
+  Listings never ask the network: `.mesh people list` and `mesh__peers` read the table and ask this host's rnsd only
+  for the paths it already holds, waiting up to 2 s in total, and `mesh__peers` with `with_status: true` reports a
+  peer rnsd holds no path to unreachable at once rather than waiting 5 s for each.
 - `ingress_control = No` on the relay's TCP server interface keeps Reticulum from holding back a burst of announces
   from new identities. It is a per-interface setting; under `[reticulum]` it is never read.
 - A public hub is a transport node you do not control, and its ingress control is on: it holds back announces from a

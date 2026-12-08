@@ -543,7 +543,9 @@ superseded row is a stale row whose user has since announced from another sessio
 Two live sessions of one user (two sessions on one host) are never marked: a row still announcing is current.
 A row reads `no route` when you hold no path to that session right now, when the last link your session
 tried to open to it never came up, or when it is a session of yours on this computer that has ended. The listing
-only reads the paths the transport already holds and never asks the network, so it costs nothing; a session that
+never asks the network beyond this host's rnsd: when your session reaches it only through that rnsd, the listing
+first asks rnsd for the paths rnsd already holds and your session lost, up to 32 per listing and waiting up to 2 s in
+all, and asks for the same path at most once every 20 s; a session that
 crashes or loses its network sends no goodbye, and a missing path or a failed link is usually the first sign it has
 gone. A failed link is remembered only while your session stays on the mesh: the next link that comes up, or the peer's next announce,
 clears it. Until then a request to that peer still goes straight to it when the transport holds a path, but never
@@ -995,8 +997,11 @@ and when the answer does not come from a Coyote session, with `<dest8> answered,
 A trusted peer that has not trusted this session in turn refuses the message out loud, and the line says which side
 has to act (`<hash>` is your own session hash, the one the peer's owner trusts; the peer's name stays in its quotes):
 `"<user> / <session>" (<dest8>) refused the request: it has not trusted this session (<hash>). Its user can run .mesh access trust session <hash> (or .mesh access unblock session <hash> if they blocked this session). (You do trust them.)`
-`--yes` counts either directly before the destination or as the first word after it; anywhere else it is text to
-send. `--attach <path> [--force]` works as it does for `.mesh envoy answer`; the attaching line is printed before
+`--yes` counts directly before the destination, as the first word after it, or as the last word after a quoted text
+(on either side of `--attach <path>`); after unquoted text, or inside the quotes, it is text to send. In the
+[full-screen UI](TUI), which cannot ask `Send it?` yet, a send without `--yes` is refused with
+`Send it? The full-screen UI cannot ask this yet; pass --yes before the text, or after it when the text is quoted, to confirm: /mesh messaging send <session> [--yes] "text" [--attach <path> [--force]]`
+(spelled with the command prefix in use). `--attach <path> [--force]` works as it does for `.mesh envoy answer`; the attaching line is printed before
 `Send it?`, and a reference's lend is taken back if the send fails.
 
 TAB offers: the heard sessions you trust and `--yes`; after the session `--attach `, share-root paths after it, then
@@ -1036,6 +1041,10 @@ node and counted store-and-forward, as for an unreachable peer.
 
 With no trusted peer reachable:
 `` `No trusted session has a known path right now; nothing was sent. `.mesh people list` lists the sessions you have heard.` ``
+
+`--yes` counts as the first word, or as the last word after a quoted text; after unquoted text, or inside the quotes,
+it is text to send. The [full-screen UI](TUI) refuses a broadcast without it with
+`Send the bulletin? The full-screen UI cannot ask this yet; pass --yes before the text, or after it when the text is quoted, to confirm: /mesh messaging broadcast [--yes] "text"`.
 
 TAB offers: `--yes` (as the first word only).
 
@@ -1378,7 +1387,7 @@ TAB offers: the open escalated questions, one row each: `<id8> . <name> (<dest8>
 
 ### `.mesh envoy memory forget`
 
-What the envoy remembers of a trusted session's threads, and why it is off by default, is on
+What the envoy remembers of a trusted session's threads, and how to turn that off, is on
 [Mesh](Mesh#conversation-memory); here is the one command that touches it at will. `.mesh access forget user` is the
 access command that erases a user, memory included; see [`.mesh access forget`](#mesh-access-forget).
 
@@ -1657,7 +1666,7 @@ settings rows above them in the same table, look like this:
 | interfaces[0] | `local rnsd at 127.0.0.1:37428  connected` |
 | joined | `<age>` |
 | last announce | `<age> (next in <span>)` |
-| envoy memory | off |
+| envoy memory | 0 conversations, 0 users |
 | propagation_nodes | none heard yet |
 
 While the node is on, the `interfaces[i]  <label>  <state>` rows replace the config block's `interfaces[i]` rows, one

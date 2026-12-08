@@ -55,7 +55,8 @@ From top to bottom, the screen has five parts:
   shows where you are, like the REPL prompt does: the agent and the session joined by ` > `, then `/role` and ` @rag`
   when they are active (for example `architect > coyote-tui`).
 * **Footer.** The active agent or role, the model, the session (or `no session`), `agents <n>` and `jobs <n>`, and on
-  the right the REPL's usage line (tokens, cost, reasoning level).
+  the right the REPL's usage line (tokens, cost, reasoning level). Unread [notifications](#notifications) add
+  `notifications`, a dot and their count.
 
 ![The main screen: a tool row, a reply with a table, the status row, the composer and the footer](./images/tui/main-screen.png)
 
@@ -124,6 +125,8 @@ The first column of the table says when a key applies:
   its letters on top.
 * **Transcript view**, **Transcript view find** and **Thread picker:** the [transcript view](#transcript-view) is open.
 * **Key help** and **Todo pop-up:** that pop-up is open.
+* **Notifications** and **Opened notification:** the [notifications](#notifications) list is open, or one
+  notification is open from it.
 
 While a pop-up or the transcript view is open, only its own keys and the Anywhere keys work.
 
@@ -189,6 +192,8 @@ Keyboard), and in iTerm2 set Left Option to "Esc+" (Settings, Profiles, Keys).
 | Composer      | `Ctrl+R`                          | Search the input history                                                                                       |
 | Composer      | `Ctrl+T`                          | Open the transcript view                                                                                       |
 | Composer      | `Alt+T`                           | Open the tasks pop-up                                                                                          |
+| Composer      | `Alt+A`                           | Open the [notifications](#notifications) list                                                                  |
+| Composer      | `Alt+Z`                           | Mute or unmute notification toasts                                                                             |
 | Composer      | `Alt+S`                           | Open the thread picker over the main screen                                                                    |
 | Composer      | `Alt+X`                           | Open the todo list in a pop-up; a click on the todo panel's title does the same                                |
 | Composer      | `?`                               | Open the key help, on an empty composer with no popup open (Vim mode too)                                      |
@@ -251,6 +256,20 @@ Keyboard), and in iTerm2 set Left Option to "Esc+" (Settings, Profiles, Keys).
 | Todo pop-up   | `Ctrl+D`, `Ctrl+U`                | Scroll half a page down or up                                                                                  |
 | Todo pop-up   | `Home`, `End`                     | Go to the top or the end                                                                                       |
 | Todo pop-up   | `q`, `Alt+Q`, `Esc`, `Ctrl+C`, `Alt+X` | Close the pop-up and go back                                                                              |
+| Notifications | `Down`, `j`, `Up`, `k`            | Move the selection                                                                                             |
+| Notifications | `PageDown`, `PageUp`              | Move the selection a page                                                                                      |
+| Notifications | `Enter`                           | Open the selected notification                                                                                 |
+| Notifications | `d`                               | Dismiss the selected notification                                                                              |
+| Notifications | `D`                               | Dismiss every notification                                                                                     |
+| Notifications | `q`, `Alt+Q`, `Esc`, `Ctrl+C`, `Alt+A` | Close the list and go back                                                                                |
+| Opened notification | `Down`, `j`, `Up`, `k`      | Scroll a line, or move the selection while the list beside it has the focus                                   |
+| Opened notification | `PageDown`, `PageUp`        | Scroll a page, or move the selection a page while the list has the focus                                       |
+| Opened notification | `c`                         | Put the notification's command in the composer, without running it                                            |
+| Opened notification | `d`                         | Dismiss the notification                                                                                       |
+| Opened notification | `D`                         | Dismiss every notification                                                                                     |
+| Opened notification | `Tab`, `h`, `Left`          | Give the focus to the list, when the notification is beside it                                                 |
+| Opened notification | `Enter`, `l`, `Right`       | Give the focus back to the notification beside the list                                                        |
+| Opened notification | `q`, `Alt+Q`, `Esc`, `Ctrl+C` | Close the notification and go back to the list                                                               |
 | Key help      | `Down`, `j`                       | Scroll down a line                                                                                             |
 | Key help      | `Up`, `k`                         | Scroll up a line                                                                                               |
 | Key help      | `PageDown`                        | Scroll down a page                                                                                             |
@@ -395,6 +414,18 @@ straight away, as usual.
 | `.mcp auth`          | Queued    | asks questions while it runs                   |
 | `.mcp enable`        | Queued    | changes the tools the model is offered         |
 | `.mcp disable`       | Queued    | changes the tools the model is offered         |
+| `.mesh`              | Queued    | talks to the mesh                              |
+| `.mesh help`         | Queued    | talks to the mesh                              |
+| `.mesh on`           | Queued    | changes the tools the model is offered         |
+| `.mesh off`          | Queued    | changes the tools the model is offered         |
+| `.mesh status`       | Queued    | talks to the mesh                              |
+| `.mesh session`      | Queued    | talks to the mesh                              |
+| `.mesh people`       | Queued    | talks to the mesh                              |
+| `.mesh access`       | Queued    | talks to the mesh                              |
+| `.mesh messaging`    | Queued    | talks to the mesh                              |
+| `.mesh envoy`        | Queued    | talks to the mesh                              |
+| `.mesh files`        | Queued    | talks to the mesh                              |
+| `.mesh config`       | Queued    | talks to the mesh                              |
 | `.tool enable`       | Queued    | changes the tools the model is offered         |
 | `.tool disable`      | Queued    | changes the tools the model is offered         |
 | `.model`             | Queued    | changes the model                              |
@@ -686,6 +717,39 @@ reads `(no tasks and no questions)`.
 Interrupting a turn in the TUI never cancels the agents and jobs it started, with or without a session: they keep
 running and stay in the tasks pop-up, where `x` cancels each one. This is different from the
 [REPL](Sessions#interrupting-a-turn-with-background-work), where interrupting a turn with no session cancels them.
+
+# Notifications
+
+Things that happen while you work, such as a [mesh](Mesh) message, a contact or file request from another session,
+a question your [envoy](Mesh#the-envoy) could not answer, or a background job finishing, become notifications. They
+never write into the transcript.
+
+* **Toast.** The newest notification shows for 5 seconds in a small box at the top right of the transcript: an icon
+  and what kind it is (`Message`, `Reply`, `Contact request`, `File request`, `Envoy needs you`, `Mail sync`,
+  `Connection`, `Mesh`, `Job finished` or `Job failed`), how long ago it arrived, who it is from, and up to two lines
+  of it, cut short with an ellipsis when longer. It dims just before it goes, and the next one takes its
+  place. `+N more . Alt+A` under it counts the ones waiting. No toast is drawn while a question, a pop-up or the
+  transcript view is open, or when the terminal is narrower than 60 columns; the toast's time pauses meanwhile.
+* **Footer.** `notifications`, a dot and a number count the unread ones. The dot turns orange when at least one of
+  them needs you (an envoy question, a contact request or a file request). When the footer is short of room the word
+  goes first, leaving the dot and the number, and the agents, jobs and session fields are dropped before the count
+  is. While notifications are unread, the status row also lists `Alt+A = notifications`.
+* **Muting.** `Alt+Z` stops the toasts for the rest of the run; notifications still arrive and the footer adds
+  `(muted)` after the count. Notifications that arrive while muted do not pop up later when you unmute.
+* **The list.** `Alt+A` opens every notification, newest first: unread ones in bold, a dot on the ones that need
+  you. Opening the list marks what it shows as read. `d` dismisses the highlighted one and `D` dismisses all of them.
+* **One notification.** `Enter` opens the highlighted notification in full, rendered as markdown; long ones scroll,
+  and the top border shows which lines are in view (`1-7/17`). On a terminal 100 columns wide or more it opens in a
+  panel beside the list, where `j`/`k` in the list change which one the panel shows (`Tab` or `h` moves to the
+  list, `Enter` or `l` back to the panel); on a narrower one it opens in a box over the list. For an envoy question,
+  `c` puts the answering command (`.mesh envoy answer <id> ""`) in the composer with the cursor between the quotes;
+  nothing runs until you press `Enter`. `Esc` closes the notification and leaves you on the list; `Esc` again closes
+  the list.
+
+Notifications are saved with the session, next to its [todo list](TODO-System), and come back when you resume it.
+A notification arriving does not count as a change to the session, so it never brings up the save question on its
+own; reading or dismissing one does. Without a session they last until Coyote exits. At most 256 are kept; past
+that the oldest read one goes first.
 
 # Transcript view
 
