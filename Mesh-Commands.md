@@ -164,6 +164,8 @@ section below gives what each prints.
   the identity previews the change and asks; session-only settings (the objective override, the brief text and
   mode) apply at once. Without a terminal on stdin there is no prompt; the verb fails with
   `... Standard input is not a terminal, so there is no prompt to answer; pass --yes to confirm.` so pass `--yes`.
+  In the [full-screen UI](TUI) the question is a yes/no dialog, with what the verb would have printed first shown
+  above it.
 - **Tokens instead of `--yes`.** `rotate-identity`, `access revoke --stale`, `access revoke user` and
   `access forget user` are dry runs by default and print a token (`rotate-<short>`, `prune-<N>`, `revoke-<short>`,
   `forget-<short>`) that you pass back with `--confirm`. They reject `--yes`:
@@ -443,7 +445,10 @@ A route that rests on an interface that is down, or that came back since the rou
 out: the command says `The route to <user> / <session> looked stale; asking the network for a new one...`, the route
 is dropped and asked for once, and the link is tried once more before anything is reported (see
 [Moving between networks](Mesh-Deployment#moving-between-networks)). Over a route that is up and was not just asked
-for, a link that does not come up is reported as it is. A first contact, a link right after a path request was sent,
+for, a link that does not come up gets the same drop, one ask and one more try before it is reported; in the
+background (the model's tools, the envoy, status cards) that happens at most once a minute per session, and a
+retry inside that minute tries the link once more without dropping or asking. A command you type always drops and
+asks. A first contact, a link right after a path request was sent,
 is tried once more as well, without dropping the route, and when that try fails too the error is
 ``No mesh link to <user> / <session> came up within <n> s. Far sessions (several hops, a public gateway) can take longer; try once more. `.mesh people list` shows when it was last heard.``
 It says the session may have left only when its row says it left: a stale route or a slow first link says nothing of
@@ -1004,9 +1009,8 @@ has to act (`<hash>` is your own session hash, the one the peer's owner trusts; 
 `"<user> / <session>" (<dest8>) refused the request: it has not trusted this session (<hash>). Its user can run .mesh access trust session <hash> (or .mesh access unblock session <hash> if they blocked this session). (You do trust them.)`
 `--yes` counts directly before the destination, as the first word after it, or as the last word after a quoted text
 (on either side of `--attach <path>`); after unquoted text, or inside the quotes, it is text to send. In the
-[full-screen UI](TUI), which cannot ask `Send it?` yet, a send without `--yes` is refused with
-`Send it? The full-screen UI cannot ask this yet; pass --yes before the text, or after it when the text is quoted, to confirm: /mesh messaging send <session> [--yes] "text" [--attach <path> [--force]]`
-(spelled with the command prefix in use). `--attach <path> [--force]` works as it does for `.mesh envoy answer`; the attaching line is printed before
+[full-screen UI](TUI) a send without `--yes` asks `Send it?` in a dialog that shows the confirmation lines above the
+question; `n` or `Esc` sends nothing. `--attach <path> [--force]` works as it does for `.mesh envoy answer`; the attaching line is printed before
 `Send it?`, and a reference's lend is taken back if the send fails.
 
 TAB offers: the heard sessions you trust and `--yes`; after the session `--attach `, share-root paths after it, then
@@ -1048,8 +1052,8 @@ With no trusted peer reachable:
 `` `No trusted session has a known path right now; nothing was sent. `.mesh people list` lists the sessions you have heard.` ``
 
 `--yes` counts as the first word, or as the last word after a quoted text; after unquoted text, or inside the quotes,
-it is text to send. The [full-screen UI](TUI) refuses a broadcast without it with
-`Send the bulletin? The full-screen UI cannot ask this yet; pass --yes before the text, or after it when the text is quoted, to confirm: /mesh messaging broadcast [--yes] "text"`.
+it is text to send. In the [full-screen UI](TUI) a broadcast without it asks `Send the bulletin?` in a dialog, with the
+notice above the question.
 
 TAB offers: `--yes` (as the first word only).
 
