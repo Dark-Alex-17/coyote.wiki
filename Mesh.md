@@ -256,7 +256,7 @@ daemon setup is on [Mesh Deployment](Mesh-Deployment). Two laptops? See
 
 ## Talking to peers (tools)
 
-Nine `mesh__*` tools give the model the same reach you have from the REPL:
+Ten `mesh__*` tools give the model the same reach you have from the REPL:
 
 | Tool                   | Arguments                                                                 | Returns                                                                 |
 |------------------------|---------------------------------------------------------------------------|-------------------------------------------------------------------------|
@@ -269,6 +269,7 @@ Nine `mesh__*` tools give the model the same reach you have from the REPL:
 | `mesh__list`           | `peer`, `prefix`, `cursor`                                                | One page of the files the session shares with you: each entry's `path`, `size`, `sha256` and `mtime`, with `next` as the cursor for the page after it |
 | `mesh__fetch`          | `peer`, `path`, `if_sha256`                                               | The file staged under your session's mesh inbox: `staged_path`, `size` and `sha256`, never the bytes; `text` inline for a file of at most 32768 bytes of valid UTF-8; `not_modified` when `if_sha256` matches; `not_shared` with `reason` (`already_fetched` with `already_staged_at` + `message_id` and `already_staged_present` saying whether that copy is still there, `grant_expired` with `expired_at`, or `unknown`) and a `next_action` naming the `mesh__request_access` call; an `already_fetched` answered from your own records before the peer is asked carries `answered_from: local_claims` and a `next_action` naming the `mesh__list` call instead |
 | `mesh__request_access` | `peer`, `paths` (1 to 16), `reason` (<= 500 chars, written for that session's user) | `granted` (fetch until `expires`), `pending` (the decision arrives later as a `system_notifications` entry, read with `mesh__collect --id <id>`) or `refused` with reason `duplicate` or `too_many_pending` |
+| `mesh__whoami`         | none                                                                      | This session's own facts: `destination` (its full session hash), `identity`, short `user` and `session`, `session_name` (null unless `mesh.share_session_name` is on), `display_name`, `mesh`, `protocol_version`, `envoy_memory` (`off` or `N conversations, M users`) and `contact`: `Coyote mesh: session <destination> (<session name>); message it with mesh__send.`, to put in a PR description or a note so other sessions can reach this one |
 
 Every result that answers about a session names it beside its hashes, as `user` and `session`, in your own words only:
 `you` for your own user (with the label you gave the session, else the name it runs under), an alias you set with

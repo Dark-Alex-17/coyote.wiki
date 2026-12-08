@@ -494,8 +494,10 @@ goes out at the read that first sees the upstream back, within about 15 seconds 
 first, and each destination is asked once per transition however many interfaces come back in it. A LAN that goes
 from reaching nobody to reaching someone (rnsd's AutoInterface, or Coyote's own `lan`) asks the same way. A route
 over an interface that is up always wins over one over an interface that is down, whatever their hops. `rnpath -d` is
-no longer needed after a move. A route over an interface that is up, and not just asked for, gets no extra try: its
-failure is reported as it is. A first contact, a link right after a path request was sent, gets the same one extra try
+no longer needed after a move. A link that does not come up over a route on an interface that is up, and not just
+asked for, gets the same drop, one ask and one more try; background requests do that at most once a minute per
+session (a retry inside the minute only tries the link once more), while a command you type always does. A link that
+came up but could not carry the request is reported as it is. A first contact, a link right after a path request was sent, gets the same one extra try
 without the drop, since a link to a far session (several hops, a public gateway) can take longer than the link timeout
 the first time.
 
@@ -589,8 +591,8 @@ session on the same host dials the local rnsd instead.
 ## Two sessions on one host
 
 Two REPLs on one host both attach to the local rnsd's shared instance. With the same config dir, `.session a` in one
-and `.session b` in the other share the identity and the cache (in `peers.json` the sessions heard are last-writer-wins
-between them, which is harmless, while each session's record of who served it is kept on every write for the sessions both have heard) and get their
+and `.session b` in the other share the identity and the cache (each session merges `peers.json` when it saves, so a
+session heard by one is never erased by another's save, and each session's record of who served it is kept for the sessions both have heard) and get their
 own instance ids and destinations; nothing needs splitting to run. `mesh/trust.yaml` is shared
 live: a trust, revoke or block made in one REPL is seen by the other before its next decision, and two REPLs never
 overwrite each other's records; the write is serialised through `mesh/trust.yaml.lock`. To exercise trust from both
