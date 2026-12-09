@@ -444,6 +444,8 @@ straight away, as usual.
 | `.vault update`      | Queued    | asks questions while it runs                   |
 | `.vault delete`      | Queued    | asks questions while it runs                   |
 | `.vault list`        | Queued    | asks questions while it runs                   |
+| `.client`            | Queued    | asks questions while it runs                   |
+| `.client add`        | Queued    | asks questions while it runs                   |
 | `.install`           | Queued    | asks questions while it runs                   |
 | `.uninstall`         | Queued    | asks questions while it runs                   |
 | `.update`            | Queued    | asks questions while it runs                   |

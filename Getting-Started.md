@@ -32,6 +32,9 @@ coyote --authenticate my-claude-oauth
 
 For full details, see the [authentication documentation](Clients#authentication).
 
+To add another provider after the first run, use `coyote --add-client` (or `.client add` in the REPL) instead of
+editing `config.yaml` by hand. See [adding a client](Clients#adding-a-client).
+
 # Configuration
 The location of the global Coyote configuration varies between systems, so you can use the following command to find your
 `config.yaml` file:
