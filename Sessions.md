@@ -183,6 +183,15 @@ session type:
 | `null`         | Any                | REPL | Prompts "Save session?" (if you say yes with a temp session, you'll be asked for a name) |
 | `null`         | Any                | CLI  | Does not save                                                                            |
 
+The setting that counts is the session's own `save_session` (set with `.set save_session` inside the session) when it
+has one, otherwise the global value, read again at every save. `.set save_session null` inside a session goes back to
+following the global value. Sessions saved by older versions may carry their own value in the file, which keeps
+winning until you change it.
+
+Reading or dismissing a [notification](TUI#notifications), or the session's mesh address being recorded, is saved with
+the session but never counts as a change on its own: it never brings up the "Save session?" question and never
+creates a new session file. It is written into a session that already has a file, unless saving is off.
+
 # Configuration
 Session behavior can be configured from the global Coyote configuration file. The location of this file varies between 
 systems so you can use the following command to locate it on your system:
@@ -195,7 +204,7 @@ The following settings are available to customize the default behavior of sessio
 
 | Setting                  | Description                                                                                                                                                                                                                                                                                                                                                            |
 |--------------------------|------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
-| `save_session`           | Controls the persistence of the session. <br><ul><li>If `true`, changes auto-save: a named session that already has a file is written after every completed or interrupted turn and tool-loop checkpoint as well as on exit, and a temporary session is written once on exit under `_/`.</li> <li>If `false`, then any time you're in a session, changes will not auto-save unless explicitly specified otherwise.</li><li>If `null`, Coyote will always prompt the user for what to do.</li></ul> |
+| `save_session`           | Controls the persistence of the session. <br><ul><li>If `true`, changes auto-save: a named session that already has a file is written after every completed or interrupted turn and tool-loop checkpoint as well as on exit, and a temporary session is written once on exit under `_/`.</li> <li>If `false`, then any time you're in a session, changes will not auto-save unless explicitly specified otherwise.</li><li>If `null`, Coyote asks "Save session?" on exit from a changed session in the REPL or TUI.</li></ul> A session's own `save_session` wins over this; a session without one follows it. |
 | `compression_threshold`  | Defines the token count threshold at which Coyote will compress the session to save on the context length                                                                                                                                                                                                                                                                |
 | `compression_safety_valve` | Fraction of the model's input window (default `0.8`) at which compression is forced regardless of `compression_threshold`. Compared against the larger of Coyote's local token estimate and the prompt-token count the provider reported for the last request. Global only; agents cannot override it.                                                                 |
 | `summarization_prompt`   | This is the prompt that is used to compress the session up to a given point when compression is triggered                                                                                                                                                                                                                                                              |

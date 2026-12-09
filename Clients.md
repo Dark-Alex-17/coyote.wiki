@@ -443,7 +443,7 @@ Or if you have only one OAuth-configured client, you can omit the name:
 coyote --authenticate
 ```
 
-Alternatively, you can use the REPL command `.authenticate`.
+Alternatively, you can use the REPL command `.authenticate` (the current model's client) or `.authenticate my-claude-oauth` (any OAuth client, whatever model you are on).
 
 This opens your browser for the OAuth authorization flow. Depending on the provider, Coyote will either start a
 temporary localhost server to capture the callback automatically (e.g. Gemini, OpenAI) or ask you to paste the authorization

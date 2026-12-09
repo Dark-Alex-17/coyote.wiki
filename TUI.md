@@ -177,7 +177,7 @@ Keyboard), and in iTerm2 set Left Option to "Esc+" (Settings, Profiles, Keys).
 | List          | `Ctrl+T`                          | Read a question too tall for the screen, full screen                                                           |
 | Composer      | `Enter`                           | Send the line; during a turn, queue it; on an empty composer with a focused row, open or close that row        |
 | Composer      | `Shift+Enter`, `Alt+Enter`, `Ctrl+J` | Insert a line break                                                                                         |
-| Composer      | `Up`, `Down`, `Ctrl+P`, `Ctrl+N`  | Walk the input history, while the composer holds one line                                                      |
+| Composer      | `Up`, `Down`, `Ctrl+P`, `Ctrl+N`  | Walk the input history on one line, and `Up` / `Down` from a longer draft's first or last line                 |
 | Composer      | `Alt+Up`                          | Take the newest queued line back into the composer                                                             |
 | Composer      | `Ctrl+Up`, `Ctrl+Down`            | Focus the previous or next transcript row                                                                      |
 | Composer      | `Shift+G`                         | Jump back to the bottom, when scrolled away from it and the composer is empty                                  |
@@ -326,8 +326,8 @@ Besides the keys in the [keys table](#keys), the composer and a question's text 
 key help lists them under "Composer and text field editing":
 
 * `Left`, `Right`, `Ctrl+F`: move a character; `Ctrl+Left`, `Ctrl+Right`, `Alt+B`, `Alt+F`: move a word.
-* `Up`, `Down`, `Ctrl+P`, `Ctrl+N`: move a line in a multi-line draft; `Alt+[`, `Alt+]`, `Alt+P`, `Alt+N`: move a
-  paragraph.
+* `Up`, `Down`, `Ctrl+P`, `Ctrl+N`: move a line in a multi-line draft, except `Up` on its first line and `Down` on
+  its last, which walk the history; `Alt+[`, `Alt+]`, `Alt+P`, `Alt+N`: move a paragraph.
 * `Home`, `End`, `Ctrl+E`: start or end of the line; `Alt+<`, `Alt+>`: start or end of the draft.
 * `Tab`: indent with spaces, except on a command line, where it moves through the command palette.
 * `Backspace`, `Delete`: delete before or under the cursor; `Ctrl+D` deletes forward too when the composer has text.
@@ -358,10 +358,11 @@ ends the wait straight away, and the agents and jobs keep running for the model 
 
 Commands typed during a turn don't all wait. Each one does one of three things:
 
-* **At once:** commands that only show you something, and the `.edit` commands for files the next turn reads. They
-  run straight away, next to the turn, and show their output as usual. They show things as they stood when the turn
-  started; for example, `.info session` doesn't include the reply still being written. One runs at a time. Once the
-  turn has ended, `Esc` cancels one that is still running.
+* **At once:** commands that only show you something, the `.edit` commands for files the next turn reads, and the
+  `.mesh` commands that work on the mesh the turn shares. They run straight away, next to the turn, and show their
+  output as usual. They show things as they stood when the turn started; for example, `.info session` doesn't include
+  the reply still being written. One runs at a time. Once the turn has ended, `Esc` cancels one that is still
+  running.
 * **Next turn:** `.set` (except the keys the table below queues) and `.reasoning`. The setting is checked straight
   away: a bad one shows its error, and a good one shows `<line> applies from the next turn`. The settings are applied
   in the order you typed them when the turn ends, interrupted or not, before any held line runs. Quitting drops them.
@@ -414,18 +415,22 @@ straight away, as usual.
 | `.mcp auth`          | Queued    | asks questions while it runs                   |
 | `.mcp enable`        | Queued    | changes the tools the model is offered         |
 | `.mcp disable`       | Queued    | changes the tools the model is offered         |
-| `.mesh`              | Queued    | talks to the mesh                              |
-| `.mesh help`         | Queued    | talks to the mesh                              |
+| `.mesh`              | At once   |                                                |
+| `.mesh help`         | At once   |                                                |
 | `.mesh on`           | Queued    | changes the tools the model is offered         |
 | `.mesh off`          | Queued    | changes the tools the model is offered         |
-| `.mesh status`       | Queued    | talks to the mesh                              |
-| `.mesh session`      | Queued    | talks to the mesh                              |
-| `.mesh people`       | Queued    | talks to the mesh                              |
-| `.mesh access`       | Queued    | talks to the mesh                              |
-| `.mesh messaging`    | Queued    | talks to the mesh                              |
-| `.mesh envoy`        | Queued    | talks to the mesh                              |
-| `.mesh files`        | Queued    | talks to the mesh                              |
-| `.mesh config`       | Queued    | talks to the mesh                              |
+| `.mesh status`       | At once   |                                                |
+| `.mesh session`      | At once   |                                                |
+| `.mesh people`       | At once   |                                                |
+| `.mesh access`       | At once   |                                                |
+| `.mesh messaging`    | At once   |                                                |
+| `.mesh envoy`        | At once   |                                                |
+| `.mesh envoy brief auto` | Queued | changes the brief mode                         |
+| `.mesh envoy brief manual` | Queued | changes the brief mode                       |
+| `.mesh envoy brief off` | Queued  | changes the brief mode                         |
+| `.mesh files`        | At once   |                                                |
+| `.mesh config`       | At once   |                                                |
+| `.mesh config rotate-identity` | Queued | changes this session's mesh identity     |
 | `.tool enable`       | Queued    | changes the tools the model is offered         |
 | `.tool disable`      | Queued    | changes the tools the model is offered         |
 | `.model`             | Queued    | changes the model                              |
