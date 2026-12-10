@@ -798,6 +798,8 @@ grade_research:
     grade: "{{output}}"
   output_schema: { ... }        # optional, see "Structured Output" below
   timeout: 120                  # optional; node wall-clock cap in seconds (unset or 0 = no timeout)
+  prompt_cache_ttl: null        # optional; "5m" (default) or "1h" (see "Cache TTL" below)
+  prompt_cache_history_ttl: null # optional; "5m" keeps 1h only on what every run repeats (see below)
   next: synthesize
 ```
 
@@ -896,6 +898,24 @@ Put text that is the same on every run of a node (a diff, a plan, a long referen
 changes in `prompt`. Coyote sends the prefix first and caches it on its own, so a [map](#map) that runs the node once
 per item pays to cache that text once and reads it cheaply after that. It is cached separately on Anthropic models
 (`claude`, `bedrock`, `vertexai`); other providers get it as the start of the prompt. A blank prefix is ignored.
+
+### Cache TTL (`prompt_cache_ttl`, `prompt_cache_history_ttl`)
+
+```yaml
+implement:
+  type: llm
+  prompt_cache_ttl: 1h            # keep the cache for an hour between runs of this node
+  prompt_cache_history_ttl: 5m    # but only 5 minutes for the conversation itself
+```
+
+An `llm` node uses the 5-minute [prompt cache](Clients#cache-ttl) unless it sets `prompt_cache_ttl: 1h`. Use 1 hour
+when the node runs again more than 5 minutes later and starts the same way, such as a fix loop that returns to the
+same node after a long build or test run.
+
+Each run of a node starts a new conversation, so its message history is never read again once the run ends. Add
+`prompt_cache_history_ttl: 5m` to keep the instructions, tools and [`prompt_prefix`](#shared-prompt-prefix-prompt_prefix)
+cached for an hour while the conversation uses the cheaper 5-minute cache. It only takes effect when the node uses the
+1-hour cache.
 
 ### Failure routing
 

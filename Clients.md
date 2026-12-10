@@ -221,20 +221,24 @@ clients:
 
 ## Cache TTL
 
-Anthropic caches a breakpoint for 5 minutes by default, or for 1 hour at a higher write price. A root session paced
-by a human is often idle for more than 5 minutes between turns, and every idle gap longer than the TTL rewrites the
-whole cached prefix on the next call, so Coyote requests the 1-hour TTL on long-lived turns: root and spawned-agent
-session turns, and the multi-turn conversation of a graph `llm` node. It goes on all four breakpoints (the tool
-declarations, the system prompt, and the two message breakpoints): the conversation history is most of the prompt,
-and an agent that waits on a subagent or a slow tool (a long build or test run) for more than 5 minutes would
-otherwise rewrite all of it. One-shot calls (titles, compression summaries, route classification, structured-output
-extraction) keep 5 minutes, since nothing reads their cache back.
+Anthropic caches a breakpoint for 5 minutes by default, or for 1 hour at a higher write price. Every gap between calls
+that is longer than the TTL rewrites the whole cached prefix on the next call. A root session waits on a human and is
+often idle for more than 5 minutes, so it uses the 1-hour TTL on all four breakpoints (the tool declarations, the
+system prompt, and the two message breakpoints). Spawned agents and graph `llm` nodes usually call the model seconds
+apart, so they use 5 minutes unless the agent or node sets its own `prompt_cache_ttl` (`"5m"` or `"1h"`; a node's
+value wins over its agent's). A graph `llm` node can also keep 1 hour on everything but its conversation history (see
+[Cache TTL in graph agents](Graph-Agents#cache-ttl-prompt_cache_ttl-prompt_cache_history_ttl)). One-shot calls
+(titles, compression summaries, route classification, structured-output extraction) always use 5 minutes, since
+nothing reads their cache back.
 
 The app-level `prompt_cache_ttl` knob in `config.yaml` controls this:
 
 ```yaml
-prompt_cache_ttl: null       # Optional - "1h" (default; null = 1h) or "5m" (any other value counts as 5m)
+prompt_cache_ttl: null       # Optional - null (the defaults above), "1h" or "5m" (any other value counts as 5m)
 ```
+
+`"1h"` gives every long-lived turn 1 hour unless an agent or node sets `"5m"`. `"5m"` uses 5 minutes everywhere,
+whatever agents and nodes set.
 
 It applies to Anthropic models on every client that caches (`claude`, `bedrock`, `vertexai`). Anthropic bills a
 1-hour cache write at 2x the input price (a 5-minute write is 1.25x). Coyote reads the per-TTL split the API reports
