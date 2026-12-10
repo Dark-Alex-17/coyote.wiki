@@ -262,6 +262,37 @@ token-usage: agent=root model=claude:claude-opus-5-5 prompt=412233 input=3 cache
 >   exports include `total_cost`. Cost is only reported when every billed component has a known price. No estimates.
 > * Setting `prompt_cache: false` produces request bodies byte-identical to Coyote versions that predate prompt caching.
 
+## Usage ledger
+
+Coyote also writes every model call as one JSON line to `usage/YYYY-MM-DD.jsonl` in its cache directory
+(`~/.cache/coyote/usage/` on Linux, `~/Library/Caches/coyote/usage/` on macOS): the time, session, agent, graph node,
+model, tokens per bucket (input, output, cache read, 5-minute and 1-hour cache writes) and cost. Every Coyote process
+writes to the same file, so sub-agents and parallel sessions are all in it, which makes it a good source for cost
+dashboards. Files older than 30 days are deleted. To turn it off:
+
+```yaml
+usage_ledger: false          # Optional - default true
+```
+
+## Clearing old tool results
+
+A long Claude session resends every old tool result on each call. With a `context_management` block on a `claude`
+client, Anthropic drops the oldest tool results once the prompt gets large. It is off unless the block is present,
+and works on the `claude` client only (not `vertexai` or `bedrock`).
+
+```yaml
+clients:
+  - type: claude
+    context_management:
+      trigger_input_tokens: 100000   # Start clearing once the prompt is this large (default)
+      keep_tool_uses: 3              # Most recent tool results kept (default)
+      clear_at_least: 50000          # Each clear frees at least this many tokens (default)
+      exclude_tools: []              # Tools whose results are never cleared
+```
+
+Each clear breaks the prompt cache from the cleared point on, so keep `clear_at_least` high. Skills loaded with
+`skill__load` are never cleared.
+
 # Wire API (OpenAI Protocol)
 
 The `openai` and `openai-compatible` clients can speak two different OpenAI wire protocols:

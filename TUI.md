@@ -558,6 +558,10 @@ one. A left click does the same. `Esc` clears the focus.
 When a tool asks you to confirm something, its row is held open so what you approve is on screen, and folds back
 once you answer.
 
+When the model reasons before it replies, the reasoning sits on a folded `Thinking` row above the reply, and opens
+and closes like a tool row. Coyote only shows what the provider sends back, so a model that doesn't return its
+reasoning has no `Thinking` row.
+
 ## Shell commands
 
 A line that starts with `!` runs the rest of the line in your shell, as in the [REPL](REPL). In the TUI the output
