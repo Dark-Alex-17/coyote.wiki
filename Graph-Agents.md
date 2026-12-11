@@ -1613,8 +1613,8 @@ After `triage` completes, the next super-step runs `fetch_web`,
 `fetch_local`, and `fetch_docs` concurrently. Each is a normal node that
 does its work, writes to state, and routes to its own `next:`. When all
 three branches converge on the same target (e.g. `next: synthesize`), the
-join happens automatically: the executor dedups the next frontier, so
-`synthesize` runs once after all three predecessors finish.
+join happens automatically: `synthesize` runs once, after all three
+branches have reached it, and sees every branch's writes.
 
 ```yaml
 fetch_web:   { type: llm, prompt: "Search web for {{topic}}.", next: synthesize }
@@ -1625,6 +1625,30 @@ synthesize:                          # runs once, after all three finish
   type: llm
   prompt: "Combine: {{web}}, {{local}}, {{docs}}"
 ```
+
+**Joins wait for every branch that can still arrive.** Branches do not
+need the same number of hops. A node the frontier routes to is held back
+while any other pending node can reach it over declared edges: `next:`,
+`fallback:`, approval `routes:` and `on_other:`. It is released, and runs
+once, as soon as no pending branch can reach it anymore. A script's
+run-time `_next` is not a declared edge: a branch that can only reach the
+join through `_next` does not hold it, so declare that path with `next:`
+or `fallback:` when the join must wait for it. So:
+
+- A branch that takes a longer path (an extra node, a `fallback:` node, a
+  conditional route) delays the join until it arrives; the join never runs
+  early and never runs twice.
+- A branch that routes somewhere the join cannot be reached from stops
+  holding the join once it routes away.
+- A branch that reaches an End node ends the run, as an End always does;
+  see [the super-step model](#the-super-step-model).
+- An edge that loops back within a cycle (to a node no further from the
+  start than its source) does not count as a path to the join, so a branch
+  that cycles before the join cannot hold it forever.
+
+The validator warns when a fan-out's branches can reach the same join at
+different depths. The run is still correct; the warning only tells you the
+join will wait for the slower branch.
 
 **Which node types support static fan-out?** `agent`, `script`, `llm`,
 `rag`, and `map`. Approval and input nodes cannot fan out (the validator
