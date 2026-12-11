@@ -362,9 +362,11 @@ What the two points do with a refused message differs:
 Held messages are the exception for `peer_concurrency`. When a propagation-node sync brings several messages from
 one sender, or a held message arrives while that sender already has `peer_max_concurrent` runs going, it waits for
 the sender's run in flight to end and then gets its own envoy run, in the order the messages were fetched; the other
-budgets still apply when its turn comes. Up to 8 wait per sender: the next one is filed in your inbox as
-`peer_concurrency` with the once-an-hour reply. One whose turn comes while the envoy's queue is full is filed as
-`envoy_busy`. Stopping the envoy, `.mesh off` and forking the session file the waiting ones in your inbox, since the
+budgets still apply when its turn comes. At most 8 messages wait across all senders, counting held messages and the
+jobs in the envoy's queue together (the run in progress is not one of them). Past that, the next held message is filed
+in your inbox as `peer_concurrency` with the once-an-hour reply, and any other message for the envoy is refused as it
+is when the envoy is busy. A held message whose turn comes already has its place, so it is never refused for room.
+Stopping the envoy, `.mesh off` and forking the session file the waiting ones in your inbox, since the
 propagation node has already handed them over. A message sent over a live link never waits: its sender is waiting
 for the answer and is refused as above.
 

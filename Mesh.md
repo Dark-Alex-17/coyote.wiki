@@ -466,7 +466,8 @@ An inbound message is routed like this:
   filed for its previous run, is discarded as well, and cleared when the session joins: its own row is never `left`.
 - An access request never reaches the envoy; it goes to you, as `[mesh:access]` and `.mesh files requests`.
 
-The envoy queues 8 jobs; past that, messages go to the inbox instead. One run is capped at 120 s. Held messages
+At most 8 messages wait for the envoy, counting its queued jobs and held messages across every sender (the run in
+progress is not one of them); past that, messages go to the inbox instead. One run is capped at 120 s. Held messages
 from one sender that arrive in one sync run one after another rather than being refused for the sender's run in
 flight; [the peer-spend budget](Mesh-Configuration#the-peer-spend-budget) has the details.
 
