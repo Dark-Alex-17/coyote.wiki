@@ -65,6 +65,7 @@ The `models` array lists the available models from the model client. Each one ha
 | `output_price`              |          | `all`       | The cost in USD per 1M tokens of the model output; Coyote will keep track of usage costs if this is defined                                                                                                                                     |
 | `cache_read_price`          |          | `all`       | The cost in USD per 1M tokens for reading prompt-cache tokens; populated automatically from the [model catalog](Model-Catalog) where the sources publish it, and used in usage-cost tracking                                                    |
 | `cache_write_price`         |          | `all`       | The cost in USD per 1M tokens for writing prompt-cache tokens; populated automatically from the [model catalog](Model-Catalog) where the sources publish it, and used in usage-cost tracking                                                    |
+| `price_tiers`               |          | `all`       | Long-context prices: a list of `{above_input_tokens, input_price, output_price, cache_read_price, cache_write_price}`. A request whose prompt (input plus cache reads and writes) exceeds `above_input_tokens` is billed entirely at the highest matching tier; a price a tier leaves out falls back to the model's base price. Filled from the [model catalog](Model-Catalog) where models.dev publishes tiers. A hand-written model without `price_tiers` still gets the catalog's tiers |
 | `patch`                     |          | `all`       | See the [model-specific patch configuration](Patches#model-specific-patches) documentation                                                                                                                                               |
 | `max_input_tokens`          |          | `all`       | The maximum number of input tokens for the model                                                                                                                                                                                              |
 | `max_output_tokens`         |          | `chat`      | The maximum number of output tokens for the model                                                                                                                                                                                             |
@@ -263,7 +264,9 @@ token-usage: agent=root model=claude:claude-opus-5-5 prompt=412233 input=3 cache
 >   `.info session` shows cumulative cache reads/writes for the session.
 > * Coyote also tracks the real USD cost of each call (input/output/cache-read/cache-write tokens times the model's
 >   catalog prices): the default right prompt shows the session's running `$` total, and `.info session` / session
->   exports include `total_cost`. Cost is only reported when every billed component has a known price. No estimates.
+>   exports include `total_cost`. A call whose model has no price for one of its billed components is left out of the
+>   cost and counted as unpriced; `.cost` marks such rows `+?`. When a provider reports no token counts (an
+>   interrupted stream, some gateways), Coyote estimates them from the text and marks the call as estimated.
 > * Setting `prompt_cache: false` produces request bodies byte-identical to Coyote versions that predate prompt caching.
 
 ## Usage ledger
@@ -272,10 +275,17 @@ Coyote also writes every model call as one JSON line to `usage/YYYY-MM-DD.jsonl`
 (`~/.cache/coyote/usage/` on Linux, `~/Library/Caches/coyote/usage/` on macOS): the time, session, agent, graph node,
 model, tokens per bucket (input, output, cache read, 5-minute and 1-hour cache writes) and cost. Every Coyote process
 writes to the same file, so sub-agents and parallel sessions are all in it, which makes it a good source for cost
-dashboards. Files older than 30 days are deleted. To turn it off:
+dashboards.
+
+Calls made outside the conversation are in it too, under their own `label`: `compression`, `autoname` (session
+titles), `summarize` (sub-agent output summaries), `mesh-digest`, and for RAG `embeddings`, `rerank` and
+`entity-extraction`. Each line has a unique `id`, and `estimated: true` when some of its token counts are Coyote's
+estimate because the provider reported none. `billed_usd` is null when the model has no price, so sum `billed_usd`
+for spend and count the nulls separately.
 
 ```yaml
-usage_ledger: false          # Optional - default true
+usage_ledger: true                 # Optional - default true; false turns the ledger off
+usage_ledger_retention_days: 30    # Optional - days of ledger files to keep (default 30; 0 = keep forever)
 ```
 
 ## Clearing old tool results
