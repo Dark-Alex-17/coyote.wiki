@@ -280,9 +280,10 @@ segment, about 1 MiB, travels as a split Resource; nothing under `max_bytes` cap
 `inline_max_bytes` is the other direction: the largest file a peer may attach inline to a message this node receives.
 The per-message inline total is 98304 bytes, which is why the key cannot exceed it. That total, like every message
 cap (4096 bytes of `fields` or of a `data` part, 106496 bytes for the whole parts list), is measured on the msgpack
-bytes as received, so each inline file counts its bin header as well as its content. A file of the full 98304 bytes
-therefore never fits: its 5-byte bin header carries it over the total. On store-and-forward, a sender that pads its
-encoding spends those bytes against the cap; on the Link route the body is measured at its minimal encoding for now.
+bytes as received. The inline total counts file content only, so a single file of the full 98304 bytes fits it; each
+inline file's bin header counts toward the 106496-byte parts list cap instead. On store-and-forward, a sender that
+pads its encoding spends those bytes against the cap; on the Link route the body is measured at its minimal encoding
+for now.
 
 `inbox_dir` moves the staging inbox. Files peers send inline and files this node fetches land under
 `<inbox_dir>/<instance id>/<peer's full destination hash, lowercase>/<path>`; nothing is ever served from the inbox,
