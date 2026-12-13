@@ -185,6 +185,12 @@ interfaces so several programs on one machine can share them; its **AutoInterfac
 local network by itself. **Loopback** is 127.0.0.1, the machine itself. A request to be trusted is a **knock** on the
 wire. A **hop** is one relay a packet passes through on its way to a session; the fewer, the nearer.
 
+Coyote speaks Reticulum as Python RNS 1.6.2 does. Every announce carries a **stamp**, a small proof of work the
+session computes once when it starts, before its first announce (well under a second on a recent machine; start waits
+up to 30 s for it). Every link request carries one too. Announces and link requests that arrive without a valid stamp
+are dropped. So Coyote works with RNS 1.6.2 nodes, relays and LXMF 1.3.2 propagation nodes, and does not hear
+Reticulum nodes older than 1.6, which send no stamps.
+
 ## How it works
 
 Three identifiers matter, each shown by `.mesh config show`:
@@ -656,7 +662,7 @@ The implementation is checked against the SCOPE specification by its conformance
 run; `COYOTE_MESH_FUZZ_ITERS` lifts its iteration cap for a longer soak and `COYOTE_MESH_FUZZ_SEED` reproduces a run.
 
 Two further suites are opt-in with `COYOTE_MESH_INTEROP=1` and need a one-time setup. The interop suite runs Coyote
-against the upstream Python Reticulum and LXMF (RNS 1.5.2 and LXMF 0.9.6), which its setup script installs
+against the upstream Python Reticulum and LXMF (RNS 1.6.2 and LXMF 1.3.2), which its setup script installs
 ([README](https://github.com/Dark-Alex-17/coyote/blob/main/scripts/mesh-interop/README.md)):
 
 ```sh

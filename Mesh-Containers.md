@@ -12,7 +12,7 @@ automatic discovery of other machines on the same local network.
 ## The image as published
 
 The root `Dockerfile` builds `FROM docker/sandbox-templates:shell-docker`, installs the prebuilt musl release tarball
-and, from v0.10.4, a Reticulum daemon (`rnsd`, `uv tool install "rns==1.5.2"` under a uv-managed CPython 3.12), and
+and, from v0.10.4, a Reticulum daemon (`rnsd`, `uv tool install "rns==1.6.2"` under a uv-managed CPython 3.12), and
 ends with `USER 1000`, `WORKDIR /home/agent/workspace` and
 `ENTRYPOINT ["/usr/bin/tini", "-s", "-g", "--", "/usr/local/bin/coyote-entrypoint"]`. It sets
 `NO_PROXY=localhost,127.0.0.1,::1,172.17.0.0/16`. There is no `EXPOSE`, no `VOLUME`, and no compose file in the

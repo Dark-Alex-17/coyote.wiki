@@ -102,8 +102,8 @@ than older posts.
    to the pinned version: equal, reused as is; older, upgraded through the tool that installed it
    (`uv tool install --force`, `pipx install --force`, or `pip install` in the script's own venv; an rnsd of unknown
    origin is kept with a warning and the upgrade command), unless `--keep-rnsd` / `-KeepRnsd` keeps it; newer, kept
-   with one warning that it is newer than the version the script was tested with; else `uv tool install --python 3.12 "rns==1.5.2"`
-   (the version Coyote is tested with); else `pipx install "rns==1.5.2"`; else a virtualenv under the Coyote config
+   with one warning that it is newer than the version the script was tested with; else `uv tool install --python 3.12 "rns==1.6.2"`
+   (the version Coyote is tested with); else `pipx install "rns==1.6.2"`; else a virtualenv under the Coyote config
    dir (`<config dir>/mesh/rns-venv`). The `rnsd` command in `/usr/local/bin` when it is writable, else
    `~/.local/bin`, is a symlink to the real one (a two-line shim for the venv; Windows: `rnsd.cmd` in
    `%LOCALAPPDATA%\coyote\bin`). `--version` sets the version to install or upgrade to. On Windows the script also
@@ -166,7 +166,7 @@ than older posts.
 
    [logging]
 
-   # rnsd applies its -v flags only when this section exists (Reticulum.py:459-467).
+   # rnsd applies its -v flags only when this section exists (Reticulum.py:502-510).
    # 4 = LOG_INFO, the value RNS's own default config ships.
    loglevel = 4
 
@@ -283,7 +283,7 @@ from this machine and needs no inbound rule. macOS and Windows append a prompt w
 | `mesh-relay.sh`        | `mesh-relay.ps1`     | Effect                                                                   |
 |------------------------|----------------------|--------------------------------------------------------------------------|
 | `--relay <host:port>`  | `-Relay <host:port>` | Also dial your team's relay (TCPClientInterface)                         |
-| `--version <X>`        | `-Version <X>`       | rns version to install (default: 1.5.2)                                  |
+| `--version <X>`        | `-Version <X>`       | rns version to install (default: 1.6.2)                                  |
 | `--bin-dir <dir>`      | `-BinDir <path>`     | Where the rnsd command goes (default: /usr/local/bin or ~/.local/bin); Windows `%LOCALAPPDATA%\coyote\bin` |
 | `--no-service`         | `-NoService`         | Skip the user service (Windows: skip the Scheduled Task); nothing starts the daemon and the 30 s wait is skipped; start `rnsd` yourself before `.mesh on` |
 | `--keep-rnsd`          | `-KeepRnsd`          | Keep an older rnsd that is already installed instead of upgrading it to the pinned version |
@@ -704,7 +704,7 @@ node itself; the
 [deployment/propagation-node](https://github.com/Dark-Alex-17/coyote/blob/main/deployment/propagation-node/README.md)
 directory builds one from the reference daemon, `lxmd`, for a private team network.
 
-The container is `python:3.12-slim` with `rns==1.5.2` and `lxmf==0.9.6`, an entrypoint that seeds the volume on first
+The container is `python:3.12-slim` with `rns==1.6.2` and `lxmf==1.3.2`, an entrypoint that seeds the volume on first
 start and then runs `lxmd`, and everything on the `/data` volume: the config, the `allowed` file, the identity and the
 message storage. A fresh volume mints a fresh node identity, so copy the whole `/data` to move the node, and never run
 two copies of it. It publishes TCP 4242 and runs with `enable_transport = Yes`: it is a team relay and
