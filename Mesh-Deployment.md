@@ -677,7 +677,7 @@ In each: `.session <name>`, then `.mesh on`. Then:
   propagation node instead; only a peer with no stored key gets this refusal:
   `` `Session <hash> could not be reached: you asked the network for a route to it and got no answer within 5 s (a relay that restarted has no path to it until it announces again). It may be offline or on a network you cannot reach. Nothing was queued for it: you hold no key for that session yet, and a propagation node can hold a message for it only once its announce has brought the key. Try again after it announces; `.mesh people list` shows when it was last heard.` ``
   Listings never ask the network: `.mesh people list` and `mesh__peers` read the table and ask this host's rnsd only
-  for the paths it already holds, waiting up to 2 s in total, and `mesh__peers` with `with_status: true` reports a
+  for the paths it already holds, waiting up to 3 s in total, and `mesh__peers` with `with_status: true` reports a
   peer rnsd holds no path to unreachable at once rather than waiting 5 s for each.
 - `ingress_control = No` on the relay's TCP server interface keeps Reticulum from holding back a burst of announces
   from new identities. It is a per-interface setting; under `[reticulum]` it is never read.

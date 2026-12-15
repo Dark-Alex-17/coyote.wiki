@@ -549,7 +549,7 @@ Two live sessions of one user (two sessions on one host) are never marked: a row
 A row reads `no route` when you hold no path to that session right now, when the last link your session
 tried to open to it never came up, or when it is a session of yours on this computer that has ended. The listing
 never asks the network beyond this host's rnsd: when your session reaches it only through that rnsd, the listing
-first asks rnsd for the paths rnsd already holds and your session lost, up to 32 per listing and waiting up to 2 s in
+first asks rnsd for the paths rnsd already holds and your session lost, up to 32 per listing and waiting up to 3 s in
 all, and asks for the same path at most once every 20 s; a session that
 crashes or loses its network sends no goodbye, and a missing path or a failed link is usually the first sign it has
 gone. A failed link is remembered only while your session stays on the mesh: the next link that comes up, or the peer's next announce,
