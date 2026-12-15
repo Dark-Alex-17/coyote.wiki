@@ -140,8 +140,8 @@ relay that does, and the only question is where that daemon runs:
 
 1. **Default: rnsd on this machine.** Run `scripts/mesh-relay.sh` (Linux and macOS), `scripts/mesh-relay.ps1`
    (Windows) or the installer with `--with-mesh` / `-WithMesh` once per machine. It installs and starts `rnsd`, the
-   Reticulum daemon, and every Coyote session keeps the shipped default `local rnsd at 127.0.0.1:37428` (the
-   abstract socket `@rns/default` on Linux and Android) and attaches to its shared instance. This
+   Reticulum daemon, and every Coyote session attaches to its shared instance at `local rnsd at 127.0.0.1:37428`
+   (the abstract socket `@rns/default` on Linux and Android). This
    covers several sessions on one machine, the office LAN (rnsd finds the other machines' daemons by itself, through
    its AutoInterface) and VPN or internet links: a relay your team runs goes into rnsd's config, and
    `--relay host:port` writes that `[[Team Relay]]` stanza for you.
@@ -149,8 +149,6 @@ relay that does, and the only question is where that daemon runs:
    with your teammates' identities in its `allowed` file. A message to someone who is offline waits there until they
    fetch it. The node is a relay as well, so it is the natural `--relay` target for every machine's rnsd, but sessions
    on one machine never need it to reach each other.
-3. **Running without rnsd.** Replace the `local` entry with a team relay (`private host:port`), or use `lan`,
-   which joins the local network directly from Coyote: one session per machine, LAN only, no LoRa or I2P.
 
 Sessions exchange nothing until they are mutually trusted, that is until each side has trusted the other
 ([Mesh Trust Model](Mesh-Trust-Model)); there is no interface-level switch and none is needed. Other transports
@@ -210,23 +208,17 @@ Mesh needs a session: your address on the mesh comes from an id kept in the sess
 
 While the mesh is on, your session announces its session hash and the protocol version, at join and then hourly.
 Brand-new sessions appear within an hour; known sessions are reachable at once. Your
-`display_name` travels in the announce only when you set it, and is left out of every announce, on every interface,
-while any `public` entry is configured, unless `display_name_on_public` is true. A session running an agent announces
+`display_name` travels in every announce when you set it, and in none when you do not. A session running an agent announces
 `<display_name> . <agent>` (for example `alice . pr-reviewer`), set when the node joins; the agent part is shortened to
 fit the 64-byte limit, the name itself is never cut, and no label goes out when no name does. Peers can request
 `/status` (the status card), `/message`, `/list`, `/fetch` and `/access`. Every request passes the trust gate first,
 which is closed by default (see [Mesh Trust Model](Mesh-Trust-Model)). The last three are file sharing, on
 [Mesh File Sharing](Mesh-File-Sharing).
 
-An interface entry under `mesh.interfaces` tells the node how to reach the network. The node joins exactly what you
-list there and nothing else; nothing is auto-detected:
-
-- `local`: shared-instance client of the host's rnsd; the default, `local rnsd at 127.0.0.1:37428` (the abstract socket `@rns/default` on Linux and Android).
-- `private`: TCP client to a relay your team runs; requires `host` and `port`.
-- `lan`: Reticulum AutoInterface, link-local only; the no-daemon fallback.
-- `public`: same wire shape as `private`, but the relay is a community node, so your announce is visible to the world.
-
-See [Mesh Deployment](Mesh-Deployment) for all four.
+Coyote joins the mesh only as a shared-instance client of the host's rnsd: `local rnsd at 127.0.0.1:37428` by
+default (the abstract socket `@rns/default` on Linux and Android). `mesh.rnsd.instance` picks another rnsd instance,
+and `mesh.rnsd.port` makes the node dial TCP `127.0.0.1:<port>` on every platform. The LAN, relays and any other
+transport are configured in rnsd itself; see [Mesh Deployment](Mesh-Deployment).
 
 `.mesh on` shows you what will leave this machine before anything does: the announce (session hash and protocol
 version), the display name if one is set, and the status card, served to trusted sessions on request only, and the brief
@@ -595,8 +587,8 @@ branch), `todo` (the todo goal string plus done/total), snapshot age and `served
 this session's name (on by default; `mesh.share_session_name: false` leaves it out), and `person`, the name you prefer
 to be called (only when `mesh.person_name` is set). It never carries a full path or the working directory; `repo` is
 the repository directory's basename. Nor does it carry the model, the role, todo items or brief text, and the two
-names stay out of the brief, so your envoy never repeats them. `display_name_on_public` gates announces only; the card
-carries `display_name` to trusted peers regardless. A trusted peer's card is remembered: its `person` as that user's
+names stay out of the brief, so your envoy never repeats them. The card carries `display_name` to trusted peers
+as the announce does. A trusted peer's card is remembered: its `person` as that user's
 advertised name and its `session` as that session's advertised name, shown wherever no name of yours stands for them.
 See [share_session_name and person_name](Mesh-Configuration#share_session_name-and-person_name).
 

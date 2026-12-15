@@ -622,13 +622,13 @@ If something looks wrong, these are your two debugging switches:
 The [Coyote Mesh](Mesh) lets Coyote sessions find each other and exchange messages and files over Reticulum, a
 network that needs no central server. It works inside a sandbox with three things to know:
 
-- `type: lan` reaches nothing outside the sandbox VM. It uses Reticulum's AutoInterface, which finds other machines by
+- The LAN is out of reach from inside the sandbox VM. Reticulum's AutoInterface finds other machines by
   link-local multicast, and that does not cross `sbx`. The image's entrypoint starts `rnsd`, the Reticulum daemon,
-  inside the sandbox too from v0.10.4 (the keep-alive command goes through the same entrypoint), so the shipped
-  `type: local` default attaches to a daemon that hears only the sessions in that sandbox. Set
+  inside the sandbox too from v0.10.4 (the keep-alive command goes through the same entrypoint), so Coyote attaches
+  to a daemon that hears only the sessions in that sandbox. Set
   `COYOTE_MESH_RELAY=host:port` on the sandbox to have that daemon dial a relay (a node that forwards traffic between
   others), or
-  `COYOTE_MESH_RNSD=0` to start none and point `type: private` or `type: public` at a relay yourself (see
+  `COYOTE_MESH_RNSD=0` to start none and run an rnsd of your own on `mesh.rnsd.port` (see
   [Mesh Deployment](Mesh-Deployment) and [Mesh Containers](Mesh-Containers)).
 - The relay has to be allowed through the egress policy: add its `host:port` to a kit's runtime allow list.
   A bare host means HTTPS on 443, so a relay on any other port has to be written `host:port`, as in

@@ -231,7 +231,7 @@ The 47 events, and the extra variables each one adds:
 | `rag.sync.failed`        | The sync errored or was cancelled mid-sync                                                 | `COYOTE_RAG_NAME`, `COYOTE_RAG_PATH`, `COYOTE_ERROR`                                                                                                                                                                                                           |
 | `mcp.server.connected`   | An MCP server was actually spawned and connected                                           | `COYOTE_MCP_SERVER`, `COYOTE_MCP_TRANSPORT`, `COYOTE_MCP_RECONNECT` (reconnects only)                                                                                                                                                                          |
 | `mcp.server.failed`      | An MCP server spawn or connect failed                                                      | `COYOTE_MCP_SERVER`, `COYOTE_MCP_TRANSPORT`, `COYOTE_ERROR`, `COYOTE_MCP_AUTH_REQUIRED` (auth failures only)                                                                                                                                                   |
-| `mesh.started`           | This session's [mesh](Mesh) node joined                                                    | `COYOTE_MESH_INSTANCE_ID`, `COYOTE_MESH_DESTINATION`, `COYOTE_MESH_IDENTITY`, `COYOTE_MESH_INTERFACES`                                                                                                                                                         |
+| `mesh.started`           | This session's [mesh](Mesh) node joined                                                    | `COYOTE_MESH_INSTANCE_ID`, `COYOTE_MESH_DESTINATION`, `COYOTE_MESH_IDENTITY`                                                                                                                                                                                   |
 | `mesh.stopped`           | The node left                                                                              | same as `mesh.started`                                                                                                                                                                                                                                         |
 | `mesh.peer.discovered`   | A peer's announce was filed (throttled; see below)                                         | `COYOTE_MESH_PEER_DESTINATION`, `COYOTE_MESH_PEER_IDENTITY`, `COYOTE_MESH_PEER_NAME` (omitted when absent), `COYOTE_MESH_HOPS`, `COYOTE_MESH_PEER_PROTOCOL_VERSION`, `COYOTE_MESH_PEER_COMPATIBLE`, `COYOTE_MESH_FIRST_SEEN`                                   |
 | `mesh.knock.received`    | An untrusted peer whose identity is on the trust list knocked                              | `COYOTE_MESH_PEER_IDENTITY`, `COYOTE_MESH_PEER_DESTINATION`, `COYOTE_MESH_PEER_NAME` (omitted when absent), `COYOTE_MESH_KNOCK_INTRO` (omitted when absent), `COYOTE_MESH_VIA`                                                                                 |
@@ -433,9 +433,6 @@ gets through. No mesh event writes a payload file.
 - `COYOTE_MESH_INSTANCE_ID`: this session's mesh instance id.
 - `COYOTE_MESH_DESTINATION`: the destination hash peers address.
 - `COYOTE_MESH_IDENTITY`: this config dir's identity hash.
-- `COYOTE_MESH_INTERFACES`: `lan`, `private` and/or `public`, comma-joined in config order; the kinds of the interfaces
-  that were connected when `mesh.started` fired (an interface that comes up later refires nothing); `mesh.stopped`
-  reports the kinds connected when the node left.
 
 `mesh.peer.discovered`:
 

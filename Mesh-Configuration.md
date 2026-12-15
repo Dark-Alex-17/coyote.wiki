@@ -20,30 +20,19 @@ mesh:
   announce: true                 # Announce this node so peers can see it (default: true); false = outbound-only, see peers without being seen; also turns the
                                  # automatic propagation sync off (`.mesh messaging sync` still works)
   display_name: null             # Opt-in plaintext label carried in the announce (default: null = nothing but the protocol version is announced)
-  display_name_on_public: false  # Also carry display_name when any interface is type public (default: false; public presence is world-visible)
   about: null                    # One human-written line (up to 200 characters) on what this node's envoy can help with; carried on the status card to trusted
                                  # peers only, never in the announce (default: null = nothing)
   share_session_name: true       # Carry this session's name on the status card to trusted peers only; never in an announce, knock or message, never logged
                                  # (default: true in Coyote; the SCOPE spec's default is off, since a session name may be a project or customer codename)
   person_name: null              # The name you prefer to be called (up to 64 characters), carried on the status card to trusted peers only; never in an
                                  # announce, knock or message, never logged (default: null = no name is sent; display_name is never used in its place)
-  interfaces:                    # Interfaces the node joins. Exactly what is listed here and nothing else; there is no auto-detection and no fallback between
-                                 # types (default: a single local entry, the shared instance of the local rnsd)
-    - type: local                # local = shared-instance client of the host rnsd (Linux/Android: abstract socket @rns/<instance>, default instance `default`;
-                                 # elsewhere TCP 127.0.0.1:<port>, default 37428). Run scripts/mesh-relay.sh once per host to install and start rnsd
-    #   port: 37428              # The shared-instance TCP port where rnsd has no abstract socket (macOS, BSD, Windows); ignored on Linux and Android
-    #   instance: default        # The rnsd instance whose abstract socket @rns/<instance> is dialed on Linux and Android; ignored elsewhere
-    # - type: lan                # lan = link-local only (Reticulum AutoInterface), the no-daemon fallback. Does not cross sbx, WireGuard, Tailscale or
-                                 # OpenVPN; only one process per host can bind it
-                                 # On local or lan, Coyote reads the LAN host count (the `.mesh status` LAN row) from the lan interface or from
-                                 # the local rnsd's interface stats (its config dir found as rnsd finds it), and falls back to hosts heard when it cannot
-    # - type: private            # private = TCP client to a relay your team runs; requires host + port
-    #   host: relay.example.com
-    #   port: 4242
-    # - type: public             # public = same wire shape as private, but the relay is a community node so your presence is world-visible; requires host + port
-    #   host: node.example.com
-    #   port: 4242
-    # Other transports (LoRa/RNode, I2P, UDP, serial) are configured in rnsd and reached through the local rnsd above.
+  rnsd:                          # The local rnsd shared instance the node joins, its only way onto the mesh. Run scripts/mesh-relay.sh once per host
+                                 # to install and start rnsd; LAN, relays, LoRa/RNode, I2P, UDP and serial are all configured in rnsd itself
+    instance: null               # The rnsd instance (default: null = `default`); on Linux and Android the node dials its abstract socket @rns/<instance>
+    port: null                   # The shared instance's loopback TCP port (default: null = the abstract socket on Linux and Android, TCP 37428 elsewhere).
+                                 # Set, the node dials TCP 127.0.0.1:<port> on every platform
+                                 # Coyote reads the LAN host count (the `.mesh status` LAN row) from the local rnsd's interface stats (its config dir
+                                 # found as rnsd finds it), and falls back to hosts heard when it cannot
   brief: auto                    # What the envoy serves to trusted peers (default: auto): auto = status card + session digest + user brief;
                                  # manual = card + user brief only, no model spend; off = card only
   digest_prompt: null            # Prompt used to build the shareable session digest. If null or blank, uses built-in default
@@ -102,11 +91,11 @@ mesh:
 | `enabled`                    | bool                     | `false`          | Joins the mesh when the REPL starts with a session or when you enter one (the `.mesh on --yes` path); validates the block at load and arms the function-calling guard | -                   |
 | `announce`                   | bool                     | `true`           | Announce this node. `false` = outbound-only: see peers without being seen, and no automatic propagation sync   | -                           |
 | `display_name`               | string or null           | `null`           | Plaintext label in the announce and the status card. At most 64 bytes, no control or invisible characters      | at `.mesh on`               |
-| `display_name_on_public`     | bool                     | `false`          | Carry `display_name` in announces even when a `public` interface is configured                                 | -                           |
 | `about`                      | string or null           | `null`           | One human-written line on what this node's envoy can help with; carried on the status card to trusted peers only, never in the announce | <= 200 characters when enabled |
 | `share_session_name`         | bool                     | `true`           | Carry this session's name on the status card to trusted peers only; never in an announce, knock or message, never logged. Coyote shares the session name by default; the SCOPE spec's default is off. See [share_session_name and person_name](#share_session_name-and-person_name) | - |
 | `person_name`                | string or null           | `null`           | The name you prefer to be called, carried on the status card to trusted peers only; `null` = no name is sent (`display_name` is never used in its place) | <= 64 characters when enabled |
-| `interfaces`                 | list                     | `[{type: local}]` | `{type: local, port?, instance?}` (the default: the host rnsd's shared instance, `@rns/<instance>` on Linux and Android, `127.0.0.1:<port>` elsewhere; no host), `{type: private\|public, host, port}` with port 1-65535, or `{type: lan}` (no host or port; the no-daemon fallback) | at parse; count when enabled |
+| `rnsd.instance`              | string or null           | `null`           | The local rnsd shared instance the node joins, its only way onto the mesh; `null` = `default`. With `rnsd.port` unset, the node dials the abstract socket `@rns/<instance>` on Linux and Android | non-blank when enabled |
+| `rnsd.port`                  | port or null             | `null`           | The shared instance's loopback TCP port. Set, the node dials TCP `127.0.0.1:<port>` on every platform; `null` = the abstract socket on Linux and Android, `127.0.0.1:37428` elsewhere | 1 to 65535 when enabled |
 | `brief`                      | `auto`, `manual`, `off`  | `auto`           | What the envoy serves; see [The brief](Mesh#the-brief)                                                         | at parse                    |
 | `digest_prompt`              | string or null           | `null`           | Prompt for the session digest; null or blank uses the built-in prompt                                          | -                           |
 | `brief_model`                | string or null           | `null`           | Model for the digest; null = the session's current model                                                       | -                           |
@@ -133,40 +122,23 @@ mesh:
 | `envoy_memory.ttl_hours`     | hours                    | `168`            | Hours a thread is remembered after its last written exchange                                                   | >= 1 when enabled           |
 | `envoy_memory.prune_unused_after_days` | days or null   | `null`           | Days an instance's whole store may go unused (its envoy neither loading nor saving a thread) before any session that joins the mesh deletes it, at join and once a day after, even with `enabled: false`; `null` keeps only each session's own pruning. See [envoy_memory](#envoy_memory) | >= 1 when set |
 
-`.mesh config show` prints every key as a row of one `key` / `value` table, `about`, `fetch.inline_max_bytes`, `fetch.max_bytes`, `fetch.inbox_dir` and
+`.mesh config show` prints every key as a row of one `key` / `value` table, `about`, `rnsd.instance`, `rnsd.port`, `fetch.inline_max_bytes`, `fetch.max_bytes`, `fetch.inbox_dir` and
 the seven `envoy_memory.*` keys included; `digest_prompt` shows `default` or `custom` (the prompt body is never printed) and a zero cost ceiling shows
 `0 (off)`; a zero sync interval shows `0 (manual)`, and one made inert by `announce: false` shows
 `300 (off: announce is false)`. With the node on, an `envoy memory` row follows the node facts: `off`, or how many
 conversations of how many identities this instance's store holds.
 
-Unknown keys inside `mesh:` are ignored, like unknown keys elsewhere in `config.yaml`. Interface entries are the
-exception: an unknown key inside one is refused.
+Unknown keys inside `mesh:` are ignored, like unknown keys elsewhere in `config.yaml`.
 
 ## Validation
 
-Interface entries are checked whenever the config is parsed, `enabled` or not:
-
-| Input                                     | Error                                                                                                                                            |
-|-------------------------------------------|--------------------------------------------------------------------------------------------------------------------------------------------------|
-| `type: lan` with `host` or `port`         | `type 'lan' takes no host or port; use 'private' or 'public' to attach to a relay`                                                               |
-| `type: local` with `host`                 | `type 'local' takes no host; use port and instance to pick the local rnsd`                                                                       |
-| `type: local` with a blank `instance`     | `type 'local' requires a non-empty instance when one is given`                                                                                   |
-| `instance` on any other `type`            | `type 'private' takes no instance; only type 'local' names an rnsd instance`                                                                     |
-| `type: private` or `public` missing one   | `type 'private' requires both host and port`                                                                                                     |
-| blank `host`                              | `type 'private' requires a non-empty host`                                                                                                       |
-| `port: 0`                                 | `port 0 is out of range; use 1-65535`                                                                                                            |
-| `type: auto`                              | `type 'auto' was removed and is no longer valid; use 'lan' for link-local discovery (the likely intent), or 'private'/'public' with host and port for a relay` |
-| any other `type`                          | `unknown type '<other>'; valid values are lan, local, private, public`                                                                           |
-| a bare string instead of a mapping        | `a mapping like {type: local}, {type: lan} or {type: private, host: relay.example.com, port: 4242}`                                              |
-
-The rest is checked only when `enabled` is true: at load, at `.mesh on`, and at node start:
+The block is checked only when `enabled` is true: at load, at `.mesh on`, and at node start:
 
 | Condition                                | Error                                                                                                                       |
 |------------------------------------------|-----------------------------------------------------------------------------------------------------------------------------|
 | `function_calling_support: false`        | see [Function calling](#function-calling)                                                                                   |
-| `interfaces: []`                         | `mesh.interfaces is empty; list at least one interface (the default is a single {type: local} entry, the local rnsd)`                       |
-| two `lan` entries                        | `mesh.interfaces lists lan more than once; only one lan interface can be bound per process`                                 |
-| two `local` entries                      | `mesh.interfaces lists local more than once; only one shared-instance client can be attached per process`                   |
+| `rnsd.port: 0`                           | `mesh.rnsd.port 0 is out of range; use 1-65535`                                                                             |
+| a blank `rnsd.instance`                  | `mesh.rnsd.instance is blank; name the rnsd instance or leave it unset for the default`                                     |
 | `knock_retention_hours: 0`               | `mesh.knock_retention_hours is 0, which is out of range; use 1 or more`                                                     |
 | a negative or non-finite cost ceiling    | `mesh.peer_max_cost_usd_per_hour is <value>, which is out of range; use 0 (no ceiling) or a positive amount`                |
 | `request_timeout_secs` under 15 or over 31536000 | `mesh.request_timeout_secs is <value>, which is out of range; use 15 (the shortest built-in deadline, which this key raises but never lowers) to 31536000 (one year), or null to keep each path's built-in deadline` |
@@ -404,11 +376,11 @@ once instead of waiting for each. A listing (`.mesh people list`, `mesh__peers`)
 the paths it already holds, up to 32 per listing, waiting up to 2 s in total for all of them, and asks the same
 path again at most once every 20 s; a peer rnsd holds no path to is reported unreachable at once.
 
-## `display_name_on_public`
+## `display_name`
 
-The gate is announce-only and all-or-nothing across interfaces: when any entry is `public`, the display name is
-withheld from every announce, `lan` and `private` included, unless `display_name_on_public` is true. The status card
-still carries the name to trusted peers either way, because it reaches trusted destinations and nobody else.
+When `display_name` is set, every announce carries it, so anyone who hears the node's announces reads it, including
+through a public relay rnsd connects to. Leave it `null` where that matters. The status card carries the name to
+trusted peers either way, because it reaches trusted destinations and nobody else.
 
 ## `share_session_name` and `person_name`
 

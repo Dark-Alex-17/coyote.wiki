@@ -261,20 +261,17 @@ Under brief mode manual the brief row drops the digest; under off it reads
 With `announce: false` the first line reads `announce: nothing until you contact a session (announce: false)` and the
 sync line `propagation sync: off (announce: false); .mesh messaging sync runs one`; with `propagation_sync_interval_secs: 0`
 it reads `propagation sync: off (propagation_sync_interval_secs: 0); .mesh messaging sync runs one`. A display
-name shows as `display name: '<name>' on lan and private interfaces; withheld on public ones`, or
-`display name: '<name>', on every interface including public ones` with `display_name_on_public: true`. When the
+name shows as `display name: '<name>', in every announce`. When the
 share rules resolve to any file, a line
 `` `files: N path(s) are shared with trusted sessions (`.mesh files list`)` `` follows (`at least N` or `1000 or more` when the
 count stopped early). `--fresh` adds
 `fresh id: this session gets a new mesh id and address; whoever trusted the old address must trust the new one`.
-The `local` rnsd is announced to `everyone reachable through this host's rnsd`, a `private` interface to `the nodes joined
-to that relay`, and a `public` one to `anyone on the internet who reaches that relay`.
+The `To whom:` row names the local rnsd and its audience, `everyone reachable through this host's rnsd`.
 
-The question depends on the interfaces. Without a public one:
-`Join the mesh on 1 interface(s), visible to everyone there?`. With one:
+The question names the local rnsd:
 
 ```text
-Your session will be WORLD-VISIBLE through public node.example.com:4242 (world-visible): anyone reaching that relay can see its announce and ask you to trust them. Join anyway?
+Join the mesh through the local rnsd at 127.0.0.1:37428, visible to everyone it reaches?
 ```
 
 Declining prints `Mesh stays off.`. On success one line follows the preview:
@@ -295,66 +292,31 @@ Trusted your own user <id8> as "this node", so your other sessions on this confi
 
 A fresh config dir gets the grant with its first key and prints nothing about it.
 
-Each configured interface that did not come up is reported after the
-joined line with one line on stderr, in one of the first seven shapes (a loopback relay, `lan`, any other relay, a `local`
-rnsd the node could not attach to, a `local` rnsd whose client's last dial found no rnsd at the endpoint, a `local`
-rnsd whose client's last dial failed another way, a `local` rnsd whose client has neither connected nor failed a dial
-yet); the eighth is the state a lost rnsd leaves on the `.mesh config show` row (`lost, retrying: <reason>`), which `.mesh on`
+When the local rnsd is not connected yet, that is reported after the
+joined line with one line on stderr, in one of the first three shapes (the client's last dial found no rnsd at the
+endpoint, the last dial failed another way, the client has neither connected nor failed a dial
+yet); the fourth is the state a lost rnsd leaves on the `.mesh config show` row (`lost, retrying: <reason>`), which `.mesh on`
 prints only when rnsd drops between the start and the warnings:
 
 ```text
-WARNING: <label> is unreachable (<reason>); sessions on this machine cannot reach each other until a local Reticulum daemon (rnsd) is listening there.
-WARNING: lan is unreachable (<reason>); sessions on this link-local segment are out of reach.
-WARNING: <label> is unreachable (<reason>); sessions behind that relay are out of reach.
-WARNING: <label> is unreachable (<reason>); sessions on this machine cannot reach each other until that is fixed (start rnsd or fix mesh.interfaces) and the mesh is restarted with `.mesh off`, then `.mesh on`.
 WARNING: <label> is not reachable yet: <reason>; start the local rnsd (`rnsd`), and `.mesh config show` shows when it connects
 WARNING: <label> is not reachable yet: <reason>; the transport keeps redialing it, and `.mesh config show` shows when it connects
 WARNING: <label> has not finished connecting; mesh traffic through it waits until it does
 WARNING: <label> lost its connection: <reason>; the transport is redialing it, and `.mesh config show` shows when it reconnects
 ```
 
-A `local` rnsd the node could not attach to (the attach failed, or its client stopped reporting before it connected;
-a down rnsd reads `not reachable yet` instead) is not retried: once the cause is fixed, `.mesh off`, then `.mesh on`,
-attaches it. Which of the two `not reachable yet` lines a dialing `local` rnsd gets follows the kind of its
+Which of the two `not reachable yet` lines a dialing rnsd client gets follows the kind of its
 last dial failure: `nothing is listening at <endpoint>` or `no rnsd socket at <endpoint>` means no rnsd runs there, so
 the line asks you to start it; `rnsd did not answer` or an I/O error is left to the client, which redials every 2 s.
 
-When none came up, `.mesh on` fails with the first interface's failure text:
+When the node cannot attach to the local rnsd at all, `.mesh on` fails with:
 
 ```text
-Mesh relay <endpoint> (type: <kind>) is unreachable: <reason>. This session cannot join the mesh until that relay is reachable; fix mesh.interfaces or the relay.
+Local rnsd at <endpoint> is not reachable: <reason>. This session cannot join the mesh until rnsd's shared instance answers there; start rnsd or fix mesh.rnsd.
 ```
 
-or, for a `local` rnsd:
-
-```text
-Local rnsd at <endpoint> (type: local) is not reachable: <reason>. This session cannot join the mesh until rnsd's shared instance answers there; start rnsd or fix mesh.interfaces.
-```
-
-and, when every configured interface is a loopback relay, the hint is appended (never to the `local` refusal, which already names its one fix):
-
-```text
- Nothing is listening on <endpoint>. The default configuration expects a local Reticulum daemon (rnsd) there. Run scripts/mesh-relay.sh, or use type: lan to join the LAN without one; see Mesh-Deployment.
-```
-
-The failure text for a `lan` entry that cannot bind is:
-
-```text
-Failed to bind the mesh lan interface: <err>. Another process may hold the discovery port; remove the lan entry from mesh.interfaces or stop that process. Two Coyote sessions on one host need a local relay; see Mesh-Deployment.
-```
-
-A relay that comes up later prints the idle line `[mesh] <label> connected`; one that reconnects after a restart
-prints `[mesh] <label> reconnected; announced`, even when the node announced less than five minutes earlier: the
-restarted relay has no path to your session until it announces again. After more than four reconnects within an hour
-the line is
-`[mesh] <label> reconnected again (more than 4 times this hour), so this session waits for its next heartbeat, within about an hour, to announce; .mesh off then .mesh on announces now`
-and nothing is sent. When that announce fails the line is
-`[mesh] <label> reconnected, but announcing over it failed; the next heartbeat will announce this session (details in the log).`
-(the cause is logged as a warning), and a node with `mesh.announce` off prints
-``[mesh] <label> reconnected; this session does not announce, so nothing was sent over it. To announce, set `mesh.announce` to true in the config and restart Coyote.``
-The connection to the relay need not drop for a session to need announcing again: when one of a `local` rnsd's
-upstream TCP connections comes back online (or one of the upstreams of the rnsd a `private` interface on this host dials), or this
-host's network changes, the line is
+A session needs announcing again when one of the local rnsd's
+upstream TCP connections comes back online, or this host's network changes; the line is
 `[mesh:relay] <interface> reconnected upstream; announced so other sessions can find this one again` or
 `[mesh:relay] This host's network changed; announced so other sessions can find this one again`.
 One network switch that brings several upstreams back is one transition and one line.

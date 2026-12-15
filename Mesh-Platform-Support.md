@@ -40,7 +40,7 @@ Default directories on Windows: the config dir is `%APPDATA%\coyote`, so the key
 
 The mesh runs over Reticulum, a networking stack that gives every participant a cryptographic identity. The usual way
 to run it is one daemon per machine that owns the network interfaces: `rnsd`, a small background program that lets
-several programs on one machine share them. The default `mesh.interfaces` attaches to that daemon's shared instance
+several programs on one machine share them. Coyote joins the mesh only through that daemon's shared instance
 (`local rnsd at 127.0.0.1:37428`; on Linux and Android the abstract socket `@rns/default`), the machine itself;
 [Mesh Deployment](Mesh-Deployment#setting-up-rnsd) has what the setup script writes. Per platform:
 
@@ -89,7 +89,7 @@ machines through joining, trusting, messaging, a knock and a key rotation, and s
   another host with the `scripts/mesh-relay.sh` config and `listen_ip = 0.0.0.0` on its TCP server interface
   ([Setting up rnsd](Mesh-Deployment#setting-up-rnsd) quotes the `[[Coyote Sessions]]` stanza to edit; the relay
   authenticates nobody: keep 4242 firewalled to W1 and W2). Each machine's rnsd then dials it with
-  `-Relay <relay>:4242`, or Coyote dials it directly with `host: <relay>` in place of its own daemon
+  `-Relay <relay>:4242`; Coyote itself always attaches to its own machine's rnsd
   ([Running without rnsd](Mesh-Deployment#running-without-rnsd)).
 - Coyote on both, each with a `config.yaml` carrying `function_calling_support: true` and:
 
@@ -98,8 +98,6 @@ machines through joining, trusting, messaging, a knock and a key rotation, and s
     enabled: true    # the REPL joins at start when a session is open; started without --session it prints the no-session refusal and step 2 joins
     announce: true
     display_name: w1          # w2 on the other machine
-    interfaces:
-      - type: local           # or type: private with host: <relay>, port: 4242 for the alternative
   ```
 
   The display name is what the knock line in step 10 quotes and what `.mesh people list` shows in place of a hash.
@@ -117,8 +115,7 @@ machines through joining, trusting, messaging, a knock and a key rotation, and s
    `Joined the mesh as you / w1 (<dest8>); .mesh help shows the commands and what they mean.`, and `.mesh config show`
    lists the `user hash`, `session hash`, `session id` and interface rows.
    `%APPDATA%\coyote\mesh\identity.key` exists and `icacls` on it shows a single entry for your user with `(F)` and
-   nothing inherited. No FAT32/exFAT warning on NTFS. Hook log: `mesh.started` with
-   `COYOTE_MESH_INTERFACES=local`.
+   nothing inherited. No FAT32/exFAT warning on NTFS. Hook log: `mesh.started`.
 3. W2: the same with `.session w2`.
    Expect: within a few seconds `.mesh people list` on W1 lists `w2` with trust `untrusted`. W2 does not list W1 yet: the
    relay does not replay W1's announce (the periodic "I am here" broadcast by which nodes learn of each other), and
