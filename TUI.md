@@ -45,8 +45,8 @@ From top to bottom, the screen has five parts:
 * **Status row.** While a turn runs, a spinner and what Coyote is doing: `Working . <time> . <tool>` while a tool
   runs, `Thinking for <time>` while the model reasons, and `Esc to interrupt`. Times here, on rows and in the
   transcript view count whole seconds: `42s`, `1m 3s`, `2h 36m 5s`. Between turns the row lists the keys for the
-  panels, `? = keys  Alt+T = tasks  Alt+S = threads  Ctrl+X = todo`, and with text in the composer (where `?` just
-  types a question mark) it leaves out the first one: `Alt+T = tasks  Alt+S = threads  Ctrl+X = todo`. While Coyote
+  panels, `? = keys  Alt+T = tasks  Alt+S = threads  Alt+X = todo`, and with text in the composer (where `?` just
+  types a question mark) it leaves out the first one: `Alt+T = tasks  Alt+S = threads  Alt+X = todo`. While Coyote
   shuts down it reads `Leaving...`.
 * **Composer.** The box you type in. A band above it shows whatever is open: your [queued lines](#queued-input), the
   [command palette](#command-palette), [history search](#history-search) or the [rewind](#rewind) picker. When a tool
