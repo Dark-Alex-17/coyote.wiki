@@ -292,6 +292,14 @@ It opens over the transcript, with the composer and footer still in view. Scroll
 only on its own: `.keys` with anything after it is handled like any other line. If you have a macro named `keys`
 enabled, `.keys` runs the macro instead, and `?` still opens the key help.
 
+## Command hints
+
+A command whose job a TUI screen also does ends its output with one dim tip naming the key for that screen. After
+`.info todo` it reads `Tip: Alt+X opens the todo pop-up.` The tip only points: the command does what it always did.
+It shows on every successful run, the empty list included, and not when the command fails. It is drawn on screen
+only; the REPL never prints it and the model never sees it. Set `tui_command_hints: false` (or run
+`.set tui_command_hints false`) to hide it.
+
 # Composer
 
 The composer takes a prompt or a REPL command, just like the REPL prompt, and shares the REPL's input history (when
@@ -377,6 +385,7 @@ straight away, as usual.
 | `.help`              | At once   |                                                |
 | `.keys`              | At once   |                                                |
 | `.threads`           | At once   |                                                |
+| `.notifications`     | At once   |                                                |
 | `.info`              | At once   |                                                |
 | `.info role`         | At once   |                                                |
 | `.info session`      | At once   |                                                |
@@ -385,6 +394,7 @@ straight away, as usual.
 | `.info tools`        | At once   |                                                |
 | `.info todo`         | At once   |                                                |
 | `.info mcp-server`   | At once   |                                                |
+| `.cost`              | At once   |                                                |
 | `.edit config`       | At once   |                                                |
 | `.edit mcp-config`   | At once   |                                                |
 | `.edit agent-config` | At once   |                                                |
@@ -480,6 +490,8 @@ straight away, as usual.
 | `.vault update`      | Queued    | asks questions while it runs                   |
 | `.vault delete`      | Queued    | asks questions while it runs                   |
 | `.vault list`        | Queued    | asks questions while it runs                   |
+| `.client`            | Queued    | asks questions while it runs                   |
+| `.client add`        | Queued    | asks questions while it runs                   |
 | `.install`           | Queued    | asks questions while it runs                   |
 | `.uninstall`         | Queued    | asks questions while it runs                   |
 | `.update`            | Queued    | asks questions while it runs                   |
@@ -745,7 +757,7 @@ never write into the transcript.
   is. While notifications are unread, the status row also lists `Alt+A = notifications`.
 * **Muting.** `Alt+Z` stops the toasts for the rest of the run; notifications still arrive and the footer adds
   `(muted)` after the count. Notifications that arrive while muted do not pop up later when you unmute.
-* **The list.** `Alt+A` opens every notification, newest first: unread ones in bold, a dot on the ones that need
+* **The list.** `Alt+A` or `.notifications` opens every notification, newest first: unread ones in bold, a dot on the ones that need
   you. Opening the list marks what it shows as read. `d` dismisses the highlighted one and `D` dismisses all of them.
 * **One notification.** `Enter` opens the highlighted notification in full, rendered as markdown; long ones scroll,
   and the top border shows which lines are in view (`1-7/17`). On a terminal 100 columns wide or more it opens in a
@@ -754,6 +766,9 @@ never write into the transcript.
   `c` puts the answering command (`.mesh envoy answer <id> ""`) in the composer with the cursor between the quotes;
   nothing runs until you press `Enter`. `Esc` closes the notification and leaves you on the list; `Esc` again closes
   the list.
+
+`.notifications` follows your command prefix, only works in the TUI and only on its own, opens the list during a turn
+too, and an enabled macro named `notifications` wins over it.
 
 Notifications are saved with the session, next to its [todo list](TODO-System), and come back when you resume it.
 A notification arriving does not count as a change to the session, so it never brings up the save question on its
@@ -817,10 +832,12 @@ it up again, `Session saved: <name> (resume: coyote -s <name>)` (with `-a <agent
 | `ui`                    | `null`  | Which shell starts for an interactive run: `tui` or `repl`; `null` = the TUI on a terminal |
 | `tui_chart_height`      | `12`    | Rows a `` ```chart `` block takes, from 6 to 30; a chart's own `height` overrides it |
 | `tui_chart_hint`        | `false` | When `true`, the TUI tells the model in your conversation that it can draw charts with a `` ```chart `` block |
+| `tui_command_hints`     | `true`  | Ends a command's output with a dim tip naming the key for the screen that does the same job (see [Command hints](#command-hints)); never sent to the model |
 | `tui_composer_markdown` | `true`  | Colors the markdown in your draft as you type it; the marks stay visible, just dimmed (see [Composer](#composer)) |
 
-`tui_chart_height`, `tui_chart_hint` and `tui_composer_markdown` can also be set with the `COYOTE_TUI_CHART_HEIGHT`,
-`COYOTE_TUI_CHART_HINT` and `COYOTE_TUI_COMPOSER_MARKDOWN` environment variables. The other appearance settings
+`tui_chart_height`, `tui_chart_hint`, `tui_command_hints` and `tui_composer_markdown` can also be set with the
+`COYOTE_TUI_CHART_HEIGHT`, `COYOTE_TUI_CHART_HINT`, `COYOTE_TUI_COMMAND_HINTS` and `COYOTE_TUI_COMPOSER_MARKDOWN`
+environment variables. The other appearance settings
 (`highlight`, `theme`, `wrap`, `wrap_code`) apply as in the REPL.
 
 # Color
