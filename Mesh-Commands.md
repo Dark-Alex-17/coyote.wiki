@@ -457,8 +457,7 @@ post or a sync with a propagation node gets the same recovery; its stale line na
 A session of yours on this computer that has ended (its row reads `you / <session> (ended)`, as after the process was
 killed) is not asked at all, by its name or by its hash, since its process is gone even while a relay still holds its
 path: `<user> / <session> ended (its process on this computer is gone), so it cannot answer; .mesh people list shows your running sessions.`
-The answer to a path request is not a sighting: `last seen` in `.mesh people list` moves only on an announce the peer sent on its own. When a path answer brings an announce first, the plain copy of that same announce that arrives after it still
-counts once.
+The answer to a path request is not a sighting: `last seen` in `.mesh people list` moves only on an announce the peer sent on its own.
 A peer that knows you but has not trusted this session refuses the request, and the line says
 which side has to act (`<name>` is the peer's announced display name, in quotes with any quote inside it turned into
 an apostrophe, and a peer without one is named by `<dest8>` alone; `<hash>` is your own session hash, the one
