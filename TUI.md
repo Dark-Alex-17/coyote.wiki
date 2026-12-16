@@ -333,6 +333,16 @@ A held prompt does not stop a tool that is running; the model gets it when the t
 the model is waiting on background work (`agent__collect`, `agent__wait`, `job__collect` or `job__wait`): your line
 ends the wait straight away, and the agents and jobs keep running for the model to collect later.
 
+The model answers a held prompt you can see. Some models otherwise reply only in their thinking, which you never see,
+and carry straight on with their tools. So the request right after the model picks up your line doesn't let it call
+tools: its reply shows in the transcript as a normal reply, and then it carries on with the turn. This costs one extra
+request each time the model picks up held lines.
+
+Some providers have no way to turn tools off for a single request, Amazon Bedrock among them. There, if the model keeps
+working without writing a reply, Coyote reminds it that your line is still unanswered, up to two times. You can choose
+the reminders for any model with [`no_tool_choice_none`](Clients#model-settings), for example if its provider rejects
+the request that turns tools off.
+
 * `Esc` interrupts the turn, stopping a running tool, and sends your held lines straight away as the next turn. A
   line you type while the turn is still stopping joins them.
 * `Ctrl+C`, or quitting, interrupts the turn and drops every held line, with `Dropped <n> queued line(s)`.
@@ -659,8 +669,8 @@ The picker goes back only as far as the last macro turn or session command (`.se
 `Rewind stops at the last session command`.
 
 A line you sent mid-turn counts as its own exchange for `.undo`: the first `.undo` removes just that line and what
-followed it, and puts the line back in the composer; the next one removes the prompt. The rewind picker doesn't list
-such lines; choosing the prompt above one removes both.
+followed it, the model's reply to it included, and puts the line back in the composer; the next one removes the
+prompt. The rewind picker doesn't list such lines; choosing the prompt above one removes both.
 
 ![A session: one exchange taken back with .undo, two more rewound with Esc Esc, then .exit session asking to save](./images/tui/sessions.gif)
 
