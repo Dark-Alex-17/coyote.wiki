@@ -333,15 +333,15 @@ A held prompt does not stop a tool that is running; the model gets it when the t
 the model is waiting on background work (`agent__collect`, `agent__wait`, `job__collect` or `job__wait`): your line
 ends the wait straight away, and the agents and jobs keep running for the model to collect later.
 
-The model answers a held prompt you can see. Some models otherwise reply only in their thinking, which you never see,
-and carry straight on with their tools. So the request right after the model picks up your line doesn't let it call
-tools: its reply shows in the transcript as a normal reply, and then it carries on with the turn. This costs one extra
-request each time the model picks up held lines.
+The model should answer a held prompt in a reply you can see. If it keeps working without writing one, Coyote reminds
+it that your line is still unanswered, up to two times.
 
-Some providers have no way to turn tools off for a single request, Amazon Bedrock among them. There, if the model keeps
-working without writing a reply, Coyote reminds it that your line is still unanswered, up to two times. You can choose
-the reminders for any model with [`no_tool_choice_none`](Clients#model-settings), for example if its provider rejects
-the request that turns tools off.
+Claude models often reply only in their thinking, which you never see, and carry straight on with their tools. So for
+Claude through the `claude` client or Vertex AI, the request right after the model picks up your line doesn't let it
+call tools: its reply shows in the transcript as a normal reply, and then it carries on with the turn. This costs one
+extra request each time the model picks up held lines. Claude through Amazon Bedrock gets the reminders instead,
+because Bedrock can't turn tools off for a single request. You can turn this on or off for any model with
+[`force_mid_turn_reply`](Clients#model-settings).
 
 * `Esc` interrupts the turn, stopping a running tool, and sends your held lines straight away as the next turn. A
   line you type while the turn is still stopping joins them.
