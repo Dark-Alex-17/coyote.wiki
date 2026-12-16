@@ -522,8 +522,8 @@ dial met) or `lost, retrying: <reason>` (the connection ended after the node att
 
 ## Running without rnsd
 
-Coyote does not join without rnsd: the shared instance is its only way onto the mesh, and an old `mesh.interfaces`
-key in `config.yaml` is ignored. A team relay, a community node or a LAN reach all go into rnsd's config, as under
+Coyote does not join without rnsd: the shared instance is its only way onto the mesh. A team relay, a community node
+or a LAN reach all go into rnsd's config, as under
 [The ladder](#the-ladder). When rnsd's shared instance answers on a loopback TCP port other than the default, set
 `mesh.rnsd.port` to it.
 
