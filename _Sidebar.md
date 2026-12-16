@@ -65,6 +65,13 @@
   - [The Six Tools](Background-Jobs#the-six-tools)
   - [Push Notifications](Background-Jobs#push-notifications)
   - [Configuration](Background-Jobs#configuration)
+- [Runs](Runs)
+  - [Submitting a Run](Runs#submitting-a-run)
+  - [Watching Runs](Runs#watching-runs)
+  - [Controlling Runs](Runs#controlling-runs)
+  - [Groups](Runs#groups)
+  - [The Runs Screen](Runs#the-runs-screen)
+  - [Configuration](Runs#configuration)
 
 ## Knowledge & Automation
 - [Memory](Memory)
@@ -85,6 +92,7 @@
   - [Configuration](Hooks#configuration)
   - [Event Catalog](Hooks#event-catalog)
   - [Mesh Events](Hooks#mesh-events)
+  - [Run Events](Hooks#run-events)
   - [The Payload File](Hooks#the-payload-file-tool-events-only)
   - [Recipes](Hooks#recipes)
 - [Roles](Roles)
