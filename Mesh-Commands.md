@@ -376,8 +376,14 @@ and `session` your own names for a session go by.
 
 The card is followed by one line, `envoy memory: off` or `envoy memory: N conversations, M users`, the same
 text as the `.mesh config show` row, counting this instance's store alone.
-When a `lan` interface or the local rnsd's AutoInterface can be read, one more line follows,
-`LAN: N hosts reachable` (`LAN: 1 host reachable`), the other hosts those LAN interfaces reach together, the count
+Then comes the local rnsd's line, its endpoint (`127.0.0.1:37428`, or `@rns/default` on Linux and Android) and its
+state in the words of the `.mesh config show` `rnsd` row: `rnsd: <endpoint> connected`,
+`rnsd: <endpoint> connecting` (the client has not connected and no dial has failed yet),
+`rnsd: <endpoint> not running, retrying: <reason>` (the last dial found no rnsd there),
+`rnsd: <endpoint> connecting, retrying: <reason>` (the last dial failed another way) or
+`rnsd: <endpoint> lost, retrying: <reason>` (the connection ended after the node attached).
+When the local rnsd's AutoInterface can be read, one more line follows,
+`LAN: N hosts reachable` (`LAN: 1 host reachable`), the other hosts that AutoInterface reaches, the count
 `rnstatus` prints as `Peers : N reachable`; see
 [When the LAN is silent](Mesh-Deployment#when-the-lan-is-silent).
 
@@ -1618,15 +1624,10 @@ The bare form works with the node off, when the line `mesh: off - .mesh on joins
 `key` / `value` table: every `mesh:` key with the value in effect (`digest_prompt` shows `default` or `custom`, a
 zero cost ceiling shows `0 (off)`; the `about`, `fetch.inline_max_bytes`, `fetch.max_bytes`, `fetch.inbox_dir` and
 the six `envoy_memory.*` rows are among them), then a `reach` row, then, with the node on, the node facts. The
-`reach` row sums up who the interfaces can reach, the connected interfaces while the node is on (an unreachable
-one, retrying or not, does not count; with none connected the row reads
-`nothing reachable yet (every interface is unreachable or still retrying; the interface rows below say which)`)
-and the configured ones while it is off: `this link-local segment only` (`lan` alone),
-`via rnsd at 127.0.0.1:37428 - rnstatus shows what it reaches` (the `local` rnsd, or every private relay is on this
-host's loopback, so it is the local daemon and only its own `rnstatus` knows what lies beyond it),
-`the configured relay relay.example:4242 and the sessions it reaches` (a relay elsewhere; several list as
-`the configured relays a, b and the sessions they reach`), `world-visible via a public community interface`, or
-that text plus `, plus the configured relay and the sessions it reaches`. The node facts, shown here without the
+`reach` row reads `via rnsd at 127.0.0.1:37428 - rnstatus shows what it reaches`: the node reaches as far as the
+local rnsd does, and only its own `rnstatus` knows what lies beyond it. With the node off it names the rnsd
+`mesh.rnsd` resolves to; with the node on, the rnsd it is connected to, and while that rnsd is not connected the row
+reads `nothing reachable yet (the local rnsd is not connected; the rnsd row below says why)`. The node facts, shown here without the
 settings rows above them in the same table, look like this:
 
 | key | value |
@@ -1634,24 +1635,24 @@ settings rows above them in the same table, look like this:
 | user hash | `<user hash>` |
 | session hash | `<session hash>` |
 | session id | `<session id>` |
-| interfaces[0] | `local rnsd at 127.0.0.1:37428  connected` |
+| rnsd | `127.0.0.1:37428  connected` |
 | joined | `<age>` |
 | last announce | `<age> (next in <span>)` |
 | envoy memory | 0 conversations, 0 users |
 | propagation_nodes | none heard yet |
 
-While the node is on, the `interfaces[i]  <label>  <state>` rows replace the config block's `interfaces[i]` rows, one
-per configured interface; the state is `connected`, `unreachable, retrying: <reason>` (a TCP relay, retried every
-5 s), `unreachable: <reason>` (a `lan` bind failure or a `local` rnsd the node could not attach to; neither is
-retried, and the `local` one attaches after `.mesh off`, then `.mesh on`), `connecting` (the `local` rnsd's client has not
-connected and no dial has failed yet), `connecting, retrying: <reason>` (the `local` rnsd's client's last dial failed
-and it redials every 2 s; `<reason>` is `nothing is listening at <endpoint>`, `no rnsd socket at <endpoint>` or
-`rnsd did not answer`, or the I/O error the dial met) or
-`lost, retrying: <reason>` (the `local` rnsd's connection ended after the node attached; the transport redials it;
+While the node is on, the `rnsd  <endpoint>  <state>` row shows the local rnsd the node joined through, its endpoint
+(`127.0.0.1:37428`, or the abstract socket `@rns/default` on Linux and Android) and its state, in the same words
+as the `.mesh status` line: `connected`, `connecting` (the client has not connected and no dial has failed yet),
+`not running, retrying: <reason>` (the client's last dial found no rnsd there, `<reason>` being
+`nothing is listening at <endpoint>` or `no rnsd socket at <endpoint>`, and it redials every 2 s),
+`connecting, retrying: <reason>` (the client's last dial failed another way, `rnsd did not answer` or the I/O error
+the dial met, and it redials every 2 s) or
+`lost, retrying: <reason>` (the connection ended after the node attached; the transport redials it;
 `<reason>` is `rnsd closed the socket`, `the connection was reset`, `the connection timed out`, the I/O error, or
 `the connection ended` when the client names no cause).
-With the node off the config rows are shown instead: `interfaces[i]  local rnsd at 127.0.0.1:37428` (on Linux and
-Android the abstract socket, `local rnsd at @rns/default`), `private host:port`, `lan` or `public host:port (world-visible)`.
+With the node off there is no `rnsd` row; the `rnsd.instance` and `rnsd.port` settings rows say which rnsd the node
+would join.
 
 `joined` is how long ago your session joined (`12m ago`). `last announce` is how long ago your session last sent an
 announce of any kind (the start announce, a connect or reconnect, or the hourly heartbeat) and how long until the

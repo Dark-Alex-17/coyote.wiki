@@ -302,8 +302,8 @@ on it,
 ```
 
 and `.mesh people list` lists nobody on both. Coyote reads the same count `rnstatus`
-prints: from its own `lan` interface, and over the local rnsd's stats listener for the AutoInterfaces of a `local`
-rnsd (it finds rnsd's config where rnsd does: `/etc/reticulum`, then `~/.config/reticulum`, then `~/.reticulum`, and
+prints, over the local rnsd's stats listener for its AutoInterfaces
+(it finds rnsd's config where rnsd does: `/etc/reticulum`, then `~/.config/reticulum`, then `~/.reticulum`, and
 uses its `rpc_key` or the key rnsd derives from its transport identity). `.mesh status` shows it as
 `LAN: N hosts reachable`. Coyote never raises this on its own: a session doing its own work alone sees nothing. Only
 when you ask for something that comes back empty, `.mesh people list` with nobody in it or a name that resolves to
@@ -311,10 +311,10 @@ nobody, does the answer carry, in place of the empty list or on its own line aft
 `No one heard yet. If another host on your network should be here, many Wi-Fi routers block the multicast Coyote uses to find them; a TCP relay works instead`
 and a link here. It is left out when the session already reaches the mesh another way: when it knows peers, that is
 any row in its peer table heard within the last three hourly announces (about three hours), the rows kept from an
-earlier run included; or when it sits on a relay, that is a `private` or `public` interface of its own is connected,
-or the local rnsd reports a `TCPClientInterface` online (the `--relay` stanza below). A relay that is configured but
-not connected does not count. It is also left out of a session with no LAN to be silent: one with neither a `lan`
-interface nor a `local` rnsd running an AutoInterface, on relays alone. A session with an empty peer table on a
+earlier run included; or when it sits on a relay, that is when the local rnsd reports a `TCPClientInterface` online (the
+`--relay` stanza below). A relay that is configured but
+not connected does not count. It is also left out of a session with no LAN to be silent: one whose local rnsd runs
+no AutoInterface, on relays alone. A session with an empty peer table on a
 LAN-only rnsd, with no relay up, still gets the sentence when it asks.
 
 The cause is usually the network, not Reticulum: AutoInterface finds peers with IPv6 link-local multicast (UDP
@@ -395,8 +395,8 @@ Call the laptops A and B; every step runs on both unless it names one.
    Joined the mesh as you / <session> (<dest8>); .mesh help shows the commands and what they mean.
    ```
 
-   `.mesh config show` lists your whole user hash, session hash and session id and the interfaces that came up
-   (`local rnsd at 127.0.0.1:37428  connected`; on Linux and Android `local rnsd at @rns/default`, the abstract socket,
+   `.mesh config show` lists your whole user hash, session hash and session id and the local rnsd's `rnsd` row
+   (`127.0.0.1:37428  connected`; on Linux and Android `@rns/default`, the abstract socket,
    in place of the address). Started without `--session`, it prints `Mesh needs a session: ...` instead; `.session a` then joins by
    itself with the same notice and block. `.mesh off` keeps the mesh off for the rest of the run (`.mesh on` joins
    again), and `.exit session` leaves the mesh, which the next `.session` joins again. A `WARNING:` line after the
@@ -512,11 +512,14 @@ When the node cannot attach at all, `.mesh on` fails with:
 Local rnsd at <endpoint> is not reachable: <reason>. This session cannot join the mesh until rnsd's shared instance answers there; start rnsd or fix mesh.rnsd.
 ```
 
-`.mesh config show` while the node is on lists the shared instance as the node block's `interfaces[0]` row:
-`interfaces[0]  <label>  connected`, `connecting` (the client has not connected and no dial has failed yet),
-`connecting, retrying: <reason>` (the client's last dial failed and it redials every 2 s; `<reason>` is
-`nothing is listening at <endpoint>`, `no rnsd socket at <endpoint>` or `rnsd did not answer`, or the I/O error the
-dial met) or `lost, retrying: <reason>` (the connection ended after the node attached; the transport redials it;
+`.mesh config show` while the node is on lists the shared instance as the node block's `rnsd` row, and
+`.mesh status` prints the same state as `rnsd: <endpoint> <state>`:
+`rnsd  <endpoint>  connected`, `connecting` (the client has not connected and no dial has failed yet),
+`not running, retrying: <reason>` (the client's last dial found no rnsd there and it redials every 2 s; `<reason>` is
+`nothing is listening at <endpoint>` or `no rnsd socket at <endpoint>`),
+`connecting, retrying: <reason>` (the client's last dial failed another way and it redials every 2 s; `<reason>` is
+`rnsd did not answer` or the I/O error the dial met) or
+`lost, retrying: <reason>` (the connection ended after the node attached; the transport redials it;
 `<reason>` is `rnsd closed the socket`, `the connection was reset`, `the connection timed out`, the I/O error, or
 `the connection ended` when the client names no cause).
 
