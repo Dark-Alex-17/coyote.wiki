@@ -575,6 +575,9 @@ Coyote keeps a `.mcp add` line that holds a literal secret out of its own input 
 TUI. It cannot do the same for `coyote --mcp-add`: that line is typed into your shell, so it lands in your shell's
 history.
 
+Coyote does not detect a secret in a stdio server's command or its arguments after `--`, so that line still goes into
+history and into `mcp.json`; pass the secret through `--env` as a `{{NAME}}` reference instead.
+
 ## Listing servers
 
 ```shell

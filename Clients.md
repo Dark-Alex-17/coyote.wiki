@@ -109,7 +109,8 @@ Restart coyote for the change to take effect.
 
 Only the client's entry is removed: comments and formatting elsewhere are kept, the previous file is saved as
 `config.yaml.bak`, and the client's API key stays in the [vault](Vault). The running session keeps the client until
-you restart.
+you restart. The `config.yaml.bak` backup still holds the removed entry, including any `api_key` written inline in
+`config.yaml`, so delete the backup if that matters.
 
 Nothing is written, and Coyote tells you why, when there is no client of that name (it lists the ones there are),
 when two clients share the name, when `config.yaml` can't be edited automatically, or when it would not load without

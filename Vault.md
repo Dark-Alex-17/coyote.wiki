@@ -65,6 +65,9 @@ server that won't start, a client that won't work), and starts on `Keep it`.
 Adding, updating and deleting only touch the vault, so they work during a turn too. Only one pop-up action runs at a
 time; while one runs, another says `Another action is running`.
 
+The vault pop-up is refused inside a [Docker Sandbox](Sandboxes) with `Vault management is disabled in sandbox mode`;
+manage secrets on the host instead.
+
 The [MCP servers pop-up](MCP-Servers#the-mcp-servers-pop-up) opens this pop-up filtered to a secret a server is
 missing (`v`).
 
