@@ -102,6 +102,27 @@ will be available again when you continue that session. A session a [graph agent
 rendered system prompt in the session yaml (`chat_agent`, `chat_agent_variables`, `chat_agent_instructions`); see
 [Graph Agents > Sessions](Graph-Agents#handing-chat-turns-to-a-config-agent).
 
+## The sessions pop-up
+In the [TUI](TUI#pop-ups), `.session` on its own (or `Alt+O`, then `s`) opens the sessions pop-up. It lists your saved
+sessions with their [scope](#scope), the agent they belong to and how long ago they changed, grouped into `Today`,
+`This week` and `Older` (`s` sorts them by name instead, and back). A `+ Start a temporary session` row comes first,
+and the session you are in is marked. The details pane shows the session's file, scope, agent and age; for the session
+you are in, its messages, tokens, cost and role.
+
+| Key     | Action                                                                 | Same as                                    |
+|---------|------------------------------------------------------------------------|--------------------------------------------|
+| `Enter` | Close the pop-up and open the session, or start a temporary one        | `.session <name>`, `.agent <agent> <name>` |
+| `n`     | Start a named session: type its name                                   | `.session <name>`                          |
+| `x`     | Exit the session you are in                                            | `.exit session`                            |
+| `D`     | Delete the session, after a dialog                                     |                                            |
+| `c`     | Put the highlighted row's line in the composer without running it      |                                            |
+| `s`     | Sort by name or by last change                                         |                                            |
+
+Inside a session, `Enter` and `n` are off until you leave it with `x`, and the session you are in can't be deleted. A
+global session hidden by a workspace session of the same name can't be opened from here. Opening, starting and
+exiting wait while a turn runs (`Wait for the reply to finish`); deleting a session only removes its file, so it
+works during a turn too.
+
 # Auto-Saved Sessions
 
 When `save_session` is set to `true` and you don't provide an explicit session name (i.e., you're in a temporary 

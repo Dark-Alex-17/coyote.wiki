@@ -90,6 +90,60 @@ After the client is set up, the wizard asks whether to make its model the defaul
 * If `config.yaml` cannot be edited safely, nothing is written. Coyote prints the client entry (and the `model:` line,
   if you made it the default) for you to paste into the file yourself.
 
+# Removing a client
+`.client remove <name>` in the REPL or TUI takes a client's entry out of the `clients:` list in `config.yaml`. It
+asks first, and the answer defaults to no:
+
+```
+Remove client 'groq' from '/home/user/.config/coyote/config.yaml'?
+```
+
+If the default model, a role or an agent still uses the client, the question names them instead, for example
+`Client 'gemini' is used by the default model 'gemini:gemini-2.5-pro', role 'writer'. Remove it from '<path>' anyway?`.
+Change those after removing it. On a yes, Coyote prints:
+
+```
+Removed client 'groq' from '/home/user/.config/coyote/config.yaml'.
+Restart coyote for the change to take effect.
+```
+
+Only the client's entry is removed: comments and formatting elsewhere are kept, the previous file is saved as
+`config.yaml.bak`, and the client's API key stays in the [vault](Vault). The running session keeps the client until
+you restart.
+
+Nothing is written, and Coyote tells you why, when there is no client of that name (it lists the ones there are),
+when two clients share the name, when `config.yaml` can't be edited automatically, or when it would not load without
+the entry; remove the entry by hand in those cases. Removing a client is refused inside a
+[Docker Sandbox](Sandboxes); remove it on the host, then re-create the sandbox.
+
+`.client help` prints the usage of `.client add` and `.client remove`.
+
+# The Clients Pop-up
+In the [TUI](TUI#pop-ups), `.client` on its own (or `Alt+O`, then `c`) opens the clients pop-up. It lists every
+client in `config.yaml` with its provider, how it signs in (`API key`, `OAuth`, `cloud` or `none`), its state (such
+as `key set`, `signed in` or `needs sign-in`) and how many models it offers. The footer names the current model's
+client. The details pane shows the client's models.
+
+| Key | Action                                                                     | Same as                    |
+|-----|----------------------------------------------------------------------------|----------------------------|
+| `a` | Sign in, for an OAuth client; opens the [Sign in pop-up](#the-sign-in-pop-up) | `.authenticate <name>`  |
+| `m` | Show its models, in the models pop-up filtered to this client              |                            |
+| `n` | Add a client, in the [client add form](#adding-a-client-in-the-tui)        | `.client add`              |
+| `D` | Remove the client, after a dialog                                          | `.client remove <name>`    |
+| `c` | Put `.authenticate <name>` in the composer without running it              |                            |
+
+The remove dialog, `Remove client '<name>'?`, lists what still uses the client, says how many models leave the model
+list and that a backup is kept, and starts on `Keep it`. Removing and adding only change `config.yaml`, so they work
+during a turn too; signing in waits for the turn to end (see [Pop-ups > During a turn](TUI#during-a-turn)). Restart
+Coyote for a change to take effect.
+
+## Adding a client in the TUI
+`n` in the clients pop-up opens the client add form, which runs the same wizard as `.client add`. First pick the
+provider: type to filter the list and press `Enter`. Then the form asks the provider's questions one at a time, each
+as a field (secrets are masked); `Enter` answers and `Esc` cancels. When it is done, the form says
+`Saved to <config> (with a backup). Restart coyote for the change to take effect.` and the `Client added` dialog
+names the client. `Enter` takes you back to the clients pop-up.
+
 # Client Configuration
 Each client in Coyote has the same configuration settings available to them, with only special authentication fields added
 for specific clients as necessary. They are each placed under the `clients` array in your global configuration file:
@@ -512,6 +566,34 @@ coyote -m my-claude-oauth:claude-sonnet-4-20250514 "Hello!"
 
 > **Note:** You can have multiple clients for the same provider. For example: you can have one with an API key and 
 > another with OAuth. Use the `name` field to distinguish them.
+
+### The Sign in pop-up
+
+In the [TUI](TUI#pop-ups), every sign-in opens the `Sign in to '<client>'` pop-up: `.authenticate`, `.mcp auth`, `a`
+in the [clients pop-up](#the-clients-pop-up) and `a` in the
+[MCP servers pop-up](MCP-Servers#the-mcp-servers-pop-up). Coyote opens the sign-in page in your browser, and the
+pop-up shows the link in case it didn't. What happens next depends on the provider:
+
+* **Coyote listens for the redirect.** The pop-up waits, showing for how long, until the browser sends you back to
+  Coyote. If that can't work (another machine, a blocked port), press `p` and paste the callback URL instead.
+* **You paste a code.** After you approve, the page shows a code. Paste it into the `Code or URL` field (the code,
+  `code#state` or the whole callback URL) and press `Enter`. `Esc` leaves the field so that `y` and `o` work.
+* **You approve on another device.** The pop-up shows a code to enter on the page and waits for you to approve.
+
+| Key      | Action                                     |
+|----------|--------------------------------------------|
+| `Enter`  | Sign in with the pasted code               |
+| `y`      | Copy the sign-in link                      |
+| `o`      | Open the link in the browser again         |
+| `p`      | Paste the code instead of waiting          |
+| `Ctrl+C` | Cancel the sign-in                         |
+
+Cancelling, or closing the pop-up while it waits, ends the sign-in with `Sign-in cancelled. Nothing was saved.`
+Inside a [Docker Sandbox](Sandboxes) the browser can't reach Coyote's listener, so the pop-up asks you to paste the
+URL of the error page the browser lands on.
+
+> **Windows:** a terminal paste does not reach the pop-up's field on Windows. Type the code or the callback URL, or
+> use a provider whose sign-in lets Coyote's listener receive the redirect.
 
 ### OpenAI OAuth Note
 

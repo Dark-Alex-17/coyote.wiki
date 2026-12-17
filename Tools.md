@@ -207,6 +207,22 @@ For more information about agents, refer to the [Agents](Agents) documentation.
 
 For a full example configuration for an agent, see the [Agent Configuration Example](https://github.com/Dark-Alex-17/coyote/blob/main/config.agent.example.yaml) file.
 
+# The Tools Pop-up
+In the [TUI](TUI#pop-ups), `.tool` on its own (or `Alt+O`, then `t`) opens the tools pop-up. It lists the tools of
+the current context, grouped into `Aliases` (your `mapping_tools`), `Built-in` and one `MCP · '<server>'` group per
+MCP server, each with a `[x]` when it is on. The title and the footer name the context a switch applies to, such as
+`role 'parser-fix'`. The details pane shows what the tool does and which layer sets it, including the alias that
+turns it on.
+
+`Space` turns the highlighted tool on or off, with `.tool enable <name>` or `.tool disable <name>` (see
+[`.tool`](REPL#tool--mcp-enabledisable---toggle-a-single-tool-or-mcp-server)). It waits while a turn runs, saying
+`Wait for the reply to finish`. `c` puts that line in the composer without running it.
+
+Two kinds of row can't be toggled on their own:
+
+* An MCP tool: turn its server on or off in the [MCP servers pop-up](MCP-Servers#the-mcp-servers-pop-up) instead.
+* A tool an alias turns on: turn the alias off instead, or set the list yourself with `.set enabled_tools`.
+
 ---
 
 # Tool Error Handling

@@ -71,6 +71,37 @@ Coyote also lets you use command outputs for ephemeral RAG input. Simply enclose
 
 The `--` indicates that this is the end of your documents and the beginning of your prompt.
 
+## The RAGs pop-up
+In the [TUI](TUI#pop-ups), `.rag` on its own (or `Alt+O`, then `g`) opens the RAGs pop-up. It lists your saved RAGs
+with how many documents each has and its embedding model, under a `+ Start a temporary RAG` row. The RAG in use is
+marked. The details pane shows the RAG's file, its documents and its chunk, top k and reranker settings.
+
+| Key     | Action                                                                  | Same as            |
+|---------|-------------------------------------------------------------------------|--------------------|
+| `Enter` | Close the pop-up and use the RAG, or start a temporary one              | `.rag <name>`, `.rag` |
+| `n`     | Make a RAG, in the `New RAG` form                                       | `.rag <name>`      |
+| `a`     | Put `.rag attach ` in the composer, to [attach](#qdrant---attaching-an-existing-collection) one | |
+| `c`     | Put the highlighted row's `.rag` line in the composer without running it |                   |
+
+On the row of the RAG in use there are more:
+
+| Key | Action                                     | Same as          |
+|-----|--------------------------------------------|------------------|
+| `x` | Stop using it                              | `.exit rag`      |
+| `R` | Rebuild it, which re-embeds every document | `.rebuild rag`   |
+| `e` | Edit its documents                         | `.edit rag-docs` |
+| `s` | Show the sources of the last answer        | `.sources rag`   |
+| `i` | Show its info                              | `.info rag`      |
+
+An attached RAG keeps its documents elsewhere, so `R` and `e` are off for it. The pop-up does not delete RAGs.
+
+The `New RAG` form asks for a **Name**, and shows the settings your config already sets (embedding model, chunk size,
+chunk overlap) as `from config`. `Ctrl+S` starts the build: the questions it still has, such as the documents to load,
+appear in the form one at a time, and the finished RAG is the one in use. Building embeds every document with the
+embedding model, which can cost money.
+
+Everything except `a` and `c` waits while a turn runs (`Wait for the reply to finish`).
+
 # How It Works
 ### 1. Build
 When you define RAG, Coyote will first "build" the RAG. This means that Coyote will consume the documents you specified and

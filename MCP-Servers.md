@@ -405,11 +405,68 @@ A missing secret is still fatal when it cannot be attributed to a server: a plac
 entry, or one glued to other text outside a string (e.g. `{{T}}000`), makes Coyote report the missing secret and not
 start.
 
+# The MCP Servers Pop-up
+
+In the [TUI](TUI#pop-ups), `.mcp` on its own (or `Alt+O`, then `m`) opens the MCP servers pop-up. It lists every
+server in your `mcp.json` files, grouped into `Enabled here` and `Not enabled`, with its kind (`stdio`, `http` or
+`sse`), its state and how many tools it offers. The footer says which context the switches apply to, such as
+`applies to session 'parser-fix'`.
+
+| State                    | Meaning                                                                                  |
+|--------------------------|------------------------------------------------------------------------------------------|
+| `running`                | Started and offering its tools                                                           |
+| `restart needed`         | In `mcp.json` but not loaded yet, for example a server you just added; restart Coyote    |
+| `needs sign-in`          | An OAuth server with no token yet; press `a`                                             |
+| `not running`            | Enabled here, but not started                                                            |
+| `off`                    | Not enabled here                                                                         |
+| `missing secret '<NAME>'`| Not started, because the vault has no secret it references (see [Missing secrets](#missing-secrets)) |
+
+The details pane shows how the server starts (its command or URL), where it is enabled and which
+[filter layers](#filter-layers) apply. For a running server, `Right` or `Enter` goes into the details, where `Enter`
+unfolds its tools, resources and prompts; a tool a filter hides says which layer hides it.
+
+| Key | Action                                                                          | Runs                            |
+|-----|---------------------------------------------------------------------------------|---------------------------------|
+| `e` | Enable the server in the current context                                        | `.mcp enable <name>`            |
+| `d` | Disable it                                                                      | `.mcp disable <name>`           |
+| `a` | Sign in to an OAuth server; opens the [Sign in pop-up](Clients#the-sign-in-pop-up) (not for `stdio` servers) | `.mcp auth <name>` |
+| `v` | Add the secret the server is missing; opens the [vault pop-up](Vault#the-vault-pop-up) filtered to it | |
+| `n` | Add a server, in the [MCP add form](#adding-a-server-in-the-tui)                | `.mcp add`                      |
+| `E` | Edit `mcp.json` in your editor                                                  | `.edit mcp-config`              |
+| `c` | Put the enable, disable or sign-in line in the composer without running it      |                                 |
+
+A server that is not loaded yet (`restart needed`) can't be enabled, disabled or signed in to until you restart
+Coyote. During a turn, `e`, `d`, `a` and `E` say `Wait for the reply to finish`; adding a server runs straight away
+(see [Pop-ups > During a turn](TUI#during-a-turn)).
+
+## Adding a server in the TUI
+
+`n` in the MCP servers pop-up opens the `Add an MCP server` form over it:
+
+* **Name** (required): letters, digits, `-` and `_` only.
+* **Transport:** `stdio`, `http` or `sse`; `Left` and `Right` change it, and the fields below follow it.
+* **Save to:** `user` (`~/.config/coyote/mcp.json`) or `workspace` (`.coyote/mcp.json`); see [Scope](#scope).
+* For `stdio`: **Command** (required), **Arguments**, **Working dir** and **Environment** (`KEY=VALUE` items).
+* For `http` and `sse`: **URL** (required), **Headers** (`Name: Value` items) and the optional OAuth fields
+  **Client ID**, **Client secret** (a `{{NAME}}` reference, or blank), **Callback port** and **Redirect host** (see
+  [OAuth Authentication](#oauth-authentication)).
+
+Arguments, Environment and Headers hold a list: `Enter` on `+ add` adds an item and `Delete` removes the one under the
+cursor. Each `{{NAME}}` [vault reference](#secret-injection) is tagged `in vault` or `not in vault` as you type. `Ctrl+S`
+saves. If a server of that name is already in the file, Coyote asks before overwriting it, and it asks for each
+missing secret the values reference and adds it to the vault. A `{{NAME}}` in the stdio command or its arguments is
+not asked for: add that secret yourself before restarting (the form says so).
+
+The `Server added` dialog then says where the server was written and which secrets went into the vault. Restart
+Coyote to load the server; until then the pop-up lists it as `restart needed`. Adding a server only writes files, so
+it works during a turn too.
+
 # Managing MCP Servers from the CLI
 
-Coyote provides CLI flags to add, list, inspect, and remove MCP servers without hand-editing `mcp.json`. The flag
-surface mirrors [Claude Code's `claude mcp add`](https://docs.claude.com/en/docs/claude-code/mcp) so muscle memory
-transfers over directly.
+Coyote provides CLI flags to add, list, inspect, and remove MCP servers without hand-editing `mcp.json`, and the
+`.mcp add` command adds one from the REPL or TUI. The flag surface mirrors
+[Claude Code's `claude mcp add`](https://docs.claude.com/en/docs/claude-code/mcp) so muscle memory transfers over
+directly.
 
 ## Adding a server
 
@@ -477,6 +534,47 @@ By default, `--mcp-add` prompts before overwriting an entry with the same name. 
 coyote --mcp-add github --mcp-force -- docker run -i --rm ghcr.io/github/github-mcp-server
 ```
 
+### From the REPL or TUI: `.mcp add`
+
+`.mcp add` takes the same flags as `--mcp-add`, except that `--force` replaces `--mcp-force`:
+
+```
+.mcp add <name> [--transport <stdio|http|sse>] [--url <url>] [--scope <user|workspace>] [--env <KEY=VALUE>]...
+         [--header <'Name: Value'>]... [--cwd <path>] [--client-id <id>] [--client-secret <secret>]
+         [--callback-port <port>] [--redirect-host <host>] [--force] [-- <cmd> [args]...]
+```
+
+For example:
+
+```
+.mcp add notes -- python3 x.py
+.mcp add docs --url https://docs.example.test/mcp --header "X-Team: docs"
+```
+
+`.mcp add` on its own, or with `--help`, prints this usage. Coyote asks before overwriting a server of the same name
+(`MCP server '<name>' already exists in <path>. Overwrite?`) and asks for missing secrets as described in
+[Automatic secret provisioning](#automatic-secret-provisioning). It then prints where the server went:
+
+```
+✓ Added MCP server 'notes' to /home/me/.config/coyote/mcp.json
+Restart coyote to load it.
+```
+
+Declining the overwrite prints `Aborted. Use --force to overwrite without prompting.` and writes nothing. The server
+loads the next time Coyote starts. In the [TUI](TUI#queued-input), a `.mcp add` typed during a turn waits for the turn
+to end, since it may ask questions; the [MCP add form](#adding-a-server-in-the-tui) does the same job without waiting.
+
+### Keep secrets out of the command line
+
+Pass secrets as `{{NAME}}` [vault references](#secret-injection), not as literal values, in `--env`, `--header` and
+`--client-secret`, whether you use `.mcp add` or `--mcp-add`. A reference keeps the secret out of `mcp.json`, and Coyote
+asks for its value with masked input when the vault does not have it yet. A header such as
+`"Authorization: Bearer {{TOKEN}}"` counts as a reference.
+
+Coyote keeps a `.mcp add` line that holds a literal secret out of its own input history, in both the REPL and the
+TUI. It cannot do the same for `coyote --mcp-add`: that line is typed into your shell, so it lands in your shell's
+history.
+
 ## Listing servers
 
 ```shell
@@ -537,14 +635,14 @@ Any string value passed to `--env`, `--header`, `--url`, `--client-id`, `--clien
 `--redirect-host` is scanned for `{{NAME}}` [Vault](Vault) references. For each token whose secret isn't already
 in your vault, Coyote will:
 
-1. Print `Value references vault secret {{ NAME }} which is not stored yet.`
-2. Prompt: `Add 'NAME' to the vault now?` (default: yes)
-3. On confirmation, run the standard [vault add-secret](Vault) flow with masked input for the value
+1. Ask `Vault secret 'NAME' is not stored yet. Add it to the vault now?` (default: yes)
+2. On confirmation, ask for the value with masked input and add it to the vault
 
 The literal `{{NAME}}` token is what gets written to `mcp.json`. Interpolation happens at load time. This means you
 can safely commit a workspace `mcp.json` without exposing secret values.
 
-If you decline a prompt, the add is aborted and no config changes are written.
+If you decline a prompt, the add is aborted and no config changes are written. The same applies to `.mcp add` and
+the [MCP add form](#adding-a-server-in-the-tui).
 
 ## Flag reference
 

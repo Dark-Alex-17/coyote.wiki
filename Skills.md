@@ -175,6 +175,24 @@ coyote --role frontend --skill git-master "rebase main into this branch and reso
 
 This activates the `frontend` role, loads the `git-master` skill on top, and runs the prompt with both in effect.
 
+## The skills pop-up
+
+In the [TUI](TUI#pop-ups), `.skill` on its own (or `Alt+O`, then `k`) opens the skills pop-up. It lists the installed
+skills, `Loaded` first, with where each comes from (`global` or `workspace`) and its description. A skill the current
+context does not allow is marked and says why. The details pane shows the skill's file and the tools and MCP servers
+loading it grants.
+
+| Key              | Action                                                                     | Same as                    |
+|------------------|----------------------------------------------------------------------------|----------------------------|
+| `Enter`, `Space` | Load or unload the skill                                                   | `.skill load\|unload <name>` |
+| `e`              | Edit the skill in `$EDITOR`                                                | `.edit skill <name>`       |
+| `n`              | Make a skill: type its name, then it opens in `$EDITOR`                    | `.skill <name>`            |
+| `D`              | Delete the skill and its directory, after a dialog                         |                            |
+
+`e` and `D` work on global skills only; edit a [workspace skill](#workspace-local-skills) in its directory. Loading,
+unloading, editing and making a skill wait while a turn runs (`Wait for the reply to finish`); deleting only removes
+files, so it works during a turn too.
+
 ---
 
 # Visibility and Enforcement
