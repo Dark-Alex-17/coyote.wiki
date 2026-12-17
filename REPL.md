@@ -253,6 +253,8 @@ are the context window, the maximum output, the input and output prices per mill
 the reasoning levels; on a terminal narrower than 100 columns the prices and reasoning levels are left out. The
 current model is marked, and the footer says which context a switch applies to.
 
+![The models pop-up in the TUI](./images/models/tui-models-popup.gif)
+
 `Enter` closes the pop-up and switches to the highlighted model with `.model <id>`; during a turn it says
 `Wait for the reply to finish` instead. `c` puts `.model <id>` in the composer without running it. The
 [clients pop-up](Clients#the-clients-pop-up) opens this pop-up filtered to one client (`m`).

@@ -983,6 +983,8 @@ with their descriptions (a [graph agent](Graph-Agents) says `graph`) and how man
 pane shows the agent's config file, its [variables](#user-defined-variables) (required ones marked, the others with
 their defaults) and its [conversation starters](#5-conversation-starters).
 
+![The agents pop-up in the TUI](./images/agents/tui-agents-popup.gif)
+
 `Enter` starts the highlighted agent:
 
 * An agent with no variables and no saved sessions starts straight away with `.agent <name>`.
@@ -1002,6 +1004,8 @@ per variable. A variable with a default starts filled with it; one without a def
 description as help. `Ctrl+S` closes the pop-up and starts the agent with
 `.agent <agent> [<session>] [<name>=<value>...]`. If a required variable is still empty, the form lists the empty ones
 instead, for example `1 required variable is empty: 'audience'`. `Esc` goes back to the agents pop-up.
+
+![The agent variables form in the TUI](./images/agents/tui-agent-variables-form.gif)
 
 ## Resuming a session with variables
 `Resume <agent>: <session>` shows the saved session's age and message count and the variable values it was started

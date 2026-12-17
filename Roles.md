@@ -264,6 +264,8 @@ In the [TUI](TUI#pop-ups), `.role` on its own (or `Alt+O`, then `r`) opens the r
 (`Yours`) and the [built-in roles](#built-in-roles), with each role's model and the start of its prompt. The details
 pane shows the role's file, its model, temperature and tools, and its prompt.
 
+![The roles pop-up in the TUI](./images/roles/tui-roles-popup.gif)
+
 | Key     | Action                                                                     | Same as          |
 |---------|----------------------------------------------------------------------------|------------------|
 | `Enter` | Close the pop-up and switch to the role                                    | `.role <name>`   |

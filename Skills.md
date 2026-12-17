@@ -182,6 +182,8 @@ skills, `Loaded` first, with where each comes from (`global` or `workspace`) and
 context does not allow is marked and says why. The details pane shows the skill's file and the tools and MCP servers
 loading it grants.
 
+![The skills pop-up in the TUI](./images/skills/tui-skills-popup.gif)
+
 | Key              | Action                                                                     | Same as                    |
 |------------------|----------------------------------------------------------------------------|----------------------------|
 | `Enter`, `Space` | Load or unload the skill                                                   | `.skill load\|unload <name>` |

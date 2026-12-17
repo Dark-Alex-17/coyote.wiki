@@ -214,6 +214,8 @@ MCP server, each with a `[x]` when it is on. The title and the footer name the c
 `role 'parser-fix'`. The details pane shows what the tool does and which layer sets it, including the alias that
 turns it on.
 
+![The tools pop-up in the TUI](./images/tools/tui-tools-popup.gif)
+
 `Space` turns the highlighted tool on or off, with `.tool enable <name>` or `.tool disable <name>` (see
 [`.tool`](REPL#tool--mcp-enabledisable---toggle-a-single-tool-or-mcp-server)). It waits while a turn runs, saying
 `Wait for the reply to finish`. `c` puts that line in the composer without running it.

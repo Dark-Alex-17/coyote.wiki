@@ -76,6 +76,8 @@ In the [TUI](TUI#pop-ups), `.rag` on its own (or `Alt+O`, then `g`) opens the RA
 with how many documents each has and its embedding model, under a `+ Start a temporary RAG` row. The RAG in use is
 marked. The details pane shows the RAG's file, its documents and its chunk, top k and reranker settings.
 
+![The RAGs pop-up in the TUI](./images/rag/tui-rags-popup.gif)
+
 | Key     | Action                                                                  | Same as            |
 |---------|-------------------------------------------------------------------------|--------------------|
 | `Enter` | Close the pop-up and use the RAG, or start a temporary one              | `.rag <name>`, `.rag` |

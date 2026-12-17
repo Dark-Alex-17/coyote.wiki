@@ -50,6 +50,8 @@ In the [TUI](TUI#pop-ups), `.vault` on its own (or `Alt+O`, then `v`) opens the 
 by name with what uses it: a client, an MCP server (and whether in a header, an environment variable or an argument)
 or the config. The details pane shows each place that refers to the secret, and its value hidden.
 
+![The vault pop-up in the TUI](./images/vault/tui-vault-popup.gif)
+
 | Key | Action                                                                    | Same as                 |
 |-----|---------------------------------------------------------------------------|-------------------------|
 | `r` | Reveal the value in the details pane; `r` again, or moving away, hides it | `.vault get <name>`     |

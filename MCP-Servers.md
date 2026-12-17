@@ -412,6 +412,8 @@ server in your `mcp.json` files, grouped into `Enabled here` and `Not enabled`, 
 `sse`), its state and how many tools it offers. The footer says which context the switches apply to, such as
 `applies to session 'parser-fix'`.
 
+![The MCP servers pop-up in the TUI](./images/mcp/tui-mcp-popup.gif)
+
 | State                    | Meaning                                                                                  |
 |--------------------------|------------------------------------------------------------------------------------------|
 | `running`                | Started and offering its tools                                                           |
@@ -442,6 +444,8 @@ Coyote. During a turn, `e`, `d`, `a` and `E` say `Wait for the reply to finish`;
 ## Adding a server in the TUI
 
 `n` in the MCP servers pop-up opens the `Add an MCP server` form over it:
+
+![The Add an MCP server form in the TUI](./images/mcp/tui-mcp-add-form.gif)
 
 * **Name** (required): letters, digits, `-` and `_` only.
 * **Transport:** `stdio`, `http` or `sse`; `Left` and `Right` change it, and the fields below follow it.

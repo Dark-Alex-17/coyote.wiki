@@ -109,6 +109,8 @@ sessions with their [scope](#scope), the agent they belong to and how long ago t
 and the session you are in is marked. The details pane shows the session's file, scope, agent and age; for the session
 you are in, its messages, tokens, cost and role.
 
+![The sessions pop-up in the TUI](./images/sessions/tui-sessions-popup.gif)
+
 | Key     | Action                                                                 | Same as                                    |
 |---------|------------------------------------------------------------------------|--------------------------------------------|
 | `Enter` | Close the pop-up and open the session, or start a temporary one        | `.session <name>`, `.agent <agent> <name>` |

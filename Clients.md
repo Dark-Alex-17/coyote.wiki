@@ -125,6 +125,8 @@ client in `config.yaml` with its provider, how it signs in (`API key`, `OAuth`, 
 as `key set`, `signed in` or `needs sign-in`) and how many models it offers. The footer names the current model's
 client. The details pane shows the client's models.
 
+![The clients pop-up and its add form in the TUI](./images/clients/tui-clients-popup.gif)
+
 | Key | Action                                                                     | Same as                    |
 |-----|----------------------------------------------------------------------------|----------------------------|
 | `a` | Sign in, for an OAuth client; opens the [Sign in pop-up](#the-sign-in-pop-up) | `.authenticate <name>`  |

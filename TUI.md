@@ -815,6 +815,8 @@ The [Sign in pop-up](Clients#the-sign-in-pop-up) is not on the list: it opens by
 
 Each pop-up's title shows both ways to open it, for example `/mcp · Alt+O m`.
 
+![Opening pop-ups with Alt+O in the TUI](./images/tui/popup-leader.gif)
+
 ## Keys in a pop-up
 
 These keys work in every pop-up; the [keys table](#keys) lists them all under Pop-ups, and `?` shows them in the key
