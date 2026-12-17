@@ -469,16 +469,9 @@ a stale route fails, Coyote drops the route (in rnsd's table as well as its own)
 and tries the link once more before it reports anything; a command you typed says
 `The route to <user> / <session> looked stale; asking the network for a new one...` while it does. After a network
 change, or one of rnsd's upstreams coming back, every route over that interface counts as stale before its next
-request, so that request asks the network first instead of waiting out a dead link. When an upstream comes back, the
-trusted sessions and the propagation nodes it reached in fewer hops when it went down, and that are now reached the
-long way round over another interface, are asked for once more, so a laptop back on its LAN stops routing through the
-public hub without waiting for their hourly announces. A route over an interface that is up with no more hops than that
-is left alone, and so is every route when nothing is known of what the upstream reached, as at session start: a hub
-that flaps never takes away a shorter route over the LAN. The ask
-goes out at the read that first sees the upstream back, within about 15 seconds of it, with no link having to fail
-first, and each destination is asked once per transition however many interfaces come back in it. A LAN that goes
-from reaching nobody to reaching someone (rnsd's AutoInterface) asks the same way. A route
-over an interface that is up always wins over one over an interface that is down, whatever their hops. `rnpath -d` is
+request, so that request asks the network first instead of waiting out a dead link. Which route a destination takes is
+rnsd's choice: when an upstream or a LAN comes back, Coyote asks for no route of its own and leaves the routes rnsd
+holds alone. `rnpath -d` is
 no longer needed after a move. A link that does not come up over a route on an interface that is up, and not just
 asked for, gets the same drop, one ask and one more try; background requests do that at most once a minute per
 session (a retry inside the minute only tries the link once more), while a command you type always does. A link that
