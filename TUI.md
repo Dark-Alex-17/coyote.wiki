@@ -45,9 +45,10 @@ From top to bottom, the screen has five parts:
 * **Status row.** While a turn runs, a spinner and what Coyote is doing: `Working . <time> . <tool>` while a tool
   runs, `Thinking for <time>` while the model reasons, and `Esc to interrupt`. Times here, on rows and in the
   transcript view count whole seconds: `42s`, `1m 3s`, `2h 36m 5s`. Between turns the row lists the keys for the
-  panels, `? = keys  Alt+T = tasks  Alt+S = threads  Alt+X = todo`, and with text in the composer (where `?` just
-  types a question mark) it leaves out the first one: `Alt+T = tasks  Alt+S = threads  Alt+X = todo`. While Coyote
-  shuts down it reads `Leaving...`.
+  panels, `? = keys  Alt+T = tasks  Alt+S = threads  Alt+R = runs  Alt+X = todo`, and with text in the composer
+  (where `?` just types a question mark) it leaves out the first one:
+  `Alt+T = tasks  Alt+S = threads  Alt+R = runs  Alt+X = todo`. On a narrow terminal the panel keys drop off whole
+  from the right. While Coyote shuts down it reads `Leaving...`.
 * **Composer.** The box you type in. A band above it shows whatever is open: your [queued lines](#queued-input), the
   [command palette](#command-palette), [history search](#history-search) or the [rewind](#rewind) picker. When a tool
   or an agent asks you something, the [question](#prompt-modal) takes the composer's place until you answer it.
@@ -56,7 +57,8 @@ From top to bottom, the screen has five parts:
   when they are active (for example `architect > coyote-tui`).
 * **Footer.** The active agent or role, the model, the session (or `no session`), `agents <n>` and `jobs <n>`, and on
   the right the REPL's usage line (tokens, cost, reasoning level). Unread [notifications](#notifications) add
-  `notifications`, a dot and their count.
+  `notifications`, a dot and their count. While any [run](Runs) is running, paused or queued, a `runs` field counts
+  them by status, each count with the status's symbol from the [runs screen](#runs-screen).
 
 ![The main screen: a tool row, a reply with a table, the status row, the composer and the footer](./images/tui/main-screen.png)
 
@@ -127,6 +129,7 @@ The first column of the table says when a key applies:
 * **Key help** and **Todo pop-up:** that pop-up is open.
 * **Notifications** and **Opened notification:** the [notifications](#notifications) list is open, or one
   notification is open from it.
+* **Runs screen:** the [runs screen](#runs-screen) is open.
 
 While a pop-up or the transcript view is open, only its own keys and the Anywhere keys work.
 
@@ -194,6 +197,7 @@ Keyboard), and in iTerm2 set Left Option to "Esc+" (Settings, Profiles, Keys).
 | Composer      | `Alt+A`                           | Open the [notifications](#notifications) list                                                                  |
 | Composer      | `Alt+Z`                           | Mute or unmute notification toasts                                                                             |
 | Composer      | `Alt+S`                           | Open the thread picker over the main screen                                                                    |
+| Composer      | `Alt+R`                           | Show or hide the [runs screen](#runs-screen)                                                                   |
 | Composer      | `Alt+X`                           | Open the todo list in a pop-up; a click on the todo panel's title does the same                                |
 | Composer      | `?`                               | Open the key help, on an empty composer with no popup open (Vim mode too)                                      |
 | Popup         | `Up`, `Shift+Tab`                 | Move the highlight up                                                                                          |
@@ -269,6 +273,27 @@ Keyboard), and in iTerm2 set Left Option to "Esc+" (Settings, Profiles, Keys).
 | Opened notification | `Tab`, `h`, `Left`          | Give the focus to the list, when the notification is beside it                                                 |
 | Opened notification | `Enter`, `l`, `Right`       | Give the focus back to the notification beside the list                                                        |
 | Opened notification | `q`, `Alt+Q`, `Esc`, `Ctrl+C` | Close the notification and go back to the list                                                               |
+| Runs screen   | `j`, `k`, `Up`, `Down`            | Move the highlight, or scroll the full log                                                                     |
+| Runs screen   | `Tab`, `Shift+Tab`                | Move to the next or previous pane                                                                              |
+| Runs screen   | `Enter`                           | Open the full log of the run, or select the group                                                              |
+| Runs screen   | `Space`                           | Open the actions menu for the highlighted run or group                                                         |
+| Runs screen   | `p`, `s`                          | Pause (freeze), or start or resume, the run or group                                                           |
+| Runs screen   | `x`, `d`                          | Kill or remove the run or group, after a confirm                                                               |
+| Runs screen   | `r`                               | Rerun the run under a fresh id                                                                                 |
+| Runs screen   | `i`                               | Show the run's details, or its log again                                                                       |
+| Runs screen   | `S`, `e`                          | Stash or enqueue a waiting run                                                                                 |
+| Runs screen   | `Ctrl+N`, `Ctrl+P`                | Scroll the log or details a line                                                                               |
+| Runs screen   | `PgUp`, `PgDn`                    | Scroll the log or details a page                                                                               |
+| Runs screen   | `+`, `-`                          | Raise or lower the parallel limit of the group                                                                 |
+| Runs screen   | `a`                               | Show every finished run, or the last five of each group                                                        |
+| Runs screen   | `/`                               | Filter the runs by label, prompt or agent                                                                      |
+| Runs screen   | `f`, `End`                        | Follow the log again                                                                                           |
+| Runs screen   | `n`                               | Open the submit box to queue a run; in a confirm, cancel                                                       |
+| Runs screen   | `c`                               | In the menu or a confirm, put the action's `.runs` command in the composer                                     |
+| Runs screen   | `y`                               | In a confirm, do it                                                                                            |
+| Runs screen   | `?`                               | Show the key help                                                                                              |
+| Runs screen   | `Esc`, `q`                        | Back out of the confirm, menu, filter or full log, else close the screen                                       |
+| Runs screen   | `Ctrl+C`, `Alt+R`                 | Close the runs screen                                                                                          |
 | Key help      | `Down`, `j`                       | Scroll down a line                                                                                             |
 | Key help      | `Up`, `k`                         | Scroll up a line                                                                                               |
 | Key help      | `PageDown`                        | Scroll down a page                                                                                             |
@@ -391,6 +416,7 @@ straight away, as usual.
 | `.help`              | At once   |                                                |
 | `.keys`              | At once   |                                                |
 | `.threads`           | At once   |                                                |
+| `.runs`              | At once   |                                                |
 | `.notifications`     | At once   |                                                |
 | `.info`              | At once   |                                                |
 | `.info role`         | At once   |                                                |
@@ -416,6 +442,7 @@ straight away, as usual.
 | `.list tools`        | At once   |                                                |
 | `.list mcp-servers`  | At once   |                                                |
 | `.list bundles`      | At once   |                                                |
+| `.list runs`         | At once   |                                                |
 | `.sources rag`       | At once   |                                                |
 | `.skill loaded`      | At once   |                                                |
 | `.set`               | Next turn |                                                |
@@ -748,13 +775,14 @@ running and stay in the tasks pop-up, where `x` cancels each one. This is differ
 # Notifications
 
 Things that happen while you work, such as a [mesh](Mesh) message, a contact or file request from another session,
-a question your [envoy](Mesh#the-envoy) could not answer, or a background job finishing, become notifications. They
-never write into the transcript.
+a question your [envoy](Mesh#the-envoy) could not answer, a background job finishing, or a [run](Runs#notifications)
+finishing, become notifications. They never write into the transcript.
 
 * **Toast.** The newest notification shows for 5 seconds in a small box at the top right of the transcript: an icon
   and what kind it is (`Message`, `Reply`, `Contact request`, `File request`, `Envoy needs you`, `Mail sync`,
-  `Connection`, `Mesh`, `Job finished` or `Job failed`), how long ago it arrived, who it is from, and up to two lines
-  of it, cut short with an ellipsis when longer. It dims just before it goes, and the next one takes its
+  `Connection`, `Mesh`, `Job finished`, `Job failed`, `Run` or `Run failed`), how long ago it arrived, who it is
+  from, and up to two lines of it, cut short with an ellipsis when longer. It dims just before it goes, and the next
+  one takes its
   place. `+N more . Alt+A` under it counts the ones waiting. No toast is drawn while a question, a pop-up or the
   transcript view is open, or when the terminal is narrower than 60 columns; the toast's time pauses meanwhile.
 * **Footer.** `notifications`, a dot and a number count the unread ones. The dot turns orange when at least one of
@@ -780,6 +808,39 @@ Notifications are saved with the session, next to its [todo list](TODO-System), 
 A notification arriving does not count as a change to the session, so it never brings up the save question on its
 own; reading or dismissing one does. Without a session they last until Coyote exits. At most 256 are kept; past
 that the oldest read one goes first.
+
+# Runs screen
+
+`Alt+R`, or `.runs` on its own, opens the runs screen over the transcript: every [run](Runs) Coyote has queued in
+the background, whatever started it. `Alt+R` again, or `Esc` with nothing else open, closes it.
+
+The screen has three panes. On the left, the groups, with an entry at the top for all of them. On the right, the
+runs of the selected group: id, status, task (the label, or the first line of the prompt), group (when all groups
+are shown), agent, start time and how long it has run. Each group shows its unfinished runs and its last five
+finished ones; `a` shows every finished run. Below them, the highlighted run's log, which follows its lines as they
+arrive, or its details after `i`. Scrolling the log up stops following it, and `f` or `End` follows it again.
+`Ctrl+N` and `Ctrl+P`, or `PgUp` and `PgDn`, scroll the log without moving the highlight, and `Enter` opens the log
+on the whole screen. On a narrow terminal the panes become tabs, and `Tab` moves between them.
+
+* **Actions.** Single letters act on the highlighted run: `p` pauses it, `s` starts or resumes it, `x` kills it,
+  `d` removes it, `r` reruns it under a fresh id, `S` stashes and `e` enqueues it. With the focus on the groups pane they
+  act on the selected group instead. `+` and `-` raise or lower the parallel limit of the selected group, or of the
+  highlighted run's group. `Space` opens a menu of everything the run or group allows, each with its key. A letter
+  that does nothing for it says so.
+* **Confirms.** Killing, removing, cleaning out finished runs and removing a group cannot be taken back, so they ask
+  first: `y` does it, `n` or `Esc` cancels. The kill confirm says how long a run gets to stop before it is killed
+  outright.
+* **The command for it.** In the menu or a confirm, `c` puts the matching `.runs` command in the composer and closes
+  the screen, so you can edit it or keep it for a script. Nothing runs until you press `Enter`.
+* **Filter.** `/` filters the runs by label, prompt or agent, in any case.
+* **Submit box.** `n` opens a one-line box labelled `.runs submit`, already filled with the selected group and your
+  current agent and model. Type the rest exactly as you would after `.runs submit`, flags and prompt; pasting a line
+  that starts with `.runs submit` or `coyote --run` drops that start. `Tab` completes, and `Ctrl+E` edits the text in
+  your editor. `Enter` queues the run, closes the box and highlights the queued run; a mistake shows under the box and
+  keeps your text. `Esc` cancels.
+
+Every other `.runs` command prints its output in the transcript, as in the REPL, followed by
+`Alt+R opens the runs screen.` See [Runs](Runs) for the commands.
 
 # Transcript view
 
