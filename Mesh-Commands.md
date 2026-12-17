@@ -514,11 +514,10 @@ as early). A stale row is one that has not announced for two heartbeats and is d
 superseded row is a stale row whose user has since announced from another session (as after `.mesh on
 --fresh`) under the same announced name; the marker names the new session and the old row still ages out on its own.
 Two live sessions of one user (two sessions on one host) are never marked: a row still announcing is current.
-A row reads `no route` when you hold no path to that session right now, when the last link your session
+A row reads `no route` when no path to that session is held right now, when the last link your session
 tried to open to it never came up, or when it is a session of yours on this computer that has ended. The listing
-never asks the network beyond this host's rnsd: when your session reaches it only through that rnsd, the listing
-first asks rnsd for the paths rnsd already holds and your session lost, up to 32 per listing and waiting up to 2 s in
-all, and asks for the same path at most once every 20 s; a session that
+reads the path table of this host's rnsd once and asks nothing of the network: a row has a route when rnsd holds a
+path to that session, and when rnsd cannot be read, the paths this session holds itself are used; a session that
 crashes or loses its network sends no goodbye, and a missing path or a failed link is usually the first sign it has
 gone. A failed link is remembered only while your session stays on the mesh: the next link that comes up, or the peer's next announce,
 clears it. Until then a request to that peer still goes straight to it when the transport holds a path, but never
