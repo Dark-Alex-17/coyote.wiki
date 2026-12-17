@@ -180,10 +180,9 @@ Keyboard), and in iTerm2 set Left Option to "Esc+" (Settings, Profiles, Keys).
 | List          | `Ctrl+T`                          | Read a question too tall for the screen, full screen                                                           |
 | Composer      | `Enter`                           | Send the line; during a turn, queue it; on an empty composer with a focused row, open or close that row        |
 | Composer      | `Shift+Enter`, `Alt+Enter`, `Ctrl+J` | Insert a line break                                                                                         |
-| Composer      | `Up`, `Down`, `Ctrl+P`, `Ctrl+N`  | Walk the input history on one line, and `Up` / `Down` from a longer draft's first or last line                 |
+| Composer      | `Up`, `Down`, `Ctrl+P`, `Ctrl+N`  | Walk the input history on one line, and from a longer draft's first or last line                               |
 | Composer      | `Alt+Up`                          | Take the newest queued line back into the composer                                                             |
 | Composer      | `Ctrl+Up`, `Ctrl+Down`            | Focus the previous or next transcript row                                                                      |
-| Composer      | `Shift+G`                         | Jump back to the bottom, when scrolled away from it and the composer is empty                                  |
 | Composer      | `Esc`                             | Interrupt the running turn and send your queued lines next; with no turn running, cancel a running command or clear the row focus. Pressed twice within a second on an empty composer (from Vim mode under vi bindings), open the rewind picker |
 | Composer      | `Ctrl+C`                          | Interrupt the running turn and drop your queued lines; otherwise clear the composer; on an empty composer, quit |
 | Composer      | `Ctrl+D`                          | Quit on an empty composer; otherwise delete forward                                                            |
@@ -359,8 +358,8 @@ Besides the keys in the [keys table](#keys), the composer and a question's text 
 key help lists them under "Composer and text field editing":
 
 * `Left`, `Right`, `Ctrl+F`: move a character; `Ctrl+Left`, `Ctrl+Right`, `Alt+B`, `Alt+F`: move a word.
-* `Up`, `Down`, `Ctrl+P`, `Ctrl+N`: move a line in a multi-line draft, except `Up` on its first line and `Down` on
-  its last, which walk the history; `Alt+[`, `Alt+]`, `Alt+P`, `Alt+N`: move a paragraph.
+* `Up`, `Down`, `Ctrl+P`, `Ctrl+N`: move a line in a multi-line draft, except `Up` / `Ctrl+P` on its first line and
+  `Down` / `Ctrl+N` on its last, which walk the history; `Alt+[`, `Alt+]`, `Alt+P`, `Alt+N`: move a paragraph.
 * `Home`, `End`, `Ctrl+E`: start or end of the line; `Alt+<`, `Alt+>`: start or end of the draft.
 * `Tab`: indent with spaces, except on a command line, where it moves through the command palette.
 * `Backspace`, `Delete`: delete before or under the cursor; `Ctrl+D` deletes forward too when the composer has text.
@@ -384,6 +383,13 @@ can edit it.
 A held prompt does not stop a tool that is running; the model gets it when the tool finishes. The exception is when
 the model is waiting on background work (`agent__collect`, `agent__wait`, `job__collect` or `job__wait`): your line
 ends the wait straight away, and the agents and jobs keep running for the model to collect later.
+
+Claude models often reply to a held prompt only in their thinking, which you never see, and carry straight on with
+their tools. So for Claude through the `claude` client or Vertex AI, the request right after the model picks up your
+line doesn't let it call tools: its reply shows in the transcript as a normal reply, and then it carries on with the
+turn. This costs one extra request each time the model picks up held lines. Amazon Bedrock can't turn tools off for a
+single request, so for Claude through Bedrock, if the model keeps working without writing a reply, Coyote reminds it
+that your line is still unanswered, up to two times.
 
 * `Esc` interrupts the turn, stopping a running tool, and sends your held lines straight away as the next turn. A
   line you type while the turn is still stopping joins them.
@@ -736,8 +742,8 @@ The picker goes back only as far as the last macro turn or session command (`.se
 `Rewind stops at the last session command`.
 
 A line you sent mid-turn counts as its own exchange for `.undo`: the first `.undo` removes just that line and what
-followed it, and puts the line back in the composer; the next one removes the prompt. The rewind picker doesn't list
-such lines; choosing the prompt above one removes both.
+followed it, the model's reply to it included, and puts the line back in the composer; the next one removes the
+prompt. The rewind picker doesn't list such lines; choosing the prompt above one removes both.
 
 ![A session: one exchange taken back with .undo, two more rewound with Esc Esc, then .exit session asking to save](./images/tui/sessions.gif)
 
