@@ -177,10 +177,9 @@ Keyboard), and in iTerm2 set Left Option to "Esc+" (Settings, Profiles, Keys).
 | List          | `Ctrl+T`                          | Read a question too tall for the screen, full screen                                                           |
 | Composer      | `Enter`                           | Send the line; during a turn, queue it; on an empty composer with a focused row, open or close that row        |
 | Composer      | `Shift+Enter`, `Alt+Enter`, `Ctrl+J` | Insert a line break                                                                                         |
-| Composer      | `Up`, `Down`, `Ctrl+P`, `Ctrl+N`  | Walk the input history on one line, and `Up` / `Down` from a longer draft's first or last line                 |
+| Composer      | `Up`, `Down`, `Ctrl+P`, `Ctrl+N`  | Walk the input history on one line, and from a longer draft's first or last line                               |
 | Composer      | `Alt+Up`                          | Take the newest queued line back into the composer                                                             |
 | Composer      | `Ctrl+Up`, `Ctrl+Down`            | Focus the previous or next transcript row                                                                      |
-| Composer      | `Shift+G`                         | Jump back to the bottom, when scrolled away from it and the composer is empty                                  |
 | Composer      | `Esc`                             | Interrupt the running turn and send your queued lines next; with no turn running, cancel a running command or clear the row focus. Pressed twice within a second on an empty composer (from Vim mode under vi bindings), open the rewind picker |
 | Composer      | `Ctrl+C`                          | Interrupt the running turn and drop your queued lines; otherwise clear the composer; on an empty composer, quit |
 | Composer      | `Ctrl+D`                          | Quit on an empty composer; otherwise delete forward                                                            |
@@ -334,8 +333,8 @@ Besides the keys in the [keys table](#keys), the composer and a question's text 
 key help lists them under "Composer and text field editing":
 
 * `Left`, `Right`, `Ctrl+F`: move a character; `Ctrl+Left`, `Ctrl+Right`, `Alt+B`, `Alt+F`: move a word.
-* `Up`, `Down`, `Ctrl+P`, `Ctrl+N`: move a line in a multi-line draft, except `Up` on its first line and `Down` on
-  its last, which walk the history; `Alt+[`, `Alt+]`, `Alt+P`, `Alt+N`: move a paragraph.
+* `Up`, `Down`, `Ctrl+P`, `Ctrl+N`: move a line in a multi-line draft, except `Up` / `Ctrl+P` on its first line and
+  `Down` / `Ctrl+N` on its last, which walk the history; `Alt+[`, `Alt+]`, `Alt+P`, `Alt+N`: move a paragraph.
 * `Home`, `End`, `Ctrl+E`: start or end of the line; `Alt+<`, `Alt+>`: start or end of the draft.
 * `Tab`: indent with spaces, except on a command line, where it moves through the command palette.
 * `Backspace`, `Delete`: delete before or under the cursor; `Ctrl+D` deletes forward too when the composer has text.
