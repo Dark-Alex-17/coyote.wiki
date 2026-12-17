@@ -406,17 +406,14 @@ heard recently and now does not answer, which is what a session that has gone wi
 answer within 5 s" refusal does the same: `.mesh access ask`, `.mesh files request`, `.mesh files fetch`, `.mesh messaging send` and the
 `mesh__*` tools. So does a route that was held but whose link never came up, after the link timeout:
 `` No mesh link to that session came up within 10.0s. It may have left the mesh; a session that crashes or loses its network says nothing. Try again in a minute; `.mesh people list` shows when that session was last heard. A status request is answered live or not at all; nothing queues it for later. ``
-That peer then reads `no route` in `.mesh people list` until a link to it comes up or it announces again, and the next
-request to it waits on a path request only when you typed it, and then for at most 2 s; a request the model or a
-background fetch makes does not wait at all.
-A route that rests on an interface that is down, or that came back since the route was learned, is not simply waited
-out: the command says `The route to <user> / <session> looked stale; asking the network for a new one...`, the route
-is dropped and asked for once, and the link is tried once more before anything is reported (see
-[Moving between networks](Mesh-Deployment#moving-between-networks)). Over a route that is up and was not just asked
-for, a link that does not come up gets the same drop, one ask and one more try before it is reported; in the
-background (the model's tools, the envoy, status cards) that happens at most once a minute per session, and a
-retry inside that minute tries the link once more without dropping or asking. A command you type always drops and
-asks. A first contact, a link right after a path request was sent,
+Its route has been dropped and asked for again by then, so it reads `no route` until a new path arrives.
+A link that fails over a held route, whether it never came up or came up and failed, is not simply reported: the
+command says `The route to <user> / <session> looked stale; asking the network for a new one...`, the route is dropped
+and asked for once, and the link is tried once more before anything is reported (see
+[Moving between networks](Mesh-Deployment#moving-between-networks)); in the background (the model's tools, the envoy,
+status cards) that happens at most once a minute per session, and a retry inside that minute tries the link once more
+without dropping or asking. A command you type always drops and asks. A first contact, a link right after a path
+request was sent,
 is tried once more as well, without dropping the route, and when that try fails too the error is
 ``No mesh link to <user> / <session> came up within <n> s. Far sessions (several hops, a public gateway) can take longer; try once more. `.mesh people list` shows when it was last heard.``
 It says the session may have left only when its row says it left: a stale route or a slow first link says nothing of
@@ -477,8 +474,8 @@ lists the commands and what every column, state and name of `.mesh people list` 
 | user | session | trust | hops | last seen | state | hashes |
 | --- | --- | --- | ---: | --- | --- | --- |
 | you | test-session-2 | trusted | 1 | 3s ago | | 8b9c0d1e / 2c3d4e5f |
-| you | temp (ended) | trusted | 1 | 5m ago | (no route: no path, its link failed or its session ended; a restarted relay has none until the session announces; it may have left; run .mesh people list after its next announce) | 8b9c0d1e / 6a7b8c9d |
-| Bob | 7c8d9e0f | trusted | 1 | 40s ago | (no route: no path, its link failed or its session ended; a restarted relay has none until the session announces; it may have left; run .mesh people list after its next announce) | 4a5b6c7d / 7c8d9e0f |
+| you | temp (ended) | trusted | 1 | 5m ago | (no route: no path or its session ended; a restarted relay has none until the session announces; it may have left; run .mesh people list after its next announce) | 8b9c0d1e / 6a7b8c9d |
+| Bob | 7c8d9e0f | trusted | 1 | 40s ago | (no route: no path or its session ended; a restarted relay has none until the session announces; it may have left; run .mesh people list after its next announce) | 4a5b6c7d / 7c8d9e0f |
 | Bob | 3b4c5d6e | trusted | 1 | 2h ago | (superseded by 7c8d9e0f: same user announced a new session) | 4a5b6c7d / 3b4c5d6e |
 | carol | 4d5e6f7a | trusted | 1 | 25m ago | (left 3m ago: it said it was leaving the mesh) | 5f6a7b8c / 4d5e6f7a |
 | Coworker A | review | trusted | 1 | 12s ago | | 9f8e7d6c / 1a2b3c4d |
@@ -501,8 +498,9 @@ seen` column keeps the age; the `state` column says why a row is not current. Th
 line pointing at the help: `.mesh people help` (also `.mesh people` alone) lists the people commands and what each word
 of the listing means, one row per word, among them `stale: Silent for 2+ hourly heartbeats; dropped after about 3 h.`,
 `blocked (session): You refused this session with .mesh access block session <who>.` and `no route: You have no path
-to it (a relay that restarted has none until the session announces again), its last link failed, or the session has
-ended; it may have left the mesh, so wait for its next announce and run .mesh people list again.` Each row is one session: the `user` and `session` columns name it as
+to it (a relay that restarted has none until the session announces again, and a link that failed drops it until a new
+one is found), or the session has ended; it may have left the mesh, so wait for its next announce and run .mesh people
+list again.` Each row is one session: the `user` and `session` columns name it as
 every other line does, `<user> / <session>`, and the `hashes` column gives the short user and session hashes behind
 the names. Rows are grouped by user: you first, then the users with a name in alphabetical order, then the rest in the
 order they were first heard. The help's `addressing` row teaches typing a name or `<user>/<session>` in place of a hash
@@ -514,15 +512,12 @@ as early). A stale row is one that has not announced for two heartbeats and is d
 superseded row is a stale row whose user has since announced from another session (as after `.mesh on
 --fresh`) under the same announced name; the marker names the new session and the old row still ages out on its own.
 Two live sessions of one user (two sessions on one host) are never marked: a row still announcing is current.
-A row reads `no route` when no path to that session is held right now, when the last link your session
-tried to open to it never came up, or when it is a session of yours on this computer that has ended. The listing
+A row reads `no route` when no path to that session is held right now (a failed link drops the path until the network
+answers with a new one), or when it is a session of yours on this computer that has ended. The listing
 reads the path table of this host's rnsd once and asks nothing of the network: a row has a route when rnsd holds a
 path to that session, and when rnsd cannot be read, the paths this session holds itself are used; a session that
 crashes or loses its network sends no goodbye, and a missing path or a failed link is usually the first sign it has
-gone. A failed link is remembered only while your session stays on the mesh: the next link that comes up, or the peer's next announce,
-clears it. Until then a request to that peer still goes straight to it when the transport holds a path, but never
-waits on a path request for it, unless it is a command you typed: that waits up to 2 s for the path, so a peer that
-is back is reached on the same command. `no route` takes the place of `stale` on a row that is both, and `superseded` takes
+gone. `no route` takes the place of `stale` on a row that is both, and `superseded` takes
 the place of both.
 A row reads `left <age>` when that instance said goodbye: a node that leaves the mesh in an orderly way (`.mesh off`,
 `.exit session`, `.exit agent`, or quitting Coyote with `.exit` or Ctrl-D) first sends a farewell to every trusted session
@@ -941,9 +936,9 @@ shares one with `.mesh envoy answer` under [envoy](#envoy).
 
 `.mesh messaging send <destination> "text"` previews `This sends your text to <name> (<dest8>, trust: trusted) over the mesh.`,
 asks `Send it?` (declining prints `Nothing was sent.`) and reports `Sent <id8> to <user> / <session> (<dest8>, via direct|store-and-forward).`
-A peer that said it was leaving the mesh (`left` in `.mesh people list`) is not tried over a link, and a peer whose last link
-failed (`no route`) is tried only over a path you still hold; neither is waited on for a path. When the
-propagation node holds the message for such a peer, the report says why and who gets it:
+A peer that said it was leaving the mesh (`left` in `.mesh people list`) is not tried over a link and is not waited on
+for a path. When the propagation node holds the message for it, or for a peer whose link failed with no path left
+after asking for a new one, the report says why and who gets it:
 `Sent <id8> to <user> / <session> (<dest8>): <user> / <session> left 2h ago; held at the propagation node, delivered to any of <user>'s sessions when one syncs. .mesh people list shows when it announces again.`,
 or `<user> / <session> has no route (its last link failed and it has not announced since, and a relay that restarted has no path to it until it announces again; last heard <age>)` in place of
 `<user> / <session> left <age>`. A follow-up with `.mesh messaging follow-up` on a question you asked ends the same way, naming the session by
@@ -1558,8 +1553,8 @@ Repeated paths are asked for once. The verb confirms first (`Ask <dest8> for 2 p
 - `request <id8> to <dest8>: pending (the decision arrives as an idle line; .mesh messaging inbox lists it)`, or, when the peer
   did not answer over the link and a propagation node holds the request,
   `request <id8> to <dest8>: pending; no answer over the link, so a propagation node holds it until <dest8> fetches it (the decision arrives as an idle line; .mesh messaging inbox lists it)`;
-  for a peer that said it was leaving the mesh (never tried over a link) or whose last link failed, the held line
-  says so instead:
+  for a peer that said it was leaving the mesh (never tried over a link) or whose link failed with no path left after
+  asking for a new one, the held line says so instead:
   `request <id8> to <dest8>: pending; <dest8> left 2h ago; held at the propagation node, delivered to any of <dest8>'s sessions when one syncs (the decision arrives as an idle line; .mesh messaging inbox lists it)`;
 - `request <id8> to <dest8>: granted until <rfc3339>: .mesh files fetch <dest8> docs/a.md`, ending
   `, then the same for the other <n> path(s).` when more than one path was granted;

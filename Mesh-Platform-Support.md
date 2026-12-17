@@ -158,7 +158,8 @@ machines through joining, trusting, messaging, a knock and a key rotation, and s
     and the request fails later, at the link stage, after the 10 s link timeout (W1 was heard within the last two
     heartbeats, so the line says it may have left):
     `` No mesh link to that session came up within 10.0s. It may have left the mesh; a session that crashes or loses its network says nothing. Try again in a minute; `.mesh people list` shows when that session was last heard. A status request is answered live or not at all; nothing queues it for later. ``
-    That failed link also marks `w1` `no route` in W2's `.mesh people list` until a link to it comes up or it announces.
+    That failed link also drops W2's route to `w1`, so `w1` reads `no route` in W2's `.mesh people list` until a new
+    path arrives.
     Only when nothing on the network holds a path for W1 (its `rnsd` gone too, or the path expired) would the
     request fail at the path request, and then within 5 s:
     `` `<user> / <session> (<dest8>) could not be reached: you asked the network for a route to it and got no answer within 5 s (a relay that restarted has no path to it until it announces again). It may be offline or on a network you cannot reach. A status request is answered live or not at all, so nothing was queued; try again in a minute. `.mesh people list` shows when it was last heard.` ``

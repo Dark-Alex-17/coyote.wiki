@@ -464,20 +464,21 @@ A move also leaves stale routes behind. Reticulum keeps one route per destinatio
 more hops, so after a move rnsd still holds the one-hop route it learned over the interface that is now down, and the
 live longer route over the one that is up never displaces it on its own. Coyote treats a route as stale when the
 interface it was learned over is down, has come back since the route was last heard (rnsd's row or this session's own
-copy, whichever is later, when rnsd is the session's only way in), or cannot be told. When a link over
-a stale route fails, Coyote drops the route (in rnsd's table as well as its own), asks the network for a new one once,
-and tries the link once more before it reports anything; a command you typed says
-`The route to <user> / <session> looked stale; asking the network for a new one...` while it does. After a network
+copy, whichever is later, when rnsd is the session's only way in), or cannot be told. After a network
 change, or one of rnsd's upstreams coming back, every route over that interface counts as stale before its next
 request, so that request asks the network first instead of waiting out a dead link. Which route a destination takes is
 rnsd's choice: when an upstream or a LAN comes back, Coyote asks for no route of its own and leaves the routes rnsd
 holds alone. `rnpath -d` is
-no longer needed after a move. A link that does not come up over a route on an interface that is up, and not just
-asked for, gets the same drop, one ask and one more try; background requests do that at most once a minute per
-session (a retry inside the minute only tries the link once more), while a command you type always does. A link that
-came up but could not carry the request is reported as it is. A first contact, a link right after a path request was sent, gets the same one extra try
-without the drop, since a link to a far session (several hops, a public gateway) can take longer than the link timeout
-the first time.
+no longer needed after a move.
+
+When a link fails, whether it never came up or came up and could not carry the request, Coyote drops the route (in
+rnsd's table as well as its own), asks the network for a new one once, and tries the link once more before it reports
+anything; background requests do that at most once a minute per session (a retry inside the minute only tries the
+link once more), while a command you type always does, and says
+`The route to <user> / <session> looked stale; asking the network for a new one...` while it does. A route that is not
+stale can still lead to a session that has since moved. A first contact, a link right after a path request was sent,
+gets the same one extra try without the drop, since a link to a far session (several hops, a public gateway) can take
+longer than the link timeout the first time.
 
 ## Joining with some interfaces down
 
