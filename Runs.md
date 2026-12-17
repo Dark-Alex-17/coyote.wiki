@@ -223,6 +223,28 @@ opens a menu of the actions; `/` filters; `n` opens a submit box to queue a run,
 group and your current agent and model. Killing and removing ask first, and `c` on any action puts its `.runs`
 command in the composer instead of running it. While runs are going, the footer counts them.
 
+![The runs screen over all groups: a running triage run with its log following, two queued runs and two finished ones, then each group in turn](./images/runs/tui-runs-screen.gif)
+
+The same runs in the REPL, with `.list runs` and `.runs log`:
+
+![.list runs showing the nightly group with one running and two queued runs and the reviews group with two finished runs, then .runs log printing the running run's log](./images/runs/runs-screen.gif)
+
+`Space` on a run opens its actions menu, each action with its key and its `.runs` command:
+
+![The actions menu on a queued run: open the full log, start now, stash, remove and details](./images/runs/tui-actions-menu.gif)
+
+In the REPL, `.runs show` prints everything about a run, and the actions are commands such as `.runs rerun`:
+
+![.runs show printing a finished run's group, label, times, usage, prompt and last log lines, then .runs rerun queueing a copy of it](./images/runs/actions-menu.gif)
+
+`n` opens the submit box, filled in with the selected group and the current model:
+
+![The submit box queueing a run in the reviews group, which then runs and finishes, with a Run finished notification](./images/runs/tui-new-run.gif)
+
+In the REPL, `.runs submit` takes the same flags and prompt:
+
+![.runs submit queueing a labelled run in the reviews group, then .list runs showing it finished](./images/runs/new-run.gif)
+
 See [TUI: Runs screen](TUI#runs-screen) for the whole screen and the [keys](TUI#keys).
 
 ---
