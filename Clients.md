@@ -577,6 +577,8 @@ in the [clients pop-up](#the-clients-pop-up) and `a` in the
 [MCP servers pop-up](MCP-Servers#the-mcp-servers-pop-up). Coyote opens the sign-in page in your browser, and the
 pop-up shows the link in case it didn't. What happens next depends on the provider:
 
+![The Sign in pop-up in the TUI](./images/clients/tui-sign-in-popup.png)
+
 * **Coyote listens for the redirect.** The pop-up waits, showing for how long, until the browser sends you back to
   Coyote. If that can't work (another machine, a blocked port), press `p` and paste the callback URL instead.
 * **You paste a code.** After you approve, the page shows a code. Paste it into the `Code or URL` field (the code,
