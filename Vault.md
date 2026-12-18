@@ -27,8 +27,9 @@ coyote vault update <SECRET_NAME>    Update an existing secret in the Coyote vau
 coyote vault delete <SECRET_NAME>    Delete a secret from the Coyote vault
 coyote vault list                    List all secrets stored in the Coyote vault
 ```
-(The above is also documented in `coyote vault --help`, and each subcommand has its own `--help`, as in
-`coyote vault get --help`)
+(The above is also documented in `coyote vault --help` or `coyote vault help`, and each subcommand has its own help
+with an example, as in `coyote vault get --help` or `coyote vault help get`. `coyote vault` on its own prints the
+same help and exits `2`.)
 
 For example:
 
@@ -37,7 +38,8 @@ coyote vault add OPENAI_API_KEY
 coyote vault list
 ```
 
-`Tab` completes the names of your stored secrets after `get`, `update` and `delete`.
+`Tab` completes the subcommands (`help` among them) and the names of your stored secrets after `get`, `update` and
+`delete`.
 
 The flags these subcommands stand for still work, and each does exactly the same thing:
 

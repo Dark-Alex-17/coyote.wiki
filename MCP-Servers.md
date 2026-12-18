@@ -388,9 +388,10 @@ so muscle memory transfers over directly.
 | `coyote mcp auth <NAME>`        | `coyote --auth-mcp <NAME>`    | Run the [OAuth flow](#oauth-authentication) for a server |
 
 The flags still work and do exactly the same thing, so every example below can also be written with them (for
-example `coyote --mcp-add notion --transport http --url https://mcp.notion.com/mcp`). `coyote mcp --help` lists the
-subcommands, and each has its own help with an example, as in `coyote mcp add --help`. `Tab` completes server names
-after `remove`, `get`, and `auth`.
+example `coyote --mcp-add notion --transport http --url https://mcp.notion.com/mcp`). `coyote mcp --help` (or
+`coyote mcp help`) lists the subcommands, and each has its own help with an example, as in `coyote mcp add --help`
+or `coyote mcp help add`. `coyote mcp` on its own prints that help and exits `2`. `Tab` completes the subcommands
+(`help` among them) and the server names after `remove`, `get`, and `auth`.
 
 `mcp` is only a subcommand when it is the first word after `coyote`. To send a prompt that starts with the word `mcp`,
 quote it: `coyote "mcp ..."`.
@@ -456,11 +457,18 @@ Pass `--transport` explicitly when adding an `sse` server or when you want to be
 ### Overwriting an existing server
 
 By default, `coyote mcp add` prompts before overwriting an entry with the same name. Pass `--force` to skip the
-prompt (`--mcp-force` is the same option, and is the spelling to use with the `--mcp-add` flag):
+prompt (`--mcp-force` is the same option, and is the spelling to use with the `--mcp-add` flag; a bare `--force`
+outside `coyote mcp add` and `coyote mcp remove` belongs to `--update`):
 
 ```shell
 coyote mcp add github --force -- docker run -i --rm ghcr.io/github/github-mcp-server
 coyote --mcp-add github --mcp-force -- docker run -i --rm ghcr.io/github/github-mcp-server
+```
+
+Without a terminal to ask in, the overwrite is refused instead, and nothing is written:
+
+```
+Refusing to overwrite MCP server 'github' non-interactively. Re-run in a terminal or pass --mcp-force (--force with `coyote mcp`).
 ```
 
 ## Listing servers
@@ -495,7 +503,9 @@ coyote mcp get my-db --scope workspace
 coyote mcp remove github
 ```
 
-Prompts before deleting. Skip the prompt with `--force` (or `--mcp-force`):
+Prompts before deleting; without a terminal to ask in, it is refused the same way, with
+``Refusing to remove MCP server 'github' non-interactively. Re-run in a terminal or pass --mcp-force (--force with `coyote mcp`).``
+Skip the prompt with `--force` (or `--mcp-force`):
 
 ```shell
 coyote mcp remove github --force
@@ -561,7 +571,7 @@ The `coyote mcp` subcommands take the options below under the same names; the on
 
 - **`--mcp-list` / `--mcp-get` / `--mcp-remove` / `--mcp-add` are mutually exclusive.** Combining them in one
   invocation is a parse error. The subcommands run one at a time by design, and take no options other than their own:
-  `coyote mcp list --model x` is a usage error.
+  `coyote mcp list --model x` and `coyote mcp list --json` are usage errors (`unexpected argument`).
 - **The trailing `-- <cmd>` is only meaningful for `coyote mcp add` (or `--mcp-add`) with `stdio` transport.** Passing
   it with `http` or `sse` transport is an error.
 - **Existing behavior change:** because Coyote now supports `--` as a trailing separator, prompt text that literally

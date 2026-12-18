@@ -28,20 +28,20 @@ same thing, so scripts written against the flags keep running:
 | Command                                                     | Flag form                                                            |
 |-------------------------------------------------------------|----------------------------------------------------------------------|
 | `coyote runs submit [options] [--] <coyote invocation>`     | `coyote --run [run flags] <coyote invocation>`                       |
-| `coyote runs list [--group G] [--all] [--json]`             | `--list-runs [--run-group G] [--run-all]`                            |
+| `coyote runs list [--group NAME] [--all] [--json]`          | `--list-runs [--run-group NAME] [--run-all]`                         |
 | `coyote runs show <ID> [--json]`                            | `--run-show ID`                                                      |
 | `coyote runs log <ID> [--lines N] [--follow\|-f]`           | `--run-log ID [--run-lines N]`; with `--follow`, `--run-follow ID`   |
 | `coyote runs follow <ID>`                                   | `--run-follow ID`                                                    |
-| `coyote runs wait [ID...] [--group G] [--json]`             | `--run-wait [IDS] [--run-group G]`                                   |
-| `coyote runs start [ID...] [--group G] [--json]`            | `--run-start [IDS] [--run-group G]`                                  |
-| `coyote runs pause [ID...] [--group G] [--json]`            | `--run-pause [IDS] [--run-group G]`                                  |
-| `coyote runs kill [ID...] [--group G] [--json]`             | `--run-kill [IDS] [--run-group G]`                                   |
+| `coyote runs wait [ID...] [--group NAME] [--json]`          | `--run-wait [IDS] [--run-group NAME]`                                |
+| `coyote runs start [ID...] [--group NAME] [--json]`         | `--run-start [IDS] [--run-group NAME]`                               |
+| `coyote runs pause [ID...] [--group NAME] [--json]`         | `--run-pause [IDS] [--run-group NAME]`                               |
+| `coyote runs kill [ID...] [--group NAME] [--json]`          | `--run-kill [IDS] [--run-group NAME]`                                |
 | `coyote runs rerun <ID>... [--json]`                        | `--run-rerun IDS`                                                    |
 | `coyote runs remove <ID>... [--json]`                       | `--run-remove IDS`                                                   |
 | `coyote runs stash <ID>... [--json]`                        | `--run-stash IDS`                                                    |
 | `coyote runs enqueue <ID>... [--json]`                      | `--run-enqueue IDS`                                                  |
-| `coyote runs clean [--group G] [--json]`                    | `--run-clean [--run-group G]`                                        |
-| `coyote runs groups [--json]` (also `coyote runs group list`) | `--list-run-groups`                                                |
+| `coyote runs clean [--group NAME] [--json]`                 | `--run-clean [--run-group NAME]`                                     |
+| `coyote runs groups [--json]` (also `coyote runs group list [--json]`) | `--list-run-groups`                                       |
 | `coyote runs group add <NAME> [--parallel N]`               | `--run-group-add NAME [--run-parallel N]`                            |
 | `coyote runs group remove <NAME>`                           | `--run-group-remove NAME`                                            |
 | `coyote runs group parallel <NAME> <N>`                     | `--run-group NAME --run-parallel N`                                  |
@@ -50,16 +50,18 @@ Ids can be separated by spaces or commas: `coyote runs kill 3 4 5` and `coyote r
 old long names are still accepted after a verb, so `coyote runs list --run-group reviews` works like
 `coyote runs list --group reviews`. The [REPL's `.runs`](#from-the-repl-and-the-tui) takes the same verbs.
 
-`coyote runs` on its own prints its help. `coyote runs --help` and `coyote runs help` list the verbs, and each verb
-has its own help with an example: `coyote runs kill --help` or `coyote runs help kill`.
+`coyote runs` on its own prints its help (and exits `2`, as a usage error). `coyote runs --help` and
+`coyote runs help` list the verbs, and each verb has its own help with an example: `coyote runs kill --help` or
+`coyote runs help kill`, and for the group verbs `coyote runs group help add` (the same as
+`coyote runs group add --help`). `help` is a verb only inside a group: `coyote help me` at the top level is a prompt.
 
 `runs` is only a command when it is the first word after `coyote`: `coyote -m gpt runs are fun` is a prompt. To send
 a prompt that starts with the word `runs`, quote it: `coyote "runs are fun"`.
 
 ### Tab completion
 
-With [shell completions](Shell-Integrations) set up, `Tab` completes the verbs, their options, group names and run
-ids. Two things are not offered in the shell:
+With [shell completions](Shell-Integrations) set up, `Tab` completes the verbs (`help` among them), their options,
+group names and run ids. Two things are not offered in the shell:
 
 * **The old `--run-*` names after a `coyote runs` verb.** `Tab` offers the short names (`--group`, `--label`, ...);
   the old names still work when you type them, and the flag form (`coyote --list-runs --run-group <TAB>`) still
@@ -93,7 +95,9 @@ submit it; relative paths are fine, Coyote remembers where you were. Text piped 
 run needs a prompt: an argument, `-f`, or stdin. `coyote runs submit` with no command to queue is a usage error.
 
 These options shape the run itself. Put them before the `--`; after the queued command starts, `--env` and `--cwd`
-are read as Coyote's own options of that name. `--stashed` and `--immediate` cannot be combined.
+are read as Coyote's own options of that name, as they are after `coyote --run`. Only a `--` typed before the queued
+command separates it: one typed after the command has started is part of the command, as with `--run`.
+`--stashed` and `--immediate` cannot be combined; the usage error names those two options.
 
 | `runs submit` option      | Flag (with `--run`)           | What it does                                                                                     |
 |---------------------------|-------------------------------|--------------------------------------------------------------------------------------------------|
@@ -110,8 +114,14 @@ are read as Coyote's own options of that name. `--stashed` and `--immediate` can
 
 The `--run-*` names are also accepted after `coyote runs submit`.
 
-`coyote runs submit` refuses a queued command that contains `--sandbox`, `--sandbox-name` or `--fresh`, with a usage
-error that names the form that works.
+`coyote runs submit` refuses a queued command that contains `--sandbox`, `--sandbox-name` or `--fresh`, queues
+nothing and exits `2`:
+
+```text
+error: a queued run cannot launch a sandbox; to queue the run inside one, put --sandbox first: coyote --sandbox runs submit ... or coyote --sandbox --run ...
+```
+
+A `--sandbox` word inside the prompt text is just text and is queued as written.
 
 A fuller example, a review queued in the `reviews` group:
 
