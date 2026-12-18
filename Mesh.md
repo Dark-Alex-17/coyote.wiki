@@ -300,8 +300,9 @@ exactly one reply, collect it with `mesh__collect`; a send with `in_reply_to` an
 open question, not an answer, never envoy-handled.
 
 A peer that said it was leaving the mesh (`left_secs_ago` in `mesh__peers`) is tried over a link by `mesh__send`,
-`mesh__ask` and `mesh__request_access` only when the network holds a path to it, which is waited on as for any
-other peer; with none, what you send goes to a propagation node until it announces again or is heard over a link.
+`mesh__ask` and `mesh__request_access` only when the network has heard a path to it since it left (with none held at
+all, one is waited on as for any other peer); otherwise what you send goes to a propagation node until it announces
+again or is heard over a link.
 `mesh__ask` with `wait: true` returns at once when a propagation node held the question for a peer that left, since
 no reply can come before it is back; collect it later as any other. When a
 propagation node holds the message or request for it, or for a peer whose link failed with no path left after asking
