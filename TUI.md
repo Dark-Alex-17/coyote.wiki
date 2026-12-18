@@ -822,6 +822,8 @@ arrive, or its details after `i`. Scrolling the log up stops following it, and `
 `Ctrl+N` and `Ctrl+P`, or `PgUp` and `PgDn`, scroll the log without moving the highlight, and `Enter` opens the log
 on the whole screen. On a narrow terminal the panes become tabs, and `Tab` moves between them.
 
+![The runs screen over all groups: a running triage run with its log following, two queued runs and two finished ones, then each group in turn](./images/runs/tui-runs-screen.gif)
+
 * **Actions.** Single letters act on the highlighted run: `p` pauses it, `s` starts or resumes it, `x` kills it,
   `d` removes it, `r` reruns it under a fresh id, `S` stashes and `e` enqueues it. With the focus on the groups pane they
   act on the selected group instead. `+` and `-` raise or lower the parallel limit of the selected group, or of the
