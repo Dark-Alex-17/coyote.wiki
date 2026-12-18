@@ -9,8 +9,14 @@ Then, you need to set up the Coyote vault. On your first run, Coyote walks you t
 [vault documentation](Vault) for the full list of providers and configuration details. To get started, you can run:
 
 ```sh
-coyote --list-secrets
+coyote vault list
 ```
+
+(`coyote --list-secrets` does the same.) The vault, MCP server and runs commands are subcommands: `coyote vault`,
+`coyote mcp` and `coyote runs`, each with its own `--help` (or `help` verb, as in `coyote runs help kill`). Flat flags
+such as `--list-secrets`, `--mcp-list` and `--list-runs` are also available. Because those three words start a
+subcommand, a prompt whose first word is `vault`, `mcp` or `runs` must be quoted: `coyote "runs are fun"`. `help` is
+not one of them: `coyote help me` is a prompt.
 
 # Authentication
 Each client in your configuration needs authentication (with a few exceptions; e.g. ollama). Most clients use an API key

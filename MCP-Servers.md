@@ -44,7 +44,8 @@ OAuth-protected remote servers are supported natively (see [OAuth Authentication
 Every server entry **must** include a `"type"` field set to one of: `"stdio"`, `"http"`, or `"sse"`.
 
 > **Prefer the CLI over hand-editing?** Skip to [Managing MCP Servers from the CLI](#managing-mcp-servers-from-the-cli)
-> for `--mcp-add`, `--mcp-list`, `--mcp-get`, and `--mcp-remove`.
+> for `coyote mcp add`, `list`, `get`, and `remove` (or the `--mcp-add`, `--mcp-list`, `--mcp-get`, and `--mcp-remove`
+> flags).
 
 > **Running inside a [Docker Sandbox](Sandboxes)?** MCP servers often need extra network allowances beyond what the base
 > kit provides. See [Sandbox Compatibility](#sandbox-compatibility) at the bottom of this page for details and
@@ -240,8 +241,10 @@ That's it. Then in the REPL:
 Or from the command line:
 
 ```shell
-coyote --auth-mcp notion
+coyote mcp auth notion
 ```
+
+(or `coyote --auth-mcp notion`)
 
 Your browser opens, you log into Notion, and the token is saved. On subsequent startups Coyote injects the token
 automatically. When the token expires it is refreshed silently.
@@ -271,7 +274,8 @@ If Coyote tries to connect to an OAuth-protected server at startup and gets an a
 warn: MCP server 'notion' requires authentication. Run `.mcp auth notion` to authenticate.
 ```
 
-Run `.mcp auth notion` (or `coyote --auth-mcp notion`) once to complete the flow, then restart Coyote.
+Run `.mcp auth notion` (or `coyote mcp auth notion`, or `coyote --auth-mcp notion`) once to complete the flow, then
+restart Coyote.
 
 ### Using a pre-existing client ID
 
@@ -371,24 +375,41 @@ For more information about how to set up your vault and inject secrets, please r
 
 # Managing MCP Servers from the CLI
 
-Coyote provides CLI flags to add, list, inspect, and remove MCP servers without hand-editing `mcp.json`. The flag
-surface mirrors [Claude Code's `claude mcp add`](https://docs.claude.com/en/docs/claude-code/mcp) so muscle memory
-transfers over directly.
+Coyote provides the `coyote mcp` subcommands to add, list, inspect, remove, and authenticate MCP servers without
+hand-editing `mcp.json`. The surface mirrors [Claude Code's `claude mcp add`](https://docs.claude.com/en/docs/claude-code/mcp)
+so muscle memory transfers over directly.
+
+| Command                         | Flag form                     | What it does                                       |
+|---------------------------------|-------------------------------|----------------------------------------------------|
+| `coyote mcp add <NAME> ...`     | `coyote --mcp-add <NAME> ...` | Add a server                                       |
+| `coyote mcp remove <NAME>`      | `coyote --mcp-remove <NAME>`  | Remove a server                                    |
+| `coyote mcp list`               | `coyote --mcp-list`           | List all servers                                   |
+| `coyote mcp get <NAME>`         | `coyote --mcp-get <NAME>`     | Show one server's config as JSON                   |
+| `coyote mcp auth <NAME>`        | `coyote --auth-mcp <NAME>`    | Run the [OAuth flow](#oauth-authentication) for a server |
+
+Each subcommand also has a flag form that does the same thing, so every example below can be written with it (for
+example `coyote --mcp-add notion --transport http --url https://mcp.notion.com/mcp`). `coyote mcp --help` (or
+`coyote mcp help`) lists the subcommands, and each has its own help with an example, as in `coyote mcp add --help`
+or `coyote mcp help add`. `coyote mcp` on its own prints that help and exits `2`. `Tab` completes the subcommands
+(`help` among them) and the server names after `remove`, `get`, and `auth`.
+
+`mcp` is only a subcommand when it is the first word after `coyote`. To send a prompt that starts with the word `mcp`,
+quote it: `coyote "mcp ..."`.
 
 ## Adding a server
 
 ### Stdio (local subprocess)
 
-Use trailing `--` to separate Coyote's flags from the server command:
+Use trailing `--` to separate Coyote's options from the server command:
 
 ```shell
-coyote --mcp-add filesystem -- npx -y @modelcontextprotocol/server-filesystem /path/to/dir
+coyote mcp add filesystem -- npx -y @modelcontextprotocol/server-filesystem /path/to/dir
 ```
 
 With environment variables:
 
 ```shell
-coyote --mcp-add github --env GITHUB_TOKEN={{GITHUB_TOKEN}} \
+coyote mcp add github --env GITHUB_TOKEN={{GITHUB_TOKEN}} \
   -- docker run -i --rm ghcr.io/github/github-mcp-server
 ```
 
@@ -399,13 +420,13 @@ coyote --mcp-add github --env GITHUB_TOKEN={{GITHUB_TOKEN}} \
 ### HTTP (Streamable HTTP)
 
 ```shell
-coyote --mcp-add notion --transport http --url https://mcp.notion.com/mcp
+coyote mcp add notion --transport http --url https://mcp.notion.com/mcp
 ```
 
 With headers for static-token authentication:
 
 ```shell
-coyote --mcp-add datadog --transport http \
+coyote mcp add datadog --transport http \
   --url https://mcp.datadoghq.com/api/unstable/mcp-server/mcp \
   --header "Authorization: Bearer {{DATADOG_TOKEN}}"
 ```
@@ -414,14 +435,14 @@ coyote --mcp-add datadog --transport http \
 (see [OAuth Authentication](#oauth-authentication) for background on when each is needed):
 
 ```shell
-coyote --mcp-add slack --transport http --url https://mcp.slack.com/mcp \
+coyote mcp add slack --transport http --url https://mcp.slack.com/mcp \
   --client-id 1601185624273.8899143856786 --callback-port 3118
 ```
 
 ### SSE (legacy HTTP+SSE)
 
 ```shell
-coyote --mcp-add legacy --transport sse --url http://127.0.0.1:64342/sse
+coyote mcp add legacy --transport sse --url http://127.0.0.1:64342/sse
 ```
 
 ### Transport inference
@@ -435,48 +456,59 @@ Pass `--transport` explicitly when adding an `sse` server or when you want to be
 
 ### Overwriting an existing server
 
-By default, `--mcp-add` prompts before overwriting an entry with the same name. Pass `--mcp-force` to skip the prompt:
+By default, `coyote mcp add` prompts before overwriting an entry with the same name. Pass `--force` to skip the
+prompt (`--mcp-force` is the same option, and is the spelling to use with the `--mcp-add` flag; a bare `--force`
+outside `coyote mcp add` and `coyote mcp remove` belongs to `--update`):
 
 ```shell
+coyote mcp add github --force -- docker run -i --rm ghcr.io/github/github-mcp-server
 coyote --mcp-add github --mcp-force -- docker run -i --rm ghcr.io/github/github-mcp-server
+```
+
+Without a terminal to ask in, the overwrite is refused instead, and nothing is written:
+
+```
+Refusing to overwrite MCP server 'github' non-interactively. Re-run in a terminal or pass --mcp-force (--force with `coyote mcp`).
 ```
 
 ## Listing servers
 
 ```shell
-coyote --mcp-list
+coyote mcp list
 ```
 
 Prints every server from both user and workspace scopes, one line per server with its transport and target. Restrict
 with `--scope`:
 
 ```shell
-coyote --mcp-list --scope workspace
+coyote mcp list --scope workspace
 ```
 
 ## Inspecting a server
 
 ```shell
-coyote --mcp-get github
+coyote mcp get github
 ```
 
 Prints the JSON block for the named server. Coyote searches user scope first, then workspace scope. Use `--scope` to
 restrict:
 
 ```shell
-coyote --mcp-get my-db --scope workspace
+coyote mcp get my-db --scope workspace
 ```
 
 ## Removing a server
 
 ```shell
-coyote --mcp-remove github
+coyote mcp remove github
 ```
 
-Prompts before deleting. Skip the prompt with `--mcp-force`:
+Prompts before deleting; without a terminal to ask in, it is refused the same way, with
+``Refusing to remove MCP server 'github' non-interactively. Re-run in a terminal or pass --mcp-force (--force with `coyote mcp`).``
+Skip the prompt with `--force` (or `--mcp-force`):
 
 ```shell
-coyote --mcp-remove github --mcp-force
+coyote mcp remove github --force
 ```
 
 Coyote removes the server from the first scope it's found in (user first, then workspace). Use `--scope` to target
@@ -484,8 +516,8 @@ a specific file.
 
 ## Scope
 
-The `--scope` flag controls which file `--mcp-add` / `--mcp-remove` / `--mcp-list` / `--mcp-get` read from or write
-to:
+The `--scope` option controls which file `coyote mcp add` / `remove` / `list` / `get` (and the `--mcp-add` /
+`--mcp-remove` / `--mcp-list` / `--mcp-get` flags) read from or write to:
 
 | Value       | File                                                                                          |
 |-------------|-----------------------------------------------------------------------------------------------|
@@ -512,6 +544,9 @@ If you decline a prompt, the add is aborted and no config changes are written.
 
 ## Flag reference
 
+The `coyote mcp` subcommands take the options below under the same names; the one difference is that they spell
+`--mcp-force` as `--force` (`--mcp-force` works there too).
+
 | Flag                              | Purpose                                                                            |
 |-----------------------------------|------------------------------------------------------------------------------------|
 | `--mcp-add <NAME>`                | Add a server                                                                       |
@@ -519,6 +554,7 @@ If you decline a prompt, the add is aborted and no config changes are written.
 | `--mcp-list`                      | List all servers                                                                   |
 | `--mcp-get <NAME>`                | Show one server's config as JSON                                                   |
 | `--mcp-force`                     | Skip overwrite / removal confirmation                                              |
+| `--force`                         | The `coyote mcp add` / `coyote mcp remove` spelling of `--mcp-force`               |
 | `--transport <stdio\|http\|sse>`  | Explicit transport (inferred if omitted)                                           |
 | `--scope <user\|workspace>`       | Config file to read/write (default: `user`)                                        |
 | `--url <URL>`                     | Endpoint for `http` / `sse` servers                                                |
@@ -534,15 +570,16 @@ If you decline a prompt, the add is aborted and no config changes are written.
 ## Notes and caveats
 
 - **`--mcp-list` / `--mcp-get` / `--mcp-remove` / `--mcp-add` are mutually exclusive.** Combining them in one
-  invocation is a parse error.
-- **The trailing `-- <cmd>` is only meaningful for `--mcp-add` with `stdio` transport.** Passing it with `http` or
-  `sse` transport is an error.
+  invocation is a parse error. The subcommands run one at a time by design, and take no options other than their own:
+  `coyote mcp list --model x` and `coyote mcp list --json` are usage errors (`unexpected argument`).
+- **The trailing `-- <cmd>` is only meaningful for `coyote mcp add` (or `--mcp-add`) with `stdio` transport.** Passing
+  it with `http` or `sse` transport is an error.
 - **Existing behavior change:** because Coyote now supports `--` as a trailing separator, prompt text that literally
   starts with `-` needs to be quoted or preceded by `--`. This affects only unquoted hyphen-prefixed prompts, which
   are rare in practice.
-- **OAuth completion is separate from adding.** `--mcp-add` writes the config; you still need
-  `coyote --auth-mcp <NAME>` (or `.mcp auth <NAME>` in the REPL) to complete the OAuth authorization flow the first
-  time.
+- **OAuth completion is separate from adding.** `coyote mcp add` writes the config; you then need
+  `coyote mcp auth <NAME>` (the same as `coyote --auth-mcp <NAME>`, or `.mcp auth <NAME>` in the REPL) to complete the
+  OAuth authorization flow the first time.
 
 # Default MCP Servers
 Coyote ships with an `mcp.json` file that includes some useful MCP servers:
