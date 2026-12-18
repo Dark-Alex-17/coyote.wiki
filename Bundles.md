@@ -427,7 +427,8 @@ install completes, Coyote scans the resulting `mcp.json` for placeholders that a
   initializes the vault (if needed; for the Local provider, this just means creating the password file). On "No", the
   secret is deferred and reported at the end.
 - **In a non-TTY environment:** skips prompts entirely; lists every missing secret in a final reminder block, with the
-  commands you can run later (`coyote --add-secret <NAME>` or `.vault add <NAME>`).
+  commands you can run later (`coyote vault add <NAME>`, the flag form `coyote --add-secret <NAME>`, or
+  `.vault add <NAME>`).
 
 Both modes always print a final summary distinguishing secrets added from those deferred. See [Vault](Vault) for the
 full secrets workflow.
@@ -630,7 +631,8 @@ Same pattern as the above, but for the MCP merge. Use `--install-force` to take 
 
 ### Missing secrets after install
 
-Add them via `coyote --add-secret <NAME>` (CLI) or `.vault add <NAME>` (REPL). See [Vault](Vault) for details.
+Add them via `coyote vault add <NAME>` (CLI; `coyote --add-secret <NAME>` still works) or `.vault add <NAME>` (REPL).
+See [Vault](Vault) for details.
 
 ### `git` binary not found
 

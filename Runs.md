@@ -1,9 +1,9 @@
 # Runs
 
-A **run** is a Coyote command that you queue now and that runs later in the background, without a terminal. Add
-`--run` to any normal Coyote command and, instead of answering, Coyote queues it and prints the run's id. You can
-close the terminal and come back later: runs keep going, and you check on them from the command line, the
-[REPL](REPL) (`.runs`) or the [TUI](TUI#runs-screen) (`Alt+R`).
+A **run** is a Coyote command that you queue now and that runs later in the background, without a terminal. Put
+`coyote runs submit --` in front of any normal Coyote command (or add `--run` to it) and, instead of answering, Coyote
+queues it and prints the run's id. You can close the terminal and come back later: runs keep going, and you check on
+them from the command line (`coyote runs`), the [REPL](REPL) (`.runs`) or the [TUI](TUI#runs-screen) (`Alt+R`).
 
 Runs suit long, unattended work you would otherwise script around Coyote: reviewing pull requests as they come in,
 triaging a bug backlog, or a nightly summary. Each run:
@@ -15,40 +15,114 @@ triaging a bug backlog, or a nightly summary. Each run:
   wrote and every tool it called;
 * keeps its own log, its usage (turns, tool calls, tokens and cost) and its exit code.
 
-Only what you submit with `--run` becomes a run. Your REPL and TUI sessions and one-shot commands never do.
+Only what you submit with `coyote runs submit` or `--run` becomes a run. Your REPL and TUI sessions and one-shot
+commands never do.
+
+---
+
+## The `coyote runs` command
+
+Every runs action is a verb of `coyote runs`. The `--run-*` flags these verbs stand for still work and do exactly the
+same thing, so scripts written against the flags keep running:
+
+| Command                                                     | Flag form                                                            |
+|-------------------------------------------------------------|----------------------------------------------------------------------|
+| `coyote runs submit [options] [--] <coyote invocation>`     | `coyote --run [run flags] <coyote invocation>`                       |
+| `coyote runs list [--group G] [--all] [--json]`             | `--list-runs [--run-group G] [--run-all]`                            |
+| `coyote runs show <ID> [--json]`                            | `--run-show ID`                                                      |
+| `coyote runs log <ID> [--lines N] [--follow\|-f]`           | `--run-log ID [--run-lines N]`; with `--follow`, `--run-follow ID`   |
+| `coyote runs follow <ID>`                                   | `--run-follow ID`                                                    |
+| `coyote runs wait [ID...] [--group G] [--json]`             | `--run-wait [IDS] [--run-group G]`                                   |
+| `coyote runs start [ID...] [--group G] [--json]`            | `--run-start [IDS] [--run-group G]`                                  |
+| `coyote runs pause [ID...] [--group G] [--json]`            | `--run-pause [IDS] [--run-group G]`                                  |
+| `coyote runs kill [ID...] [--group G] [--json]`             | `--run-kill [IDS] [--run-group G]`                                   |
+| `coyote runs rerun <ID>... [--json]`                        | `--run-rerun IDS`                                                    |
+| `coyote runs remove <ID>... [--json]`                       | `--run-remove IDS`                                                   |
+| `coyote runs stash <ID>... [--json]`                        | `--run-stash IDS`                                                    |
+| `coyote runs enqueue <ID>... [--json]`                      | `--run-enqueue IDS`                                                  |
+| `coyote runs clean [--group G] [--json]`                    | `--run-clean [--run-group G]`                                        |
+| `coyote runs groups [--json]` (also `coyote runs group list`) | `--list-run-groups`                                                |
+| `coyote runs group add <NAME> [--parallel N]`               | `--run-group-add NAME [--run-parallel N]`                            |
+| `coyote runs group remove <NAME>`                           | `--run-group-remove NAME`                                            |
+| `coyote runs group parallel <NAME> <N>`                     | `--run-group NAME --run-parallel N`                                  |
+
+Ids can be separated by spaces or commas: `coyote runs kill 3 4 5` and `coyote runs kill 3,4,5` are the same. The
+old long names are still accepted after a verb, so `coyote runs list --run-group reviews` works like
+`coyote runs list --group reviews`. The [REPL's `.runs`](#from-the-repl-and-the-tui) takes the same verbs.
+
+`coyote runs` on its own prints its help. `coyote runs --help` and `coyote runs help` list the verbs, and each verb
+has its own help with an example: `coyote runs kill --help` or `coyote runs help kill`.
+
+`runs` is only a command when it is the first word after `coyote`: `coyote -m gpt runs are fun` is a prompt. To send
+a prompt that starts with the word `runs`, quote it: `coyote "runs are fun"`.
+
+### Tab completion
+
+With [shell completions](Shell-Integrations) set up, `Tab` completes the verbs, their options, group names and run
+ids. Two things are not offered in the shell:
+
+* **The old `--run-*` names after a `coyote runs` verb.** `Tab` offers the short names (`--group`, `--label`, ...);
+  the old names still work when you type them, and the flag form (`coyote --list-runs --run-group <TAB>`) still
+  completes them.
+* **The queued command after `coyote runs submit`.** Type it out in the shell. In the REPL, `.runs submit` does
+  complete it: every flag a run takes, such as `--model`, `--agent` and `--session`, and their values.
 
 ---
 
 ## Submitting a run
 
 ```sh
-coyote --run -a reviewer "Review the open pull requests in acme/example-api"
+coyote runs submit -- -a reviewer "Review the open pull requests in acme/example-api"
 ```
 
 ```text
 Queued run 57 in group default (0/1 running)
 ```
 
-Everything after `--run` means what it always means: `-a`, `-m`, `-r`, `--rag`, `--macro`, `-f`, `--agent-variable`
-and the prompt are stored and used when the run starts. A file given with `-f` is read when the run starts, not
-when you submit it; relative paths are fine, Coyote remembers where you were. Text piped in on stdin is saved with the
-run. A run needs a prompt: an argument, `-f`, or stdin.
+The `--` separates the run's own options from the command to queue. It may be left out: the first word that is not a
+`runs submit` option starts the command, so `coyote runs submit -a reviewer "Review ..."` queues the same run. The flag
+form still works and stores the identical command:
 
-These flags shape the run itself:
+```sh
+coyote --run -a reviewer "Review the open pull requests in acme/example-api"
+```
 
-| Flag                          | What it does                                                                                     |
-|-------------------------------|--------------------------------------------------------------------------------------------------|
-| `--run-group NAME`            | The group to queue it in (default `default`). The group must exist; see [Groups](#groups)       |
-| `--run-label TEXT`            | A free-text label, shown instead of the prompt in lists, e.g. `example-api/pr:1674`              |
-| `--run-after ID[,ID...]`      | Start only after these runs succeed; if one does not, this run fails without starting           |
-| `--run-delay DURATION\|TIME`  | Hold the run until then: `10m`, `2h`, `22:00` or `2026-12-15T09:00`                             |
-| `--run-stashed`               | Queue it held; it starts only after `--run-enqueue`                                              |
-| `--run-immediate`             | Start it now, even if its group is at its limit                                                  |
-| `--run-env KEY=VALUE`         | An extra environment variable for the run (repeatable); see [The run's environment](#the-runs-environment) |
-| `--run-cwd DIR`               | The directory it runs in (default: where you submit it)                                          |
-| `--run-priority N`            | Higher starts first within its group (default `0`)                                               |
+The queued command means what it always means: `-a`, `-m`, `-r`, `--rag`, `--macro`, `-f`, `--agent-variable` and
+the prompt are stored and used when the run starts. A file given with `-f` is read when the run starts, not when you
+submit it; relative paths are fine, Coyote remembers where you were. Text piped in on stdin is saved with the run. A
+run needs a prompt: an argument, `-f`, or stdin. `coyote runs submit` with no command to queue is a usage error.
+
+These options shape the run itself. Put them before the `--`; after the queued command starts, `--env` and `--cwd`
+are read as Coyote's own options of that name. `--stashed` and `--immediate` cannot be combined.
+
+| `runs submit` option      | Flag (with `--run`)           | What it does                                                                                     |
+|---------------------------|-------------------------------|--------------------------------------------------------------------------------------------------|
+| `--group NAME`            | `--run-group NAME`            | The group to queue it in (default `default`). The group must exist; see [Groups](#groups)       |
+| `--label TEXT`            | `--run-label TEXT`            | A free-text label, shown instead of the prompt in lists, e.g. `example-api/pr:1674`              |
+| `--after ID[,ID...]`      | `--run-after ID[,ID...]`      | Start only after these runs succeed; if one does not, this run fails without starting           |
+| `--delay DURATION\|TIME`  | `--run-delay DURATION\|TIME`  | Hold the run until then: `10m`, `2h`, `22:00` or `2026-12-15T09:00`                             |
+| `--stashed`               | `--run-stashed`               | Queue it held; it starts only after `coyote runs enqueue` (`--run-enqueue`)                      |
+| `--immediate`             | `--run-immediate`             | Start it now, even if its group is at its limit                                                  |
+| `--env KEY=VALUE`         | `--run-env KEY=VALUE`         | An extra environment variable for the run (repeatable); see [The run's environment](#the-runs-environment) |
+| `--cwd DIR`               | `--run-cwd DIR`               | The directory it runs in (default: where you submit it)                                          |
+| `--priority N`            | `--run-priority N`            | Higher starts first within its group (default `0`)                                               |
+| `--json`                  | `--json`                      | Print the run's record as JSON; see [For scripts](#for-scripts)                                  |
+
+The `--run-*` names are also accepted after `coyote runs submit`.
+
+`coyote runs submit` refuses a queued command that contains `--sandbox`, `--sandbox-name` or `--fresh`, with a usage
+error that names the form that works.
 
 A fuller example, a review queued in the `reviews` group:
+
+```sh
+coyote runs submit --group reviews --label 'example-api/pr:1674' \
+  --env 'GH_TOKEN=cmd:gh auth token' \
+  -- -a reviewer --agent-variable pr https://github.com/acme/example-api/pull/1674 \
+  "Review this pull request"
+```
+
+The same run with the flags:
 
 ```sh
 coyote --run --run-group reviews --run-label 'example-api/pr:1674' \
@@ -69,15 +143,15 @@ when it has to wait, as in `(3/3 running, 1 ahead)`.
 A run gets the environment variables of the shell you submit it from, so tools on your `PATH`, version managers and
 project settings work the same way they do for you. Variables whose names look like secrets are left out: the ones
 matching `runs.env.exclude` (by default `*_TOKEN`, `*_SECRET`, `*_KEY`, `*_API_KEY`, `*PASSWORD*` and
-`*_CREDENTIALS`). `--run-show` lists the names it left out, so a missing variable is never a mystery. Inside a
-[sandbox](Sandboxes) every variable is kept.
+`*_CREDENTIALS`). `coyote runs show` (`--run-show`) lists the names it left out, so a missing variable is never a
+mystery. Inside a [sandbox](Sandboxes) every variable is kept.
 
-To give a run a secret, pass it with `--run-env`, which can fetch the value when the run starts so it is never
-stored:
+To give a run a secret, pass it with `--env` (`--run-env` in the flag form), which can fetch the value when the run
+starts so it is never stored:
 
-* `--run-env 'KEY=value'` stores the value as given.
-* `--run-env 'KEY=cmd:<command>'` runs the command when the run starts and uses its output.
-* `--run-env 'KEY=vault:<NAME>'` reads the secret from the [vault](Vault) when the run starts.
+* `--env 'KEY=value'` stores the value as given.
+* `--env 'KEY=cmd:<command>'` runs the command when the run starts and uses its output.
+* `--env 'KEY=vault:<NAME>'` reads the secret from the [vault](Vault) when the run starts.
 
 Run variables (`COYOTE_RUN_ID`, `COYOTE_RUN_GROUP`, `COYOTE_RUN_LABEL`) are set in every run, so your tools and
 [hooks](Hooks#run-events) can tell they are inside one.
@@ -86,22 +160,23 @@ Run variables (`COYOTE_RUN_ID`, `COYOTE_RUN_GROUP`, `COYOTE_RUN_LABEL`) are set 
 
 ## Watching runs
 
-| Flag                      | What it does                                                                                   |
-|---------------------------|------------------------------------------------------------------------------------------------|
-| `--list-runs`             | Every unfinished run and the last five finished ones of each group, a section per group       |
-| `--list-run-groups`       | Every group with its status, limit and counts                                                  |
-| `--run-show ID`           | Everything about one run: group, label, agent, model, directory, times, usage, environment names, its command, its prompt and the last lines of its log |
-| `--run-log ID`            | Print the run's log; `--run-lines N` prints only the last N lines                             |
-| `--run-follow ID`         | Print the log as it grows until the run ends. `Ctrl+C` stops watching; the run carries on     |
-| `--run-wait [ID...]`      | Wait until these runs, or every run of `--run-group`, finish                                  |
+| Command                       | Flag                      | What it does                                                                                   |
+|-------------------------------|---------------------------|------------------------------------------------------------------------------------------------|
+| `coyote runs list`            | `--list-runs`             | Every unfinished run and the last five finished ones of each group, a section per group       |
+| `coyote runs groups`          | `--list-run-groups`       | Every group with its status, limit and counts                                                  |
+| `coyote runs show ID`         | `--run-show ID`           | Everything about one run: group, label, agent, model, directory, times, usage, environment names, its command, its prompt and the last lines of its log |
+| `coyote runs log ID`          | `--run-log ID`            | Print the run's log; `--lines N` (`--run-lines N`) prints only the last N lines, and `--follow` (`-f`) follows it like `coyote runs follow` |
+| `coyote runs follow ID`       | `--run-follow ID`         | Print the log as it grows until the run ends. `Ctrl+C` stops watching; the run carries on     |
+| `coyote runs wait [ID...]`    | `--run-wait [ID...]`      | Wait until these runs, or every run of `--group` (`--run-group`), finish                      |
 
-`--list-runs` shows each run's id, status, task (its label, or the first line of its prompt), agent, start time,
-and how long it has run or took. `--run-group NAME` shows one group, and `--run-all` shows every finished run
-instead of the last five. Each log line starts with the time it was written, and tool calls show as
-`Call <tool> <arguments>`.
+`coyote runs list` shows each run's id, status, task (its label, or the first line of its prompt), agent, start
+time, and how long it has run or took. `--group NAME` (`--run-group NAME` with `--list-runs`) shows one group, and
+`--all` (`--run-all`) shows every finished run instead of the last five. Each log line starts with the time it was
+written, and tool calls show as `Call <tool> <arguments>`. `coyote runs log` cannot take `--lines` and `--follow`
+together.
 
-`--run-wait` exits `1` if any run it waited for did not succeed, which makes it the way to block a script until a
-batch is done. It needs run ids or `--run-group`; on its own it stops with an error.
+`coyote runs wait` (`--run-wait`) exits `1` if any run it waited for did not succeed, which makes it the way to block
+a script until a batch is done. It needs run ids or `--group`; on its own it stops with an error.
 
 A run's status is one of:
 
@@ -120,15 +195,16 @@ A run's status is one of:
 
 ### For scripts
 
-`--json` works with `--run`, `--list-runs`, `--run-show` and `--list-run-groups`, and with the actions below.
-`--run` and `--run-show` print the run's record: its id, group, label, status, exit code, agent, model, directory,
-prompt, command line (`argv`), the names of its environment variables, its `--run-after` runs, the run it reruns,
-priority, times (RFC 3339, UTC), usage and log path. `--list-runs --json` prints the groups and a list of those
-records. The actions print one result per id. Environment variable values never appear.
+`--json` works with `coyote runs submit`, `list`, `show`, `groups` and `wait`, and with the actions below (and with
+the flags they stand for: `--run`, `--list-runs`, `--run-show`, `--list-run-groups` and the action flags).
+`runs submit` and `runs show` print the run's record: its id, group, label, status, exit code, agent, model,
+directory, prompt, command line (`argv`), the names of its environment variables, its `--after` runs, the run it
+reruns, priority, times (RFC 3339, UTC), usage and log path. `coyote runs list --json` prints the groups and a list
+of those records. The actions print one result per id. Environment variable values never appear.
 
 ```sh
 # the ids of the runs still going for one label
-coyote --list-runs --run-all --json \
+coyote runs list --all --json \
   | jq -r '.runs[] | select(.label == "nightly" and (.status | IN("queued","running","paused"))) | .id'
 ```
 
@@ -139,26 +215,27 @@ A command naming several runs still acts on the ones it can and reports each.
 
 ## Controlling runs
 
-| Flag                          | What it does                                                                                 |
-|-------------------------------|----------------------------------------------------------------------------------------------|
-| `--run-pause ID...`           | Freeze runs where they are                                                                   |
-| `--run-start ID...`           | Resume paused runs, or start queued ones now                                                 |
-| `--run-kill ID...`            | Stop runs: each is asked to stop, and killed outright after 5 seconds. A queued run is simply taken off the queue |
-| `--run-rerun ID...`           | Queue a fresh copy of each run, under a new id                                               |
-| `--run-remove ID...`          | Delete runs and their logs; a running run must be killed first                               |
-| `--run-stash ID...`           | Hold queued runs                                                                             |
-| `--run-enqueue ID...`         | Release held or delayed runs                                                                 |
-| `--run-clean`                 | Remove every finished run (of one group with `--run-group`)                                  |
+| Command                         | Flag                          | What it does                                                                                 |
+|---------------------------------|-------------------------------|----------------------------------------------------------------------------------------------|
+| `coyote runs pause ID...`       | `--run-pause ID...`           | Freeze runs where they are                                                                   |
+| `coyote runs start ID...`       | `--run-start ID...`           | Resume paused runs, or start queued ones now                                                 |
+| `coyote runs kill ID...`        | `--run-kill ID...`            | Stop runs: each is asked to stop, and killed outright after 5 seconds. A queued run is simply taken off the queue |
+| `coyote runs rerun ID...`       | `--run-rerun ID...`           | Queue a fresh copy of each run, under a new id                                               |
+| `coyote runs remove ID...`      | `--run-remove ID...`          | Delete runs and their logs; a running run must be killed first                               |
+| `coyote runs stash ID...`       | `--run-stash ID...`           | Hold queued runs                                                                             |
+| `coyote runs enqueue ID...`     | `--run-enqueue ID...`         | Release held or delayed runs                                                                 |
+| `coyote runs clean`             | `--run-clean`                 | Remove every finished run (of one group with `--group`, or `--run-group` with the flag)      |
 
-`--run-start`, `--run-pause`, `--run-kill` and `--run-wait` also take `--run-group NAME` without ids, to act on the
-whole group. On Windows a kill is immediate.
+`start`, `pause`, `kill` and `wait` also take `--group NAME` without ids, to act on the whole group
+(`coyote runs kill --group nightly`, or `--run-kill --run-group nightly` with the flags). On Windows a kill is
+immediate.
 
 A rerun keeps the old run and its log, and records which run it reruns, so a script can count attempts.
 
 ```text
-$ coyote --run-rerun 49
+$ coyote runs rerun 49
 Queued run 61 in group reviews (rerun of 49)
-$ coyote --run-remove 52
+$ coyote runs remove 52
 error: run 52 is running; kill it first (--run-kill 52)
 ```
 
@@ -172,42 +249,53 @@ Every run belongs to a group. The `default` group always exists; create others f
 with its own limit:
 
 ```sh
+coyote runs group add reviews --parallel 3
+coyote runs group add nightly
+coyote runs submit --group nightly -- -a summarizer "Summarize what changed today"
+```
+
+The same with the flags:
+
+```sh
 coyote --run-group-add reviews --run-parallel 3
 coyote --run-group-add nightly
 coyote --run --run-group nightly -a summarizer "Summarize what changed today"
 ```
 
-| Flag                                     | What it does                                                    |
-|------------------------------------------|-----------------------------------------------------------------|
-| `--run-group-add NAME`                   | Create a group; `--run-parallel N` sets its limit (default 1)   |
-| `--run-group-remove NAME`                | Delete an empty group                                           |
-| `--run-parallel N --run-group NAME`      | Change how many of the group's runs go at once                  |
-| `--run-pause --run-group NAME`           | Stop the group starting new runs                                |
-| `--run-start --run-group NAME`           | Let it start runs again                                         |
+| Command                                  | Flag                                     | What it does                                                    |
+|------------------------------------------|------------------------------------------|-----------------------------------------------------------------|
+| `coyote runs group add NAME`             | `--run-group-add NAME`                   | Create a group; `--parallel N` (`--run-parallel N`) sets its limit (default 1) |
+| `coyote runs group remove NAME`          | `--run-group-remove NAME`                | Delete an empty group                                           |
+| `coyote runs group parallel NAME N`      | `--run-parallel N --run-group NAME`      | Change how many of the group's runs go at once                  |
+| `coyote runs pause --group NAME`         | `--run-pause --run-group NAME`           | Stop the group starting new runs                                |
+| `coyote runs start --group NAME`         | `--run-start --run-group NAME`           | Let it start runs again                                         |
 
 Groups are never created for you: queueing into a group that does not exist fails and names `--run-group-add`.
-Pausing a group only stops new runs from starting. Runs already going carry on, and `--run-pause <ids>` freezes them
-if you want that too.
+Pausing a group only stops new runs from starting. Runs already going carry on, and `coyote runs pause <ids>` freezes
+them if you want that too.
 
 ---
 
 ## From the REPL and the TUI
 
-`.runs` does everything the flags do, with the same output:
+`.runs` takes the same verbs and options as [`coyote runs`](#the-coyote-runs-command): `.runs <verb> ...` does what
+`coyote runs <verb> ...` does, with the same output:
 
 | Command                                          | Same as                                                          |
 |--------------------------------------------------|------------------------------------------------------------------|
-| `.runs submit <flags and prompt>`                | `coyote --run <flags and prompt>`                                |
-| `.list runs [group]`                             | `--list-runs [--run-group group]`                                |
-| `.runs groups`                                   | `--list-run-groups`                                              |
-| `.runs show <id>`, `.runs log <id>`, `.runs follow <id>` | `--run-show`, `--run-log`, `--run-follow`                |
-| `.runs wait`, `start`, `pause`, `kill`, `rerun`, `remove`, `stash`, `enqueue`, `clean` | the matching `--run-*` flag |
-| `.runs group add NAME`, `group remove NAME`, `group parallel NAME N` | the group flags                              |
+| `.runs submit <options and command>`             | `coyote runs submit <options and command>`, or `coyote --run <flags and prompt>` |
+| `.runs list [--group NAME] [--all]`, `.list runs [group]` | `coyote runs list`, or `--list-runs [--run-group group]` |
+| `.runs groups`                                   | `coyote runs groups`, or `--list-run-groups`                     |
+| `.runs show <id>`, `.runs log <id>`, `.runs follow <id>` | `coyote runs show`, `log`, `follow`, or `--run-show`, `--run-log`, `--run-follow` |
+| `.runs wait`, `start`, `pause`, `kill`, `rerun`, `remove`, `stash`, `enqueue`, `clean` | the matching `coyote runs` verb, or the matching `--run-*` flag |
+| `.runs group add NAME`, `group remove NAME`, `group parallel NAME N` | `coyote runs group ...`, or the group flags  |
 | `.runs help`                                     | Lists every `.runs` command                                      |
 
-Each command takes `--help`, as in `.runs kill --help`, and `Tab` completes commands, flags, group names and run
-ids. `.runs submit` reads the rest of the line exactly as the command line after `coyote --run`: it does not borrow
-the session's agent or model, and the run starts a fresh conversation. It runs in the session's directory.
+The options take their short names, as in `.runs kill --group nightly`; the old names (`--run-group` and the
+rest) still work. Each command takes `--help`, as in `.runs kill --help`, and `Tab` completes commands, options,
+group names and run ids, and in `.runs submit` the queued command too. `.runs submit` reads the rest of the line
+exactly as the command line after `coyote runs submit`: it does not borrow the session's agent or model, and the run
+starts a fresh conversation. It runs in the session's directory.
 
 In the REPL, bare `.runs` prints the list of commands. In the TUI it opens the runs screen, and every other
 `.runs` command adds the line `Alt+R opens the runs screen.` to its output. `.runs follow` in the TUI prints the log

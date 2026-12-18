@@ -424,7 +424,8 @@ a live, already-connected server is handed out again. Extra variables:
 `mcp.server.failed` fires when a spawn or connect attempt fails, with `COYOTE_ERROR` and:
 
 - `COYOTE_MCP_AUTH_REQUIRED`: `true` when the failure is an authentication problem (e.g. an OAuth server with no
-  stored token, so `coyote --auth-mcp <server>` would fix it). **Omitted** on every other kind of failure.
+  stored token, so `coyote mcp auth <server>`, or the flag form `coyote --auth-mcp <server>`, would fix it).
+  **Omitted** on every other kind of failure.
 
 Because servers are shared and reused within a process, these events track real connection churn, not usage: an
 agent reusing a sibling's live server fires nothing.
