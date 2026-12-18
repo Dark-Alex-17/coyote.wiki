@@ -332,7 +332,7 @@ echo "ghp-new-value" | sbx secret set --force github-pat
 The updated credential takes effect immediately; you do not need to restart the sandbox.
 
 Placeholder-based custom secrets are keyed by placeholder instead. Update the value in your vault first
-(`coyote --update-secret`), then:
+(`coyote vault update <NAME>`, or the flag form `coyote --update-secret <NAME>`), then:
 
 ```bash
 sbx secret ls                                # the CUSTOM SECRETS section lists env, targets, placeholder
@@ -345,9 +345,9 @@ or update the env var inside it to the new placeholder (Coyote and sbx both prin
 
 ### Vault operations inside the sandbox
 
-Vault management commands (`coyote --add-secret`, `--update-secret`, `--delete-secret`, `--list-secrets`, and `.vault`
-REPL commands) are **disabled inside the sandbox** and will return an error directing you to your host. Manage your
-vault from your host machine.
+Vault management commands (`coyote vault add`, `update`, `delete` and `list`, their flag forms `coyote --add-secret`,
+`--update-secret`, `--delete-secret` and `--list-secrets`, and the `.vault` REPL commands) are **disabled inside the
+sandbox** and will return an error directing you to your host. Manage your vault from your host machine.
 
 ### OAuth inside the sandbox
 

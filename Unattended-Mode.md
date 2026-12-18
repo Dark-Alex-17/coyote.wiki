@@ -147,6 +147,9 @@ It cannot be combined with flags that produce some other output or no single rep
   `--update-bundle`, `--uninstall`, `--mcp-add`, `--mcp-remove`, `--mcp-list`, `--mcp-get`, `--add-secret`,
   `--get-secret`, `--update-secret`, `--delete-secret`, `--add-client`.
 
+The `coyote vault` and `coyote mcp` subcommands (for example `coyote mcp list`, the same as `--mcp-list`) have no
+`--json` option either. The `coyote runs` verbs print their own JSON with `--json`; see [Runs](Runs#for-scripts).
+
 ## Errors and exit codes
 
 | When                                                                                           | stdout                                                         | stderr                 | Exit code |
