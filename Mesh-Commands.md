@@ -936,9 +936,9 @@ shares one with `.mesh envoy answer` under [envoy](#envoy).
 
 `.mesh messaging send <destination> "text"` previews `This sends your text to <name> (<dest8>, trust: trusted) over the mesh.`,
 asks `Send it?` (declining prints `Nothing was sent.`) and reports `Sent <id8> to <user> / <session> (<dest8>, via direct|store-and-forward).`
-A peer that said it was leaving the mesh (`left` in `.mesh people list`) is not tried over a link and is not waited on
-for a path. When the propagation node holds the message for it, or for a peer whose link failed with no path left
-after asking for a new one, the report says why and who gets it:
+A peer that said it was leaving the mesh (`left` in `.mesh people list`) is waited on for a path as any other peer, and is
+tried over a link only when the network holds one. When the propagation node holds the message for it, or for a peer
+whose link failed with no path left after asking for a new one, the report says why and who gets it:
 `Sent <id8> to <user> / <session> (<dest8>): <user> / <session> left 2h ago; held at the propagation node, delivered to any of <user>'s sessions when one syncs. .mesh people list shows when it announces again.`,
 or `<user> / <session> has no route (its last link failed and it has not announced since, and a relay that restarted has no path to it until it announces again; last heard <age>)` in place of
 `<user> / <session> left <age>`. A follow-up with `.mesh messaging follow-up` on a question you asked ends the same way, naming the session by
@@ -1553,8 +1553,8 @@ Repeated paths are asked for once. The verb confirms first (`Ask <dest8> for 2 p
 - `request <id8> to <dest8>: pending (the decision arrives as an idle line; .mesh messaging inbox lists it)`, or, when the peer
   did not answer over the link and a propagation node holds the request,
   `request <id8> to <dest8>: pending; no answer over the link, so a propagation node holds it until <dest8> fetches it (the decision arrives as an idle line; .mesh messaging inbox lists it)`;
-  for a peer that said it was leaving the mesh (never tried over a link) or whose link failed with no path left after
-  asking for a new one, the held line says so instead:
+  for a peer that said it was leaving the mesh (tried over a link only when the network holds a path to it) or whose
+  link failed with no path left after asking for a new one, the held line says so instead:
   `request <id8> to <dest8>: pending; <dest8> left 2h ago; held at the propagation node, delivered to any of <dest8>'s sessions when one syncs (the decision arrives as an idle line; .mesh messaging inbox lists it)`;
 - `request <id8> to <dest8>: granted until <rfc3339>: .mesh files fetch <dest8> docs/a.md`, ending
   `, then the same for the other <n> path(s).` when more than one path was granted;

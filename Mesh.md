@@ -299,10 +299,11 @@ In one line each: send = nothing to collect, the reply (if any) lands in the inb
 exactly one reply, collect it with `mesh__collect`; a send with `in_reply_to` and `kind: "note"` = an interim note on an
 open question, not an answer, never envoy-handled.
 
-A peer that said it was leaving the mesh (`left_secs_ago` in `mesh__peers`) is not tried over a link by `mesh__send`,
-`mesh__ask` or `mesh__request_access`, and nothing waits on a path for it: what you send goes straight to a
-propagation node until it announces again or is heard over a link. `mesh__ask` with `wait: true` returns
-at once for a peer that left, since no reply can come before it is back; collect it later as any other. When a
+A peer that said it was leaving the mesh (`left_secs_ago` in `mesh__peers`) is tried over a link by `mesh__send`,
+`mesh__ask` and `mesh__request_access` only when the network holds a path to it, which is waited on as for any
+other peer; with none, what you send goes to a propagation node until it announces again or is heard over a link.
+`mesh__ask` with `wait: true` returns at once when a propagation node held the question for a peer that left, since
+no reply can come before it is back; collect it later as any other. When a
 propagation node holds the message or request for it, or for a peer whose link failed with no path left after asking
 for a new one, the result carries `departed`: `state` (`left` or
 `no_route`), `left_secs_ago` for `left`, `last_seen_secs_ago` for `no_route`, and a `message` naming the peer by its
