@@ -319,7 +319,7 @@ Keyboard), and in iTerm2 set Left Option to "Esc+" (Settings, Profiles, Keys).
 | Leader        | `c`                               | Open the Clients pop-up                                                                                        |
 | Leader        | `Alt+O`                           | Open the pop-up opened last                                                                                    |
 | Leader        | `Esc`                             | Cancel; any other key cancels too                                                                              |
-| Pop-ups       | `Up`, `Down`                      | Move the highlight, or scroll the details; in a dialog, choose                                                 |
+| Pop-ups       | `j`, `k`, `Up`, `Down`            | Move the highlight, or scroll the details; in a dialog, choose; in a filter or field, `j` and `k` are typed    |
 | Pop-ups       | `PageUp`, `PageDown`              | Move the highlight or scroll the details a page                                                                |
 | Pop-ups       | `Left`, `Right`                   | Go back to the list, or into the details; in a form, change the choice in a select field                       |
 | Pop-ups       | `Tab`, `Shift+Tab`                | Go to the next or previous pane or field                                                                       |
