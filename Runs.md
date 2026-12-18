@@ -112,14 +112,16 @@ command separates it: one typed after the command has started is part of the com
 
 The `--run-*` spellings are accepted after `coyote runs submit` too.
 
-`coyote runs submit` refuses a queued command that contains `--sandbox`, `--sandbox-name` or `--fresh`, queues
-nothing and exits `2`:
+A queued command after the `--` cannot contain `--sandbox`, `--sandbox-name` or `--fresh`: `coyote runs submit`
+queues nothing and exits `2`, and for `--sandbox` prints:
 
 ```text
 error: a queued run cannot launch a sandbox; to queue the run inside one, put --sandbox first: coyote --sandbox runs submit ... or coyote --sandbox --run ...
 ```
 
-A `--sandbox` word inside the prompt text is just text and is queued as written.
+Without a `--`, a `--sandbox` on the line launches the sandbox and queues the run inside it, as
+`coyote --sandbox runs submit ...` does. A `--sandbox` word inside the prompt text is just text and is queued as
+written.
 
 A fuller example, a review queued in the `reviews` group:
 
@@ -297,13 +299,25 @@ them if you want that too.
 | `.runs show <id>`, `.runs log <id>`, `.runs follow <id>` | `coyote runs show`, `log`, `follow`, or `--run-show`, `--run-log`, `--run-follow` |
 | `.runs wait`, `start`, `pause`, `kill`, `rerun`, `remove`, `stash`, `enqueue`, `clean` | the matching `coyote runs` verb, or the matching `--run-*` flag |
 | `.runs group add NAME`, `group remove NAME`, `group parallel NAME N` | `coyote runs group ...`, or the group flags  |
-| `.runs help`                                     | Lists every `.runs` command                                      |
+| `.runs help`                                     | Lists every `.runs` command with its usage                       |
 
 The options take their short names, as in `.runs kill --group nightly`, or the `--run-*` spellings (`--run-group`
-and the rest). Each command takes `--help`, as in `.runs kill --help`, and `Tab` completes commands, options,
-group names and run ids, and in `.runs submit` the queued command too. `.runs submit` reads the rest of the line
-exactly as the command line after `coyote runs submit`: it does not borrow the session's agent or model, and the run
-starts a fresh conversation. It runs in the session's directory.
+and the rest). Each command takes `--help` and prints its usage, as in `.runs kill --help`:
+
+```text
+Usage: .runs kill <ids> [--group NAME]
+  Stop runs, or every run of the group
+```
+
+`Tab` completes the commands, their options and the options' values: group names after `--group` and for the group
+commands, the unfinished runs' ids after `kill`, `start`, `pause`, `wait`, `stash` and `enqueue`, every run's id
+after `show`, `log`, `follow`, `rerun` and `remove`, and in `.runs submit` the queued command too.
+
+`.runs submit` reads the rest of the line exactly as the command line after `coyote runs submit`: it does not borrow
+the session's agent or model, and the run starts a fresh conversation. It runs in the session's directory. Without a
+prompt it stops with `--run requires a prompt argument; REPL mode is not supported`. A `--sandbox` anywhere on the
+line is refused with the message `coyote runs submit` gives (`a queued run cannot launch a sandbox; ...`), and
+nothing is queued.
 
 In the REPL, bare `.runs` prints the list of commands. In the TUI it opens the runs screen, and every other
 `.runs` command adds the line `Alt+R opens the runs screen.` to its output. `.runs follow` in the TUI prints the log
