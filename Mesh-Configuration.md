@@ -80,10 +80,10 @@ mesh:
     inbox_dir: null              # Absolute directory where files peers send inline, and files this node fetches, are staged, under <inbox_dir>/<instance id>;
                                  # keep it outside any workspace you share, or peers could fetch each other's staged files
                                  # (default: null = <cache dir>/mesh/inbox/<instance id>)
-  envoy_memory:                  # What the envoy remembers of a trusted peer's thread between messages; off by default, so the envoy carries nothing a peer
-                                 # said into its next run (the inbox still files every message and reply)
-    enabled: false               # Keep the peer's turns and the envoy's answers per (sender identity, sending destination, thread) so a follow-up in the same thread is answered
-                                 # in context; kept under <cache dir>/mesh/envoy-sessions/<instance id>, owner-only (default: false)
+  envoy_memory:                  # What the envoy remembers of a trusted peer's thread between messages; on by default, so a follow-up in the same thread
+                                 # is answered with the earlier turns (the inbox files every message and reply either way)
+    enabled: true                # Keep the peer's turns and the envoy's answers per (sender identity, sending destination, thread) so a follow-up in the same thread is answered
+                                 # in context; kept under <cache dir>/mesh/envoy-sessions/<instance id>, owner-only; false carries nothing a peer said into its next run (default: true)
     max_sessions: 256            # Most threads remembered across all peers; the least recently used go first (default: 256; must be 1 or more)
     max_per_identity: 16         # Most threads remembered for one peer identity; the least recently used go first (default: 16; must be 1 or more)
     max_turns: 40                # Most turns kept per thread; the oldest exchange goes first (default: 40; must be 1 or more)
@@ -125,7 +125,7 @@ mesh:
 | `fetch.inline_max_bytes`     | bytes                    | `65536`          | Largest file a peer may attach inline to a message; larger files are dropped by the receiver                   | 1 to 98304 when enabled     |
 | `fetch.max_bytes`            | bytes                    | `4194304`        | Largest file this node serves to a peer that fetches it; a larger one is refused                                | 1 to 4194304 when enabled |
 | `fetch.inbox_dir`            | absolute path or null    | `null`           | Where files peers send inline and files this node fetches are staged, under `<inbox_dir>/<instance id>`; `null` = `<cache dir>/mesh/inbox/<instance id>` | absolute when set and enabled |
-| `envoy_memory.enabled`       | bool                     | `false`          | Remember a trusted peer's thread between messages: the peer's turns and what the node sent back, per (proved sender identity, sending destination, thread), owner-only under `<cache dir>/mesh/envoy-sessions/<instance id>`; off by default, so nothing a peer says is carried into its next run. See [envoy_memory](#envoy_memory) | - |
+| `envoy_memory.enabled`       | bool                     | `true`           | Remember a trusted peer's thread between messages: the peer's turns and what the node sent back, per (proved sender identity, sending destination, thread), owner-only under `<cache dir>/mesh/envoy-sessions/<instance id>`; `false` carries nothing a peer says into its next run. See [envoy_memory](#envoy_memory) | - |
 | `envoy_memory.max_sessions`  | count                    | `256`            | Most threads remembered across all peers; the least recently used go first                                     | >= 1 when enabled           |
 | `envoy_memory.max_per_identity` | count                 | `16`             | Most threads remembered for one peer identity; the least recently used go first                                | >= 1 when enabled           |
 | `envoy_memory.max_turns`     | count                    | `40`             | Most turns kept per thread; the oldest exchange goes first                                                     | >= 1 when enabled           |
@@ -202,7 +202,10 @@ example) is printed as the same error and the mesh stays off; the REPL goes on. 
 and a prompt given on the command line never start a node, so nothing outlives the command. The mesh needs a session:
 started without `--session` the REPL prints `Mesh needs a session: ...` and joins as soon as `.session <name>` or
 `.agent <name> <session>` has run. A macro run from the prompt whose steps enter a session joins once the macro is
-done. A typed `.mesh off` holds for the rest of the run (its notice says so) and the sessions entered after it stay
+done. The [full-screen UI](TUI) joins the same way, but without a session it keeps its start screen and says nothing
+at start; after the reply to your first line it shows one dim note instead: `The mesh starts with a session; start or
+resume one with .session to join. (mesh.enabled is on in your config.)` A typed `.mesh off` holds for the rest of
+the run (its notice says so) and the sessions entered after it stay
 off until `.mesh on`. `.exit session` leaves the mesh, and so does `.exit agent` while the agent holds a session,
 since the node's instance id belongs to the session being exited, without taking that decision: the next session
 joins again.
@@ -287,10 +290,10 @@ files appear in. Nothing sweeps it: staged files stay until `.mesh messaging inb
 The seven `envoy_memory.*` keys govern what the envoy remembers of a trusted peer's thread between messages; what is
 stored, and what never is, is on [Mesh](Mesh#conversation-memory).
 
-`enabled` is off by default: the envoy starts every run with no memory of the peer, nothing is created under
-`<cache dir>/mesh/envoy-sessions/`, and the inbox still files every message and reply. On, the envoy keeps the peer's
-turns and what the node sent back per (proved sender identity, sending destination, thread), and a follow-up in the
-same thread is answered with them in context. A Coyote sender continues a thread only from the session that sent or
+`enabled` is on by default: the envoy keeps a trusted peer's turns and what the node sent back per (proved sender
+identity, sending destination, thread), and a follow-up in the same thread is answered with them in context. With
+`enabled: false` the envoy starts every run with no memory of the peer, nothing is created under
+`<cache dir>/mesh/envoy-sessions/`, and the inbox still files every message and reply. A Coyote sender continues a thread only from the session that sent or
 received it, so a different session of the same identity starts a new conversation. The receiving node holds to the
 same line: another instance of the identity naming the same thread is answered as a new conversation.
 
@@ -390,8 +393,10 @@ cap as `propagation_sync_interval_secs`. `/fetch` and the status sweep behind `m
 `with_status: true` (5 s / 5 s) keep their own deadlines whatever the two keys say. `.mesh config show` shows both keys,
 `null` while unset. Before any of those deadlines runs, a request to a trusted peer the transport holds no route to
 (one known only from the saved peer table, after a restart) waits up to 5 s for the network to answer a path
-request; that wait is fixed, and the status sweep skips it, reporting such a peer unreachable at once instead of
-waiting for each.
+request; that wait is fixed, and the status sweep skips it, reporting a peer rnsd holds no path to unreachable at
+once instead of waiting for each. A listing (`.mesh people list`, `mesh__peers`) asks this host's rnsd only for
+the paths it already holds, up to 32 per listing, waiting up to 3 s in total for all of them, and asks the same
+path again at most once every 20 s; a peer rnsd holds no path to is reported unreachable at once.
 
 ## `display_name_on_public`
 
@@ -455,8 +460,8 @@ The workspace share rules are in neither: `<workspace root>/.coyote/mesh-shares.
 
 There is no `--config-dir` flag; the directories are chosen by these environment variables (or `XDG_CONFIG_HOME` /
 `XDG_CACHE_HOME`). Two sessions on one machine need nothing split to run: with one config dir they share the identity
-and the cache (in `peers.json` the sessions heard are last-writer-wins between them, which is harmless, while each
-session's record of who served it is kept on every write for the sessions both have heard), each gets its own instance id and
+and the cache (each session merges `peers.json` when it saves, so a session heard by one is never erased by another's
+save, and each session's record of who served it is kept for the sessions both have heard), each gets its own instance id and
 destination, and all of them dial the local rnsd. `mesh/trust.yaml` is shared live: a trust, revoke or block made in
 one REPL is seen by the other before its next decision, and two REPLs never overwrite each other's records; the write
 is serialised through `mesh/trust.yaml.lock`. Two separate identities on one machine, to exercise trust from both

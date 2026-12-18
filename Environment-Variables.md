@@ -47,6 +47,7 @@ Below are the most commonly used configuration settings and their corresponding 
 | `theme`                    | `COYOTE_THEME`                    |
 | `tui_chart_height`         | `COYOTE_TUI_CHART_HEIGHT`         |
 | `tui_chart_hint`           | `COYOTE_TUI_CHART_HINT`           |
+| `tui_command_hints`        | `COYOTE_TUI_COMMAND_HINTS`        |
 | `tui_composer_markdown`    | `COYOTE_TUI_COMPOSER_MARKDOWN`    |
 | `serve_addr`               | `COYOTE_SERVE_ADDR`               |
 | `user_agent`               | `COYOTE_USER_AGENT`               |
@@ -85,7 +86,7 @@ You can also customize the files and directories that Coyote loads its configura
 | Environment Variable   | Description                                                                                                                                                                            | Default Value                     |
 |------------------------|----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|-----------------------------------|
 | `COYOTE_CONFIG_DIR`    | Customize the location of the Coyote configuration directory. Also holds the [mesh](Mesh) identity and trust list (`mesh/`).                                                            | `<user-config-dir>/coyote`        |
-| `COYOTE_CACHE_DIR`     | Customize the location of the Coyote cache directory. Used for the log file, OAuth tokens, the sbx kit cache (`sbx-kits/`: the extracted base kit and the generated `coyote-mcp` kit), and the [mesh](Mesh) peer table, knocks, correlations, propagation fetch store and instance locks (`mesh/`; the full list is on [What is on disk](Mesh#what-is-on-disk)). | `<user-cache-dir>/coyote`         |
+| `COYOTE_CACHE_DIR`     | Customize the location of the Coyote cache directory. Used for the log file, the [usage ledger](Clients#usage-ledger) (`usage/`), OAuth tokens, the sbx kit cache (`sbx-kits/`: the extracted base kit and the generated `coyote-mcp` kit), and the [mesh](Mesh) peer table, knocks, correlations, propagation fetch store and instance locks (`mesh/`; the full list is on [What is on disk](Mesh#what-is-on-disk)). | `<user-cache-dir>/coyote`         |
 | `COYOTE_ENV_FILE`      | Customize the location of the `.env` file to load at startup.                                                                                                                          | `<coyote-config-dir>/.env`        |
 | `COYOTE_CONFIG_FILE`   | Customize the location of the global `config.yaml` configuration file.                                                                                                                 | `<coyote-config-dir>/config.yaml` |
 | `COYOTE_ROLES_DIR`     | Customize the location of the `roles` directory.                                                                                                                                       | `<coyote-config-dir>/roles`       |

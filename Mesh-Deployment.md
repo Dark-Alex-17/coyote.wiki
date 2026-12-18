@@ -494,8 +494,10 @@ goes out at the read that first sees the upstream back, within about 15 seconds 
 first, and each destination is asked once per transition however many interfaces come back in it. A LAN that goes
 from reaching nobody to reaching someone (rnsd's AutoInterface, or Coyote's own `lan`) asks the same way. A route
 over an interface that is up always wins over one over an interface that is down, whatever their hops. `rnpath -d` is
-no longer needed after a move. A route over an interface that is up, and not just asked for, gets no extra try: its
-failure is reported as it is. A first contact, a link right after a path request was sent, gets the same one extra try
+no longer needed after a move. A link that does not come up over a route on an interface that is up, and not just
+asked for, gets the same drop, one ask and one more try; background requests do that at most once a minute per
+session (a retry inside the minute only tries the link once more), while a command you type always does. A link that
+came up but could not carry the request is reported as it is. A first contact, a link right after a path request was sent, gets the same one extra try
 without the drop, since a link to a far session (several hops, a public gateway) can take longer than the link timeout
 the first time.
 
@@ -589,8 +591,8 @@ session on the same host dials the local rnsd instead.
 ## Two sessions on one host
 
 Two REPLs on one host both attach to the local rnsd's shared instance. With the same config dir, `.session a` in one
-and `.session b` in the other share the identity and the cache (in `peers.json` the sessions heard are last-writer-wins
-between them, which is harmless, while each session's record of who served it is kept on every write for the sessions both have heard) and get their
+and `.session b` in the other share the identity and the cache (each session merges `peers.json` when it saves, so a
+session heard by one is never erased by another's save, and each session's record of who served it is kept for the sessions both have heard) and get their
 own instance ids and destinations; nothing needs splitting to run. `mesh/trust.yaml` is shared
 live: a trust, revoke or block made in one REPL is seen by the other before its next decision, and two REPLs never
 overwrite each other's records; the write is serialised through `mesh/trust.yaml.lock`. To exercise trust from both
@@ -664,15 +666,19 @@ In each: `.session <name>`, then `.mesh on`. Then:
   no route to asks the network for a path and waits up to 5 s for the answer, which the relay gives from its own
   path table (it keeps a path for days). So a request to one peer (`.mesh people status`, `.mesh messaging send`, a `mesh__ask`)
   from a restarted node reaches a peer it already knew at once, without waiting for a heartbeat. A bulletin
-  (`.mesh messaging broadcast`) still goes only to peers the transport already has a route to, so right after a restart it
-  reaches none of the persisted peers until their next heartbeat. The answer to a path request is not a sighting:
+  (`.mesh messaging broadcast`) still goes only to peers the transport already has a route to. When this node reaches
+  the network through this host's rnsd, it asks rnsd at join, and again when an rnsd interface comes back up, for the
+  paths rnsd already holds to the peers in the table, in the background, so a bulletin sent a few seconds after a
+  restart reaches those peers without waiting for their next heartbeat; a peer rnsd holds no path to is reached only
+  after its next heartbeat. The answer to a path request is not a sighting:
   `last seen` does not move, and
   `mesh.peer.discovered` does not fire. Only when nothing on the network answers for the peer does the request
   fail, and then within those 5 s. A message to a peer whose key the table kept from its announce is then held on a
   propagation node instead; only a peer with no stored key gets this refusal:
   `` `Session <hash> could not be reached: you asked the network for a route to it and got no answer within 5 s (a relay that restarted has no path to it until it announces again). It may be offline or on a network you cannot reach. Nothing was queued for it: you hold no key for that session yet, and a propagation node can hold a message for it only once its announce has brought the key. Try again after it announces; `.mesh people list` shows when it was last heard.` ``
-  Listings never ask: `.mesh people list` reads the table, and `mesh__peers` with `with_status: true` reports such a
-  peer unreachable at once rather than waiting 5 s for each.
+  Listings never ask the network: `.mesh people list` and `mesh__peers` read the table and ask this host's rnsd only
+  for the paths it already holds, waiting up to 3 s in total, and `mesh__peers` with `with_status: true` reports a
+  peer rnsd holds no path to unreachable at once rather than waiting 5 s for each.
 - `ingress_control = No` on the relay's TCP server interface keeps Reticulum from holding back a burst of announces
   from new identities. It is a per-interface setting; under `[reticulum]` it is never read.
 - A public hub is a transport node you do not control, and its ingress control is on: it holds back announces from a

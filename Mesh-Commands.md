@@ -164,6 +164,8 @@ section below gives what each prints.
   the identity previews the change and asks; session-only settings (the objective override, the brief text and
   mode) apply at once. Without a terminal on stdin there is no prompt; the verb fails with
   `... Standard input is not a terminal, so there is no prompt to answer; pass --yes to confirm.` so pass `--yes`.
+  In the [full-screen UI](TUI) the question is a yes/no dialog, with what the verb would have printed first shown
+  above it.
 - **Tokens instead of `--yes`.** `rotate-identity`, `access revoke --stale`, `access revoke user` and
   `access forget user` are dry runs by default and print a token (`rotate-<short>`, `prune-<N>`, `revoke-<short>`,
   `forget-<short>`) that you pass back with `--confirm`. They reject `--yes`:
@@ -443,7 +445,10 @@ A route that rests on an interface that is down, or that came back since the rou
 out: the command says `The route to <user> / <session> looked stale; asking the network for a new one...`, the route
 is dropped and asked for once, and the link is tried once more before anything is reported (see
 [Moving between networks](Mesh-Deployment#moving-between-networks)). Over a route that is up and was not just asked
-for, a link that does not come up is reported as it is. A first contact, a link right after a path request was sent,
+for, a link that does not come up gets the same drop, one ask and one more try before it is reported; in the
+background (the model's tools, the envoy, status cards) that happens at most once a minute per session, and a
+retry inside that minute tries the link once more without dropping or asking. A command you type always drops and
+asks. A first contact, a link right after a path request was sent,
 is tried once more as well, without dropping the route, and when that try fails too the error is
 ``No mesh link to <user> / <session> came up within <n> s. Far sessions (several hops, a public gateway) can take longer; try once more. `.mesh people list` shows when it was last heard.``
 It says the session may have left only when its row says it left: a stale route or a slow first link says nothing of
@@ -543,7 +548,9 @@ superseded row is a stale row whose user has since announced from another sessio
 Two live sessions of one user (two sessions on one host) are never marked: a row still announcing is current.
 A row reads `no route` when you hold no path to that session right now, when the last link your session
 tried to open to it never came up, or when it is a session of yours on this computer that has ended. The listing
-only reads the paths the transport already holds and never asks the network, so it costs nothing; a session that
+never asks the network beyond this host's rnsd: when your session reaches it only through that rnsd, the listing
+first asks rnsd for the paths rnsd already holds and your session lost, up to 32 per listing and waiting up to 3 s in
+all, and asks for the same path at most once every 20 s; a session that
 crashes or loses its network sends no goodbye, and a missing path or a failed link is usually the first sign it has
 gone. A failed link is remembered only while your session stays on the mesh: the next link that comes up, or the peer's next announce,
 clears it. Until then a request to that peer still goes straight to it when the transport holds a path, but never
@@ -995,8 +1002,10 @@ and when the answer does not come from a Coyote session, with `<dest8> answered,
 A trusted peer that has not trusted this session in turn refuses the message out loud, and the line says which side
 has to act (`<hash>` is your own session hash, the one the peer's owner trusts; the peer's name stays in its quotes):
 `"<user> / <session>" (<dest8>) refused the request: it has not trusted this session (<hash>). Its user can run .mesh access trust session <hash> (or .mesh access unblock session <hash> if they blocked this session). (You do trust them.)`
-`--yes` counts either directly before the destination or as the first word after it; anywhere else it is text to
-send. `--attach <path> [--force]` works as it does for `.mesh envoy answer`; the attaching line is printed before
+`--yes` counts directly before the destination, as the first word after it, or as the last word after a quoted text
+(on either side of `--attach <path>`); after unquoted text, or inside the quotes, it is text to send. In the
+[full-screen UI](TUI) a send without `--yes` asks `Send it?` in a dialog that shows the confirmation lines above the
+question; `n` or `Esc` sends nothing. `--attach <path> [--force]` works as it does for `.mesh envoy answer`; the attaching line is printed before
 `Send it?`, and a reference's lend is taken back if the send fails.
 
 TAB offers: the heard sessions you trust and `--yes`; after the session `--attach `, share-root paths after it, then
@@ -1033,6 +1042,10 @@ node and counted store-and-forward, as for an unreachable peer.
 
 With no trusted peer reachable:
 `` `No trusted session has a known path right now; nothing was sent. `.mesh people list` lists the sessions you have heard.` ``
+
+`--yes` counts as the first word, or as the last word after a quoted text; after unquoted text, or inside the quotes,
+it is text to send. In the [full-screen UI](TUI) a broadcast without it asks `Send the bulletin?` in a dialog, with the
+notice above the question.
 
 TAB offers: `--yes` (as the first word only).
 
@@ -1375,7 +1388,7 @@ TAB offers: the open escalated questions, one row each: `<id8> . <name> (<dest8>
 
 ### `.mesh envoy memory forget`
 
-What the envoy remembers of a trusted session's threads, and why it is off by default, is on
+What the envoy remembers of a trusted session's threads, and how to turn that off, is on
 [Mesh](Mesh#conversation-memory); here is the one command that touches it at will. `.mesh access forget user` is the
 access command that erases a user, memory included; see [`.mesh access forget`](#mesh-access-forget).
 
@@ -1654,7 +1667,7 @@ settings rows above them in the same table, look like this:
 | interfaces[0] | `local rnsd at 127.0.0.1:37428  connected` |
 | joined | `<age>` |
 | last announce | `<age> (next in <span>)` |
-| envoy memory | off |
+| envoy memory | 0 conversations, 0 users |
 | propagation_nodes | none heard yet |
 
 While the node is on, the `interfaces[i]  <label>  <state>` rows replace the config block's `interfaces[i]` rows, one

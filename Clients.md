@@ -186,6 +186,7 @@ The `models` array lists the available models from the model client. Each one ha
 | `output_price`              |          | `all`       | The cost in USD per 1M tokens of the model output; Coyote will keep track of usage costs if this is defined                                                                                                                                     |
 | `cache_read_price`          |          | `all`       | The cost in USD per 1M tokens for reading prompt-cache tokens; populated automatically from the [model catalog](Model-Catalog) where the sources publish it, and used in usage-cost tracking                                                    |
 | `cache_write_price`         |          | `all`       | The cost in USD per 1M tokens for writing prompt-cache tokens; populated automatically from the [model catalog](Model-Catalog) where the sources publish it, and used in usage-cost tracking                                                    |
+| `price_tiers`               |          | `all`       | Long-context prices: a list of `{above_input_tokens, input_price, output_price, cache_read_price, cache_write_price}`. A request whose prompt (input plus cache reads and writes) exceeds `above_input_tokens` is billed entirely at the highest matching tier; a price a tier leaves out falls back to the model's base price. Filled from the [model catalog](Model-Catalog) where models.dev publishes tiers. A hand-written model without `price_tiers` still gets the catalog's tiers |
 | `patch`                     |          | `all`       | See the [model-specific patch configuration](Patches#model-specific-patches) documentation                                                                                                                                               |
 | `max_input_tokens`          |          | `all`       | The maximum number of input tokens for the model                                                                                                                                                                                              |
 | `max_output_tokens`         |          | `chat`      | The maximum number of output tokens for the model                                                                                                                                                                                             |
@@ -342,23 +343,39 @@ clients:
 
 ## Cache TTL
 
-Anthropic caches a breakpoint for 5 minutes by default, or for 1 hour at a higher write price. A root session paced
-by a human is often idle for more than 5 minutes between turns, and every idle gap longer than the TTL rewrites the
-whole cached prefix on the next call, so Coyote requests the 1-hour TTL for the system prompt and tool declarations
-on long-lived root session turns. The two message breakpoints keep the 5-minute TTL (Anthropic requires TTLs to be
-non-increasing from tools through system to messages), and spawned children, graph nodes, and detached one-shots
-always use 5 minutes because they run back to back.
+Anthropic caches a breakpoint for 5 minutes by default, or for 1 hour at a higher write price. Every gap between calls
+that is longer than the TTL rewrites the whole cached prefix on the next call. A root session waits on a human and is
+often idle for more than 5 minutes, so it uses the 1-hour TTL on all four breakpoints (the tool declarations, the
+system prompt, and the two message breakpoints). Spawned agents and graph `llm` nodes usually call the model seconds
+apart, so they use 5 minutes unless the agent or node sets its own `prompt_cache_ttl` (`"5m"` or `"1h"`; a node's
+value wins over its agent's). A graph `llm` node can also keep 1 hour on everything but its conversation history (see
+[Cache TTL in graph agents](Graph-Agents#cache-ttl-prompt_cache_ttl-prompt_cache_history_ttl)). One-shot calls
+(titles, compression summaries, route classification, structured-output extraction) always use 5 minutes, since
+nothing reads their cache back.
 
 The app-level `prompt_cache_ttl` knob in `config.yaml` controls this:
 
 ```yaml
-prompt_cache_ttl: null       # Optional - "1h" (default; null = 1h) or "5m" (any other value counts as 5m)
+prompt_cache_ttl: null       # Optional - null (the defaults above), "1h" or "5m" (any other value counts as 5m)
 ```
 
+`"1h"` gives every long-lived turn 1 hour unless an agent or node sets `"5m"`. `"5m"` uses 5 minutes everywhere,
+whatever agents and nodes set.
+
 It applies to Anthropic models on every client that caches (`claude`, `bedrock`, `vertexai`). Anthropic bills a
-1-hour cache write at 2x the input price (a 5-minute write is 1.25x), but the model catalog carries a single
-`cache_write_price` (the 5-minute rate), so the `$` figures in the prompt and `.info session` under-count 1-hour
-writes by that ratio until the catalog grows a 1-hour write price.
+1-hour cache write at 2x the input price (a 5-minute write is 1.25x). Coyote reads the per-TTL split the API reports
+(`cache_creation.ephemeral_1h_input_tokens` on Anthropic and Vertex, `cacheDetails` on Bedrock) and prices the
+1-hour part at twice the model's `input_price` and the rest at `cache_write_price`. When Bedrock's breakdown is
+missing or does not add up to the reported total, every write is priced at the 5-minute rate.
+
+To watch cache behaviour per request, run with `COYOTE_LOG_LEVEL=debug`. Every API call then logs one line:
+
+```text
+token-usage: agent=root model=claude:claude-opus-5-5 prompt=412233 input=3 cache_read=401870 cache_write_5m=0 cache_write_1h=10360 output=812 cache_hit=97.5% cost=$0.1795
+```
+
+`agent` is the spawned agent's id, or `root`. A line ending in `cache_miss` wrote more to the cache than it read back
+(a cold start, an expired cache, or a changed prefix), so `grep cache_miss` on the log finds the expensive rewrites.
 
 > [!NOTE]
 > * On Bedrock, cache points are only added for Anthropic models (`anthropic.*` / `*claude*` model IDs); requests for
@@ -368,8 +385,48 @@ writes by that ratio until the catalog grows a 1-hour write price.
 >   `.info session` shows cumulative cache reads/writes for the session.
 > * Coyote also tracks the real USD cost of each call (input/output/cache-read/cache-write tokens times the model's
 >   catalog prices): the default right prompt shows the session's running `$` total, and `.info session` / session
->   exports include `total_cost`. Cost is only reported when every billed component has a known price. No estimates.
+>   exports include `total_cost`. A call whose model has no price for one of its billed components is left out of the
+>   cost and counted as unpriced; `.cost` marks such rows `+?`. When a provider reports no token counts (an
+>   interrupted stream, some gateways), Coyote estimates them from the text and marks the call as estimated.
 > * Setting `prompt_cache: false` produces request bodies byte-identical to Coyote versions that predate prompt caching.
+
+## Usage ledger
+
+Coyote also writes every model call as one JSON line to `usage/YYYY-MM-DD.jsonl` in its cache directory
+(`~/.cache/coyote/usage/` on Linux, `~/Library/Caches/coyote/usage/` on macOS): the time, session, agent, graph node,
+model, tokens per bucket (input, output, cache read, 5-minute and 1-hour cache writes) and cost. Every Coyote process
+writes to the same file, so sub-agents and parallel sessions are all in it, which makes it a good source for cost
+dashboards.
+
+Calls made outside the conversation are in it too, under their own `label`: `compression`, `autoname` (session
+titles), `summarize` (sub-agent output summaries), `mesh-digest`, and for RAG `embeddings`, `rerank` and
+`entity-extraction`. Each line has a unique `id`, and `estimated: true` when some of its token counts are Coyote's
+estimate because the provider reported none. `billed_usd` is null when the model has no price, so sum `billed_usd`
+for spend and count the nulls separately.
+
+```yaml
+usage_ledger: true                 # Optional - default true; false turns the ledger off
+usage_ledger_retention_days: 30    # Optional - days of ledger files to keep (default 30; 0 = keep forever)
+```
+
+## Clearing old tool results
+
+A long Claude session resends every old tool result on each call. With a `context_management` block on a `claude`
+client, Anthropic drops the oldest tool results once the prompt gets large. It is off unless the block is present,
+and works on the `claude` client only (not `vertexai` or `bedrock`).
+
+```yaml
+clients:
+  - type: claude
+    context_management:
+      trigger_input_tokens: 100000   # Start clearing once the prompt is this large (default)
+      keep_tool_uses: 3              # Most recent tool results kept (default)
+      clear_at_least: 50000          # Each clear frees at least this many tokens (default)
+      exclude_tools: []              # Tools whose results are never cleared
+```
+
+Each clear breaks the prompt cache from the cleared point on, so keep `clear_at_least` high. Skills loaded with
+`skill__load` are never cleared.
 
 # Wire API (OpenAI Protocol)
 
@@ -552,7 +609,7 @@ Or if you have only one OAuth-configured client, you can omit the name:
 coyote --authenticate
 ```
 
-Alternatively, you can use the REPL command `.authenticate`.
+Alternatively, you can use the REPL command `.authenticate` (the current model's client) or `.authenticate my-claude-oauth` (any OAuth client, whatever model you are on).
 
 This opens your browser for the OAuth authorization flow. Depending on the provider, Coyote will either start a
 temporary localhost server to capture the callback automatically (e.g. Gemini, OpenAI) or ask you to paste the authorization

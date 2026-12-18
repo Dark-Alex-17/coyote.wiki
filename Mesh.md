@@ -256,11 +256,11 @@ daemon setup is on [Mesh Deployment](Mesh-Deployment). Two laptops? See
 
 ## Talking to peers (tools)
 
-Nine `mesh__*` tools give the model the same reach you have from the REPL:
+Ten `mesh__*` tools give the model the same reach you have from the REPL:
 
 | Tool                   | Arguments                                                                 | Returns                                                                 |
 |------------------------|---------------------------------------------------------------------------|-------------------------------------------------------------------------|
-| `mesh__peers`          | `with_status` (bool)                                                      | The sessions heard, one row each with its session hash (`destination`), its user hash (`identity`), `user` and `session`, `trust` (`trusted`, `known`, `untrusted`, `blocked (session)` or `blocked (user)`), `compatibility` (`compatible`, or `incompatible` with a `compatibility_note`) and `reachable` (`false` for what `.mesh people list` reads `no route` or `left`); a session that said it was leaving the mesh has `left_secs_ago` until it announces again or is heard over a link; a row whose `user` is `you` is one of your own sessions on this computer, its `session` the name it runs under, with `session_gone: true` once that session has ended; `/status` cards for trusted sessions with a known path when `with_status` is true, never for a session of yours that has ended or one that has left |
+| `mesh__peers`          | `with_status` (bool)                                                      | The sessions heard, one row each with its session hash (`destination`), its user hash (`identity`), `user` and `session`, `trust` (`trusted`, `known`, `untrusted`, `blocked (session)` or `blocked (user)`), `compatibility` (`compatible`, or `incompatible` with a `compatibility_note`) and `reachable` (route known, not peer live: `false` for what `.mesh people list` reads `no route` or `left`; a path this host's rnsd already holds is asked for before the rows are read, up to 3 s in all, and the session also asks rnsd for those paths in the background when it joins and when an rnsd interface comes back up, so a restarted session reaches the peers it already knew without a listing); a session that said it was leaving the mesh has `left_secs_ago` until it announces again or is heard over a link; a row whose `user` is `you` is one of your own sessions on this computer, its `session` the name it runs under, with `session_gone: true` once that session has ended; `/status` cards for trusted sessions with a known path when `with_status` is true, never for a session of yours that has ended or one that has left |
 | `mesh__send`           | `to`, `message` (<= 4000 chars), `title` (<= 120), `in_reply_to`, `kind` (`reply` or `note`, with `in_reply_to`), `thread` (omit for a new conversation; only a thread this session has sent or received, any other value is refused and nothing is sent) | The message id and `via` (`direct` or `store_and_forward`); for a note, `kind: message` and `in_reply_to` |
 | `mesh__ask`            | `to`, `message`, `title`, `thread` (as for `mesh__send`), `timeout_secs` (<= 600), `wait` | The question id at once, or the reply when `wait` is true               |
 | `mesh__collect`        | `id`, `timeout_secs`                                                      | The reply, or `status: pending` without cancelling the question; a question another of your sessions asked is refused with `kind: asked_by_another_session`, since only the session that asked it can collect the reply; a message has nothing to collect: one this session sent returns `status: message` with the `thread` its reply lands in (read it with `mesh__check_inbox`), and one another of your sessions sent is refused with `kind: sent_by_another_session` and the `thread` its reply lands in, in that session's inbox |
@@ -269,6 +269,7 @@ Nine `mesh__*` tools give the model the same reach you have from the REPL:
 | `mesh__list`           | `peer`, `prefix`, `cursor`                                                | One page of the files the session shares with you: each entry's `path`, `size`, `sha256` and `mtime`, with `next` as the cursor for the page after it |
 | `mesh__fetch`          | `peer`, `path`, `if_sha256`                                               | The file staged under your session's mesh inbox: `staged_path`, `size` and `sha256`, never the bytes; `text` inline for a file of at most 32768 bytes of valid UTF-8; `not_modified` when `if_sha256` matches; `not_shared` with `reason` (`already_fetched` with `already_staged_at` + `message_id` and `already_staged_present` saying whether that copy is still there, `grant_expired` with `expired_at`, or `unknown`) and a `next_action` naming the `mesh__request_access` call; an `already_fetched` answered from your own records before the peer is asked carries `answered_from: local_claims` and a `next_action` naming the `mesh__list` call instead |
 | `mesh__request_access` | `peer`, `paths` (1 to 16), `reason` (<= 500 chars, written for that session's user) | `granted` (fetch until `expires`), `pending` (the decision arrives later as a `system_notifications` entry, read with `mesh__collect --id <id>`) or `refused` with reason `duplicate` or `too_many_pending` |
+| `mesh__whoami`         | none                                                                      | This session's own facts: `destination` (its full session hash), `identity`, short `user` and `session`, `session_name` (null unless `mesh.share_session_name` is on), `display_name`, `mesh`, `protocol_version`, `envoy_memory` (`off` or `N conversations, M users`) and `contact`: `Coyote mesh: session <destination> (<session name>); message it with mesh__send.`, to put in a PR description or a note so other sessions can reach this one |
 
 Every result that answers about a session names it beside its hashes, as `user` and `session`, in your own words only:
 `you` for your own user (with the label you gave the session, else the name it runs under), an alias you set with
@@ -427,6 +428,12 @@ for its next heartbeat, within about an hour, to announce; .mesh off then .mesh 
 announce and a node with `mesh.announce` off still print the reconnect, saying what became of the announce; no hook
 fires for any of them.
 
+The [full-screen UI](TUI#notifications) shows these same arrivals as notifications (a toast, the footer count and the
+`Alt+A` list) instead of printing them, and writes each to the log too. Some of the REPL's between-turn mesh work
+does not run there yet: the automatic propagation fetch (run `.mesh messaging sync` to fetch), the folding of a burst
+of lines from one peer into a summary, and the note to the model about an arrival between turns, so the model learns
+of it only when it next checks (`mesh__check_inbox`). Run `coyote --repl` for all of it.
+
 The inbox holds 64 messages and two readers that never take from each other: you (`.mesh messaging inbox`, which
 marks what you have not seen as new and removes nothing) and the model (`mesh__check_inbox`, which returns only what
 the model has not read). When it is full the oldest goes, and each reader that had not seen it is told how many it
@@ -463,6 +470,8 @@ question under `.mesh envoy questions`, you see `` <who> asks: <text>; answer wi
 immediate; otherwise the run is held up to that many seconds (never past the 120 s ceiling) for your `.mesh envoy answer`.
 Escalations reach you only through the REPL, as that idle line, `.mesh envoy questions` and `.mesh envoy answer`; a headless or ACP
 session has no way to see or answer them.
+In the [full-screen UI](TUI#notifications) an escalation arrives as an `Envoy needs you` notification, marked as
+needing you; opening it and pressing `c` puts its `.mesh envoy answer` command in the composer.
 An escalated question you never answer expires after 7 days; the node then prints one `[mesh:message]` line saying it
 expired unanswered, and the peer is told nothing. `.mesh envoy dismiss <id>` closes one earlier and tells the peer you declined.
 
@@ -493,12 +502,11 @@ envoy says within them is prompt-level instruction, and peer text is one of its 
 
 ### Conversation memory
 
-By default the envoy remembers nothing between runs (`mesh.envoy_memory.enabled: false`): a follow-up in the same
-thread is answered as if it were the peer's first message, and nothing is created on disk. The inbox files every
-message and reply either way.
-
-With `mesh.envoy_memory.enabled: true` the envoy keeps, per conversation, the peer's fenced turns and what the node sent
-back: the answer, the decline, the hand-off line, the refusal line, and your late `.mesh envoy answer` when it comes. A
+By default (`mesh.envoy_memory.enabled: true`) the envoy keeps, per conversation, the peer's fenced turns and what the
+node sent back: the answer, the decline, the hand-off line, the refusal line, and your late `.mesh envoy answer` when
+it comes. With `mesh.envoy_memory.enabled: false` it remembers nothing between runs: a follow-up in the same thread is
+answered as if it were the peer's first message, and nothing is created on disk. The inbox files every message and
+reply either way. A
 follow-up `message` or `ask` whose `thread` names a conversation already held for the same identity at the same
 instance is run with those turns in the model's context; a Coyote sender names only a thread its own session sent or
 received, so your other sessions start their own conversations. Never stored: the brief, the per-run peer section
