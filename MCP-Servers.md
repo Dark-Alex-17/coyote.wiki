@@ -244,7 +244,7 @@ Or from the command line:
 coyote mcp auth notion
 ```
 
-(`coyote --auth-mcp notion` still works and does the same.)
+(or `coyote --auth-mcp notion`)
 
 Your browser opens, you log into Notion, and the token is saved. On subsequent startups Coyote injects the token
 automatically. When the token expires it is refreshed silently.
@@ -387,7 +387,7 @@ so muscle memory transfers over directly.
 | `coyote mcp get <NAME>`         | `coyote --mcp-get <NAME>`     | Show one server's config as JSON                   |
 | `coyote mcp auth <NAME>`        | `coyote --auth-mcp <NAME>`    | Run the [OAuth flow](#oauth-authentication) for a server |
 
-The flags still work and do exactly the same thing, so every example below can also be written with them (for
+Each subcommand also has a flag form that does the same thing, so every example below can be written with it (for
 example `coyote --mcp-add notion --transport http --url https://mcp.notion.com/mcp`). `coyote mcp --help` (or
 `coyote mcp help`) lists the subcommands, and each has its own help with an example, as in `coyote mcp add --help`
 or `coyote mcp help add`. `coyote mcp` on its own prints that help and exits `2`. `Tab` completes the subcommands
@@ -545,7 +545,7 @@ If you decline a prompt, the add is aborted and no config changes are written.
 ## Flag reference
 
 The `coyote mcp` subcommands take the options below under the same names; the one difference is that they spell
-`--mcp-force` as `--force` (both are accepted).
+`--mcp-force` as `--force` (`--mcp-force` works there too).
 
 | Flag                              | Purpose                                                                            |
 |-----------------------------------|------------------------------------------------------------------------------------|
@@ -577,7 +577,7 @@ The `coyote mcp` subcommands take the options below under the same names; the on
 - **Existing behavior change:** because Coyote now supports `--` as a trailing separator, prompt text that literally
   starts with `-` needs to be quoted or preceded by `--`. This affects only unquoted hyphen-prefixed prompts, which
   are rare in practice.
-- **OAuth completion is separate from adding.** `coyote mcp add` writes the config; you still need
+- **OAuth completion is separate from adding.** `coyote mcp add` writes the config; you then need
   `coyote mcp auth <NAME>` (the same as `coyote --auth-mcp <NAME>`, or `.mcp auth <NAME>` in the REPL) to complete the
   OAuth authorization flow the first time.
 

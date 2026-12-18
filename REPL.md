@@ -873,8 +873,8 @@ where `<server-name>` matches the key in your `mcp.json` file. Tab completion is
 **If a server requires authentication but you haven't run `.mcp auth` yet**, Coyote will skip that server at startup
 with a warning rather than failing outright. The warning tells you exactly which command to run.
 
-The same flow is available outside the REPL via `coyote mcp auth <server-name>` (the older flag form,
-`coyote --auth-mcp <server-name>`, still works).
+The same flow is available outside the REPL via `coyote mcp auth <server-name>` (or
+`coyote --auth-mcp <server-name>`).
 
 For full configuration options and an example for Notion, see the [MCP Servers documentation](MCP-Servers#oauth-authentication).
 

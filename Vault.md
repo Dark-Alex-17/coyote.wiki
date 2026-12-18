@@ -41,7 +41,7 @@ coyote vault list
 `Tab` completes the subcommands (`help` among them) and the names of your stored secrets after `get`, `update` and
 `delete`.
 
-The flags these subcommands stand for still work, and each does exactly the same thing:
+Each subcommand also has a flag form that does the same thing:
 
 ```bash
 --add-secret <SECRET_NAME>       Add a secret to the Coyote vault

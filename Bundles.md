@@ -631,7 +631,7 @@ Same pattern as the above, but for the MCP merge. Use `--install-force` to take 
 
 ### Missing secrets after install
 
-Add them via `coyote vault add <NAME>` (CLI; `coyote --add-secret <NAME>` still works) or `.vault add <NAME>` (REPL).
+Add them via `coyote vault add <NAME>` (or `coyote --add-secret <NAME>`) from the CLI, or `.vault add <NAME>` (REPL).
 See [Vault](Vault) for details.
 
 ### `git` binary not found

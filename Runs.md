@@ -22,8 +22,7 @@ commands never do.
 
 ## The `coyote runs` command
 
-Every runs action is a verb of `coyote runs`. The `--run-*` flags these verbs stand for still work and do exactly the
-same thing, so scripts written against the flags keep running:
+Every runs action is a verb of `coyote runs`. Each verb also has a flag form that does the same thing:
 
 | Command                                                     | Flag form                                                            |
 |-------------------------------------------------------------|----------------------------------------------------------------------|
@@ -46,8 +45,8 @@ same thing, so scripts written against the flags keep running:
 | `coyote runs group remove <NAME>`                           | `--run-group-remove NAME`                                            |
 | `coyote runs group parallel <NAME> <N>`                     | `--run-group NAME --run-parallel N`                                  |
 
-Ids can be separated by spaces or commas: `coyote runs kill 3 4 5` and `coyote runs kill 3,4,5` are the same. The
-old long names are still accepted after a verb, so `coyote runs list --run-group reviews` works like
+Ids can be separated by spaces or commas: `coyote runs kill 3 4 5` and `coyote runs kill 3,4,5` are the same.
+`--run-*` spellings are accepted after a verb too, so `coyote runs list --run-group reviews` is
 `coyote runs list --group reviews`. The [REPL's `.runs`](#from-the-repl-and-the-tui) takes the same verbs.
 
 `coyote runs` on its own prints its help (and exits `2`, as a usage error). `coyote runs --help` and
@@ -63,9 +62,8 @@ a prompt that starts with the word `runs`, quote it: `coyote "runs are fun"`.
 With [shell completions](Shell-Integrations) set up, `Tab` completes the verbs (`help` among them), their options,
 group names and run ids. Two things are not offered in the shell:
 
-* **The old `--run-*` names after a `coyote runs` verb.** `Tab` offers the short names (`--group`, `--label`, ...);
-  the old names still work when you type them, and the flag form (`coyote --list-runs --run-group <TAB>`) still
-  completes them.
+* **The `--run-*` spellings after a `coyote runs` verb.** `Tab` offers the short names (`--group`, `--label`, ...).
+  The `--run-*` spellings work when typed, and the flag form (`coyote --list-runs --run-group <TAB>`) completes them.
 * **The queued command after `coyote runs submit`.** Type it out in the shell. In the REPL, `.runs submit` does
   complete it: every flag a run takes, such as `--model`, `--agent` and `--session`, and their values.
 
@@ -83,7 +81,7 @@ Queued run 57 in group default (0/1 running)
 
 The `--` separates the run's own options from the command to queue. It may be left out: the first word that is not a
 `runs submit` option starts the command, so `coyote runs submit -a reviewer "Review ..."` queues the same run. The flag
-form still works and stores the identical command:
+form stores the same command:
 
 ```sh
 coyote --run -a reviewer "Review the open pull requests in acme/example-api"
@@ -112,7 +110,7 @@ command separates it: one typed after the command has started is part of the com
 | `--priority N`            | `--run-priority N`            | Higher starts first within its group (default `0`)                                               |
 | `--json`                  | `--json`                      | Print the run's record as JSON; see [For scripts](#for-scripts)                                  |
 
-The `--run-*` names are also accepted after `coyote runs submit`.
+The `--run-*` spellings are accepted after `coyote runs submit` too.
 
 `coyote runs submit` refuses a queued command that contains `--sandbox`, `--sandbox-name` or `--fresh`, queues
 nothing and exits `2`:
@@ -301,8 +299,8 @@ them if you want that too.
 | `.runs group add NAME`, `group remove NAME`, `group parallel NAME N` | `coyote runs group ...`, or the group flags  |
 | `.runs help`                                     | Lists every `.runs` command                                      |
 
-The options take their short names, as in `.runs kill --group nightly`; the old names (`--run-group` and the
-rest) still work. Each command takes `--help`, as in `.runs kill --help`, and `Tab` completes commands, options,
+The options take their short names, as in `.runs kill --group nightly`, or the `--run-*` spellings (`--run-group`
+and the rest). Each command takes `--help`, as in `.runs kill --help`, and `Tab` completes commands, options,
 group names and run ids, and in `.runs submit` the queued command too. `.runs submit` reads the rest of the line
 exactly as the command line after `coyote runs submit`: it does not borrow the session's agent or model, and the run
 starts a fresh conversation. It runs in the session's directory.
