@@ -90,7 +90,8 @@ The object is printed on one line; here it is pretty-printed:
     "input_tokens": 14,
     "output_tokens": 2,
     "cache_read_input_tokens": 0,
-    "cache_creation_input_tokens": null
+    "cache_creation_input_tokens": null,
+    "tool_calls": 0
   },
   "total_cost_usd": 0.000055
 }
@@ -111,6 +112,7 @@ Every key is always present; a value that does not apply is `null`.
 | `usage.output_tokens`               | Output tokens summed over every call that reported them; `null` when no call reported them                                                                                                                                  |
 | `usage.cache_read_input_tokens`     | Prompt-cache read tokens summed over every call that reported them; `null` when no call reported them                                                                                                                       |
 | `usage.cache_creation_input_tokens` | Prompt-cache write tokens summed over every call that reported them; `null` when no call reported them                                                                                                                      |
+| `usage.tool_calls`                  | Every tool call the run started, child agents' included; `0` when there were none                                                                                                                                           |
 | `total_cost_usd`                    | The run's cost in USD from the [model catalog](Model-Catalog) prices. `null` when any successful call reported no usage, or used a kind of token (input, output, cache read or cache write) that its model has no price for. Failed calls add nothing and never make it `null` |
 
 Whether a call reports usage depends on the provider; see
@@ -144,6 +146,9 @@ It cannot be combined with flags that produce some other output or no single rep
   `--completions`, `--tail-logs`, `--authenticate`, `--auth-mcp`, `--install`, `--install-builtins`,
   `--update-bundle`, `--uninstall`, `--mcp-add`, `--mcp-remove`, `--mcp-list`, `--mcp-get`, `--add-secret`,
   `--get-secret`, `--update-secret`, `--delete-secret`.
+
+The `coyote vault` and `coyote mcp` subcommands (for example `coyote mcp list`, the same as `--mcp-list`) have no
+`--json` option either. The `coyote runs` verbs print their own JSON with `--json`; see [Runs](Runs#for-scripts).
 
 ## Errors and exit codes
 

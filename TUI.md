@@ -45,9 +45,10 @@ From top to bottom, the screen has five parts:
 * **Status row.** While a turn runs, a spinner and what Coyote is doing: `Working . <time> . <tool>` while a tool
   runs, `Thinking for <time>` while the model reasons, and `Esc to interrupt`. Times here, on rows and in the
   transcript view count whole seconds: `42s`, `1m 3s`, `2h 36m 5s`. Between turns the row lists the keys for the
-  panels, `? = keys  Alt+T = tasks  Alt+S = threads  Ctrl+X = todo`, and with text in the composer (where `?` just
-  types a question mark) it leaves out the first one: `Alt+T = tasks  Alt+S = threads  Ctrl+X = todo`. While Coyote
-  shuts down it reads `Leaving...`.
+  panels, `? = keys  Alt+T = tasks  Alt+S = threads  Alt+R = runs  Alt+X = todo`, and with text in the composer
+  (where `?` just types a question mark) it leaves out the first one:
+  `Alt+T = tasks  Alt+S = threads  Alt+R = runs  Alt+X = todo`. On a narrow terminal the panel keys drop off whole
+  from the right. While Coyote shuts down it reads `Leaving...`.
 * **Composer.** The box you type in. A band above it shows whatever is open: your [queued lines](#queued-input), the
   [command palette](#command-palette), [history search](#history-search) or the [rewind](#rewind) picker. When a tool
   or an agent asks you something, the [question](#prompt-modal) takes the composer's place until you answer it.
@@ -56,7 +57,8 @@ From top to bottom, the screen has five parts:
   when they are active (for example `architect > coyote-tui`).
 * **Footer.** The active agent or role, the model, the session (or `no session`), `agents <n>` and `jobs <n>`, and on
   the right the REPL's usage line (tokens, cost, reasoning level). Unread [notifications](#notifications) add
-  `notifications`, a dot and their count.
+  `notifications`, a dot and their count. While any [run](Runs) is running, paused or queued, a `runs` field counts
+  them by status, each count with the status's symbol from the [runs screen](#runs-screen).
 
 ![The main screen: a tool row, a reply with a table, the status row, the composer and the footer](./images/tui/main-screen.png)
 
@@ -127,6 +129,7 @@ The first column of the table says when a key applies:
 * **Key help** and **Todo pop-up:** that pop-up is open.
 * **Notifications** and **Opened notification:** the [notifications](#notifications) list is open, or one
   notification is open from it.
+* **Runs screen:** the [runs screen](#runs-screen) is open.
 
 While a pop-up or the transcript view is open, only its own keys and the Anywhere keys work.
 
@@ -177,10 +180,9 @@ Keyboard), and in iTerm2 set Left Option to "Esc+" (Settings, Profiles, Keys).
 | List          | `Ctrl+T`                          | Read a question too tall for the screen, full screen                                                           |
 | Composer      | `Enter`                           | Send the line; during a turn, queue it; on an empty composer with a focused row, open or close that row        |
 | Composer      | `Shift+Enter`, `Alt+Enter`, `Ctrl+J` | Insert a line break                                                                                         |
-| Composer      | `Up`, `Down`, `Ctrl+P`, `Ctrl+N`  | Walk the input history, while the composer holds one line                                                      |
+| Composer      | `Up`, `Down`, `Ctrl+P`, `Ctrl+N`  | Walk the input history on one line, and from a longer draft's first or last line                               |
 | Composer      | `Alt+Up`                          | Take the newest queued line back into the composer                                                             |
 | Composer      | `Ctrl+Up`, `Ctrl+Down`            | Focus the previous or next transcript row                                                                      |
-| Composer      | `Shift+G`                         | Jump back to the bottom, when scrolled away from it and the composer is empty                                  |
 | Composer      | `Esc`                             | Interrupt the running turn and send your queued lines next; with no turn running, cancel a running command or clear the row focus. Pressed twice within a second on an empty composer (from Vim mode under vi bindings), open the rewind picker |
 | Composer      | `Ctrl+C`                          | Interrupt the running turn and drop your queued lines; otherwise clear the composer; on an empty composer, quit |
 | Composer      | `Ctrl+D`                          | Quit on an empty composer; otherwise delete forward                                                            |
@@ -195,6 +197,7 @@ Keyboard), and in iTerm2 set Left Option to "Esc+" (Settings, Profiles, Keys).
 | Composer      | `Alt+A`                           | Open the [notifications](#notifications) list                                                                  |
 | Composer      | `Alt+Z`                           | Mute or unmute notification toasts                                                                             |
 | Composer      | `Alt+S`                           | Open the thread picker over the main screen                                                                    |
+| Composer      | `Alt+R`                           | Show or hide the [runs screen](#runs-screen)                                                                   |
 | Composer      | `Alt+X`                           | Open the todo list in a pop-up; a click on the todo panel's title does the same                                |
 | Composer      | `?`                               | Open the key help, on an empty composer with no popup open (Vim mode too)                                      |
 | Popup         | `Up`, `Shift+Tab`                 | Move the highlight up                                                                                          |
@@ -270,6 +273,27 @@ Keyboard), and in iTerm2 set Left Option to "Esc+" (Settings, Profiles, Keys).
 | Opened notification | `Tab`, `h`, `Left`          | Give the focus to the list, when the notification is beside it                                                 |
 | Opened notification | `Enter`, `l`, `Right`       | Give the focus back to the notification beside the list                                                        |
 | Opened notification | `q`, `Alt+Q`, `Esc`, `Ctrl+C` | Close the notification and go back to the list                                                               |
+| Runs screen   | `j`, `k`, `Up`, `Down`            | Move the highlight, or scroll the full log                                                                     |
+| Runs screen   | `Tab`, `Shift+Tab`                | Move to the next or previous pane                                                                              |
+| Runs screen   | `Enter`                           | Open the full log of the run, or select the group                                                              |
+| Runs screen   | `Space`                           | Open the actions menu for the highlighted run or group                                                         |
+| Runs screen   | `p`, `s`                          | Pause (freeze), or start or resume, the run or group                                                           |
+| Runs screen   | `x`, `d`                          | Kill or remove the run or group, after a confirm                                                               |
+| Runs screen   | `r`                               | Rerun the run under a fresh id                                                                                 |
+| Runs screen   | `i`                               | Show the run's details, or its log again                                                                       |
+| Runs screen   | `S`, `e`                          | Stash or enqueue a waiting run                                                                                 |
+| Runs screen   | `Ctrl+N`, `Ctrl+P`                | Scroll the log or details a line                                                                               |
+| Runs screen   | `PgUp`, `PgDn`                    | Scroll the log or details a page                                                                               |
+| Runs screen   | `+`, `-`                          | Raise or lower the parallel limit of the group                                                                 |
+| Runs screen   | `a`                               | Show every finished run, or the last five of each group                                                        |
+| Runs screen   | `/`                               | Filter the runs by label, prompt or agent                                                                      |
+| Runs screen   | `f`, `End`                        | Follow the log again                                                                                           |
+| Runs screen   | `n`                               | Open the submit box to queue a run; in a confirm, cancel                                                       |
+| Runs screen   | `c`                               | In the menu or a confirm, put the action's `.runs` command in the composer                                     |
+| Runs screen   | `y`                               | In a confirm, do it                                                                                            |
+| Runs screen   | `?`                               | Show the key help                                                                                              |
+| Runs screen   | `Esc`, `q`                        | Back out of the confirm, menu, filter or full log, else close the screen                                       |
+| Runs screen   | `Ctrl+C`, `Alt+R`                 | Close the runs screen                                                                                          |
 | Key help      | `Down`, `j`                       | Scroll down a line                                                                                             |
 | Key help      | `Up`, `k`                         | Scroll up a line                                                                                               |
 | Key help      | `PageDown`                        | Scroll down a page                                                                                             |
@@ -291,6 +315,14 @@ It opens over the transcript, with the composer and footer still in view. Scroll
 `.keys` follows your command prefix (it is `/keys` under `command_prefix: slash`). It only works in the TUI, and
 only on its own: `.keys` with anything after it is handled like any other line. If you have a macro named `keys`
 enabled, `.keys` runs the macro instead, and `?` still opens the key help.
+
+## Command hints
+
+A command whose job a TUI screen also does ends its output with one dim tip naming the key for that screen. After
+`.info todo` it reads `Tip: Alt+X opens the todo pop-up.` The tip only points: the command does what it always did.
+It shows on every successful run, the empty list included, and not when the command fails. It is drawn on screen
+only; the REPL never prints it and the model never sees it. Set `tui_command_hints: false` (or run
+`.set tui_command_hints false`) to hide it.
 
 # Composer
 
@@ -326,8 +358,8 @@ Besides the keys in the [keys table](#keys), the composer and a question's text 
 key help lists them under "Composer and text field editing":
 
 * `Left`, `Right`, `Ctrl+F`: move a character; `Ctrl+Left`, `Ctrl+Right`, `Alt+B`, `Alt+F`: move a word.
-* `Up`, `Down`, `Ctrl+P`, `Ctrl+N`: move a line in a multi-line draft; `Alt+[`, `Alt+]`, `Alt+P`, `Alt+N`: move a
-  paragraph.
+* `Up`, `Down`, `Ctrl+P`, `Ctrl+N`: move a line in a multi-line draft, except `Up` / `Ctrl+P` on its first line and
+  `Down` / `Ctrl+N` on its last, which walk the history; `Alt+[`, `Alt+]`, `Alt+P`, `Alt+N`: move a paragraph.
 * `Home`, `End`, `Ctrl+E`: start or end of the line; `Alt+<`, `Alt+>`: start or end of the draft.
 * `Tab`: indent with spaces, except on a command line, where it moves through the command palette.
 * `Backspace`, `Delete`: delete before or under the cursor; `Ctrl+D` deletes forward too when the composer has text.
@@ -352,16 +384,24 @@ A held prompt does not stop a tool that is running; the model gets it when the t
 the model is waiting on background work (`agent__collect`, `agent__wait`, `job__collect` or `job__wait`): your line
 ends the wait straight away, and the agents and jobs keep running for the model to collect later.
 
+Claude models often reply to a held prompt only in their thinking, which you never see, and carry straight on with
+their tools. So for Claude through the `claude` client or Vertex AI, the request right after the model picks up your
+line doesn't let it call tools: its reply shows in the transcript as a normal reply, and then it carries on with the
+turn. This costs one extra request each time the model picks up held lines. Amazon Bedrock can't turn tools off for a
+single request, so for Claude through Bedrock, if the model keeps working without writing a reply, Coyote reminds it
+that your line is still unanswered, up to two times.
+
 * `Esc` interrupts the turn, stopping a running tool, and sends your held lines straight away as the next turn. A
   line you type while the turn is still stopping joins them.
 * `Ctrl+C`, or quitting, interrupts the turn and drops every held line, with `Dropped <n> queued line(s)`.
 
 Commands typed during a turn don't all wait. Each one does one of three things:
 
-* **At once:** commands that only show you something, and the `.edit` commands for files the next turn reads. They
-  run straight away, next to the turn, and show their output as usual. They show things as they stood when the turn
-  started; for example, `.info session` doesn't include the reply still being written. One runs at a time. Once the
-  turn has ended, `Esc` cancels one that is still running.
+* **At once:** commands that only show you something, the `.edit` commands for files the next turn reads, and the
+  `.mesh` commands that work on the mesh the turn shares. They run straight away, next to the turn, and show their
+  output as usual. They show things as they stood when the turn started; for example, `.info session` doesn't include
+  the reply still being written. One runs at a time. Once the turn has ended, `Esc` cancels one that is still
+  running.
 * **Next turn:** `.set` (except the keys the table below queues) and `.reasoning`. The setting is checked straight
   away: a bad one shows its error, and a good one shows `<line> applies from the next turn`. The settings are applied
   in the order you typed them when the turn ends, interrupted or not, before any held line runs. Quitting drops them.
@@ -376,6 +416,8 @@ straight away, as usual.
 | `.help`              | At once   |                                                |
 | `.keys`              | At once   |                                                |
 | `.threads`           | At once   |                                                |
+| `.runs`              | At once   |                                                |
+| `.notifications`     | At once   |                                                |
 | `.info`              | At once   |                                                |
 | `.info role`         | At once   |                                                |
 | `.info session`      | At once   |                                                |
@@ -384,6 +426,7 @@ straight away, as usual.
 | `.info tools`        | At once   |                                                |
 | `.info todo`         | At once   |                                                |
 | `.info mcp-server`   | At once   |                                                |
+| `.cost`              | At once   |                                                |
 | `.edit config`       | At once   |                                                |
 | `.edit mcp-config`   | At once   |                                                |
 | `.edit agent-config` | At once   |                                                |
@@ -399,6 +442,7 @@ straight away, as usual.
 | `.list tools`        | At once   |                                                |
 | `.list mcp-servers`  | At once   |                                                |
 | `.list bundles`      | At once   |                                                |
+| `.list runs`         | At once   |                                                |
 | `.sources rag`       | At once   |                                                |
 | `.skill loaded`      | At once   |                                                |
 | `.set`               | Next turn |                                                |
@@ -414,18 +458,22 @@ straight away, as usual.
 | `.mcp auth`          | Queued    | asks questions while it runs                   |
 | `.mcp enable`        | Queued    | changes the tools the model is offered         |
 | `.mcp disable`       | Queued    | changes the tools the model is offered         |
-| `.mesh`              | Queued    | talks to the mesh                              |
-| `.mesh help`         | Queued    | talks to the mesh                              |
+| `.mesh`              | At once   |                                                |
+| `.mesh help`         | At once   |                                                |
 | `.mesh on`           | Queued    | changes the tools the model is offered         |
 | `.mesh off`          | Queued    | changes the tools the model is offered         |
-| `.mesh status`       | Queued    | talks to the mesh                              |
-| `.mesh session`      | Queued    | talks to the mesh                              |
-| `.mesh people`       | Queued    | talks to the mesh                              |
-| `.mesh access`       | Queued    | talks to the mesh                              |
-| `.mesh messaging`    | Queued    | talks to the mesh                              |
-| `.mesh envoy`        | Queued    | talks to the mesh                              |
-| `.mesh files`        | Queued    | talks to the mesh                              |
-| `.mesh config`       | Queued    | talks to the mesh                              |
+| `.mesh status`       | At once   |                                                |
+| `.mesh session`      | At once   |                                                |
+| `.mesh people`       | At once   |                                                |
+| `.mesh access`       | At once   |                                                |
+| `.mesh messaging`    | At once   |                                                |
+| `.mesh envoy`        | At once   |                                                |
+| `.mesh envoy brief auto` | Queued | changes the brief mode                         |
+| `.mesh envoy brief manual` | Queued | changes the brief mode                       |
+| `.mesh envoy brief off` | Queued  | changes the brief mode                         |
+| `.mesh files`        | At once   |                                                |
+| `.mesh config`       | At once   |                                                |
+| `.mesh config rotate-identity` | Queued | changes this session's mesh identity     |
 | `.tool enable`       | Queued    | changes the tools the model is offered         |
 | `.tool disable`      | Queued    | changes the tools the model is offered         |
 | `.model`             | Queued    | changes the model                              |
@@ -475,6 +523,8 @@ straight away, as usual.
 | `.vault update`      | Queued    | asks questions while it runs                   |
 | `.vault delete`      | Queued    | asks questions while it runs                   |
 | `.vault list`        | Queued    | asks questions while it runs                   |
+| `.client`            | Queued    | asks questions while it runs                   |
+| `.client add`        | Queued    | asks questions while it runs                   |
 | `.install`           | Queued    | asks questions while it runs                   |
 | `.uninstall`         | Queued    | asks questions while it runs                   |
 | `.update`            | Queued    | asks questions while it runs                   |
@@ -552,6 +602,10 @@ one. A left click does the same. `Esc` clears the focus.
 
 When a tool asks you to confirm something, its row is held open so what you approve is on screen, and folds back
 once you answer.
+
+When the model reasons before it replies, the reasoning sits on a folded `Thinking` row above the reply, and opens
+and closes like a tool row. Coyote only shows what the provider sends back, so a model that doesn't return its
+reasoning has no `Thinking` row.
 
 ## Shell commands
 
@@ -688,8 +742,8 @@ The picker goes back only as far as the last macro turn or session command (`.se
 `Rewind stops at the last session command`.
 
 A line you sent mid-turn counts as its own exchange for `.undo`: the first `.undo` removes just that line and what
-followed it, and puts the line back in the composer; the next one removes the prompt. The rewind picker doesn't list
-such lines; choosing the prompt above one removes both.
+followed it, the model's reply to it included, and puts the line back in the composer; the next one removes the
+prompt. The rewind picker doesn't list such lines; choosing the prompt above one removes both.
 
 ![A session: one exchange taken back with .undo, two more rewound with Esc Esc, then .exit session asking to save](./images/tui/sessions.gif)
 
@@ -721,13 +775,14 @@ running and stay in the tasks pop-up, where `x` cancels each one. This is differ
 # Notifications
 
 Things that happen while you work, such as a [mesh](Mesh) message, a contact or file request from another session,
-a question your [envoy](Mesh#the-envoy) could not answer, or a background job finishing, become notifications. They
-never write into the transcript.
+a question your [envoy](Mesh#the-envoy) could not answer, a background job finishing, or a [run](Runs#notifications)
+finishing, become notifications. They never write into the transcript.
 
 * **Toast.** The newest notification shows for 5 seconds in a small box at the top right of the transcript: an icon
   and what kind it is (`Message`, `Reply`, `Contact request`, `File request`, `Envoy needs you`, `Mail sync`,
-  `Connection`, `Mesh`, `Job finished` or `Job failed`), how long ago it arrived, who it is from, and up to two lines
-  of it, cut short with an ellipsis when longer. It dims just before it goes, and the next one takes its
+  `Connection`, `Mesh`, `Job finished`, `Job failed`, `Run` or `Run failed`), how long ago it arrived, who it is
+  from, and up to two lines of it, cut short with an ellipsis when longer. It dims just before it goes, and the next
+  one takes its
   place. `+N more . Alt+A` under it counts the ones waiting. No toast is drawn while a question, a pop-up or the
   transcript view is open, or when the terminal is narrower than 60 columns; the toast's time pauses meanwhile.
 * **Footer.** `notifications`, a dot and a number count the unread ones. The dot turns orange when at least one of
@@ -736,7 +791,7 @@ never write into the transcript.
   is. While notifications are unread, the status row also lists `Alt+A = notifications`.
 * **Muting.** `Alt+Z` stops the toasts for the rest of the run; notifications still arrive and the footer adds
   `(muted)` after the count. Notifications that arrive while muted do not pop up later when you unmute.
-* **The list.** `Alt+A` opens every notification, newest first: unread ones in bold, a dot on the ones that need
+* **The list.** `Alt+A` or `.notifications` opens every notification, newest first: unread ones in bold, a dot on the ones that need
   you. Opening the list marks what it shows as read. `d` dismisses the highlighted one and `D` dismisses all of them.
 * **One notification.** `Enter` opens the highlighted notification in full, rendered as markdown; long ones scroll,
   and the top border shows which lines are in view (`1-7/17`). On a terminal 100 columns wide or more it opens in a
@@ -746,10 +801,48 @@ never write into the transcript.
   nothing runs until you press `Enter`. `Esc` closes the notification and leaves you on the list; `Esc` again closes
   the list.
 
+`.notifications` follows your command prefix, only works in the TUI and only on its own, opens the list during a turn
+too, and an enabled macro named `notifications` wins over it.
+
 Notifications are saved with the session, next to its [todo list](TODO-System), and come back when you resume it.
 A notification arriving does not count as a change to the session, so it never brings up the save question on its
 own; reading or dismissing one does. Without a session they last until Coyote exits. At most 256 are kept; past
 that the oldest read one goes first.
+
+# Runs screen
+
+`Alt+R`, or `.runs` on its own, opens the runs screen over the transcript: every [run](Runs) Coyote has queued in
+the background, whatever started it. `Alt+R` again, or `Esc` with nothing else open, closes it.
+
+The screen has three panes. On the left, the groups, with an entry at the top for all of them. On the right, the
+runs of the selected group: id, status, task (the label, or the first line of the prompt), group (when all groups
+are shown), agent, start time and how long it has run. Each group shows its unfinished runs and its last five
+finished ones; `a` shows every finished run. Below them, the highlighted run's log, which follows its lines as they
+arrive, or its details after `i`. Scrolling the log up stops following it, and `f` or `End` follows it again.
+`Ctrl+N` and `Ctrl+P`, or `PgUp` and `PgDn`, scroll the log without moving the highlight, and `Enter` opens the log
+on the whole screen. On a narrow terminal the panes become tabs, and `Tab` moves between them.
+
+![The runs screen over all groups: a running triage run with its log following, two queued runs and two finished ones, then each group in turn](./images/runs/tui-runs-screen.gif)
+
+* **Actions.** Single letters act on the highlighted run: `p` pauses it, `s` starts or resumes it, `x` kills it,
+  `d` removes it, `r` reruns it under a fresh id, `S` stashes and `e` enqueues it. With the focus on the groups pane they
+  act on the selected group instead. `+` and `-` raise or lower the parallel limit of the selected group, or of the
+  highlighted run's group. `Space` opens a menu of everything the run or group allows, each with its key. A letter
+  that does nothing for it says so.
+* **Confirms.** Killing, removing, cleaning out finished runs and removing a group cannot be taken back, so they ask
+  first: `y` does it, `n` or `Esc` cancels. The kill confirm says how long a run gets to stop before it is killed
+  outright.
+* **The command for it.** In the menu or a confirm, `c` puts the matching `.runs` command in the composer and closes
+  the screen, so you can edit it or keep it for a script. Nothing runs until you press `Enter`.
+* **Filter.** `/` filters the runs by label, prompt or agent, in any case.
+* **Submit box.** `n` opens a one-line box labelled `.runs submit`, already filled with the selected group and your
+  current agent and model. Type the rest exactly as you would after `.runs submit`, flags and prompt; pasting a line
+  that starts with `.runs submit` or `coyote --run` drops that start. `Tab` completes, and `Ctrl+E` edits the text in
+  your editor. `Enter` queues the run, closes the box and highlights the queued run; a mistake shows under the box and
+  keeps your text. `Esc` cancels.
+
+Every other `.runs` command prints its output in the transcript, as in the REPL, followed by
+`Alt+R opens the runs screen.` See [Runs](Runs) for the commands.
 
 # Transcript view
 
@@ -808,10 +901,12 @@ it up again, `Session saved: <name> (resume: coyote -s <name>)` (with `-a <agent
 | `ui`                    | `null`  | Which shell starts for an interactive run: `tui` or `repl`; `null` = the TUI on a terminal |
 | `tui_chart_height`      | `12`    | Rows a `` ```chart `` block takes, from 6 to 30; a chart's own `height` overrides it |
 | `tui_chart_hint`        | `false` | When `true`, the TUI tells the model in your conversation that it can draw charts with a `` ```chart `` block |
+| `tui_command_hints`     | `true`  | Ends a command's output with a dim tip naming the key for the screen that does the same job (see [Command hints](#command-hints)); never sent to the model |
 | `tui_composer_markdown` | `true`  | Colors the markdown in your draft as you type it; the marks stay visible, just dimmed (see [Composer](#composer)) |
 
-`tui_chart_height`, `tui_chart_hint` and `tui_composer_markdown` can also be set with the `COYOTE_TUI_CHART_HEIGHT`,
-`COYOTE_TUI_CHART_HINT` and `COYOTE_TUI_COMPOSER_MARKDOWN` environment variables. The other appearance settings
+`tui_chart_height`, `tui_chart_hint`, `tui_command_hints` and `tui_composer_markdown` can also be set with the
+`COYOTE_TUI_CHART_HEIGHT`, `COYOTE_TUI_CHART_HINT`, `COYOTE_TUI_COMMAND_HINTS` and `COYOTE_TUI_COMPOSER_MARKDOWN`
+environment variables. The other appearance settings
 (`highlight`, `theme`, `wrap`, `wrap_code`) apply as in the REPL.
 
 # Color

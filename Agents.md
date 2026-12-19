@@ -94,6 +94,7 @@ inject_spawn_instructions: true      # Inject spawning instructions into system 
 summarization_model: null            # Model for summarizing sub-agent output (e.g. 'openai:gpt-4o-mini')
 summarization_threshold: 4000        # Char count above which sub-agent output is summarized
 escalation_timeout: 0                # 0 = wait indefinitely for escalated user input (default); N = give up after N seconds
+loop_guard_exempt_tools: []          # Tools allowed to repeat an identical call (e.g. a long-poll wait) without tripping the loop guard
 ```
 
 As mentioned previously: Agents utilize function calling to extend a model's capabilities. However, agents operate in 

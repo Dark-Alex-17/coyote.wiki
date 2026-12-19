@@ -7,7 +7,7 @@ Hooks are **pure observers**:
 - They are **fire-and-forget**. Coyote spawns the command detached and never waits for it to finish before moving on.
 - Their **exit status, stdout, and stderr are never read**. A hook cannot change Coyote's output, behavior, or exit
   code, meaning a failing or missing hook is invisible to the session.
-- They receive their context via **environment variables** (and, for tool events only, a small
+- They receive their context via **environment variables** (and, for tool and run events only, a small
   [payload file](#the-payload-file-tool-events-only)).
 
 ```yaml
@@ -194,8 +194,9 @@ Every event carries this **base environment**:
 | `COYOTE_EVENT_TIMESTAMP` | When the event fired (RFC 3339, UTC)                                                                         |
 | `COYOTE_SESSION_ID`      | The session **name**, when a session is active. Re-read at each event; it can change after a save or rename. On events fired from a spawned child that has a [child session](Sessions#child-sessions), it is the child's session id (unset for a child without one). |
 | `COYOTE_AGENT_NAME`      | The active agent's name, when one is present                                                                 |
+| `COYOTE_RUN_ID`, `COYOTE_RUN_GROUP`, `COYOTE_RUN_LABEL` | Set only when the hook fires inside a background [run](Runs): the run's id, its group, and its label (empty when it has none). See [Run events](#run-events) |
 
-The 47 events, and the extra variables each one adds:
+The 56 events, and the extra variables each one adds:
 
 | Event                    | Fires when                                                                                 | Extra env vars                                                                                                                                                                                                                                                 |
 |--------------------------|--------------------------------------------------------------------------------------------|----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
@@ -246,6 +247,15 @@ The 47 events, and the extra variables each one adds:
 | `mesh.fetch.served`      | A peer fetched a file this node serves                                                     | `COYOTE_MESH_PEER_IDENTITY`, `COYOTE_MESH_PEER_DESTINATION`, `COYOTE_MESH_SIZE`, `COYOTE_MESH_HASH_PREFIX`                                                                                                                                                     |
 | `mesh.access.requested`  | A trusted peer asked for paths this node does not share                                    | `COYOTE_MESH_PEER_IDENTITY`, `COYOTE_MESH_PEER_DESTINATION`, `COYOTE_MESH_ACCESS_ID`, `COYOTE_MESH_PATH_COUNT`                                                                                                                                                 |
 | `mesh.access.decided`    | `.mesh files grant` or `.mesh files refuse` answered an access request                                 | `COYOTE_MESH_PEER_IDENTITY`, `COYOTE_MESH_PEER_DESTINATION`, `COYOTE_MESH_ACCESS_ID`, `COYOTE_MESH_DECISION`                                                                                                                                                   |
+| `run.queued`             | A [run](Runs) is submitted or enqueued and waits for its turn                              | the run variables&nbsp;<sup>2</sup>, `COYOTE_HOOK_PAYLOAD_FILE`                                                                                                                                                                                                |
+| `run.stashed`            | A run is held (`--run-stashed`, `--run-stash`)                                             | the run variables&nbsp;<sup>2</sup>, `COYOTE_HOOK_PAYLOAD_FILE`                                                                                                                                                                                                |
+| `run.started`            | The run's process starts                                                                   | the run variables&nbsp;<sup>2</sup>, `COYOTE_HOOK_PAYLOAD_FILE`                                                                                                                                                                                                |
+| `run.paused`             | The run is frozen                                                                          | the run variables&nbsp;<sup>2</sup>, `COYOTE_HOOK_PAYLOAD_FILE`                                                                                                                                                                                                |
+| `run.resumed`            | A frozen run carries on                                                                    | the run variables&nbsp;<sup>2</sup>, `COYOTE_HOOK_PAYLOAD_FILE`                                                                                                                                                                                                |
+| `run.completed`          | The run exited 0                                                                           | the run variables&nbsp;<sup>2</sup>, `COYOTE_HOOK_PAYLOAD_FILE`                                                                                                                                                                                                |
+| `run.failed`             | Non-zero exit, could not start, or a `--run-after` run did not succeed                     | the run variables&nbsp;<sup>2</sup>, `COYOTE_HOOK_PAYLOAD_FILE`                                                                                                                                                                                                |
+| `run.interrupted`        | You killed the run, or a restart of the runs daemon cut it off                             | the run variables&nbsp;<sup>2</sup>, `COYOTE_HOOK_PAYLOAD_FILE`                                                                                                                                                                                                |
+| `run.removed`            | The run and its log were removed (`--run-remove`, `--run-clean`)                           | the run variables&nbsp;<sup>2</sup>, `COYOTE_HOOK_PAYLOAD_FILE`                                                                                                                                                                                                |
 
 \* A tool call that fails **before** its arguments are resolved (unknown tool, malformed arguments) fires `tool.failed`
 with `COYOTE_TOOL_NAME`, `COYOTE_TOOL_CALL_ID` and `COYOTE_TOOL_ERROR` but no payload file.
@@ -254,6 +264,10 @@ with `COYOTE_TOOL_NAME`, `COYOTE_TOOL_CALL_ID` and `COYOTE_TOOL_ERROR` but no pa
 families do. The name is resolved **at fire time** (a mid-session `.role` switch shows up on the next event), covers
 roles held by the session and temp roles alike, and the variable is **omitted entirely** when no role is active.
 `session.ended` fires while the role is still attached, so it carries the role the session ended with.
+
+<sup>2</sup> Every `run.*` event carries `COYOTE_RUN_ID`, `COYOTE_RUN_GROUP`, `COYOTE_RUN_LABEL`,
+`COYOTE_RUN_STATUS`, `COYOTE_RUN_PREVIOUS_STATUS`, `COYOTE_RUN_EXIT_CODE`, `COYOTE_RUN_AGENT`, `COYOTE_RUN_LOG_PATH`
+and `COYOTE_RUN_DURATION_MS`; see [Run events](#run-events).
 
 (routed graph turns) `COYOTE_GRAPH_BRANCH` and `COYOTE_GRAPH_ROUTE` ride `turn.completed`, `turn.interrupted` and
 `turn.failed` only when the turn went through a [graph agent](Graph-Agents)'s `session:` block:
@@ -410,7 +424,8 @@ a live, already-connected server is handed out again. Extra variables:
 `mcp.server.failed` fires when a spawn or connect attempt fails, with `COYOTE_ERROR` and:
 
 - `COYOTE_MCP_AUTH_REQUIRED`: `true` when the failure is an authentication problem (e.g. an OAuth server with no
-  stored token, so `coyote --auth-mcp <server>` would fix it). **Omitted** on every other kind of failure.
+  stored token, so `coyote mcp auth <server>`, or the flag form `coyote --auth-mcp <server>`, would fix it).
+  **Omitted** on every other kind of failure.
 
 Because servers are shared and reused within a process, these events track real connection churn, not usage: an
 agent reusing a sibling's live server fires nothing.
@@ -533,6 +548,63 @@ fire while the mesh is off.
 **Peer-supplied values.** `COYOTE_MESH_PEER_NAME`, `COYOTE_MESH_KNOCK_INTRO` and `COYOTE_MESH_MESSAGE_TITLE` are text
 another node chose. Quote them in scripts and never `eval` them.
 
+## Run events
+
+The nine `run.*` events follow each background [run](Runs) through its life. The runs daemon fires them, not the
+run: a frozen run cannot report anything, and a killed one cannot clean up. The daemon checks the runs about twice a
+second and fires one event per change, in order, even when several changes land between two checks: a run queued
+and started at once fires `run.queued` and then `run.started`.
+
+The daemon has no session, role or agent, so run events resolve **global hooks only** (the `hooks:` map in
+`config.yaml`); `COYOTE_SESSION_ID`, `COYOTE_AGENT_NAME` and `COYOTE_ROLE` are not set. The daemon reads your hooks
+again whenever `config.yaml` changes, so an edit applies from the next event without a restart. A config that does
+not parse keeps the hooks it had. A run hook that cannot start or exits non-zero is recorded in the runs daemon's
+own log, not in Coyote's debug log.
+
+Every run event sets these variables (each one empty when the run has no value for it):
+
+| Variable                     | Value                                                                                         |
+|------------------------------|-----------------------------------------------------------------------------------------------|
+| `COYOTE_RUN_ID`              | The run's id                                                                                  |
+| `COYOTE_RUN_GROUP`           | The run's group                                                                               |
+| `COYOTE_RUN_LABEL`           | The run's label                                                                               |
+| `COYOTE_RUN_STATUS`          | The status this change reached, e.g. `running` for `run.started` and `run.resumed`; on `run.failed` it is `failed`, `spawn-failed` (could not start) or `dependency-failed` |
+| `COYOTE_RUN_PREVIOUS_STATUS` | The status before this change; empty for a run the daemon had not seen yet                   |
+| `COYOTE_RUN_EXIT_CODE`       | The exit code, once the run has one                                                           |
+| `COYOTE_RUN_AGENT`           | The agent the run uses                                                                        |
+| `COYOTE_RUN_LOG_PATH`        | Where the run's log is                                                                        |
+| `COYOTE_RUN_DURATION_MS`     | How long the run has run, or ran, in milliseconds                                             |
+
+`COYOTE_HOOK_PAYLOAD_FILE` holds the whole run record, the same object `coyote --run-show <id> --json` prints. It
+includes the run's prompt and its full command line (`argv`), so treat the file, and anything you copy it to, as
+carefully as the prompt itself. Environment variable values are never in it, only names.
+
+```yaml
+# ~/.config/coyote/config.yaml
+hooks:
+  run.failed:
+    - name: tell-me
+      command: notify-send "Run $COYOTE_RUN_ID failed" "$COYOTE_RUN_LABEL (exit $COYOTE_RUN_EXIT_CODE)"
+```
+
+**Hooks that fire inside a run.** Every process of a run, including the tools, MCP servers and agents it starts,
+has `COYOTE_RUN_ID`, `COYOTE_RUN_GROUP` and `COYOTE_RUN_LABEL` set, and any hook that fires inside a run gets them
+too. Outside a run `COYOTE_RUN_ID` is unset, so a hook can opt in or out with one line:
+
+```sh
+# skip in runs
+[ -n "$COYOTE_RUN_ID" ] && exit 0
+```
+
+```sh
+# only in runs, only the reviews group
+[ "$COYOTE_RUN_GROUP" = reviews ] || exit 0
+```
+
+**After a crash.** If the runs daemon stops abruptly (killed, or the machine loses power), the changes in its last
+moments, between its final check and the crash, fire no hooks. When the daemon starts again, a run that was cut off
+fires `run.interrupted`, and its log ends with `interrupted by daemon restart`.
+
 ---
 
 # The payload file (tool events only)
@@ -540,7 +612,8 @@ another node chose. Quote them in scripts and never `eval` them.
 `tool.*` events expose the tool call's arguments through `COYOTE_HOOK_PAYLOAD_FILE`: the path to a temporary JSON file
 containing **exactly the tool's arguments object** (flat JSON, the same object the tool itself received). Contract:
 
-- **Tool events only.** No other event writes a payload file; everything else is env-vars-only.
+- **Tool events only**, with one exception: `run.*` events write the run's record instead (see
+  [Run events](#run-events)). No other event writes a payload file; everything else is env-vars-only.
 - **One file per hook invocation**, created fresh with owner-only permissions (`0600` on Unix) and a random nonce in
   the filename. On Windows the file lands under the per-user `%TEMP%` directory, which is the isolation boundary.
 - **Read-only.** Treat it as such. It is **deleted** (best-effort) as soon as your hook process exits. Copy the

@@ -873,12 +873,15 @@ where `<server-name>` matches the key in your `mcp.json` file. Tab completion is
 **If a server requires authentication but you haven't run `.mcp auth` yet**, Coyote will skip that server at startup
 with a warning rather than failing outright. The warning tells you exactly which command to run.
 
-The same flow is available outside the REPL via `coyote --auth-mcp <server-name>`.
+The same flow is available outside the REPL via `coyote mcp auth <server-name>` (or
+`coyote --auth-mcp <server-name>`).
 
 For full configuration options and an example for Notion, see the [MCP Servers documentation](MCP-Servers#oauth-authentication).
 
-## `.authenticate` - Authenticate the current model client via OAuth
-The `.authenticate` command will start the OAuth flow for the current model client if
+## `.authenticate [<client>]` - Authenticate a client via OAuth
+With no argument, `.authenticate` starts the OAuth flow for the current model's client; `.authenticate <client>`
+starts it for the named client, whatever model you are on. Tab completes the client names. The client must meet both
+conditions:
 * The client supports OAuth (See the [clients documentation](Clients#providers-that-support-oauth) for supported clients)
 * The client is configured in your Coyote configuration to use OAuth via the `auth: oauth` property
 

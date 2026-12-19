@@ -780,6 +780,7 @@ grade_research:
   type: llm
   instructions: |               # optional system prompt
     You decide whether research is needed for {{topic}}.
+  prompt_prefix: null           # optional; cached text sent ahead of the prompt (see below)
   prompt: |                     # required user prompt
     Research context:
     {{research_text}}
@@ -797,6 +798,8 @@ grade_research:
     grade: "{{output}}"
   output_schema: { ... }        # optional, see "Structured Output" below
   timeout: 120                  # optional; node wall-clock cap in seconds (unset or 0 = no timeout)
+  prompt_cache_ttl: null        # optional; "5m" (default) or "1h" (see "Cache TTL" below)
+  prompt_cache_history_ttl: null # optional; "5m" keeps 1h only on what every run repeats (see below)
   next: synthesize
 ```
 
@@ -879,6 +882,41 @@ review:
   graph`. Keys may also be `mapping_mcp_servers` aliases. When the graph
   uses `mcp_servers: [all]`, this check is skipped and any key is accepted.
 
+### Shared prompt prefix (`prompt_prefix`)
+
+```yaml
+check_item:
+  type: llm
+  prompt_prefix: |              # the same on every run of this node
+    The diff under review:
+    {{diff}}
+  prompt: |                     # what changes from run to run
+    Check this item: {{item}}
+```
+
+Put text that is the same on every run of a node (a diff, a plan, a long reference) in `prompt_prefix`, and only what
+changes in `prompt`. Coyote sends the prefix first and caches it on its own, so a [map](#map) that runs the node once
+per item pays to cache that text once and reads it cheaply after that. It is cached separately on Anthropic models
+(`claude`, `bedrock`, `vertexai`); other providers get it as the start of the prompt. A blank prefix is ignored.
+
+### Cache TTL (`prompt_cache_ttl`, `prompt_cache_history_ttl`)
+
+```yaml
+implement:
+  type: llm
+  prompt_cache_ttl: 1h            # keep the cache for an hour between runs of this node
+  prompt_cache_history_ttl: 5m    # but only 5 minutes for the conversation itself
+```
+
+An `llm` node uses the 5-minute [prompt cache](Clients#cache-ttl) unless it sets `prompt_cache_ttl: 1h`. Use 1 hour
+when the node runs again more than 5 minutes later and starts the same way, such as a fix loop that returns to the
+same node after a long build or test run.
+
+Each run of a node starts a new conversation, so its message history is never read again once the run ends. Add
+`prompt_cache_history_ttl: 5m` to keep the instructions, tools and [`prompt_prefix`](#shared-prompt-prefix-prompt_prefix)
+cached for an hour while the conversation uses the cheaper 5-minute cache. It only takes effect when the node uses the
+1-hour cache.
+
 ### Failure routing
 
 | Outcome                                  | Behavior                                                                                  |
@@ -920,9 +958,16 @@ failure message containing one of: `timed out`, `rate limit`, `429`,
 other error fails immediately without consuming further attempts. The
 default is `1` (no retries).
 
+A failed model call is resent on its own after a wait; earlier turns and their tool calls are not repeated. The wait is
+what the provider's `Retry-After` header asks for (up to 2 minutes; a longer wait fails the node), or a short random
+backoff when there is none. An empty reply (`produced no output`) restarts the node from the original prompt instead.
+
+If the conversation outgrows the model's context window, the node shortens its largest tool outputs and tries again,
+at most twice, before it fails.
+
 `agent` nodes support the same key with the same transient matcher: the
 child agent is re-spawned **from scratch** on a transient failure, each
-attempt with a fresh `timeout` budget (a per-attempt timeout counts as
+attempt after the same wait and with a fresh `timeout` budget (a per-attempt timeout counts as
 transient). A retried teammate keeps the same identity, inbox, and roster
 across attempts. See [agent](#agent) for when re-running a child is safe;
 structured-output extraction failures are never retried on either node
@@ -958,8 +1003,8 @@ converges on an external signal, not on a turn count. Rules:
 - Keep tool output tiny (`pending` / `ready`), never a log dump.
 - **Set a non-zero `timeout:` on the node.** An `llm` node's `timeout` is
   unset by default, which is *no* bound.
-- Leave `max_attempts` at `1`: a retry restarts from the original prompt and
-  replays every tool side effect.
+- Leave `max_attempts` at `1`: an empty reply restarts the node from the
+  original prompt and replays every tool side effect.
 
 **What still ends an unbounded node, honestly:**
 
@@ -1214,6 +1259,7 @@ fan_out_subjects:
   output_key: finding             # optional; state key the chain writes (default "output")
   collect_into: research_results  # required; state key to receive the array of results
   max_concurrency: 5              # optional; integer or exactly one "{{key}}"
+  warm_start: false               # optional; let the first item fill the prompt cache first
   next: rank                      # required; where to go after the map collects
 
 research_subject:                 # chain step 1 (runs once per item)
@@ -1259,6 +1305,12 @@ research_subject:                 # chain step 1 (runs once per item)
   `"n={{k}}"`, `"{{ key }}"`, `"{{a}}{{b}}"`) is rejected at load time: write
   an integer or exactly one `{{key}}`. `settings.max_concurrency` itself
   cannot be templated.
+- **`warm_start`:** When `true`, the first item starts alone and the others
+  wait for its first successful model reply, so they read the prompt cache it
+  wrote instead of each writing their own. Use it with a
+  [`prompt_prefix`](#shared-prompt-prefix-prompt_prefix) on the branch's
+  `llm` node. It only helps when the branch starts with an `llm` node;
+  otherwise the others wait for the whole first item. Default `false`.
 - **`next`:** Required. Where the parent super-step continues after the
   map collects.
 

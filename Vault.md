@@ -18,7 +18,30 @@ The Coyote vault can be used in one of two ways: via the CLI or via the REPL for
 work regardless of which provider you've configured.
 
 ## CLI Usage
-The vault is utilized from the CLI with the following flags:
+The vault is utilized from the CLI with the `coyote vault` subcommands:
+
+```bash
+coyote vault add <SECRET_NAME>       Add a secret to the Coyote vault
+coyote vault get <SECRET_NAME>       Decrypt a secret from the Coyote vault and print the plaintext
+coyote vault update <SECRET_NAME>    Update an existing secret in the Coyote vault
+coyote vault delete <SECRET_NAME>    Delete a secret from the Coyote vault
+coyote vault list                    List all secrets stored in the Coyote vault
+```
+(The above is also documented in `coyote vault --help` or `coyote vault help`, and each subcommand has its own help
+with an example, as in `coyote vault get --help` or `coyote vault help get`. `coyote vault` on its own prints the
+same help and exits `2`.)
+
+For example:
+
+```bash
+coyote vault add OPENAI_API_KEY
+coyote vault list
+```
+
+`Tab` completes the subcommands (`help` among them) and the names of your stored secrets after `get`, `update` and
+`delete`.
+
+Each subcommand also has a flag form that does the same thing:
 
 ```bash
 --add-secret <SECRET_NAME>       Add a secret to the Coyote vault
@@ -28,6 +51,9 @@ The vault is utilized from the CLI with the following flags:
 --list-secrets                   List all secrets stored in the Coyote vault
 ```
 (The above is also documented in `coyote --help`)
+
+`vault` is only a subcommand when it is the first word after `coyote`. To send a prompt that starts with the word
+`vault`, quote it: `coyote "vault ..."`.
 
 Coyote will guide you through manipulating your secrets to make usage easier.
 
