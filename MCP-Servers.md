@@ -782,7 +782,7 @@ present, the model can only call tools matching at least one pattern. When absen
     "atlassian": {
       "type": "stdio",
       "command": "npx",
-      "args": ["-y", "mcp-remote@latest", "https://mcp.atlassian.com/v1/mcp"],
+      "args": ["-y", "mcp-remote", "https://mcp.atlassian.com/v1/mcp"],
       "allowedTools": ["get*", "search*", "lookup*", "createJiraIssue"]
     }
   }

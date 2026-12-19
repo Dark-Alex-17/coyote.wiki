@@ -402,8 +402,10 @@ obsolete:
   about every file, and your new answers replace the old ones.
 - **Without a terminal.** A non-interactive run cannot ask, so usable remembered answers apply silently (the
   `(remembered choice)` lines are still printed), including a remembered `delete` of an obsolete file during an
-  update. Conflicts with no usable answer behave as before: a bundle install aborts, and an update keeps modified
-  obsolete files.
+  update. A conflicting file with no usable answer stops the run, in a bundle install and in an update alike: the
+  refusal says to re-run in a terminal, with `--install-force` (installs), or with `--yes` (updates). In the REPL,
+  `.install --force` covers installs and updates offer no flag. A modified obsolete file with no usable answer does
+  not stop an update; it is kept.
 - **Flags win and record nothing.** `--install-force` replaces every conflict and `--yes` on an update keeps every
   conflicting and modified obsolete file, whatever was remembered, and neither writes to `conflict-choices.yaml`.
 - **Built-ins too.** `coyote --install-builtins hooks` (REPL: `.install hooks`) is the only built-in install that
