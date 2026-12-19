@@ -302,14 +302,27 @@ them if you want that too.
 | `.runs wait`, `start`, `pause`, `kill`, `rerun`, `remove`, `stash`, `enqueue`, `clean` | the matching `coyote runs` verb, or the matching `--run-*` flag |
 | `.runs group add NAME`, `group remove NAME`, `group parallel NAME N` | `coyote runs group ...`, or the group flags  |
 | `.runs install-daemon`, `.runs uninstall-daemon` | `coyote runs install-daemon`, `uninstall-daemon`, or `--install-daemon`, `--uninstall-daemon` |
-| `.runs help`                                     | Lists every `.runs` command with its usage                       |
+| `.runs help`                                     | Lists every `.runs` command with what it does                    |
 
 The options take their short names, as in `.runs kill --group nightly`, or the `--run-*` spellings (`--run-group`
-and the rest). Each command takes `--help` and prints its usage, as in `.runs kill --help`:
+and the rest). Each command takes `--help` and prints its help, as in `.runs kill --help`:
 
 ```text
-Usage: .runs kill <ids> [--group NAME]
-  Stop runs, or every run of the group
+Stop runs, or every run of --group, with SIGTERM and then SIGKILL after a grace period
+
+Usage: .runs kill [OPTIONS] [ID]...
+
+Arguments:
+  [ID]...  Run ids, separated by spaces or commas
+
+Options:
+      --group <NAME>  The run group to act on
+      --json          Print the result as JSON
+  -h, --help          Print help
+
+Examples:
+  .runs kill 3 4
+  .runs kill --group reviews
 ```
 
 `Tab` completes the commands, their options and the options' values: group names after `--group` and for the group

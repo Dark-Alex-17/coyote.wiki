@@ -836,10 +836,11 @@ on the whole screen. On a narrow terminal the panes become tabs, and `Tab` moves
   the screen, so you can edit it or keep it for a script. Nothing runs until you press `Enter`.
 * **Filter.** `/` filters the runs by label, prompt or agent, in any case.
 * **Submit box.** `n` opens a one-line box labelled `.runs submit`, already filled with the selected group and your
-  current agent and model. Type the rest exactly as you would after `.runs submit`, flags and prompt; pasting a line
-  that starts with `.runs submit` or `coyote --run` drops that start. `Tab` completes, and `Ctrl+E` edits the text in
-  your editor. `Enter` queues the run, closes the box and highlights the queued run; a mistake shows under the box and
-  keeps your text. `Esc` cancels.
+  current agent and model. Type the rest exactly as you would after `.runs submit`: submit options such as `--group`
+  and `--label` first, then the command's flags and prompt. Pasting a line that starts with `.runs submit`,
+  `coyote runs submit` or `coyote --run` drops that start. `Tab` completes, and `Ctrl+E` edits the text in your editor.
+  `Enter` queues the run, closes the box and highlights the queued run; a mistake shows under the box and keeps your
+  text. `Esc` cancels.
 
 Every other `.runs` command prints its output in the transcript, as in the REPL, followed by
 `Alt+R opens the runs screen.` See [Runs](Runs) for the commands.
