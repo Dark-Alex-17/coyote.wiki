@@ -273,6 +273,10 @@ things:
 
 When sbx asks you to approve credential bindings on the first interactive run, each entry carries a description
 naming the vault secret and the MCP server(s) that use it, so you can tell exactly what you're approving.
+An MCP OAuth entry reads `Coyote OAuth token of MCP server '<server>'`. sbx asks only when it creates a sandbox on an
+interactive run: re-attaching to an existing sandbox, or a launch without a terminal, never asks. A proxy-managed
+credential with no binding is not injected, and requests that need it fail; see
+[Credential bindings](#credential-bindings).
 
 The service id of each declaration is the vault secret's name lowercased with runs of other characters turned into a
 single dash. The composition checks refuse a service that another kit already binds in the same phase, so a vault
@@ -335,10 +339,15 @@ sbx secret set coyote-mcp-oauth-<server> --force --refresh 5m \
 ```
 
 - **The host keeps and refreshes the token.** sbx runs the command on your host when it needs the value: once when
-  the secret is registered, then at most every 5 minutes. The command prints the server's current access token and
-  nothing else, refreshing it on the host first whenever it has less than 10 minutes of validity left, so the value
-  sbx caches never expires while in use. `--mcp-oauth-token` is a hidden, host-only flag for sbx to call; it refuses
-  to run inside a sandbox.
+  the secret is registered (to verify it), then at most every 5 minutes. The command prints the server's current
+  access token and nothing else, refreshing it on the host first whenever it has less than 10 minutes of validity
+  left, so the value sbx caches never expires while in use. `--mcp-oauth-token` is a hidden, host-only flag for sbx
+  to call; it refuses to run inside a sandbox.
+- **A token the host cannot provide fails registration.** When the verifying run fails (the refresh token expired
+  or was revoked, so the host token cannot be refreshed), sbx refuses the secret and the launch prints
+  `Warning: failed to register sbx secret 'coyote-mcp-oauth-<server>' (...). Set it manually with: sbx secret set ...`.
+  Run `coyote --auth-mcp <server>` on the host first, then relaunch (or run the printed `sbx secret set` command).
+  A placeholder token prints the same warning for `sbx secret set-custom`, with the same remedy.
 - **The box only sees a stand-in.** Inside the sandbox, `COYOTE_MCP_OAUTH_<SERVER>` holds the literal
   `proxy-managed`. Coyote sends it as `Authorization: Bearer proxy-managed` and the proxy writes the real token into
   that header at the network edge. No MCP token file exists in the box and nothing there refreshes a token.
@@ -358,11 +367,33 @@ sbx secret set coyote-mcp-oauth-<server> --force --refresh 5m \
   do not re-register an existing registration whose target hosts are unchanged; a change of target hosts replaces it.
 - **A placeholder token loses its port scope.** sbx custom-secret targets are host-only, so when a placeholder
   token's server URL has a non-default port, the token is swapped in for requests to that host on any port, while the
-  network allow list still names `host:port`. The launch says so:
+  network allow list still names `host:port`. The launch says so while it plans credentials, before anything is
+  registered, on every launch without `--fresh`:
   `Warning: the OAuth token for MCP server '<server>' (<host>:<port>) will be sent to <host> on any port, because sbx custom-secret targets cannot carry a port.`
 - **`http://` servers are not provisioned.** The proxy injects only over HTTPS, so a server whose URL starts with
   `http://` is skipped with a warning at launch and has no OAuth token inside the sandbox. The `type: http`
   transport itself is fine; only the URL scheme matters.
+
+#### Credential bindings
+
+sbx injects a proxy-managed `coyote-mcp-oauth-<server>` service only when a credential binding authorizes it, and it
+asks you to approve bindings only when a sandbox is created on an interactive run. Re-attaching to an existing
+sandbox, or a launch without a terminal (`--headless`, piped input or output), never asks. When no binding covers the
+service, sbx prints a note at launch that starts `Note: no binding authorizes coyote-mcp-oauth-<server>` and says the
+credential was not injected; requests to that server then fail with HTTP 401. Either fix works:
+
+- Re-create the sandbox from an interactive terminal (`sbx rm <NAME>`, then `coyote --sandbox --sandbox-name
+  <NAME>`) and approve the binding when sbx asks.
+- Add the binding yourself under `bindings:` in `~/.config/sbx/credentials.yaml`, scoped to the server's host:
+
+```yaml
+bindings:
+  coyote-mcp-oauth-<server>:
+    apiKey:
+      domains: [<server host>]
+```
+
+Placeholder tokens are custom secrets, which sbx binds itself, so they need no binding.
 
 #### Sign in on the host only
 
@@ -377,8 +408,11 @@ server was first signed in:
 
 - **Signed in when the sandbox was created.** Refresh is automatic: the host refreshes the token and the next value
   sbx fetches reaches the running sandbox, with no restart. Signing in again on the host is picked up the same way.
+  This assumes the binding was approved when the sandbox was created (see
+  [Credential bindings](#credential-bindings)).
 - **First signed in after the sandbox was created.** The sandbox has no credential binding or env var for that
-  server, so it stays unauthenticated there until you re-create the sandbox (`sbx rm <NAME>`, then relaunch).
+  server, so it stays unauthenticated there until you re-create the sandbox (`sbx rm <NAME>`, then relaunch from an
+  interactive terminal and approve the binding when sbx asks; re-attaching never asks).
   Inside the sandbox Coyote reports `No OAuth token for MCP server '<name>' in this sandbox` with that remedy. On
   the host, the next `coyote --sandbox` that re-attaches tells you as well:
   - a proxy-managed token adds a credential to the generated kit, so the launch warns that the MCP config changed
