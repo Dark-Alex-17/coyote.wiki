@@ -978,6 +978,41 @@ If you prefer to write your own instructions for a system, set the corresponding
 and include your custom instructions in the agent's `instructions` field. The built-in tools will still be
 available; only the auto-injected prompt text is suppressed.
 
+# The Agents Pop-up
+In the [TUI](TUI#pop-ups), `.agent` on its own (or `Alt+O`, then `a`) opens the agents pop-up. It lists your agents
+with their descriptions (a [graph agent](Graph-Agents) says `graph`) and how many saved sessions each has. The details
+pane shows the agent's config file, its [variables](#user-defined-variables) (required ones marked, the others with
+their defaults) and its [conversation starters](#5-conversation-starters).
+
+![The agents pop-up in the TUI](./images/agents/tui-agents-popup.gif)
+
+`Enter` starts the highlighted agent:
+
+* An agent with no variables and no saved sessions starts straight away with `.agent <name>`.
+* An agent with saved sessions first asks `Start <agent>`: pick the new session row at the top, or one of the saved
+  sessions under `Resume a saved session` (each shows its age and message count). `Esc` goes back to the list.
+* An agent with variables opens the agent variables form for a fresh session, or the resume view for a saved one.
+
+On the row of the agent that is running, `i` shows its info (`.info agent`), `E` opens its config in your editor
+(`.edit agent-config`) and `x` exits it (`.exit agent`). `c` puts `.agent <name>` in the composer without running it.
+
+An agent can't start while another agent runs, inside a session, or while a role or a RAG is in use; the details pane
+says which and how to leave it. Starting, `i`, `E` and `x` wait while a turn runs (`Wait for the reply to finish`).
+
+## The agent variables form
+`Start <agent>: new session` has a **Session name** field (leave it blank and the session is not saved), then one field
+per variable. A variable with a default starts filled with it; one without a default is required (`*`), with its
+description as help. `Ctrl+S` closes the pop-up and starts the agent with
+`.agent <agent> [<session>] [<name>=<value>...]`. If a required variable is still empty, the form lists the empty ones
+instead, for example `1 required variable is empty: 'audience'`. `Esc` goes back to the agents pop-up.
+
+![The agent variables form in the TUI](./images/agents/tui-agent-variables-form.gif)
+
+## Resuming a session with variables
+`Resume <agent>: <session>` shows the saved session's age and message count and the variable values it was started
+with, under `Set when the session started.` They can't be changed here: `To change them, start a new session instead.`
+`Enter` closes the pop-up and resumes the session with `.agent <agent> <session>`, and `Esc` goes back.
+
 # Built-In Agents
 Coyote comes packaged with some useful built-in agents:
 

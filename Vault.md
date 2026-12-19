@@ -71,6 +71,34 @@ In the [REPL](REPL):
 
 The manipulation of your vault is guided in the same way as the CLI usage, ensuring ease of use.
 
+## The vault pop-up
+In the [TUI](TUI#pop-ups), `.vault` on its own (or `Alt+O`, then `v`) opens the vault pop-up. It lists every secret
+by name with what uses it: a client, an MCP server (and whether in a header, an environment variable or an argument)
+or the config. The details pane shows each place that refers to the secret, and its value hidden.
+
+![The vault pop-up in the TUI](./images/vault/tui-vault-popup.gif)
+
+| Key | Action                                                                    | Same as                 |
+|-----|---------------------------------------------------------------------------|-------------------------|
+| `r` | Reveal the value in the details pane; `r` again, or moving away, hides it | `.vault get <name>`     |
+| `u` | Update the value, in a form                                               | `.vault update <name>`  |
+| `n` | Add a secret, in a form with a **Name** and a masked **Value**            | `.vault add`            |
+| `D` | Delete the secret, after a dialog                                         | `.vault delete <name>`  |
+| `c` | Put `.vault update <name>` in the composer without running it             |                         |
+
+`Ctrl+S` saves a form. Adding a name the vault already has says `Already in the vault. Saving replaces its value.`
+The delete dialog, `Delete '<name>'?`, lists what refers to the secret and what stops working without it (an MCP
+server that won't start, a client that won't work), and starts on `Keep it`.
+
+Adding, updating and deleting only touch the vault, so they work during a turn too. Only one pop-up action runs at a
+time; while one runs, another says `Another action is running`.
+
+The vault pop-up is refused inside a [Docker Sandbox](Sandboxes) with `Vault management is disabled in sandbox mode`;
+manage secrets on the host instead.
+
+The [MCP servers pop-up](MCP-Servers#the-mcp-servers-pop-up) opens this pop-up filtered to a secret a server is
+missing (`v`).
+
 # Supported Providers
 Coyote supports six secrets providers via [G-Man](https://github.com/Dark-Alex-17/gman). The default is **Local** (an encrypted file on this machine), but you
 can switch to any of the others.
@@ -157,6 +185,9 @@ The first time you start Coyote without a config file, a wizard walks you throug
 Once the provider is set up, the wizard continues with your LLM/API provider selection and writes your `config.yaml`.
 Just before it writes the file, it asks whether commands start with `.` (the default), `/`, or either one, and saves
 your answer as `command_prefix`.
+
+To add another LLM provider later, run `coyote --add-client` or `.client add`; its API key is stored in the vault. See
+[adding a client](Clients#adding-a-client).
 
 If you set up Coyote with one provider and later want to switch, just edit your `config.yaml` to change (or add) the
 `secrets_provider` block.

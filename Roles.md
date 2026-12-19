@@ -259,6 +259,25 @@ messages for the model:
 ]
 ```
 
+# The Roles Pop-up
+In the [TUI](TUI#pop-ups), `.role` on its own (or `Alt+O`, then `r`) opens the roles pop-up. It lists your roles
+(`Yours`) and the [built-in roles](#built-in-roles), with each role's model and the start of its prompt. The details
+pane shows the role's file, its model, temperature and tools, and its prompt.
+
+![The roles pop-up in the TUI](./images/roles/tui-roles-popup.gif)
+
+| Key     | Action                                                                     | Same as          |
+|---------|----------------------------------------------------------------------------|------------------|
+| `Enter` | Close the pop-up and switch to the role                                    | `.role <name>`   |
+| `n`     | Make a role: type its name, then it opens in your editor                   | `.role <name>`   |
+| `D`     | Delete one of your roles, after a dialog (built-in roles can't be deleted) |                  |
+| `x`     | Exit the session you are in                                                | `.exit session`  |
+| `c`     | Put `.role <name>` in the composer without running it                      |                  |
+
+Roles can't change inside a session or an agent, so there `Enter` and `n` are off and the details pane says why; in a
+session, `x` leaves it first. Switching, making a role and exiting the session wait while a turn runs
+(`Wait for the reply to finish`); deleting a role only removes its file, so it works during a turn too.
+
 # Built-In Roles
 Coyote comes packaged with some useful built-in roles. These are also good examples if you're looking for more examples on
 how to make your own roles, so be sure to check out the [built-in role definitions](https://github.com/Dark-Alex-17/coyote/blob/main/assets/roles) if you're looking 
