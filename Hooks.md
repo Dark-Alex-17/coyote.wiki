@@ -192,6 +192,8 @@ Every event carries this **base environment**:
 | `COYOTE_HOOK_NAME`       | The `name:` of the hook being run                                                                            |
 | `COYOTE_CONFIG_DIR`      | Coyote's config directory                                                                                    |
 | `COYOTE_EVENT_TIMESTAMP` | When the event fired (RFC 3339, UTC)                                                                         |
+| `COYOTE_AGENT_DEPTH`     | How deep in the spawn tree the event came from: `0` for you and the agent you started, `1` for a sub-agent it spawned, `2` for that sub-agent's own sub-agent, and so on |
+| `COYOTE_IS_SUBAGENT`     | `true` when `COYOTE_AGENT_DEPTH` is above `0`, else `false`                                                  |
 | `COYOTE_SESSION_ID`      | The session **name**, when a session is active. Re-read at each event; it can change after a save or rename. On events fired from a spawned child that has a [child session](Sessions#child-sessions), it is the child's session id (unset for a child without one). |
 | `COYOTE_AGENT_NAME`      | The active agent's name, when one is present                                                                 |
 | `COYOTE_RUN_ID`, `COYOTE_RUN_GROUP`, `COYOTE_RUN_LABEL` | Set only when the hook fires inside a background [run](Runs): the run's id, its group, and its label (empty when it has none). See [Run events](#run-events) |
@@ -209,9 +211,9 @@ The 56 events, and the extra variables each one adds:
 | `session.ended`          | The active session is exited                                                               | `COYOTE_ROLE`&nbsp;<sup>1</sup>                                                                                                                                                                                                                                |
 | `session.compressed`     | A session compression **succeeded** (failures fire nothing); REPL only, a child's compression fires nothing | `COYOTE_ROLE`&nbsp;<sup>1</sup>                                                                                                                                                                                                                                |
 | `session.deleted`        | Right after an operator command removed a session file or a session's child-session directory | `COYOTE_SESSION_PATH`, `COYOTE_ROLE`&nbsp;<sup>1</sup>                                                                                                                                                                                                         |
-| `tool.started`           | A tool call begins, after its name and arguments are resolved                              | `COYOTE_TOOL_NAME`, `COYOTE_TOOL_CALL_ID`, `COYOTE_HOOK_PAYLOAD_FILE`                                                                                                                                                                                          |
-| `tool.completed`         | The tool returned without error                                                            | `COYOTE_TOOL_NAME`, `COYOTE_TOOL_CALL_ID`, `COYOTE_TOOL_DURATION_MS`, `COYOTE_HOOK_PAYLOAD_FILE`                                                                                                                                                               |
-| `tool.failed`            | The tool errored, or the call failed before it could run                                   | `COYOTE_TOOL_NAME`, `COYOTE_TOOL_CALL_ID`, `COYOTE_TOOL_ERROR`, `COYOTE_HOOK_PAYLOAD_FILE`&nbsp;*                                                                                                                                                              |
+| `tool.started`           | A tool call begins, after its name and arguments are resolved                              | `COYOTE_TOOL_NAME`, `COYOTE_TOOL_CALL_ID`, `COYOTE_HOOK_PAYLOAD_FILE`, `COYOTE_USER_INTERACTION_ROUTE`&nbsp;(`user__*` tools)                                                                                                                                  |
+| `tool.completed`         | The tool returned without error                                                            | `COYOTE_TOOL_NAME`, `COYOTE_TOOL_CALL_ID`, `COYOTE_TOOL_DURATION_MS`, `COYOTE_HOOK_PAYLOAD_FILE`, `COYOTE_USER_INTERACTION_ROUTE`&nbsp;(`user__*` tools)                                                                                                       |
+| `tool.failed`            | The tool errored, or the call failed before it could run                                   | `COYOTE_TOOL_NAME`, `COYOTE_TOOL_CALL_ID`, `COYOTE_TOOL_ERROR`, `COYOTE_HOOK_PAYLOAD_FILE`&nbsp;*, `COYOTE_USER_INTERACTION_ROUTE`&nbsp;(`user__*` tools)                                                                                                     |
 | `llm.request.started`    | Any LLM request begins                                                                     | `COYOTE_LLM_PROVIDER`, `COYOTE_LLM_MODEL`                                                                                                                                                                                                                      |
 | `llm.request.completed`  | The request succeeded                                                                      | + `COYOTE_LLM_DURATION_MS`                                                                                                                                                                                                                                     |
 | `llm.request.failed`     | The request failed or was aborted                                                          | + `COYOTE_LLM_ERROR_KIND`, `COYOTE_LLM_ERROR`, `COYOTE_LLM_STATUS` (api errors only)                                                                                                                                                                           |
@@ -306,12 +308,27 @@ its parent exits, the cleanup after a failed `.fork`, and the previous `temp` se
 ## Tool events
 
 `COYOTE_TOOL_NAME` is the exact tool name as invoked, with prefixes intact: built-ins (`fs_read`), user-interaction
-tools (`user__select`), agent tools (`agent__spawn`), and MCP tools (`mcp_invoke_github`, ...). This makes prefix
+tools (`user__select`), agent tools (`agent__spawn`), and MCP tools (`mcp_invoke_ddg-search`, ...). This makes prefix
 filtering in a hook script reliable.
 
 `COYOTE_TOOL_CALL_ID` is the id the model gave the tool call, the same on the `tool.started` and the
 `tool.completed` or `tool.failed` of one call, so a hook can pair them up. It is empty when the model gave the call no
 id.
+
+`COYOTE_USER_INTERACTION_ROUTE` is set only on the `tool.*` events of the user-interaction tools (`user__select`,
+`user__confirm`, `user__input`, `user__checkbox`, ...) and says who the question goes to:
+
+| Value      | When                                                                                                    |
+|------------|---------------------------------------------------------------------------------------------------------|
+| `human`    | You answer it: the call comes from the agent you are talking to (`COYOTE_AGENT_DEPTH` is `0`)          |
+| `parent`   | A spawned sub-agent asked; the question [escalates](#escalation-events) to the agent that spawned it  |
+| `headless` | Coyote runs with `--headless`, so nobody is asked and the question is answered with its default        |
+| `acp`      | Coyote runs as an ACP server, which relays the question to its client                                  |
+
+`acp` is checked first, then `headless`, so both apply at any depth. Each call reports its own route: a sub-agent's
+`user__*` call reports `parent`, and if the root agent then puts that question to you through its own `user__*` call,
+that second call reports `human`. The `escalation.raised` event still fires when the sub-agent's question is queued,
+so you can hook either one. See [Recipe: notify only when you are asked](#recipe-notify-only-when-you-are-asked).
 
 ## LLM request events
 
@@ -539,6 +556,7 @@ Mesh events are node-level, so they resolve **global hooks only**. An agent's `g
 consulted, even for `mesh.message.sent`, `mesh.message.failed` and `mesh.bulletin.sent` triggered by an agent's
 `mesh__*` tool call, and `COYOTE_SESSION_ID`, `COYOTE_AGENT_NAME` and `COYOTE_ROLE` are not set. The base variables
 `COYOTE_EVENT`, `COYOTE_CONFIG_DIR`, `COYOTE_EVENT_TIMESTAMP` and `COYOTE_HOOK_NAME` are.
+`COYOTE_AGENT_DEPTH` is always `0` and `COYOTE_IS_SUBAGENT` always `false` on them.
 
 `mesh.peer.discovered` fires for every peer, trusted or not, but is throttled: a new peer always fires; a re-announce
 fires only on a visible change (name, protocol version or hop count) or every 3600 s; and at most 16 fires per second
@@ -677,6 +695,34 @@ esac
 Because `COYOTE_TOOL_NAME` keeps prefixes intact, the same pattern works for MCP tools (`mcp_*`), agent spawns
 (`agent__*`), or any other family you care about.
 
+## Recipe: notify only when you are asked
+
+A `user__*` call from a sub-agent goes to its parent agent, not to you, so pinging on every `user__*` tool call is
+noisy in a deep spawn tree. `COYOTE_USER_INTERACTION_ROUTE` tells the calls apart: post to Slack only when the
+question is really yours to answer.
+
+```yaml
+# config.yaml
+hooks:
+  tool.started:
+    - name: slack-ask
+      command: ./hooks/slack-ask.sh
+```
+
+```sh
+#!/usr/bin/env bash
+# hooks/slack-ask.sh: post to Slack only when coyote is waiting on you
+[ "${COYOTE_USER_INTERACTION_ROUTE:-}" = "human" ] || exit 0
+curl -fsS -X POST -H 'Content-Type: application/json' \
+  --data "{\"text\": \"coyote is waiting on you (${COYOTE_TOOL_NAME})\"}" \
+  "$SLACK_WEBHOOK_URL"
+```
+
+Export `SLACK_WEBHOOK_URL` (a Slack incoming-webhook URL) in the shell you start Coyote from; hooks inherit it. The
+route is unset on every other tool, so the hook stays quiet for them too. A question a sub-agent escalates reaches
+this hook as `human` once the root agent asks you through its own `user__*` call; to hear about the escalation
+itself, use the [escalation notifications](#recipe-escalation-notifications) recipe.
+
 ## Recipe: debugging your hooks
 
 Hooks are silent by design. Coyote discards their output. To see what a hook is doing, pipe to a file yourself:
@@ -711,8 +757,10 @@ Install semantics:
   prompts and never touches a file you've edited.
 - **`--install-builtins hooks` prompts per conflict.** When a file differs from the bundled version, you choose
   `keep`, `replace`, `keep-all`, `replace-all`, or `abort` per file; a `keep-all`/`replace-all` answer carries
-  through the rest of the refresh across all three locations. In a non-interactive shell, conflicts resolve to
-  `keep`.
+  through the rest of the refresh across all three locations. Your answers are remembered per file, and the next
+  refresh offers to reuse them while the file is unchanged (see
+  [Bundles: Remembered choices](Bundles#remembered-choices)). In a non-interactive shell, remembered answers apply
+  and every other conflict resolves to `keep`.
 - **Removed scripts are cleaned up.** A hidden manifest tracks which files Coyote itself installed, so a script a
   release stops shipping is removed on the next refresh, including the hooks of a built-in agent that no longer
   exists. Files you created yourself in any `hooks/` directory are never touched.

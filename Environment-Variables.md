@@ -122,6 +122,8 @@ the environment of every hook process (which ones are present depends on the eve
 | `COYOTE_HOOK_NAME`                  | The `name:` of the hook being run (set on every event)                                                                                                          |
 | `COYOTE_CONFIG_DIR`                 | The Coyote configuration directory (set on every event)                                                                                                         |
 | `COYOTE_EVENT_TIMESTAMP`            | When the event fired, RFC 3339 UTC (set on every event)                                                                                                         |
+| `COYOTE_AGENT_DEPTH`                | How deep in the spawn tree the event came from: `0` for you and the agent you started, `1` and up for spawned sub-agents (set on every event)                  |
+| `COYOTE_IS_SUBAGENT`                | `true` when `COYOTE_AGENT_DEPTH` is above `0`, else `false` (set on every event)                                                                                |
 | `COYOTE_SESSION_ID`                 | The active session's name, when a session is present; on events fired from a spawned child that has a [child session](Sessions#child-sessions), the child's session id |
 | `COYOTE_AGENT_NAME`                 | The active agent's name, when an agent is present                                                                                                               |
 | `COYOTE_SESSION_PATH`               | The session file or child-session directory an operator command removed, on `session.deleted`                                                                   |
@@ -129,8 +131,9 @@ the environment of every hook process (which ones are present depends on the eve
 | `COYOTE_GRAPH_BRANCH`               | `run` or `chat`, on `turn.completed` / `turn.interrupted` / `turn.failed` when the turn went through a graph agent's `session:` block                           |
 | `COYOTE_GRAPH_ROUTE`                | `classified` (the router decided) or `forced` (`.run`), on the same events as `COYOTE_GRAPH_BRANCH`                                                             |
 | `COYOTE_GRAPH_CHAT_AGENT`           | The config agent engaged for the block's `chat.agent`, on `turn.completed` / `turn.interrupted` / `turn.failed` when the graph turn's branch was `chat`         |
-| `COYOTE_TOOL_NAME`                  | The tool name (prefixes intact, e.g. `user__select`, `mcp_invoke_github`), on `tool.*` and `job.*` events                                                       |
+| `COYOTE_TOOL_NAME`                  | The tool name (prefixes intact, e.g. `user__select`, `mcp_invoke_ddg-search`), on `tool.*` and `job.*` events                                                       |
 | `COYOTE_TOOL_CALL_ID`               | The id the model gave the tool call (empty when it gave none), on `tool.*` events                                                                               |
+| `COYOTE_USER_INTERACTION_ROUTE`     | Who a `user__*` question goes to: `human`, `parent` (a sub-agent escalating to its parent), `headless` or `acp`, on `tool.*` events of `user__*` tools. See [Tool events](Hooks#tool-events) |
 | `COYOTE_TOOL_DURATION_MS`           | Tool wall-clock duration, on `tool.completed`                                                                                                                   |
 | `COYOTE_TOOL_ERROR`                 | The tool's error text, on `tool.failed`                                                                                                                         |
 | `COYOTE_HOOK_PAYLOAD_FILE`          | Path to a temporary read-only JSON file holding the tool call's arguments, on `tool.*` events. See [the payload file](Hooks#the-payload-file-tool-events-only). |
