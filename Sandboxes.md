@@ -134,9 +134,11 @@ for entry in ~/.config/coyote/*; do
 done
 sbx exec <NAME> sh -c "sudo chown -R agent:agent /home/agent/.config/coyote"
 
-# 8'. EXISTING sandbox: warn if mcp.json, or the set of MCP servers signed in on the
-#    host, changed since the sandbox was created (its baked-in rules are stale;
-#    `sbx rm <NAME>` and relaunch to apply the new ones).
+# 8'. EXISTING sandbox: warn if mcp.json changed since the sandbox was created, or the
+#    generated kit changed for another reason such as a new proxy-managed MCP OAuth
+#    sign-in (its baked-in rules are stale; `sbx rm <NAME>` and relaunch to apply the
+#    new ones). Also name any custom secret env var registered by this launch, which
+#    the sandbox does not have yet.
 
 # 9. Hand control to sbx. Kits are read only at create time, so run takes none.
 #    With a terminal on stdin and stdout, and no --headless or --acp-server:
@@ -370,15 +372,22 @@ server was first signed in:
 - **Signed in when the sandbox was created.** Refresh is automatic: the host refreshes the token and the next value
   sbx fetches reaches the running sandbox, with no restart. Signing in again on the host is picked up the same way.
 - **First signed in after the sandbox was created.** The sandbox has no credential binding or env var for that
-  server, so it stays unauthenticated there until you re-create the sandbox (`sbx rm <NAME>`, then relaunch). The
-  launch tells you: re-attaching warns that the sandbox's baked-in rules are stale, and inside the sandbox Coyote
-  reports the server as not signed in with the same remedy.
+  server, so it stays unauthenticated there until you re-create the sandbox (`sbx rm <NAME>`, then relaunch).
+  Inside the sandbox Coyote reports `No OAuth token for MCP server '<name>' in this sandbox` with that remedy. On
+  the host, the next `coyote --sandbox` that re-attaches tells you as well:
+  - a proxy-managed token adds a credential to the generated kit, so the launch warns that the MCP config changed
+    and the sandbox's baked-in rules are stale;
+  - a token demoted to a placeholder is not declared in the kit. The launch names its new
+    `COYOTE_MCP_OAUTH_<SERVER>` env var as just registered and missing from the sandbox, and also warns that the
+    rules are stale only when the demotion took another credential on that host out of the kit (the first conflict
+    on that header).
 
-#### Upgrading and moving the binary
+#### Copied token files and a moved binary
 
-- **Sandboxes created before MCP OAuth went through the proxy** still hold the MCP token files that were copied in
-  at create time, refresh tokens included, under `/home/agent/.cache/coyote/oauth/` (`mcp_*`). Coyote does not delete
-  files inside an existing sandbox. Re-create such a sandbox to get rid of them and switch it to the proxy.
+- **Token files already inside a sandbox stay there.** Coyote never deletes files inside an existing sandbox. A
+  sandbox created by a Coyote release that copied MCP OAuth token files into it still holds them, refresh tokens
+  included, under `/home/agent/.cache/coyote/oauth/` (`mcp_*`) until you re-create it; the re-created sandbox gets
+  its MCP tokens from the proxy.
 - **Moving or reinstalling the Coyote binary.** The registered command holds the absolute path of the `coyote` you
   launched with. A proxy-managed token is healed on the next `coyote --sandbox`, which re-registers it. A demoted
   (placeholder) token keeps its old command, because Coyote never re-registers an existing custom secret; remove it
@@ -695,8 +704,9 @@ If something looks wrong, these are your two debugging switches:
   anything else needs a kit of your own. The sandbox's proxy denies all unlisted traffic silently. Install hooks have
   their own `install.allow` list.
 - **The MCP config changed warning on re-attach.** The sandbox was created with older `mcp.json` rules. `sbx rm <NAME>`
-  and relaunch to bake in the current ones. Signing in to an MCP server on the host for the first time since the
-  sandbox was created raises the same warning.
+  and relaunch to bake in the current ones. A first host sign-in to an MCP server whose token is proxy-managed
+  raises the same warning; a token demoted to a placeholder is reported differently (see
+  [Sign in on the host only](#sign-in-on-the-host-only)).
 - **An MCP server reports that it is not signed in, or fails with 401, inside the sandbox.** Sign in on the host with
   `coyote --auth-mcp <name>`; a sandbox that already had the server provisioned picks up the new token on its own,
   otherwise re-create the sandbox. `sbx secret ls` on the host should list `coyote-mcp-oauth-<server>` (or a custom
