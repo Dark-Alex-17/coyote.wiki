@@ -356,6 +356,10 @@ sbx secret set coyote-mcp-oauth-<server> --force --refresh 5m \
   `sbx secret set-custom --env COYOTE_MCP_OAUTH_<SERVER> --host <host> --command '<token command>' --refresh 5m`.
   `COYOTE_MCP_OAUTH_<SERVER>` then holds the `sbx-cs-...` placeholder. As for every custom secret, later launches
   do not re-register an existing registration whose target hosts are unchanged; a change of target hosts replaces it.
+- **A placeholder token loses its port scope.** sbx custom-secret targets are host-only, so when a placeholder
+  token's server URL has a non-default port, the token is swapped in for requests to that host on any port, while the
+  network allow list still names `host:port`. The launch says so:
+  `Warning: the OAuth token for MCP server '<server>' (<host>:<port>) will be sent to <host> on any port, because sbx custom-secret targets cannot carry a port.`
 - **`http://` servers are not provisioned.** The proxy injects only over HTTPS, so a server whose URL starts with
   `http://` is skipped with a warning at launch and has no OAuth token inside the sandbox. The `type: http`
   transport itself is fine; only the URL scheme matters.
