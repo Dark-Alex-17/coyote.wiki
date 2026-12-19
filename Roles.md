@@ -37,7 +37,7 @@ model: openai:gpt-4o
 temperature: 0.2
 top_p: 0
 enabled_tools: fs_ls,fs_cat
-enabled_mcp_servers: github
+enabled_mcp_servers: atlassian
 ---
 <!-- This is the instructions -->
 You are an expert resume builder.
@@ -75,12 +75,12 @@ The following table lists the available configuration settings and their default
 | `continuation_prompt`      | Global setting for `continuation_prompt`                       | Custom prompt used when auto-continuing                                                                       |
 | `prompt`                   | `null`                                                         | See [Prompt Types](#prompt-types) for detailed usage                                                          | 
 
-**Example: A role restricted to read-only GitHub access**
+**Example: A role restricted to read-only Atlassian access**
 ```markdown
 ---
-enabled_mcp_servers: github
+enabled_mcp_servers: atlassian
 mcp_tools:
-  github: get_*,list_*,search_*   # a YAML list works too
+  atlassian: get*,search*,lookup*   # a YAML list works too
 ---
 ```
 
@@ -114,12 +114,12 @@ enabled_tools: fs_ls,fs_cat,fs_mkdir,fs_patch,fs_write
 ---
 ```
 
-**Example: Role that enables the GitHub MCP server with the ollama:deepseek-r1 model**
-`roles/github.md`
+**Example: Role that enables the Atlassian MCP server with the ollama:deepseek-r1 model**
+`roles/atlassian.md`
 ```markdown
 ---
 model: ollama:deepseek-r1
-enabled_mcp_servers: github
+enabled_mcp_servers: atlassian
 ---
 ```
 
@@ -271,7 +271,6 @@ for more examples.
 * `diagnose`: Autonomously diagnoses and fixes technical issues (services, networking, containers, OS) by running diagnostic commands itself
 * `explain-shell`: Explains shell commands
 * `functions`: Enable all globally-visible functions
-* `github`: Interact with GitHub using natural language
 * `mcp-servers`: Enables all MCP servers
 * `repo-analyzer`: Ask questions about the code repository in the current working directory
 * `shell`: Convert natural language into shell commands (used by `coyote -e`)

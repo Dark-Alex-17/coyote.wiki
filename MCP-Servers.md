@@ -132,12 +132,12 @@ over stdin/stdout:
 ```json
 {
   "mcpServers": {
-    "github": {
+    "my-server": {
       "type": "stdio",
       "command": "docker",
-      "args": ["run", "-i", "--rm", "ghcr.io/github/github-mcp-server"],
+      "args": ["run", "-i", "--rm", "-e", "MY_SERVER_TOKEN", "ghcr.io/example/my-mcp-server"],
       "env": {
-        "GITHUB_PERSONAL_ACCESS_TOKEN": "YOUR_GITHUB_TOKEN"
+        "MY_SERVER_TOKEN": "YOUR_TOKEN"
       }
     }
   }
@@ -409,8 +409,8 @@ coyote mcp add filesystem -- npx -y @modelcontextprotocol/server-filesystem /pat
 With environment variables:
 
 ```shell
-coyote mcp add github --env GITHUB_TOKEN={{GITHUB_TOKEN}} \
-  -- docker run -i --rm ghcr.io/github/github-mcp-server
+coyote mcp add my-server --env MY_SERVER_TOKEN={{MY_SERVER_TOKEN}} \
+  -- docker run -i --rm -e MY_SERVER_TOKEN ghcr.io/example/my-mcp-server
 ```
 
 `--env` is repeatable (`--env KEY1=VAL1 --env KEY2=VAL2`). Any value wrapped in `{{NAME}}` is treated as a
@@ -461,14 +461,14 @@ prompt (`--mcp-force` is the same option, and is the spelling to use with the `-
 outside `coyote mcp add` and `coyote mcp remove` belongs to `--update`):
 
 ```shell
-coyote mcp add github --force -- docker run -i --rm ghcr.io/github/github-mcp-server
-coyote --mcp-add github --mcp-force -- docker run -i --rm ghcr.io/github/github-mcp-server
+coyote mcp add my-server --force -- docker run -i --rm ghcr.io/example/my-mcp-server
+coyote --mcp-add my-server --mcp-force -- docker run -i --rm ghcr.io/example/my-mcp-server
 ```
 
 Without a terminal to ask in, the overwrite is refused instead, and nothing is written:
 
 ```
-Refusing to overwrite MCP server 'github' non-interactively. Re-run in a terminal or pass --mcp-force (--force with `coyote mcp`).
+Refusing to overwrite MCP server 'my-server' non-interactively. Re-run in a terminal or pass --mcp-force (--force with `coyote mcp`).
 ```
 
 ## Listing servers
@@ -487,7 +487,7 @@ coyote mcp list --scope workspace
 ## Inspecting a server
 
 ```shell
-coyote mcp get github
+coyote mcp get my-server
 ```
 
 Prints the JSON block for the named server. Coyote searches user scope first, then workspace scope. Use `--scope` to
@@ -500,15 +500,15 @@ coyote mcp get my-db --scope workspace
 ## Removing a server
 
 ```shell
-coyote mcp remove github
+coyote mcp remove my-server
 ```
 
 Prompts before deleting; without a terminal to ask in, it is refused the same way, with
-``Refusing to remove MCP server 'github' non-interactively. Re-run in a terminal or pass --mcp-force (--force with `coyote mcp`).``
+``Refusing to remove MCP server 'my-server' non-interactively. Re-run in a terminal or pass --mcp-force (--force with `coyote mcp`).``
 Skip the prompt with `--force` (or `--mcp-force`):
 
 ```shell
-coyote mcp remove github --force
+coyote mcp remove my-server --force
 ```
 
 Coyote removes the server from the first scope it's found in (user first, then workspace). Use `--scope` to target
@@ -585,7 +585,6 @@ The `coyote mcp` subcommands take the options below under the same names; the on
 Coyote ships with an `mcp.json` file that includes some useful MCP servers:
 
 * [atlassian](https://github.com/atlassian/atlassian-mcp-server) - Interact with and manage Atlassian tools like Confluence and Jira.
-* [github](https://github.com/github/github-mcp-server) - Interact with GitHub repositories, issues, pull requests, and more.
 * [docker](https://github.com/ckreiling/mcp-server-docker) - Manage your local Docker containers with natural language
 * [ddg-search](https://github.com/nickclyde/duckduckgo-mcp-server) - Perform web searches with the DuckDuckGo search engine
 * [iwe](https://github.com/iwe-org/iwe) - Navigate and manage large markdown knowledgebases (plan repos, specs, notes) as a structured
@@ -700,8 +699,8 @@ Binary content is **never** inlined into model context. Instead:
 ```json
 {
   "spilled": true,
-  "path": "/home/you/.cache/coyote/mcp-resources/github/3b0c44...98fb.png",
-  "uri": "resource://github/chart",
+  "path": "/home/you/.cache/coyote/mcp-resources/my-server/3b0c44...98fb.png",
+  "uri": "resource://my-server/chart",
   "mime_type": "image/png",
   "sniffed": false,
   "size_bytes": 204812,
@@ -769,7 +768,7 @@ Coyote surfaces them in two places:
 # Restricting MCP Tools (Tool Whitelists)
 
 Enabling an MCP server exposes everything it advertises. Sometimes that's more than you want: perhaps the model
-should read from GitHub but never mutate it, or a review role should only ever call `get_*` tools. Tool whitelists
+should read from Jira but never mutate it, or a review role should only ever call `get*` tools. Tool whitelists
 restrict which of a server's tools the model can call, per server, at every configuration level.
 
 ## The `allowedTools` Field
@@ -780,10 +779,11 @@ present, the model can only call tools matching at least one pattern. When absen
 ```json
 {
   "mcpServers": {
-    "github": {
-      "type": "http",
-      "url": "https://api.githubcopilot.com/mcp/",
-      "allowedTools": ["get_*", "list_*", "search_*", "create_pull_request"]
+    "atlassian": {
+      "type": "stdio",
+      "command": "npx",
+      "args": ["-y", "mcp-remote@latest", "https://mcp.atlassian.com/v1/mcp"],
+      "allowedTools": ["get*", "search*", "lookup*", "createJiraIssue"]
     }
   }
 }
@@ -791,7 +791,7 @@ present, the model can only call tools matching at least one pattern. When absen
 
 > [!WARNING]
 > An empty list is not "no restriction": `"allowedTools": []` blocks **every** tool on the server, and Coyote warns
-> at startup (`MCP server 'github' has an empty "allowedTools" list, so none of its tools will be callable`).
+> at startup (`MCP server 'atlassian' has an empty "allowedTools" list, so none of its tools will be callable`).
 > Omit the field entirely to allow everything.
 
 ## Pattern Syntax
@@ -837,7 +837,7 @@ A blocked tool is invisible to the model: it never appears in `mcp_search_<serve
 `mcp_describe_<server>` and `mcp_invoke_<server>` fail with the same error a genuinely missing tool produces:
 
 ```
-delete_repo not found in github MCP server catalog
+editJiraIssue not found in atlassian MCP server catalog
 ```
 
 The model cannot distinguish a filtered tool from one that doesn't exist, so it won't waste turns trying to work
@@ -852,18 +852,18 @@ layers, and the per-tool verdict. The output looks roughly like this (the real o
 described below):
 
 ```
-> .info mcp-server github
-server         github (http, connected)
+> .info mcp-server atlassian
+server         atlassian (stdio, connected)
 capabilities   tools
-filter layers  global (mcp.json):  get_* | list_* | search_* | create_pull_request
-               role (reviewer):    get_* | search_* | bogus_*
+filter layers  global (mcp.json):  get* | search* | lookup* | createJiraIssue
+               role (reviewer):    get* | search* | bogus*
 
 tools (2 allowed / 4 total)
-  create_pull_request  hidden by role layer
-  get_issue            get_* (global) and get_* (role)
-  list_issues          hidden by role layer
-  search_code          search_* (global) and search_* (role)
-role pattern 'bogus_*' matches no allowed tools
+  createJiraIssue           hidden by role layer
+  getJiraIssue              get* (global) and get* (role)
+  lookupJiraAccountId       hidden by role layer
+  searchJiraIssuesUsingJql  search* (global) and search* (role)
+role pattern 'bogus*' matches no allowed tools
 ```
 
 * Each tool gets one line. Allowed tools get a check mark and show which pattern matched in each layer, joined by a
@@ -888,7 +888,7 @@ reads:
 
 ```
 MCP servers:
-  github [filtered]
+  atlassian [filtered]
   slack
 ```
 
@@ -898,18 +898,18 @@ The `.set mcp_tools.<server>` REPL command reads and writes the innermost active
 is active, else the agent, else the role, else the global in-memory configuration (the same cascade as the
 `.tool`/`.mcp` toggles):
 
-| Command                              | Effect                                                              |
-|--------------------------------------|-----------------------------------------------------------------------|
-| `.set mcp_tools.github get_*,list_*` | Set this layer's patterns for `github` (comma-separated, no spaces) |
-| `.set mcp_tools.github null`         | Remove the `github` entry from this layer's map (not deny-all)      |
-| `.set mcp_tools null`                | Clear this layer's whole map                                        |
+| Command                                  | Effect                                                                 |
+|------------------------------------------|------------------------------------------------------------------------|
+| `.set mcp_tools.atlassian get*,search*`  | Set this layer's patterns for `atlassian` (comma-separated, no spaces) |
+| `.set mcp_tools.atlassian null`          | Remove the `atlassian` entry from this layer's map (not deny-all)      |
+| `.set mcp_tools null`                    | Clear this layer's whole map                                           |
 
 Notes:
 
 * The server must be configured in `mcp.json` (or be a `mapping_mcp_servers` alias) **and** enabled in the current
   context; otherwise the command is rejected.
 * After setting patterns, Coyote checks them against the server's live tool list and prints a note for any pattern
-  that matches nothing (e.g. `Note: pattern 'get*_' matches no allowed tools on 'github'.`). It's a typo guard, not
+  that matches nothing (e.g. `Note: pattern 'get*_' matches no allowed tools on 'atlassian'.`). It's a typo guard, not
   an error; the pattern is still stored.
 * A deny-all empty list cannot be expressed through `.set`; that state only comes from file configuration (a
   `server: []` entry, or a bare `server:` null value in YAML frontmatter).
@@ -946,18 +946,18 @@ The following settings are available in the global configuration for MCP servers
 ```yaml
 mcp_server_support: true         # Enables or disables MCP server support (globally).
 mapping_mcp_servers:             # Alias for an MCP server or set of servers
-  git: github,gitmcp
+  devtools: atlassian,docker
 enabled_mcp_servers: null        # Which MCP servers to enable by default.
                                  # Accepts either a YAML list or a comma-separated string. Examples:
-                                 #   enabled_mcp_servers: github,slack
+                                 #   enabled_mcp_servers: atlassian,slack
                                  #   enabled_mcp_servers:
-                                 #     - github
+                                 #     - atlassian
                                  #     - slack
 mcp_tools: null                  # Per-server tool whitelists; a map of server name to tool-name
                                  # patterns (YAML list or comma-separated string per server). See
                                  # "Restricting MCP Tools (Tool Whitelists)" above. Example:
                                  #   mcp_tools:
-                                 #     github: get_*,list_*
+                                 #     atlassian: get*,search*
 ```
 
 A special note about `enabled_mcp_servers`: a user can set this to `all` (or include `all` in the list) to enable all
@@ -979,9 +979,9 @@ When you create a role, you have the following MCP-related configuration options
 
 ```yaml
 enabled_mcp_servers:           # Which MCP servers the role uses. Accepts either a YAML list (as shown)
-  - github                     # or a comma-separated string (e.g. `enabled_mcp_servers: github,slack`).
+  - atlassian                  # or a comma-separated string (e.g. `enabled_mcp_servers: atlassian,slack`).
 mcp_tools:                     # Optional per-server tool whitelists for those servers (each value accepts
-  github: get_*,list_*         # a YAML list or a comma-separated string). See "Restricting MCP Tools" above.
+  atlassian: get*,search*      # a YAML list or a comma-separated string). See "Restricting MCP Tools" above.
 ```
 
 The values for `mapping_mcp_servers` are inherited from the `[global configuration](#global-configuration)`.
@@ -993,10 +993,10 @@ When you create an agent, you have the following MCP-related configuration optio
 
 ```yaml
 mcp_servers:                 # Which MCP servers the agent uses
-  - github
+  - atlassian
   - docker
 mcp_tools:                   # Optional per-server tool whitelists for those servers (values must be
-  github: [get_*, list_*]    # YAML lists here). See "Restricting MCP Tools (Tool Whitelists)" above.
+  atlassian: [get*, search*] # YAML lists here). See "Restricting MCP Tools (Tool Whitelists)" above.
 ```
 
 The values for `mapping_mcp_servers` are inherited from the [global configuration](#global-configuration).
@@ -1042,8 +1042,8 @@ whenever it would rewrite any agent's own server list (an agent with no session)
 `.mcp enable` only for configured servers that aren't available yet, and `.mcp disable` only for your additions.
 
 ```
-> .mcp enable github
-✓ Enabled MCP server 'github' for agent 'my-agent' (session).
+> .mcp enable atlassian
+✓ Enabled MCP server 'atlassian' for agent 'my-agent' (session).
 > .mcp disable docker
 Error: MCP server 'docker' comes from the config of agent 'my-agent' ('mcp_servers'); edit it there with `.edit agent-config` instead.
 ```
@@ -1060,8 +1060,7 @@ mechanisms cover most MCP needs automatically:
   the sandbox. See [Sandboxes: The generated coyote-mcp mixin](Sandboxes#the-generated-coyote-mcp-mixin).
 - **The bundled `functions/kits/built-in-tools` kit** (installed via `coyote --install functions`) allowlists what the
   built-in `mcp.json` needs beyond its URLs: the npm registry and Docker registries that npx/uvx/docker-based
-  MCP servers pull from, the ddg-search endpoints, plus the github (`api.githubcopilot.com`) and atlassian
-  (`mcp.atlassian.com`) MCP hosts.
+  MCP servers pull from, the ddg-search endpoints, plus the atlassian (`mcp.atlassian.com`) MCP host.
 
 You only need your own kit for domains Coyote can't derive from `mcp.json`: OAuth authorization hosts,
 registries for custom containerized servers, or URLs hidden inside `args` (e.g. `mcp-remote <url>`). Brief example:

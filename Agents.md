@@ -72,11 +72,11 @@ description: <description>           # Description of the agent, used in the UI
 version: 1                           # Version of the agent
 # Function Calling Configuration
 mcp_servers:                         # Optional list of MCP servers that the agent utilizes
-  - github                           # Corresponds to the name of an MCP server in the `<coyote-config-dir>/mcp.json` file
+  - atlassian                        # Corresponds to the name of an MCP server in the `<coyote-config-dir>/mcp.json` file
 mcp_tools:                           # Optional per-server tool whitelists for the agent's MCP servers; a map of
-  github:                            # server name -> tool-name patterns (`*`/`?` globs, YAML list values only).
-    - get_*                          # See the MCP Servers wiki page, "Restricting MCP Tools (Tool Whitelists)"
-    - list_*
+  atlassian:                         # server name -> tool-name patterns (`*`/`?` globs, YAML list values only).
+    - get*                           # See the MCP Servers wiki page, "Restricting MCP Tools (Tool Whitelists)"
+    - search*
 global_tools:                        # Optional list of additional global tools to enable for the agent; i.e. not tools specific to the agent
   - web_search
   - fs
@@ -1080,7 +1080,9 @@ Coyote comes packaged with some useful built-in agents:
    counterpart to `plan-review` (executability) and `adversary` (post-implementation conformance).
    Designed to be delegated to by `architect`.
 * `librarian`: A graph-based agent that researches external references. It finds official docs, production OSS examples, 
-   and web best practices. The "external grep" sibling of `explore` (which handles internal/codebase grep). Designed to 
+   and web best practices; it finds OSS examples by web search and reads them with its own read-only git tools (clone,
+   grep and log of a named `owner/repo`, never an arbitrary git command line). The "external grep" sibling of `explore`
+   (which handles internal/codebase grep). Designed to 
    be delegated to by `sisyphus` whenever an unfamiliar library, API, or framework is involved. A
    `research_depth` variable (`standard`/`deep`) sets the effort ceiling: `deep` roughly triples the
    search/OSS-example/fetch budgets and the source quota (and extends the graph timeout to match) for

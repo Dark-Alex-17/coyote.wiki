@@ -56,8 +56,8 @@ followed by the way around it, if there is one. For example:
 
 ```
 Refusing to uninstall bundle 'my-bundle' non-interactively. Re-run in a terminal or pass --yes.
-Refusing to add secret 'GITHUB_TOKEN' non-interactively. Re-run in a terminal.
-Refusing to sign in to 'github' with OAuth non-interactively. Re-run in a terminal.
+Refusing to add secret 'MY_SERVER_TOKEN' non-interactively. Re-run in a terminal.
+Refusing to sign in to 'atlassian' with OAuth non-interactively. Re-run in a terminal.
 ```
 
 That OAuth refusal, like the headless one above, comes before any URL is printed or browser opened.

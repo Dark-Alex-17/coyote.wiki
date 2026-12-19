@@ -97,8 +97,8 @@ Two things cover the built-in tools:
   these need no further setup.
 - **The one kit Coyote ships for them, `<config-dir>/functions/kits/built-in-tools/`:** written by
   `coyote --install functions` (or any normal `coyote` start), it allows the network domains the built-in tools and
-  default MCP servers reach: Wikipedia, arxiv, jina, wttr, WolframAlpha, Perplexity, Tavily, Twilio, github MCP,
-  atlassian MCP, ddg-search MCP, npm registry, and common Docker registries.
+  default MCP servers reach: Wikipedia, arxiv, jina, wttr, WolframAlpha, Perplexity, Tavily, Twilio, atlassian MCP,
+  ddg-search MCP, npm registry, and common Docker registries.
 
 For tools you wrote yourself, see [Custom Tools: Sandbox Support](Custom-Tools#sandbox-support).
 

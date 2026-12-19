@@ -166,7 +166,7 @@ If you set up Coyote with one provider and later want to switch, just edit your 
 The vault is **not active** inside a [Docker Sandbox](Sandboxes). Coyote registers your LLM API credentials and MCP 
 secrets with the sbx secret store **on your host** before the sandbox starts. LLM providers under their service 
 name (`sbx secret set anthropic`) and each distinct MCP secret under its kebab-cased secret name 
-(`{{GITHUB_PAT}}` -> `sbx secret set github-pat`; any number of secrets per server). Inside the sandbox, 
+(`{{MY_SERVER_TOKEN}}` -> `sbx secret set my-server-token`; any number of secrets per server). Inside the sandbox, 
 header-only secrets are injected into requests by the sbx network proxy, and everything else is exposed as 
 `COYOTE_SECRET_<NAME>` environment variables; no vault password file is copied, and no vault provider CLI is 
 installed or configured inside the VM.
@@ -212,7 +212,7 @@ So whenever you want Coyote to use a secret from the vault, you simply specify t
 applicable file. The same syntax works regardless of which provider stores the secret.
 
 **Example:**
-Suppose my vault has a secret called `GITHUB_TOKEN` in it, and I want to use that in the MCP configuration. Then, I simply replace
+Suppose my vault has a secret called `MY_SERVER_TOKEN` in it, and I want to use that in the MCP configuration. Then, I simply replace
 the expected value in my `mcp.json` with the templated secret:
 
 ```json
@@ -222,18 +222,18 @@ the expected value in my `mcp.json` with the templated secret:
       "command": "npx",
       "args": ["-y", "mcp-remote", "https://mcp.atlassian.com/v1/sse"]
     },
-    "github": {
+    "my-server": {
       "command": "docker",
       "args": [
         "run",
         "-i",
         "--rm",
         "-e",
-        "GITHUB_PERSONAL_ACCESS_TOKEN",
-        "ghcr.io/github/github-mcp-server"
+        "MY_SERVER_TOKEN",
+        "ghcr.io/example/my-mcp-server"
       ],
       "env": {
-        "GITHUB_PERSONAL_ACCESS_TOKEN": "{{GITHUB_TOKEN}}"
+        "MY_SERVER_TOKEN": "{{MY_SERVER_TOKEN}}"
       }
     }
   }
