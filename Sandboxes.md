@@ -344,10 +344,12 @@ sbx secret set coyote-mcp-oauth-<server> --force --refresh 5m \
   left, so the value sbx caches never expires while in use. `--mcp-oauth-token` is a hidden, host-only flag for sbx
   to call; it refuses to run inside a sandbox.
 - **A token the host cannot provide fails registration.** When the verifying run fails (the refresh token expired
-  or was revoked, so the host token cannot be refreshed), sbx refuses the secret and the launch prints
+  or was revoked and the stored access token is about to lapse), sbx refuses the secret and the launch prints
   `Warning: failed to register sbx secret 'coyote-mcp-oauth-<server>' (...). Set it manually with: sbx secret set ...`.
   Run `coyote --auth-mcp <server>` on the host first, then relaunch (or run the printed `sbx secret set` command).
   A placeholder token prints the same warning for `sbx secret set-custom`, with the same remedy.
+  A failed refresh alone does not fail registration: while the stored access token has at least 5 minutes left, the
+  command prints it with a warning and sbx accepts it.
 - **The box only sees a stand-in.** Inside the sandbox, `COYOTE_MCP_OAUTH_<SERVER>` holds the literal
   `proxy-managed`. Coyote sends it as `Authorization: Bearer proxy-managed` and the proxy writes the real token into
   that header at the network edge. No MCP token file exists in the box and nothing there refreshes a token.
@@ -492,7 +494,7 @@ inside the sandbox without a browser.
 
 MCP server sign-in is host-only: run `coyote --auth-mcp <name>` (or `.mcp auth <name>`) on the host; inside the
 sandbox both refuse. MCP tokens are not copied in. They arrive through the credential proxy and are refreshed on the
-host, so a running sandbox always gets a current token without holding it. See
+host, so a running sandbox keeps getting a current token for the servers it was created with, without holding it. See
 [MCP OAuth through the credential proxy](#mcp-oauth-through-the-credential-proxy).
 
 If you authenticate a client from inside the sandbox, the browser opens on your host but cannot reach Coyote's
