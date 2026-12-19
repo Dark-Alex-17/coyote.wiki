@@ -204,11 +204,11 @@ section below gives what each prints.
   it does not take answers `Unexpected '<token>'.` followed by its usage.
 - **TAB completion** knows every command name and, per command, the flags and the data rows it takes (sessions, requests to be trusted,
   trust records, share patterns, pending ids); each section below says what it offers. Every verb that takes a
-  destination completes it from the same row, `<user> / <session> . <dest8> . <trust> . <hops> hops . heard <age>`:
+  destination completes it from the same row, `<user> / <session> . <dest8> . <trust> . heard <age>`:
   the session named as in `.mesh people list` (a row whose destination does not re-derive from the identity it
   claims, or a request to be trusted, borrows no name and reads its short hashes, `unnamed` for the user when no user is
   known); the destination's short hash; the trust column's word (`trusted`, `known`,
-  `untrusted`, `blocked (session)`, `blocked (user)`); then how far and how long ago it was heard, or
+  `untrusted`, `blocked (session)`, `blocked (user)`); then how long ago it was heard, or
   `heard never` for a record no cache has heard from. A session with several cached requests is offered once,
   with its newest request's age. The row of a session asking to be trusted ends with its intro, when it sent one; a session the peer table
   also holds reads from the peer table and carries no intro. Your own sessions come first, offered by session name
@@ -422,7 +422,7 @@ post or a sync with a propagation node gets the same recovery; its stale line na
 A session of yours on this computer that has ended (its row reads `you / <session> (ended)`, as after the process was
 killed) is not asked at all, by its name or by its hash, since its process is gone even while a relay still holds its
 path: `<user> / <session> ended (its process on this computer is gone), so it cannot answer; .mesh people list shows your running sessions.`
-`last seen` in `.mesh people list` moves only on an announce newer than the last one this session heard from the peer, whether the peer sent it on its own or a relay passed it on as the answer to a path request. A copy a relay stored earlier never moves it, and never lifts a `left` mark.
+`last seen` in `.mesh people list` moves on an announce the peer made no earlier than the newest one this session heard from it. A relay's answer to a path request moves it only when that answer is newer than the newest announce this session heard. A copy a relay stored earlier never moves it, and never lifts a `left` mark.
 A peer that knows you but has not trusted this session refuses the request, and the line says
 which side has to act (`<name>` is the peer's announced display name, in quotes with any quote inside it turned into
 an apostrophe, and a peer without one is named by `<dest8>` alone; `<hash>` is your own session hash, the one
@@ -493,7 +493,9 @@ Trust is one of `trusted`, `known`, `untrusted`, `blocked (session)`, `blocked (
 you trust, `known` a session of a user you know (you trusted them, or another session of theirs, and have not
 forgotten them) that is not trusted itself and not covered by trust in every session of the user, `untrusted` one you
 know nothing of, `blocked (session)` one `.mesh access block session <who>` refused, whatever its user's standing, and
-`blocked (user)` one whose user `.mesh access block user <who>` refused. The `last
+`blocked (user)` one whose user `.mesh access block user <who>` refused. The `hops` column is read from rnsd's path
+table when the list is printed (from this node's own paths when rnsd cannot be read), and reads `-` when no path is
+held. The `last
 seen` column keeps the age; the `state` column says why a row is not current. The listing ends with the count and one
 line pointing at the help: `.mesh people help` (also `.mesh people` alone) lists the people commands and what each word
 of the listing means, one row per word, among them `stale: Silent for 2+ hourly heartbeats; dropped after about 3 h.`,
@@ -529,16 +531,17 @@ all stay, nothing lands in the inbox, the envoy never sees it and it counts agai
 announce lifts it, and so does any other request it makes over a link (a message, an access request, a request to be trusted), since
 a link is live proof it is back; a message from it held at a propagation node does not, since it can be older than the
 farewell. A farewell, over a link or synced from a propagation node, whose time is no later than the last time this
-node heard the instance (an announce, a path response or a request over a link) is discarded without effect, since
+node heard the instance (an announce or a request over a link) is discarded without effect, since
 the instance has been heard since it left; a held farewell that is newer marks the row as a direct one does, and a
 sync counts it as `presence`, never as a delivered message. `left` takes the place of
 `no route` and `stale`; `superseded` still takes the place of `left`.
 A farewell synced from a propagation node carries the sender's clock, so once this session has heard an announce
-from that instance it weighs the farewell on that clock: against the time the instance stamped on its own latest
-announce, and against a request over a link moved onto the sender's clock by the difference its announces showed. A
-sender whose clock runs behind yours is still marked `left` when its farewell is newer than its own last announce. An
-announce a relay replays from the copy it stored (one this session already heard, or older than the newest it
-heard) lifts no `left` mark and is not counted as hearing the instance.
+from that instance it weighs the farewell on that clock alone, against the time the instance stamped on the newest
+announce this session heard from it. A sender whose clock runs behind yours is still marked `left` when its farewell
+is newer than that announce. Before this session has heard an announce from the instance, as after a restart, the
+farewell is weighed against `last seen` and against a request over a link. A relay's answer to a path request is
+not counted as hearing the instance, and an announce a relay replays from the copy it stored (one older than the
+newest this session heard) lifts no `left` mark.
 Nothing is tried over a link to a `left` peer: `.mesh messaging send` and `.mesh files request` (and the model's `mesh__send`,
 `mesh__ask` and `mesh__request_access`) hand what you send straight to a propagation node, without waiting on a path,
 and say so (see [`.mesh messaging send`](#mesh-messaging-send)); with no propagation node known they report the peer unreachable at
@@ -1673,7 +1676,7 @@ gives one`), `user hash:` in full, then `sessions:` with one line per session of
 text; .mesh people info <user>/<session> shows one session in full.` Given a session (a session name,
 `<user>/<session>` or a session hash) it opens with `who: <user> / <session>` and prints `session hash:`, `user hash:`,
 `name:` (the name the session announces), `trust:`, `protocol:`,
-`hops:`, `last seen:` (followed, as in `.mesh people list`, by `(left <age>: it said it was leaving the mesh)`, a
+`hops:` (from rnsd's path table, as in `.mesh people list`, `-` when no path is held), `last seen:` (followed, as in `.mesh people list`, by `(left <age>: it said it was leaving the mesh)`, a
 `superseded` or a `stale` note when one applies), then `asked to be trusted: no` or `asked to be trusted: <age>, intro: <text>`, and the footer
 `Names and intros are those sessions' own text.` A session neither heard nor asking to be trusted is asked of
 the mesh first, behind `Asking the mesh for <dest8>'s announce; Ctrl-C cancels...`; when nothing answers, the verb
