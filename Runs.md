@@ -411,12 +411,17 @@ rights:
 The item runs `coyote --runs-daemon` from the path the output prints. That is the first `coyote` on your `PATH`
 that is the running binary, such as Homebrew's `bin/coyote` rather than the versioned path behind it, so the item
 keeps working after an upgrade. If `COYOTE_CACHE_DIR` is set when you install, the item sets it too, so the daemon
-serves the same queue.
+serves the same queue. The Windows Run value cannot carry it, so there `install-daemon` says so and the daemon
+started at logon serves the default queue; set `COYOTE_CACHE_DIR` as a user environment variable to keep yours. A
+binary path or `COYOTE_CACHE_DIR` that contains a line break is refused with exit `1`, and nothing is written.
 
 Installing leaves a daemon serving your queue: the one already running, or a new one. Installing again rewrites the
-item. On Linux the unit starts at login; to start it at boot, before you log in, run `loginctl enable-linger`. Linux
-needs a systemd user manager: in a container, under WSL without systemd or on another system, `install-daemon` exits
-`1`, writes nothing, and says what it looked for. Start `coyote --runs-daemon` from your own startup mechanism there.
+item. On Linux and Windows a daemon that is already serving keeps running unchanged, and the new item applies the next
+time it starts. On macOS, while that daemon has runs going, the loaded agent is left alone: the plist is rewritten
+and takes effect at the next login. On Linux the unit starts at login; to start it at boot, before you log in, run
+`loginctl enable-linger`. Linux needs a systemd user manager: in a container, under WSL without systemd or on another
+system, `install-daemon` exits `1`, writes nothing, and says what it looked for. Start `coyote --runs-daemon` from your
+own startup mechanism there.
 
 On Windows a console window may flash at logon while the daemon starts; it closes by itself. If you turn the item off
 in Task Manager, installing again keeps it off and says so.
