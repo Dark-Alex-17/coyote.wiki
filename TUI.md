@@ -340,6 +340,10 @@ what you see is exactly what is sent and the cursor moves over them as usual. A 
 the command colors, and an image placeholder keeps its blue. Turning off `highlight` does not turn this off; set
 `tui_composer_markdown: false` to do that. Under `NO_COLOR` it is off too.
 
+A line you send keeps the same markdown colors in the transcript, marks and all, so your prompt reads there as it did
+while you typed it. That is always on: `tui_composer_markdown` only changes the composer, and only `NO_COLOR` leaves
+sent lines plain.
+
 Images attach as they do in the [REPL](REPL#pasting-images). `Ctrl+V` or `Alt+V` puts an `[Image #N]` placeholder at
 the cursor for each image on the clipboard, and the image is sent where its placeholder stands. A dragged or pasted
 image path, and `.file`, work as in the REPL too. `Backspace` or `Delete` next to a placeholder removes the whole
@@ -902,7 +906,7 @@ it up again, `Session saved: <name> (resume: coyote -s <name>)` (with `-a <agent
 | `tui_chart_height`      | `12`    | Rows a `` ```chart `` block takes, from 6 to 30; a chart's own `height` overrides it |
 | `tui_chart_hint`        | `false` | When `true`, the TUI tells the model in your conversation that it can draw charts with a `` ```chart `` block |
 | `tui_command_hints`     | `true`  | Ends a command's output with a dim tip naming the key for the screen that does the same job (see [Command hints](#command-hints)); never sent to the model |
-| `tui_composer_markdown` | `true`  | Colors the markdown in your draft as you type it; the marks stay visible, just dimmed (see [Composer](#composer)) |
+| `tui_composer_markdown` | `true`  | Colors the markdown in your draft as you type it; the marks stay visible, just dimmed (see [Composer](#composer)). Sent lines in the transcript are colored either way |
 
 `tui_chart_height`, `tui_chart_hint`, `tui_command_hints` and `tui_composer_markdown` can also be set with the
 `COYOTE_TUI_CHART_HEIGHT`, `COYOTE_TUI_CHART_HINT`, `COYOTE_TUI_COMMAND_HINTS` and `COYOTE_TUI_COMPOSER_MARKDOWN`
