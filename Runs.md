@@ -423,8 +423,8 @@ and takes effect at the next login. On Linux the unit starts at login; to start 
 system, `install-daemon` exits `1`, writes nothing, and says what it looked for. Start `coyote --runs-daemon` from your
 own startup mechanism there.
 
-On Windows a console window may flash at logon while the daemon starts; it closes by itself. If you turn the item off
-in Task Manager, installing again keeps it off and says so.
+On Windows a console window may flash briefly at logon; it closes once the daemon starts, and `install-daemon` says
+so. If you turn the item off in Task Manager, installing again keeps it off and says so.
 
 `uninstall-daemon` removes the item and never stops a daemon that has runs going: on macOS the agent stays loaded
 until you log out, and on Linux the unit is disabled but the daemon keeps running. With nothing installed it prints
