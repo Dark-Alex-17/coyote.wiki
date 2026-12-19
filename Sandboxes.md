@@ -113,9 +113,11 @@ sbx secret set-custom --env COYOTE_SECRET_<NAME> <host>...
 #    ...for everything else: the env var holds a placeholder the proxy swaps for the
 #    real value at the network edge. (each secret skipped silently if already registered)
 #    Then, unless --fresh, every remote MCP server signed in on the host whose URL is
-#    https:// gets a command-backed OAuth credential, re-registered on every launch:
+#    https:// gets a command-backed OAuth credential; proxy-managed ones are
+#    re-registered on every launch:
 sbx secret set coyote-mcp-oauth-<server> --force --refresh 5m --command '<token command>'
-#    or, when it shares a header slot with another credential on that host:
+#    or, when it shares a header slot with another credential on that host (skipped
+#    if already registered for the same target hosts):
 sbx secret set-custom --env COYOTE_MCP_OAUTH_<SERVER> --host <host> --command '<token command>' --refresh 5m
 
 # 7. NEW sandbox: log what is about to be applied (see "Verbose mixin log"), then create
@@ -352,8 +354,8 @@ sbx secret set coyote-mcp-oauth-<server> --force --refresh 5m \
   [placeholder-based custom secrets](#placeholder-based-custom-secrets) scoped to exactly that host, still backed by
   the host command:
   `sbx secret set-custom --env COYOTE_MCP_OAUTH_<SERVER> --host <host> --command '<token command>' --refresh 5m`.
-  `COYOTE_MCP_OAUTH_<SERVER>` then holds the `sbx-cs-...` placeholder, and an existing registration is left alone
-  on later launches, as for every custom secret.
+  `COYOTE_MCP_OAUTH_<SERVER>` then holds the `sbx-cs-...` placeholder. As for every custom secret, later launches
+  do not re-register an existing registration whose target hosts are unchanged; a change of target hosts replaces it.
 - **`http://` servers are not provisioned.** The proxy injects only over HTTPS, so a server whose URL starts with
   `http://` is skipped with a warning at launch and has no OAuth token inside the sandbox. The `type: http`
   transport itself is fine; only the URL scheme matters.
@@ -390,8 +392,9 @@ server was first signed in:
   its MCP tokens from the proxy.
 - **Moving or reinstalling the Coyote binary.** The registered command holds the absolute path of the `coyote` you
   launched with. A proxy-managed token is healed on the next `coyote --sandbox`, which re-registers it. A demoted
-  (placeholder) token keeps its old command, because Coyote never re-registers an existing custom secret; remove it
-  with `sbx secret rm --placeholder <placeholder> -f` (the placeholder is listed by `sbx secret ls`) and relaunch.
+  (placeholder) token keeps its old command, because Coyote does not re-register an existing custom secret whose
+  target hosts are unchanged (a host change replaces it); remove it with
+  `sbx secret rm --placeholder <placeholder> -f` (the placeholder is listed by `sbx secret ls`) and relaunch.
   That mints a new placeholder, so re-create the sandbox or update its env var as in
   [Updating a registered secret](#updating-a-registered-secret).
 
@@ -680,7 +683,7 @@ If something looks wrong, these are your two debugging switches:
 
 | Switch               | Effect                                                                                   | Use when                                                                  |
 |----------------------|------------------------------------------------------------------------------------------|---------------------------------------------------------------------------|
-| `--fresh`            | Skips host config copy, MCP secret injection, and the generated `coyote-mcp` kit (so MCP servers get no auto egress); LLM credentials still injected via proxy | You want a clean-slate sandbox with no copied state                      |
+| `--fresh`            | Skips host config copy, MCP secret injection (MCP OAuth credentials included), and the generated `coyote-mcp` kit (so MCP servers get no auto egress); LLM credentials still injected via proxy | You want a clean-slate sandbox with no copied state                      |
 | `COYOTE_SANDBOX_KIT` | Points at an alternate workload kit instead of the embedded one                          | Developing a fork of the kit or hardening for a specific environment      |
 
 ### Common failures
