@@ -69,6 +69,13 @@ A few more things show up in the transcript:
   terminal). `Alt+PageUp` and `Alt+PageDown`, or the mouse wheel over it, scroll a long list, and its borders say how
   many lines are out of view (`(+N above)`, `(+N below)`). `Alt+X`, or a click on the panel's title, opens the whole
   list in a pop-up.
+
+  Sub-todos are indented under their parent, with an arrow before each parent. A folded parent shows how many items it
+  hides, as `(+N)`. Each item starts with `[ ]` when open and `[x]` when done. An item the model removed is dimmed and
+  struck through with a `[-]` marker. In the pop-up, `j` and `k` move a highlight, `h`, `l` and `Space` fold and unfold,
+  and `Enter` on a removed item opens a box with the reason, titled `Removed`, or `Removed with todo N` for a sub-todo
+  removed with its parent. The hint row shows `Enter why removed` only while a removed item is highlighted. The panel
+  shows folds but has no fold keys, and shows removed items without their reason.
 * **Command output.** A command's table (`.list skills`, for example) is fitted to the width of the transcript, with
   long cells wrapped inside their column.
 * **Resumed sessions.** A session you resume (`-s <name>`, `.session <name>` or `.agent <name> <session>`) shows its
@@ -260,9 +267,12 @@ Keyboard), and in iTerm2 set Left Option to "Esc+" (Settings, Profiles, Keys).
 | Thread picker | `Space`                           | Fold or unfold the highlighted thread                                                                          |
 | Thread picker | `Enter`, `o`                      | Show the highlighted thread, at any depth                                                                      |
 | Thread picker | `Esc`, `Tab`, `q`, `Alt+Q`, `Ctrl+C` | Close the picker and go back to the screen it was opened from                                           |
-| Todo pop-up   | `Down`, `j`                       | Scroll down a line                                                                                             |
-| Todo pop-up   | `Up`, `k`                         | Scroll up a line                                                                                               |
-| Todo pop-up   | `PageDown`, `PageUp`              | Scroll a page                                                                                                  |
+| Todo pop-up   | `Down`, `j`, `Up`, `k`            | Move the highlight                                                                                             |
+| Todo pop-up   | `Right`, `l`                      | Unfold the highlighted todo, or go to its first sub-todo when it is open                                       |
+| Todo pop-up   | `Left`, `h`                       | Fold the highlighted todo, or go to its parent when it is folded or has no sub-todos                           |
+| Todo pop-up   | `Space`                           | Fold or unfold the highlighted todo                                                                            |
+| Todo pop-up   | `Enter`                           | Show why the highlighted todo was removed; `Esc` closes the box                                                |
+| Todo pop-up   | `PageDown`, `PageUp`              | Scroll a page, leaving the highlight where it is                                                               |
 | Todo pop-up   | `Ctrl+D`, `Ctrl+U`                | Scroll half a page down or up                                                                                  |
 | Todo pop-up   | `Home`, `End`                     | Go to the top or the end                                                                                       |
 | Todo pop-up   | `q`, `Alt+Q`, `Esc`, `Ctrl+C`, `Alt+X` | Close the pop-up and go back                                                                              |
@@ -499,6 +509,7 @@ away, even during a turn. What its actions may do while the turn runs is under [
 | `.list tools`        | At once   |                                                |
 | `.list mcp-servers`  | At once   |                                                |
 | `.list bundles`      | At once   |                                                |
+| `.list todo`         | At once   |                                                |
 | `.list runs`         | At once   |                                                |
 | `.sources rag`       | At once   |                                                |
 | `.skill loaded`      | At once   |                                                |

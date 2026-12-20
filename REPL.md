@@ -777,8 +777,12 @@ The `.list` command lists the assets of a given kind, making them discoverable w
 | `.list prompts`      | List MCP prompts across all enabled servers (live listing), with each prompt's server, description, and arguments                            |
 | `.list tools`        | List the tools that can be enabled/disabled via `.tool [enable\|disable] <name>` (excludes internal tools; in an agent context, lists the agent's tool pool) |
 | `.list mcp-servers`  | List the MCP servers that can be enabled/disabled via `.mcp [enable\|disable] <name>` (configured servers plus mapping aliases); servers with an active [tool whitelist](MCP-Servers#restricting-mcp-tools-tool-whitelists) are tagged `[filtered]` |
+| `.list todo`         | Print the todo list as a markdown task list, sub-todos indented and removed items struck through with their reason (requires `auto_continue`) |
 
 `.list skills` honors the same visibility and policy filters as the model-facing `skill__list` tool, so it shows exactly what the model can load in the current role/agent/session context.
+
+`.list todo` shows every item, including the ones the model removed, which `.info todo` leaves out. An empty list
+prints `No todos in the running list.` See [Removed Items](TODO-System#removed-items) for an example.
 
 ## `.install` - Reinstall bundled assets
 Coyote's built-in agents, macros, and tool functions (and an MCP config template) are written to your configuration

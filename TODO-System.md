@@ -121,9 +121,10 @@ If `continuation_prompt` is not specified, the following default is used:
 [SYSTEM REMINDER - TODO CONTINUATION]
 You have incomplete tasks. Rules:
 1. BEFORE marking a todo done: verify the work compiles/works. No premature completion.
-2. If a todo is broad (e.g. "implement X and implement Y"): break it into specific subtasks FIRST using todo__add, then work on those.
+2. If a todo is broad (e.g. "implement X and implement Y"): break it into specific sub-todos FIRST using todo__add with `parent` set to its id, then work on those.
 3. Each todo should be atomic and be "single responsibility" - completable in one focused action.
-4. Continue with the next pending item now. Call tools immediately.
+4. If you are blocked on user input or a user-side action: call todo__pause with the reason (if available); otherwise ask the user directly in your reply and end your turn. NEVER mark unfinished todos done just to stop this reminder.
+5. Otherwise, continue with the next pending item now. Call tools immediately.
 ```
 
 ## Runtime Settings
@@ -145,7 +146,7 @@ When you enable `auto_continue` via `.set`, the todo tools are automatically mad
 restart or reload.
 
 # Available Tools
-When `inject_todo_instructions` is enabled (the default), the model has access to five built-in todo management tools:
+When `inject_todo_instructions` is enabled (the default), the model has access to these built-in todo management tools:
 
 ## `todo__init`
 Initialize a new todo list with a goal. Clears any existing todos.
@@ -159,20 +160,26 @@ Initialize a new todo list with a goal. Clears any existing todos.
 ```
 
 ## `todo__add`
-Add a new todo item to the list.
+Add a new todo item to the list. Pass `parent` (the id of an open todo) to make it a sub-todo; omit it for a top-level
+item. Nesting is limited to 5 levels.
 
 **Parameters:**
 - `task` (string, required): Description of the todo task
+- `parent` (integer, optional): Id of the open todo this item is a sub-task of. Omit for a top-level todo.
 
 **Example:**
 ```json
 {"task": "Extract password validation into separate function"}
 ```
 
+```json
+{"task": "Validate the minimum length", "parent": 1}
+```
+
 **Returns:** The assigned task ID
 
 ## `todo__done`
-Mark a todo item as done by its ID.
+Mark a todo item as done by its id. A todo with open sub-todos cannot be marked done; finish or remove them first.
 
 **Parameters:**
 - `id` (integer, required): The ID of the todo item to mark as done
@@ -182,19 +189,121 @@ Mark a todo item as done by its ID.
 {"id": 1}
 ```
 
+Marking a parent done while a sub-todo is still open returns an error naming every open sub-todo, at any depth:
+
+```
+Todo 1 has open sub-todos: 2, 3. Finish them with todo__done or remove them with todo__remove first.
+```
+
+## `todo__remove`
+Remove a todo item, and all of its sub-todos, because the plan changed and the work is no longer needed. ONLY for plan
+changes. NEVER use it to mark work as done (use todo__done), to skip work, or to stop auto-continuation (use
+todo__pause when blocked on the user). Done items cannot be removed. The user sees every removed item and its reason.
+
+**Parameters:**
+- `id` (integer, required): The id of the todo item to remove
+- `reason` (string, required): Why the work is no longer needed (shown to the user)
+
+**Example:**
+```json
+{"id": 4, "reason": "switched to the event bus"}
+```
+
+**Returns:** The removed ids, target first, and a message such as `Removed todo 4 and 1 sub-todos`. When the removal
+leaves no incomplete todo, the result also warns the model:
+
+```
+No incomplete todos remain, so auto-continue will stop. If the goal is not met, add the remaining work with todo__add.
+```
+
+A missing or blank reason is rejected with `reason is required`, and nothing is removed. A done item gives
+`Todo 4 is done and cannot be removed`, and an item that is already removed gives `Todo 4 was removed`.
+
 ## `todo__list`
-Display the current todo list with status of each item.
+Show the todo list: goal, progress, and every item with its id and status, sub-todos indented under their parent.
 
 **Parameters:** None
 
-**Returns:** The full todo list with goal, progress, and item statuses
+**Returns:** The same text the model gets on auto-continue, with removed items left out:
+
+```
+Goal: Ship X
+Progress: 2/5 completed
+  ✓ 1. Design
+  ○ 2. Implement
+    ✓ 3. Parser
+    ○ 4. Wire into loop
+  ○ 5. Release
+```
 
 ## `todo__clear`
-Clear the entire todo list and reset the goal. Use when the current task has been canceled or invalidated.
+Clear the entire todo list and reset the goal. Use only when the whole task has been canceled or invalidated; give the
+reason. If only part of the plan changed, use todo__remove instead. The user sees the reason and any incomplete items
+being dropped.
 
-**Parameters:** None
+**Parameters:**
+- `reason` (string, required): Why the whole task is being dropped (shown to the user)
 
-**Returns:** Confirmation that the todo list was cleared
+**Returns:** Confirmation that the todo list was cleared. A missing or blank reason is rejected with
+`reason is required`, and nothing is cleared.
+
+# Sub-todos
+A todo can hold sub-todos: `todo__add` with `parent` set to the id of an open todo adds the item under it. Sub-todos
+can hold their own, up to 5 levels deep, where a top-level item is level 1. Ids stay unique across the whole list,
+so every tool addresses an item by its id at any depth.
+
+- A sub-todo can only go under an open todo. A done, removed or missing parent is an error:
+  `Todo 2 is done; add sub-todos only under an open todo`, `Todo 2 was removed; add sub-todos only under an open todo`,
+  `Parent todo 2 not found`.
+- Past 5 levels the add fails with `Todo 7 is at the deepest level; todos nest at most 5 levels`.
+- A todo with an open sub-todo cannot be marked done. Finishing every sub-todo does not mark the parent done; the model
+  does that itself.
+- Every item that is not removed, parent or sub-todo, counts toward progress and keeps auto-continuation going while
+  it is open.
+
+# Removed Items
+When the plan changes, the model removes the items it no longer needs with `todo__remove` instead of clearing the
+whole list. Removing an item removes all of its sub-todos with it.
+
+Removed items are hidden from the model: they do not appear in `todo__list`, in the auto-continue prompt or in
+progress counts, so they cost it no context. They stay on the list for you, struck through with the reason, until the
+list is cleared or replaced, so you can see what the model dropped and why. Each removal also shows a notice:
+
+```
+Removed todo 1 (+1 sub-todos): plan changed
+```
+
+`.list todo` in the [REPL](REPL#list---list-available-assets) prints every item as a markdown task list, removed ones
+struck through with their reason. A sub-todo removed with its parent names the parent instead:
+
+```
+**Goal:** Ship X
+
+Progress: 2/5 completed
+
+- [x] 1. Design
+- [ ] 2. Implement
+  - [x] 3. Parser
+  - [ ] 4. Wire into loop
+- [ ] 5. Release
+- ~~6. Old approach~~ (removed: switched to the event bus)
+  - ~~7. Prototype~~ (removed with todo 6)
+```
+
+In the [TUI](TUI), the todo panel and the `Alt+X` pop-up show removed items dimmed and struck through, and `Enter` on
+one in the pop-up shows its reason.
+
+## Dropped-list notices
+When the model's `todo__clear` or `todo__init` throws away incomplete items, a notice names them, at most 5, then how
+many more:
+
+```
+Todo list cleared with 3 incomplete: 1. ta, 2. tb, 3. tc. Reason: dropped k7w
+Todo list cleared with 7 incomplete: 1. u1, 2. u2, 3. u3, 4. u4, 5. u5, and 2 more. Reason: seven m3p
+Todo list replaced with 1 incomplete: 1. solo
+```
+
+A list with no incomplete items is dropped without a notice, and so is the list you clear yourself with `.clear todo`.
 
 ## REPL Command: `.clear todo`
 You can also clear the todo list manually from the REPL by typing `.clear todo`. This is useful when:
@@ -219,23 +328,25 @@ Each continuation prompt includes:
 - The current todo list state showing:
   - The goal
   - Progress (e.g., "3/5 completed")
-  - Each task with status (done, pending)
+  - Each task with its status, sub-todos indented under their parent (removed items are left out)
 
 **Example continuation context:**
 ```
 [SYSTEM REMINDER - TODO CONTINUATION]
 You have incomplete tasks. Rules:
 1. BEFORE marking a todo done: verify the work compiles/works. No premature completion.
-2. If a todo is broad: break it into specific subtasks FIRST using todo__add, then work on those.
+2. If a todo is broad (e.g. "implement X and implement Y"): break it into specific sub-todos FIRST using todo__add with `parent` set to its id, then work on those.
 3. Each todo should be atomic and be "single responsibility" - completable in one focused action.
-4. Continue with the next pending item now. Call tools immediately.
+4. If you are blocked on user input or a user-side action: call todo__pause with the reason (if available); otherwise ask the user directly in your reply and end your turn. NEVER mark unfinished todos done just to stop this reminder.
+5. Otherwise, continue with the next pending item now. Call tools immediately.
 
 Goal: Refactor the authentication module
-Progress: 2/4 completed
-  done 1. Extract password validation into separate function
-  done 2. Add unit tests for password validation
-  pending 3. Update login handler to use new validation
-  pending 4. Update registration handler to use new validation
+Progress: 3/5 completed
+  ✓ 1. Extract password validation into separate function
+    ✓ 2. Add unit tests for password validation
+  ✓ 3. Update login handler to use new validation
+  ○ 4. Update registration handler to use new validation
+  ○ 5. Update the password reset handler
 ```
 
 ## Visual Feedback
