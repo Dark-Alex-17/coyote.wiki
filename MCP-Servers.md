@@ -84,8 +84,11 @@ When workspace MCP servers are loaded, Coyote prints a startup notice listing th
 Loading workspace MCP servers: my-db, project-search
 ```
 
-**Error handling:** missing vault secrets and invalid server specs in the workspace file produce a warning and are
-skipped. They do not prevent Coyote from starting (unlike the global file, where missing secrets are a hard error).
+**Error handling:** in both the global and the workspace file, a server whose entry references a missing vault secret
+is skipped with a warning. Only that server is affected; every other server still starts. Invalid server specs in the
+workspace file are also skipped with a warning. A workspace entry replaces a global entry of the same name whether the
+workspace one loads or is skipped, so a skipped workspace server does not fall back to the global one. See
+[Missing secrets](#missing-secrets) below.
 
 ### Opting out
 
@@ -372,6 +375,39 @@ In fact, this is why you need to set up your vault before using Coyote at all: t
 requires you set up some secrets to use it.
 
 For more information about how to set up your vault and inject secrets, please refer to the [Coyote Vault documentation](Vault).
+
+### Missing secrets
+
+If a server's entry references a `{{NAME}}` that the vault does not have, Coyote does not start that server. It never
+starts it with an empty value in place of the secret. Every other server starts normally.
+
+At startup, and whenever the enabled tools are rebuilt, Coyote prints a warning such as:
+
+```
+Warning: MCP server 'github' was not started: the vault has no secret named GITHUB_TOKEN. Add it with `.vault add GITHUB_TOKEN` (or `coyote --add-secret GITHUB_TOKEN`) and restart coyote.
+```
+
+To fix it, add the secret and restart Coyote. There is no live reload. Until then, the model never sees any tools from
+the skipped server.
+
+Placeholders work in any JSON position, including non-string values such as `"initializeTimeout": {{TIMEOUT}}`, and
+the same skip rule applies there.
+
+In the REPL, a skipped server behaves as follows:
+
+* `.list mcp-servers` marks it `(missing secret: NAME)`.
+* `.info mcp-server <name>` and `.mcp enable <name>` show the warning, and `.mcp enable` does not enable it.
+* `.mcp disable <name>` works as usual.
+* `.set enabled_mcp_servers` accepts it, so it starts once the secret is added and Coyote is restarted.
+* `.mcp auth <name>` and `coyote --auth-mcp <name>` stop with the same message, but only when that server itself is
+  missing a secret.
+
+> **Note:** Inside a [Docker Sandbox](Sandboxes) the vault is not active, so the message instead tells you to add the
+> secret on the host with `coyote --add-secret NAME` and re-create the sandbox.
+
+A missing secret is still fatal when it cannot be attributed to a server: a placeholder that is not inside any server
+entry, or one glued to other text outside a string (e.g. `{{T}}000`), makes Coyote report the missing secret and not
+start.
 
 # Managing MCP Servers from the CLI
 

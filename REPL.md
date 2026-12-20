@@ -239,6 +239,15 @@ In the REPL:
 ![model](./images/repl/model.gif)
 
 For more information about how to add models to Coyote, refer to the [clients documentation](Clients).
+To add a provider without leaving Coyote, use [`.client add`](#client-add---add-a-model-provider-client).
+
+## `.client add` - Add a model provider client
+The `.client add` command runs the provider wizard for one new client and appends it to the `clients:` list in
+`config.yaml`, the same as `coyote --add-client`. The current session keeps the clients it started with; restart
+Coyote to use the new one.
+
+For more information about client names, where the API key is stored and what happens when `config.yaml` cannot be
+edited, refer to the [clients documentation](Clients#adding-a-client).
 
 ## `.role` - Role management
 Coyote offers the following commands to manage your roles:

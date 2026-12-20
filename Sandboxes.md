@@ -41,8 +41,10 @@ coyote --sandbox --agent sisyphus "fix the failing test"
 
 The first run pulls the pre-built Coyote sandbox image from Docker Hub (`darkalex17/coyote`) and creates the sandbox.
 Pull time depends on your connection speed; once the image is cached locally, subsequent sandbox creates are fast.
-Attaches to an existing sandbox are instant: your config, vault state, sessions, OAuth tokens, and installed tools
-persist inside the sandbox until you `sbx rm` it.
+Attaches to an existing sandbox are instant: your config, vault state, sessions, LLM provider OAuth tokens, and
+installed tools persist inside the sandbox until you `sbx rm` it. MCP server OAuth tokens are the exception: they are
+never copied into the sandbox and stay on your host, where the sbx credential proxy picks them up (see
+[MCP OAuth through the credential proxy](#mcp-oauth-through-the-credential-proxy)).
 
 Re-running `coyote --sandbox [--sandbox-name NAME]` with the same name **re-attaches** to the existing sandbox silently
 rather than creating a fresh one. `--fresh` is ignored on re-attach (it only affects sandbox creation).
@@ -87,8 +89,9 @@ sbx version
 #    that a host config.yaml exists.
 
 # 3. Plan the coyote-mcp kit from mcp.json (skipped if --fresh): which secrets to
-#    register and the kit document declaring your remote MCP servers' egress and
-#    proxy-managed credentials. Nothing is registered yet.
+#    register (vault secrets, plus an OAuth credential for every remote MCP server
+#    signed in on the host) and the kit document declaring your remote MCP servers'
+#    egress and proxy-managed credentials. Nothing is registered yet.
 
 # 4. Check if a sandbox with this name already exists
 sbx ls
@@ -109,24 +112,35 @@ sbx secret set <secret-name>     # proxy-injectable header secrets, e.g. {{GITHU
 sbx secret set-custom --env COYOTE_SECRET_<NAME> <host>...
 #    ...for everything else: the env var holds a placeholder the proxy swaps for the
 #    real value at the network edge. (each secret skipped silently if already registered)
+#    Then, unless --fresh, every remote MCP server signed in on the host whose URL is
+#    https:// gets a command-backed OAuth credential; proxy-managed ones are
+#    re-registered on every launch:
+sbx secret set coyote-mcp-oauth-<server> --force --refresh 5m --command '<token command>'
+#    or, when it shares a header slot with another credential on that host (skipped
+#    if already registered for the same target hosts):
+sbx secret set-custom --env COYOTE_MCP_OAUTH_<SERVER> --host <host> --command '<token command>' --refresh 5m
 
 # 7. NEW sandbox: log what is about to be applied (see "Verbose mixin log"), then create
 #    it from the base kit + every discovered kit + the generated coyote-mcp kit
 sbx create --name <NAME> <base-kit-dir> --kit <kit-dir> ... --kit <cache>/sbx-kits/coyote-mcp .
 
 # 8. NEW sandbox: copy your host config into it (skipped if --fresh). vault.yml is
-#    excluded. The vault is not used inside the sandbox. OAuth tokens from the host
-#    cache dir are copied too. Each top-level entry is copied individually to sidestep
-#    a macOS `docker cp` quirk that silently drops files carrying
-#    `com.apple.provenance` xattrs when tarred as a recursive copy.
+#    excluded. The vault is not used inside the sandbox. LLM provider OAuth token
+#    files from the host cache dir are copied too; MCP OAuth token files (mcp_*) are
+#    not, because the proxy supplies those tokens. Each top-level entry is copied
+#    individually to sidestep a macOS `docker cp` quirk that silently drops files
+#    carrying `com.apple.provenance` xattrs when tarred as a recursive copy.
 sbx exec <NAME> sh -c "sudo mkdir -p /home/agent/.config/coyote && sudo chown agent:agent /home/agent/.config/coyote"
 for entry in ~/.config/coyote/*; do
   sbx cp "$entry" <NAME>:/home/agent/.config/coyote/
 done
 sbx exec <NAME> sh -c "sudo chown -R agent:agent /home/agent/.config/coyote"
 
-# 8'. EXISTING sandbox: warn if mcp.json changed since the sandbox was created (its
-#    baked-in rules are stale; `sbx rm <NAME>` and relaunch to apply the new ones).
+# 8'. EXISTING sandbox: warn if mcp.json changed since the sandbox was created, or the
+#    generated kit changed for another reason such as a new proxy-managed MCP OAuth
+#    sign-in (its baked-in rules are stale; `sbx rm <NAME>` and relaunch to apply the
+#    new ones). Also name any custom secret env var registered by this launch, which
+#    the sandbox does not have yet.
 
 # 9. Hand control to sbx. Kits are read only at create time, so run takes none.
 #    With a terminal on stdin and stdout, and no --headless or --acp-server:
@@ -181,20 +195,21 @@ Run `sbx --help` for the full surface. None of these are reimplemented in Coyote
 
 ## Credentials & Secrets
 
-The vault is **not used inside a sandbox**. Instead, Coyote registers your LLM API credentials and MCP secrets with
-the sbx secret store **on your host** before the sandbox starts. Inside the sandbox, each credential is supplied one
-of two ways, and in both, the real value never enters the VM:
+The vault is **not used inside a sandbox**. Instead, Coyote registers your LLM API credentials, MCP secrets and MCP
+OAuth tokens with the sbx secret store **on your host** before the sandbox starts. Inside the sandbox, each credential
+is supplied one of two ways, and in both, the real value never enters the VM:
 
 - **Proxy-injected service secrets.** The sbx network proxy intercepts outbound HTTPS requests and writes the real
   credential into the request header at the network edge. The environment inside the VM only ever holds the literal
-  string `proxy-managed`. Used for LLM providers, and for any MCP secret whose every occurrence is a conflict-free
-  request-header value (see [the demotion rules](#the-generated-coyote-mcp-mixin)).
+  string `proxy-managed`. Used for LLM providers, for MCP OAuth tokens, and for any MCP secret whose every occurrence
+  is a conflict-free request-header value (see [the demotion rules](#the-generated-coyote-mcp-mixin)).
 - **Placeholder-based custom secrets.** Everything else (e.g. MCP secrets that can't be expressed as a proxy header
-  rule, and every attached RAG's driver secrets) is registered with `sbx secret set-custom`. Inside the sandbox,
-  `COYOTE_SECRET_<NAME>` holds a unique placeholder (`sbx-cs-...`); whenever that placeholder appears in an outbound
-  HTTP(S) request header to one of the secret's target hosts, the proxy swaps in the real value at the network
-  edge. Coyote resolves `{{SECRET_NAME}}` placeholders from those env vars at startup. Either way, your `mcp.json`
-  works unmodified inside the sandbox. See [Placeholder-based custom secrets](#placeholder-based-custom-secrets).
+  rule, MCP OAuth tokens that share a header slot with another credential, and every attached RAG's driver secrets)
+  is registered with `sbx secret set-custom`. Inside the sandbox, `COYOTE_SECRET_<NAME>` (or
+  `COYOTE_MCP_OAUTH_<SERVER>`) holds a unique placeholder (`sbx-cs-...`); whenever that placeholder appears in an
+  outbound HTTP(S) request header to one of the secret's target hosts, the proxy swaps in the real value at the
+  network edge. Coyote resolves `{{SECRET_NAME}}` placeholders from those env vars at startup. Either way, your
+  `mcp.json` works unmodified inside the sandbox. See [Placeholder-based custom secrets](#placeholder-based-custom-secrets).
 
 ### How injection works
 
@@ -210,8 +225,12 @@ Before `sbx create` (and again on every re-attach), Coyote:
    registers as `github-pat`), the rest as [placeholder-based custom secrets](#placeholder-based-custom-secrets).
 5. Registers every attached RAG's driver secrets as placeholder-based custom secrets too. A vault secret missing
    for an MCP server fails the launch; one missing for a RAG only warns. That RAG's queries would fail, nothing else.
+6. Unless `--fresh` is passed, registers an OAuth credential for every remote MCP server you have signed in to on
+   the host. These take their value from a host command rather than the vault; see
+   [MCP OAuth through the credential proxy](#mcp-oauth-through-the-credential-proxy).
 
-Secrets already registered with `sbx` are silently skipped to keep re-attaches fast. See
+Secrets already registered with `sbx` are silently skipped to keep re-attaches fast; proxy-managed MCP OAuth
+credentials are the exception and are re-registered on every launch. See
 [Updating a registered secret](#updating-a-registered-secret) if you've rotated a credential.
 
 If your LLM client uses **OAuth** instead of an API key (`auth: oauth` in your config), no secret is injected. The
@@ -249,9 +268,15 @@ things:
   in-sandbox env var (`COYOTE_SECRET_GITHUB_PAT`), and the proxy inject rules that let sbx write the real value
   into request headers at the network edge (`proxyManaged: true`). Custom secrets are **not** declared in the
   kit (sbx binds them itself), but their target hosts still contribute allow-list entries (ports preserved).
+  Proxy-managed MCP OAuth credentials are declared the same way, as `coyote-mcp-oauth-<server>` bound to
+  `COYOTE_MCP_OAUTH_<SERVER>`.
 
 When sbx asks you to approve credential bindings on the first interactive run, each entry carries a description
 naming the vault secret and the MCP server(s) that use it, so you can tell exactly what you're approving.
+An MCP OAuth entry reads `Coyote OAuth token of MCP server '<server>'`. sbx asks only when it creates a sandbox on an
+interactive run: re-attaching to an existing sandbox, or a launch without a terminal, never asks. A proxy-managed
+credential with no binding is not injected, and requests that need it fail; see
+[Credential bindings](#credential-bindings).
 
 The service id of each declaration is the vault secret's name lowercased with runs of other characters turned into a
 single dash. The composition checks refuse a service that another kit already binds in the same phase, so a vault
@@ -300,6 +325,118 @@ request header to a target host, the proxy substitutes the real value at the net
   sandboxes created after it; Coyote prints a restart notice when that happens. Separately, Coyote hashes the
   generated kit per sandbox and warns on re-attach when the sandbox's baked-in network and credential rules have
   drifted from your current config. Remove and re-create the sandbox to pick up the new rules.
+
+### MCP OAuth through the credential proxy
+
+Remote MCP servers that use OAuth work inside the sandbox through the same sbx credential proxy, and the token never
+enters the box. On every launch without `--fresh`, Coyote looks at each remote server in `mcp.json` (`type: http` or
+`type: sse`) and, for every one you have signed in to on the host (its token file exists), registers a sbx secret
+whose value comes from a host command instead of the vault:
+
+```bash
+sbx secret set coyote-mcp-oauth-<server> --force --refresh 5m \
+  --command 'env COYOTE_CACHE_DIR=<host cache dir> <path to coyote> --mcp-oauth-token <server>'
+```
+
+- **The host keeps and refreshes the token.** sbx runs the command on your host when it needs the value: once when
+  the secret is registered (to verify it), then at most every 5 minutes. The command prints the server's current
+  access token and nothing else, refreshing it on the host first whenever it has less than 10 minutes of validity
+  left, so the value sbx caches never expires while in use. `--mcp-oauth-token` is a hidden, host-only flag for sbx
+  to call; it refuses to run inside a sandbox.
+- **A token the host cannot provide fails registration.** When the verifying run fails (the refresh token expired
+  or was revoked and the stored access token is about to lapse), sbx refuses the secret and the launch prints
+  `Warning: failed to register sbx secret 'coyote-mcp-oauth-<server>' (...). Set it manually with: sbx secret set ...`.
+  Run `coyote --auth-mcp <server>` on the host first, then relaunch (or run the printed `sbx secret set` command).
+  A placeholder token prints the same warning for `sbx secret set-custom`, with the same remedy.
+  A failed refresh alone does not fail registration: while the stored access token has at least 5 minutes left, the
+  command prints it with a warning and sbx accepts it.
+- **The box only sees a stand-in.** Inside the sandbox, `COYOTE_MCP_OAUTH_<SERVER>` holds the literal
+  `proxy-managed`. Coyote sends it as `Authorization: Bearer proxy-managed` and the proxy writes the real token into
+  that header at the network edge. No MCP token file exists in the box and nothing there refreshes a token.
+- **Naming.** The service id is the server name lowercased with runs of other characters turned into a single dash,
+  behind the `coyote-mcp-oauth-` prefix, so a server named `github` can never take over sbx's own `github` service.
+  The env var is the server name uppercased with other characters turned into `_`. Two servers whose names map to
+  the same service id or env var stop the launch with a message naming both.
+- **Re-registered on every launch.** Unlike vault secrets, a proxy-managed OAuth credential is registered with
+  `--force` each time, so it always points at the Coyote binary and cache dir you launched with.
+- **Header conflicts demote to a placeholder.** The token is an `Authorization` header on the server's host, so the
+  [demotion rules](#the-generated-coyote-mcp-mixin) apply to it like any other header secret. Two OAuth servers on the
+  same host, or an OAuth server plus a vault secret in an `Authorization` header on that host, are registered as
+  [placeholder-based custom secrets](#placeholder-based-custom-secrets) scoped to exactly that host, still backed by
+  the host command:
+  `sbx secret set-custom --env COYOTE_MCP_OAUTH_<SERVER> --host <host> --command '<token command>' --refresh 5m`.
+  `COYOTE_MCP_OAUTH_<SERVER>` then holds the `sbx-cs-...` placeholder. As for every custom secret, later launches
+  do not re-register an existing registration whose target hosts are unchanged; a change of target hosts replaces it.
+- **A placeholder token loses its port scope.** sbx custom-secret targets are host-only, so when a placeholder
+  token's server URL has a non-default port, the token is swapped in for requests to that host on any port, while the
+  network allow list still names `host:port`. The launch says so while it plans credentials, before anything is
+  registered, on every launch without `--fresh`:
+  `Warning: the OAuth token for MCP server '<server>' (<host>:<port>) will be sent to <host> on any port, because sbx custom-secret targets cannot carry a port.`
+- **`http://` servers are not provisioned.** The proxy injects only over HTTPS, so a server whose URL starts with
+  `http://` is skipped with a warning at launch and has no OAuth token inside the sandbox. The `type: http`
+  transport itself is fine; only the URL scheme matters.
+
+#### Credential bindings
+
+sbx injects a proxy-managed `coyote-mcp-oauth-<server>` service only when a credential binding authorizes it, and it
+asks you to approve bindings only when a sandbox is created on an interactive run. Re-attaching to an existing
+sandbox, or a launch without a terminal (`--headless`, piped input or output), never asks. When no binding covers the
+service, sbx prints a note at launch that starts `Note: no binding authorizes coyote-mcp-oauth-<server>` and says the
+credential was not injected; requests to that server then fail with HTTP 401. Either fix works:
+
+- Re-create the sandbox from an interactive terminal (`sbx rm <NAME>`, then `coyote --sandbox --sandbox-name
+  <NAME>`) and approve the binding when sbx asks.
+- Add the binding yourself under `bindings:` in `~/.config/sbx/credentials.yaml`, scoped to the server's host:
+
+```yaml
+bindings:
+  coyote-mcp-oauth-<server>:
+    apiKey:
+      domains: [<server host>]
+```
+
+Placeholder tokens are custom secrets, which sbx binds itself, so they need no binding.
+
+#### Sign in on the host only
+
+MCP sign-in does not work inside a sandbox. `.mcp auth <name>` and `coyote --auth-mcp <name>` refuse there with:
+
+```
+MCP sign-in is disabled in sandbox mode. Run `coyote --auth-mcp <name>` on your host; running sandboxes pick up the new token automatically.
+```
+
+Sign in (or sign in again) on the host with `coyote --auth-mcp <name>`. What happens next depends on when the
+server was first signed in:
+
+- **Signed in when the sandbox was created.** Refresh is automatic: the host refreshes the token and the next value
+  sbx fetches reaches the running sandbox, with no restart. Signing in again on the host is picked up the same way.
+  This assumes the binding was approved when the sandbox was created (see
+  [Credential bindings](#credential-bindings)).
+- **First signed in after the sandbox was created.** The sandbox has no credential binding or env var for that
+  server, so it stays unauthenticated there until you re-create the sandbox (`sbx rm <NAME>`, then relaunch from an
+  interactive terminal and approve the binding when sbx asks; re-attaching never asks).
+  Inside the sandbox Coyote reports `No OAuth token for MCP server '<name>' in this sandbox` with that remedy. On
+  the host, the next `coyote --sandbox` that re-attaches tells you as well:
+  - a proxy-managed token adds a credential to the generated kit, so the launch warns that the MCP config changed
+    and the sandbox's baked-in rules are stale;
+  - a token demoted to a placeholder is not declared in the kit. The launch names its new
+    `COYOTE_MCP_OAUTH_<SERVER>` env var as just registered and missing from the sandbox, and also warns that the
+    rules are stale only when the demotion took another credential on that host out of the kit (the first conflict
+    on that header).
+
+#### Copied token files and a moved binary
+
+- **Token files already inside a sandbox stay there.** Coyote never deletes files inside an existing sandbox. A
+  sandbox created by a Coyote release that copied MCP OAuth token files into it still holds them, refresh tokens
+  included, under `/home/agent/.cache/coyote/oauth/` (`mcp_*`) until you re-create it; the re-created sandbox gets
+  its MCP tokens from the proxy.
+- **Moving or reinstalling the Coyote binary.** The registered command holds the absolute path of the `coyote` you
+  launched with. A proxy-managed token is healed on the next `coyote --sandbox`, which re-registers it. A demoted
+  (placeholder) token keeps its old command, because Coyote does not re-register an existing custom secret whose
+  target hosts are unchanged (a host change replaces it); remove it with
+  `sbx secret rm --placeholder <placeholder> -f` (the placeholder is listed by `sbx secret ls`) and relaunch.
+  That mints a new placeholder, so re-create the sandbox or update its env var as in
+  [Updating a registered secret](#updating-a-registered-secret).
 
 ### First-run wizard inside the sandbox
 
@@ -351,13 +488,18 @@ sandbox** and will return an error directing you to your host. Manage your vault
 
 ### OAuth inside the sandbox
 
-OAuth tokens from your host cache dir are copied into a new sandbox, so the simplest path is to authenticate on the host
-first (`coyote --authenticate <client>`, or `.mcp auth <server>` for MCP servers) and then launch the sandbox. Tokens
-refresh inside the sandbox without a browser.
+LLM provider OAuth tokens from your host cache dir are copied into a new sandbox, so the simplest path is to
+authenticate on the host first (`coyote --authenticate <client>`) and then launch the sandbox. Those tokens refresh
+inside the sandbox without a browser.
 
-If you authenticate from inside the sandbox, the browser opens on your host but cannot reach Coyote's `127.0.0.1`
-callback listener in the sandbox. Coyote detects this and prompts you instead: after you approve, the browser shows a
-connection error page, and you paste the full URL from its address bar at the prompt. See
+MCP server sign-in is host-only: run `coyote --auth-mcp <name>` (or `.mcp auth <name>`) on the host; inside the
+sandbox both refuse. MCP tokens are not copied in. They arrive through the credential proxy and are refreshed on the
+host, so a running sandbox keeps getting a current token for the servers it was created with, without holding it. See
+[MCP OAuth through the credential proxy](#mcp-oauth-through-the-credential-proxy).
+
+If you authenticate a client from inside the sandbox, the browser opens on your host but cannot reach Coyote's
+`127.0.0.1` callback listener in the sandbox. Coyote detects this and prompts you instead: after you approve, the
+browser shows a connection error page, and you paste the full URL from its address bar at the prompt. See
 [Sandbox and headless environments](Clients#sandbox-and-headless-environments) for every flow.
 
 ## Extending the Sandbox: Auto-Discovered Mixins
@@ -581,7 +723,7 @@ If something looks wrong, these are your two debugging switches:
 
 | Switch               | Effect                                                                                   | Use when                                                                  |
 |----------------------|------------------------------------------------------------------------------------------|---------------------------------------------------------------------------|
-| `--fresh`            | Skips host config copy, MCP secret injection, and the generated `coyote-mcp` kit (so MCP servers get no auto egress); LLM credentials still injected via proxy | You want a clean-slate sandbox with no copied state                      |
+| `--fresh`            | Skips host config copy, MCP secret injection (MCP OAuth credentials included), and the generated `coyote-mcp` kit (so MCP servers get no auto egress); LLM credentials still injected via proxy | You want a clean-slate sandbox with no copied state                      |
 | `COYOTE_SANDBOX_KIT` | Points at an alternate workload kit instead of the embedded one                          | Developing a fork of the kit or hardening for a specific environment      |
 
 ### Common failures
@@ -605,7 +747,14 @@ If something looks wrong, these are your two debugging switches:
   anything else needs a kit of your own. The sandbox's proxy denies all unlisted traffic silently. Install hooks have
   their own `install.allow` list.
 - **The MCP config changed warning on re-attach.** The sandbox was created with older `mcp.json` rules. `sbx rm <NAME>`
-  and relaunch to bake in the current ones.
+  and relaunch to bake in the current ones. A first host sign-in to an MCP server whose token is proxy-managed
+  raises the same warning; a token demoted to a placeholder is reported differently (see
+  [Sign in on the host only](#sign-in-on-the-host-only)).
+- **An MCP server reports that it is not signed in, or fails with 401, inside the sandbox.** Sign in on the host with
+  `coyote --auth-mcp <name>`; a sandbox that already had the server provisioned picks up the new token on its own,
+  otherwise re-create the sandbox. `sbx secret ls` on the host should list `coyote-mcp-oauth-<server>` (or a custom
+  secret for `COYOTE_MCP_OAUTH_<SERVER>`). A server with an `http://` URL is never provisioned; see
+  [MCP OAuth through the credential proxy](#mcp-oauth-through-the-credential-proxy).
 
 ## When not to use sandbox mode
 
@@ -638,9 +787,9 @@ network that needs no central server. It works inside a sandbox with three thing
   (the identity key and `trust.yaml`) and the session files; only the vault file is skipped. A node started inside
   the sandbox therefore runs under the host's identity and trust list. With a copied session that already has a
   `mesh_instance_id` it announces the host's own destination. The instance lock that would refuse this lives under
-  the cache dir's `mesh/`, which is not copied (only OAuth tokens are carried over from the cache dir), so if the
-  host's node is also on, two nodes announce one destination: turn the host's mesh off first, use a different
-  session, or `.mesh on --fresh` in the sandbox. With a new session it announces as a second destination of the
+  the cache dir's `mesh/`, which is not copied (only LLM provider OAuth tokens are carried over from the cache
+  dir), so if the host's node is also on, two nodes announce one destination: turn the host's mesh off first, use a
+  different session, or `.mesh on --fresh` in the sandbox. With a new session it announces as a second destination of the
   host's identity, so identity-tier grants peers gave the host extend to the sandbox and destination-only trusters
   see a knock. For a separate identity, create the sandbox with `--fresh` (ignored on re-attach), or on an existing
   sandbox delete `mesh/identity.key` inside it before `.mesh on` so a new key is minted. The copied key is chowned

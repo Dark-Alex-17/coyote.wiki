@@ -158,6 +158,9 @@ Once the provider is set up, the wizard continues with your LLM/API provider sel
 Just before it writes the file, it asks whether commands start with `.` (the default), `/`, or either one, and saves
 your answer as `command_prefix`.
 
+To add another LLM provider later, run `coyote --add-client` or `.client add`; its API key is stored in the vault. See
+[adding a client](Clients#adding-a-client).
+
 If you set up Coyote with one provider and later want to switch, just edit your `config.yaml` to change (or add) the
 `secrets_provider` block.
 

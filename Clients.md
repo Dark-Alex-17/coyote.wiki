@@ -26,6 +26,70 @@ In addition to the settings detailed below, each client may have additional sett
 [example global configuration file](https://github.com/Dark-Alex-17/coyote/blob/main/config.example.yaml) to verify that your client has all the necessary fields
 defined.
 
+# Adding a client
+You don't have to edit `config.yaml` by hand to add another provider. `coyote --add-client` on the command line, or
+`.client add` in the REPL or TUI, runs the provider wizard for one new client and appends it to the `clients:` list
+in `config.yaml`. Comments and formatting elsewhere in the file are kept, and the previous file is saved as
+`config.yaml.bak`.
+
+```
+$ coyote --add-client
+API Provider (required): cohere
+Client Name (optional): cohere-work
+(the vault asks for the value of COHERE-WORK-API-KEY)
+Set `cohere-work:command-a-plus-05-2026` as the default model in config.yaml? Yes
+Added client 'cohere-work' to /home/user/.config/coyote/config.yaml.
+Default model set to cohere-work:command-a-plus-05-2026.
+Restart coyote for the change to take effect.
+```
+
+The new client is available after you restart Coyote; the running session keeps the clients it started with.
+
+## Client names
+The client name is optional. Leave it empty and the client is named after the provider. A name:
+
+* may only use letters, digits, `-` and `_`;
+* must not clash with an existing client. Names that differ only in letter case or in `-` versus `_` count as a clash
+  (e.g. `cohere-work` and `COHERE_WORK`), because they would map to the same vault keys;
+* must start with the provider for catalog-backed OpenAI-compatible providers such as `deepseek`, e.g.
+  `deepseek-work`, so the [model catalog](Model-Catalog) still applies to it.
+
+For the generic `openai-compatible` provider, the wizard asks for a required provider name instead, and spaces in it
+become `-`.
+
+If a name is refused, the wizard says why and asks again.
+
+## API keys in the vault
+API keys are stored in the [vault](Vault), never in `config.yaml`, and the client entry references them with
+`{{...}}` injection. The key is named after the client, so a second client of the same provider doesn't overwrite
+the first one's key:
+
+| Client                                     | Vault key             |
+|--------------------------------------------|-----------------------|
+| `cohere` named `cohere-work`               | `COHERE-WORK-API-KEY` |
+| `claude` named `claude-work`               | `CLAUDE_WORK_API_KEY` |
+| `openai-compatible` named `my-local`       | `MY_LOCAL_API_KEY`    |
+
+Clients left unnamed keep the usual names (e.g. `COHERE-API-KEY`, `CLAUDE_API_KEY`). This includes OpenAI-compatible
+providers, whose API key now goes to the vault too.
+
+If the vault already holds a secret with that name, the wizard offers to reuse it, or to go back and choose a
+different client name.
+
+## Default model
+After the client is set up, the wizard asks whether to make its model the default. Answer yes and the top-level
+`model:` in `config.yaml` is set to it as well.
+
+## When the file cannot be changed
+* Without a `config.yaml`, `coyote --add-client` runs the first-run setup instead. `.client add` tells you to run
+  `coyote --add-client`.
+* Adding a client is refused inside a [Docker Sandbox](Sandboxes); add it on the host, then re-create the sandbox.
+* Without a terminal, `coyote --add-client` refuses with
+  `Refusing to add a client non-interactively. Re-run in a terminal.`
+* A `config.yaml` that fails to load must be fixed before `coyote --add-client` can run.
+* If `config.yaml` cannot be edited safely, nothing is written. Coyote prints the client entry (and the `model:` line,
+  if you made it the default) for you to paste into the file yourself.
+
 # Client Configuration
 Each client in Coyote has the same configuration settings available to them, with only special authentication fields added
 for specific clients as necessary. They are each placed under the `clients` array in your global configuration file:
