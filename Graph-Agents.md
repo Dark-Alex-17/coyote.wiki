@@ -865,9 +865,9 @@ Where `tools:` selects *which servers* a node may use, an optional
 review:
   type: llm
   prompt: "{{diff}}"
-  tools: [mcp:github]
+  tools: [mcp:atlassian]
   mcp_tools:
-    github: [get_*, list_*]    # read-only github for this node
+    atlassian: [get*, search*]    # read-only atlassian for this node
 ```
 
 - The node map is one more filter layer stacked on top of the graph-level

@@ -320,7 +320,7 @@ result as your chat input:
 For example:
 
 ```
-.prompt github summarize_pr repo=coyote number=42
+.prompt my-server summarize_ticket key=PROJ-42
 ```
 
 * **Arguments are named**, matching the prompt's declared argument names (MCP prompt arguments have no positional
@@ -681,8 +681,8 @@ The following settings can be adjusted at runtime:
 | `top_p`                    | float   | Model top-p parameter                                                                                                                                                       |
 | `reasoning_effort`         | string  | Reasoning effort level for models that support it (e.g. `low`, `medium`, `high`); supported levels vary by model; `null` to reset to the model's default                    |
 | `enabled_tools`            | string  | Comma-separated list of enabled tools (e.g. `fs_ls,fs_cat` or `all`); the saved YAML config also accepts a list form                                                        |
-| `enabled_mcp_servers`      | string  | Comma-separated list of enabled MCP servers (e.g. `github,slack` or `all`); the saved YAML config also accepts a list form                                                  |
-| `mcp_tools.<server>`       | string  | Per-server MCP [tool whitelist](MCP-Servers#restricting-mcp-tools-tool-whitelists) patterns, comma-separated (e.g. `.set mcp_tools.github get_*,list_*`); `null` removes that server's entry, and bare `.set mcp_tools null` clears the current layer's whole map |
+| `enabled_mcp_servers`      | string  | Comma-separated list of enabled MCP servers (e.g. `atlassian,slack` or `all`); the saved YAML config also accepts a list form                                                  |
+| `mcp_tools.<server>`       | string  | Per-server MCP [tool whitelist](MCP-Servers#restricting-mcp-tools-tool-whitelists) patterns, comma-separated (e.g. `.set mcp_tools.atlassian get*,search*`); `null` removes that server's entry, and bare `.set mcp_tools null` clears the current layer's whole map |
 | `enabled_skills`           | string  | Comma-separated list of enabled [skills](Skills) (e.g. `git-master,ai-slop-remover`); `null` clears the override                                                            |
 | `enabled_macros`           | string  | Comma-separated list of enabled [macros](Macros) at the global level (e.g. `standup,review-work`); `null` clears the list, re-enabling all macros                            |
 | `save_session`             | boolean | Whether to auto-save sessions                                                                                                                                               |

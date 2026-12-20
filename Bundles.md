@@ -299,10 +299,12 @@ provenance-aware conflict handling:
   [conflict prompts](#conflict-resolution).
 - **The whole remote is processed**, including categories a previous `--filter` excluded.
 - **Files the remote no longer ships** are reconciled: a file already deleted from disk just drops out of the record;
-  a file still present is kept by default (you may rely on it) and only deleted if you confirm. Kept files stay in
-  the record so a later uninstall still offers to remove them.
+  an unmodified one is deleted; one you modified locally is kept by default (you may rely on it) and only deleted if
+  you confirm (`keep`, `delete`, `keep-all`, `delete-all`). Kept files stay in the record so a later uninstall still
+  offers to remove them. These answers are [remembered](#remembered-choices) like conflict answers.
 
 `--filter` and `--install-force` do not apply to updates by name; they are flags for remote installs.
+`--yes` on an update keeps every conflicting and every modified obsolete file without asking.
 
 ---
 
@@ -361,11 +363,57 @@ In a terminal (TTY), Coyote prompts per conflicting file:
 | `abort`        | Stop the install. Files already written stay; they are not rolled back (and remain tracked in the bundle's record). |
 
 To skip prompts and replace everything, pass `--install-force` on the CLI or `--force` in the REPL form. In non-TTY
-mode (CI, piped, redirected stdin), the install will **abort** rather than silently overwrite. To overwrite
-non-interactively, you must pass `--install-force`.
+mode (CI, piped, redirected stdin), a conflict that no [remembered choice](#remembered-choices) covers makes the
+install **abort** rather than silently overwrite. To overwrite non-interactively, you must pass `--install-force`.
 
 During [updates](#updating-a-bundle), files the bundle owns and you haven't modified skip these prompts entirely and
 are refreshed in place.
+
+### Remembered choices
+
+Coyote remembers the answer you give for each file, so the next install or update of the same files does not ask the
+same questions again. The answers live in `conflict-choices.yaml` in the Coyote config directory, keyed by the file's
+path relative to that directory:
+
+```yaml
+version: 1
+conflicts:
+  hooks/notify.sh:
+    choice: keep
+    sha256: 3b0c44...98fb
+obsolete:
+  agents/my-agent/old-notes.md:
+    choice: delete
+    sha256: 9a1f02...c4d7
+```
+
+- **What is remembered.** `conflicts` holds `keep` or `replace` for a conflicting file; `obsolete` holds `keep` or
+  `delete` for a locally modified file an [update](#updating-a-bundle) no longer ships. An `*-all` answer
+  (`keep-all`, `replace-all`, `delete-all`) is remembered for every file it covered. Each answer is stored per file,
+  never per bundle.
+- **Only while the file is unchanged.** Each answer carries the hash of the file as the answer left it: your copy for
+  `keep`, the installed copy for `replace`, the file as it stood for an obsolete answer. An answer is reused only
+  while the file on disk still has that hash. Edit the file after answering and Coyote asks about it again.
+- **Asked once per run.** At the first file with a usable remembered answer, a terminal run asks once:
+  `You chose before for some of the files in this install (first: <path>). Use your previous choices?` (`update`
+  in an update), with the options `use previous choices` and `choose again`. `use previous choices` applies every
+  usable remembered answer in the run and prints one line per file, such as
+  `kept hooks/notify.sh (remembered choice)`; files with no usable answer are asked as usual. `choose again` asks
+  about every file, and your new answers replace the old ones.
+- **Without a terminal.** A non-interactive run cannot ask, so usable remembered answers apply silently (the
+  `(remembered choice)` lines are still printed), including a remembered `delete` of an obsolete file during an
+  update. A conflicting file with no usable answer stops the run, in a bundle install and in an update alike: the
+  refusal says to re-run in a terminal, with `--install-force` (installs), or with `--yes` (updates). In the REPL,
+  `.install --force` covers installs and updates offer no flag. A modified obsolete file with no usable answer does
+  not stop an update; it is kept.
+- **Flags win and record nothing.** `--install-force` replaces every conflict and `--yes` on an update keeps every
+  conflicting and modified obsolete file, whatever was remembered, and neither writes to `conflict-choices.yaml`.
+- **Built-ins too.** `coyote --install-builtins hooks` (REPL: `.install hooks`) is the only built-in install that
+  prompts per file, and it uses the same remembered answers. Every other built-in category, and the built-ins Coyote
+  writes at startup, never prompt and never consult them. A path written both as a built-in and by a bundle (a hook
+  script under `hooks/`, say) shares one remembered answer.
+- **Starting over.** Delete `conflict-choices.yaml` to forget every answer; Coyote creates it again the next time you
+  answer a conflict.
 
 ### Identical content is not a conflict
 
@@ -461,8 +509,9 @@ can't be uninstalled; they're part of Coyote itself.
 
 The `hooks` category is gentler than the rest: it refreshes all three hook locations (`hooks/`, `roles/hooks/`, and
 `agents/<name>/hooks/`) and **prompts per conflicting file** (`keep`/`replace`/`keep-all`/`replace-all`/`abort`)
-instead of overwriting outright; non-interactive runs keep your local edits. See
-[Built-in example hooks](Hooks#built-in-example-hooks).
+instead of overwriting outright, offering your [remembered choices](#remembered-choices) first; non-interactive
+runs apply the remembered answers and keep your local edits everywhere else, and `--yes` keeps every local edit.
+See [Built-in example hooks](Hooks#built-in-example-hooks).
 
 Passing a category name to `--install` never reinstalls built-ins by accident; it errors and points you at
 `--install-builtins` (and, if you also have a bundle by that name, at `--update-bundle`).

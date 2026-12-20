@@ -105,7 +105,7 @@ sbx secret set <llm-provider>    # e.g. anthropic, openai, gemini
 #    Then, unless --fresh, every {{SECRET_NAME}} placeholder anywhere in mcp.json
 #    (env, headers, args, URLs, every occurrence of every secret) plus every attached
 #    RAG's driver secrets, one of two ways:
-sbx secret set <secret-name>     # proxy-injectable header secrets, e.g. {{GITHUB_PAT}} -> github-pat
+sbx secret set <secret-name>     # proxy-injectable header secrets, e.g. {{MY_SERVER_TOKEN}} -> my-server-token
 sbx secret set-custom --env COYOTE_SECRET_<NAME> <host>...
 #    ...for everything else: the env var holds a placeholder the proxy swaps for the
 #    real value at the network edge. (each secret skipped silently if already registered)
@@ -152,7 +152,7 @@ the discovery root it came from and what it adds:
 
 ```
 Applying 2 sbx kit(s):
-  functions (adds: 0 install hook(s), 19 runtime domain(s), 0 install domain(s))
+  functions (adds: 0 install hook(s), 18 runtime domain(s), 0 install domain(s))
   agents/sisyphus (adds: 0 install hook(s), 16 runtime domain(s), 0 install domain(s))
 ```
 
@@ -206,8 +206,8 @@ Before `sbx create` (and again on every re-attach), Coyote:
 4. Unless `--fresh` is passed, repeats the same process for **every** `{{SECRET_NAME}}` placeholder found anywhere in
    your `mcp.json` server configurations; i.e. `env`, `headers`, `args`, URLs, any nested field. There is no limit on the
    number of secrets per server, and one secret may be shared by several servers. Each **distinct secret** is
-   registered once: proxy-injectable ones as a service secret under their kebab-cased name (`{{GITHUB_PAT}}`
-   registers as `github-pat`), the rest as [placeholder-based custom secrets](#placeholder-based-custom-secrets).
+   registered once: proxy-injectable ones as a service secret under their kebab-cased name (`{{MY_SERVER_TOKEN}}`
+   registers as `my-server-token`), the rest as [placeholder-based custom secrets](#placeholder-based-custom-secrets).
 5. Registers every attached RAG's driver secrets as placeholder-based custom secrets too. A vault secret missing
    for an MCP server fails the launch; one missing for a RAG only warns. That RAG's queries would fail, nothing else.
 
@@ -245,8 +245,8 @@ things:
 - **Network egress for your MCP servers.** Every remote server `url` in `mcp.json` contributes an entry to the
   sandbox's runtime network allow list (HTTPS on the default port as a bare host, anything else as `host:port`). You
   don't need to hand-maintain a kit just to reach the MCP servers you've already configured.
-- **One credential declaration per proxy-managed secret.** Each entry names the sbx service (`github-pat`), the
-  in-sandbox env var (`COYOTE_SECRET_GITHUB_PAT`), and the proxy inject rules that let sbx write the real value
+- **One credential declaration per proxy-managed secret.** Each entry names the sbx service (`my-server-token`), the
+  in-sandbox env var (`COYOTE_SECRET_MY_SERVER_TOKEN`), and the proxy inject rules that let sbx write the real value
   into request headers at the network edge (`proxyManaged: true`). Custom secrets are **not** declared in the
   kit (sbx binds them itself), but their target hosts still contribute allow-list entries (ports preserved).
 
@@ -326,7 +326,7 @@ sbx secret ls
 echo "sk-new-value" | sbx secret set --force anthropic
 
 # Overwrite an MCP secret, keyed by its kebab-cased secret name
-echo "ghp-new-value" | sbx secret set --force github-pat
+echo "new-token-value" | sbx secret set --force my-server-token
 ```
 
 The updated credential takes effect immediately; you do not need to restart the sandbox.
@@ -513,8 +513,8 @@ Coyote ships three mixin kits and writes them into your config dir when you run 
 discovered like any other kit, so a brand-new install has to start `coyote` once before `--sandbox` sees them:
 
 - `<config-dir>/functions/kits/built-in-tools/` allows the domains used by every built-in global tool and the
-  default MCP server set: Wikipedia, arxiv, jina, wttr, WolframAlpha, Perplexity, Tavily, Twilio, github MCP,
-  atlassian MCP, ddg-search MCP, npm registry, Docker registries.
+  default MCP server set: Wikipedia, arxiv, jina, wttr, WolframAlpha, Perplexity, Tavily, Twilio, atlassian MCP,
+  ddg-search MCP, npm registry, Docker registries.
 - `<config-dir>/agents/sisyphus/kits/sisyphus-ddg/` allows DuckDuckGo plus a curated set of common content domains
   for the Sisyphus agent's web-search MCP server, and tells the agent how to ask for more.
 - `<config-dir>/agents/probe/kits/agent-probe/` preinstalls Hurl and grpcurl for the probe agent through install
