@@ -92,6 +92,13 @@ sbx version
 #    register (vault secrets, plus an OAuth credential for every remote MCP server
 #    signed in on the host) and the kit document declaring your remote MCP servers'
 #    egress and proxy-managed credentials. Nothing is registered yet.
+#    Then plan the mesh (see "Mesh inside a sandbox"; nothing to plan if --fresh): when
+#    the host config has mesh.enabled, take the host rnsd port (mesh.rnsd.port, or
+#    37428 when it is unset on a host other than Linux) and add to that kit an allow
+#    rule for localhost:<port> and a startup hook forwarding the sandbox's
+#    127.0.0.1:<port> to host.docker.internal:<port>. Warn when the sandbox cannot
+#    join (mesh.rnsd.port is 0, or unset on Linux) or when nothing on the host accepts
+#    a TCP connection on 127.0.0.1:<port>.
 
 # 4. Check if a sandbox with this name already exists
 sbx ls
@@ -130,6 +137,8 @@ sbx create --name <NAME> <base-kit-dir> --kit <kit-dir> ... --kit <cache>/sbx-ki
 #    not, because the proxy supplies those tokens. Each top-level entry is copied
 #    individually to sidestep a macOS `docker cp` quirk that silently drops files
 #    carrying `com.apple.provenance` xattrs when tarred as a recursive copy.
+#    When the mesh plan joins, the sandbox's copy of config.yaml carries
+#    mesh.rnsd.port: <port>; when it cannot join, mesh.enabled: false.
 sbx exec <NAME> sh -c "sudo mkdir -p /home/agent/.config/coyote && sudo chown agent:agent /home/agent/.config/coyote"
 for entry in ~/.config/coyote/*; do
   sbx cp "$entry" <NAME>:/home/agent/.config/coyote/
@@ -137,10 +146,11 @@ done
 sbx exec <NAME> sh -c "sudo chown -R agent:agent /home/agent/.config/coyote"
 
 # 8'. EXISTING sandbox: warn if mcp.json changed since the sandbox was created, or the
-#    generated kit changed for another reason such as a new proxy-managed MCP OAuth
-#    sign-in (its baked-in rules are stale; `sbx rm <NAME>` and relaunch to apply the
-#    new ones). Also name any custom secret env var registered by this launch, which
-#    the sandbox does not have yet.
+#    mesh settings changed whether or on which port it forwards to the host rnsd, or
+#    the generated kit changed for another reason such as a new proxy-managed MCP
+#    OAuth sign-in (its baked-in rules are stale; `sbx rm <NAME>` and relaunch to apply
+#    the new ones). Also name any custom secret env var registered by this launch,
+#    which the sandbox does not have yet.
 
 # 9. Hand control to sbx. Kits are read only at create time, so run takes none.
 #    With a terminal on stdin and stdout, and no --headless or --acp-server:
@@ -769,37 +779,103 @@ If something looks wrong, these are your two debugging switches:
 ## Mesh inside a sandbox
 
 The [Coyote Mesh](Mesh) lets Coyote sessions find each other and exchange messages and files over Reticulum, a
-network that needs no central server. It works inside a sandbox with three things to know:
+network that needs no central server. Coyote in a sandbox joins it as a client of the host's `rnsd`, the Reticulum
+daemon, so a session in the sandbox reaches the same peers, relays and community nodes the host does. The LAN itself
+stays out of reach: Reticulum's AutoInterface finds other machines by link-local multicast, and that does not cross
+`sbx`.
 
-- The LAN is out of reach from inside the sandbox VM. Reticulum's AutoInterface finds other machines by
-  link-local multicast, and that does not cross `sbx`. The image's entrypoint starts `rnsd`, the Reticulum daemon,
-  inside the sandbox too from v0.10.4 (the keep-alive command goes through the same entrypoint), so Coyote attaches
-  to a daemon that hears only the sessions in that sandbox. Set
-  `COYOTE_MESH_RELAY=host:port` on the sandbox to have that daemon dial a relay (a node that forwards traffic between
-  others), or
-  `COYOTE_MESH_RNSD=0` to start none and run an rnsd of your own on `mesh.rnsd.port` (see
-  [Mesh Deployment](Mesh-Deployment) and [Mesh Containers](Mesh-Containers)).
-- The relay has to be allowed through the egress policy: add its `host:port` to a kit's runtime allow list.
-  A bare host means HTTPS on 443, so a relay on any other port has to be written `host:port`, as in
-  [What a mixin can declare](#what-a-mixin-can-declare). The same entry covers the in-sandbox daemon's
-  `COYOTE_MESH_RELAY` dial.
-- `coyote --sandbox` without `--fresh` copies the host config dir into the sandbox, and that copy includes `mesh/`
-  (the identity key and `trust.yaml`) and the session files; only the vault file is skipped. A node started inside
-  the sandbox therefore runs under the host's identity and trust list. With a copied session that already has a
-  `mesh_instance_id` it announces the host's own destination. The instance lock that would refuse this lives under
-  the cache dir's `mesh/`, which is not copied (only LLM provider OAuth tokens are carried over from the cache
-  dir), so if the host's node is also on, two nodes announce one destination: turn the host's mesh off first, use a
-  different session, or `.mesh on --fresh` in the sandbox. With a new session it announces as a second destination of the
-  host's identity, so identity-tier grants peers gave the host extend to the sandbox and destination-only trusters
-  see a knock. For a separate identity, create the sandbox with `--fresh` (ignored on re-attach), or on an existing
-  sandbox delete `mesh/identity.key` inside it before `.mesh on` so a new key is minted. The copied key is chowned
-  to `agent`, but whether `sbx cp` preserves its `0600` mode is not something Coyote controls: check the mode, since
-  `.mesh on` refuses a key with the `is readable by other users` error otherwise.
+### Joining through the host rnsd
 
-Whether the sandbox egress proxy passes Reticulum's raw TCP end to end is not yet confirmed; when a relay never
-appears in `.mesh people list`, suspect that first. The mesh state (identity, trust list, peer table, locks) lives under the
-sandbox's config and cache directories like everything else Coyote keeps there. Running the published image outside
-`sbx` is on [Mesh Containers](Mesh-Containers).
+When the host config has `mesh.enabled: true`, `coyote --sandbox` (without `--fresh`) plans the join on every launch:
+
+- The port is `mesh.rnsd.port` from the host config, or `37428`, Reticulum's default shared-instance port, when it is
+  unset on a host other than Linux.
+- The generated `coyote-mcp` kit gets a runtime allow rule for `localhost:<port>` and a startup hook that runs
+  `socat TCP-LISTEN:<port>,bind=127.0.0.1,fork,reuseaddr TCP:host.docker.internal:<port>` in the background. The hook
+  runs again on every container start, so the forward comes back after `sbx stop` and a re-attach. sbx 0.49.1 passes
+  raw TCP from the sandbox to `host.docker.internal`.
+- The sandbox's copy of config.yaml gets `mesh.rnsd.port: <port>`, so Coyote inside dials `127.0.0.1:<port>` and
+  lands on the host rnsd. The copy is written from the parsed YAML: every setting survives, but the host file's
+  comments and key order do not. A host file that already names the port is copied as it is.
+- Before `sbx ls`, Coyote checks that something on the host accepts a TCP connection on `127.0.0.1:<port>`, and warns
+  when nothing does (on Linux, `Start rnsd on the host` is followed by `with shared_instance_type = tcp and
+  shared_instance_port = <port>`):
+
+```text
+Warning: nothing accepted a TCP connection on 127.0.0.1:<port>, where Coyote in sandbox '<name>' expects the host
+rnsd shared instance; it will not join the mesh until rnsd answers there. Start rnsd on the host and run .mesh on in
+the sandbox.
+```
+
+On Linux, rnsd's shared instance is an abstract socket unless its config says otherwise, and a sandbox cannot reach
+an abstract socket. A Linux host therefore needs a TCP shared instance and `mesh.rnsd.port` set to its port (see
+[Mesh Deployment](Mesh-Deployment)). Without the port, or with `mesh.rnsd.port: 0`, the launch adds no forward,
+writes `mesh.enabled: false` into the sandbox's copy of config.yaml, and prints one of these on every launch:
+
+```text
+Warning: mesh.enabled is true but mesh.rnsd.port is unset; on Linux the host rnsd shared instance is an abstract
+socket a sandbox cannot reach, so Coyote in sandbox '<name>' will not join the mesh. To join from sandboxes, set
+shared_instance_type = tcp and shared_instance_port = <port> in the [reticulum] section of ~/.reticulum/config,
+restart rnsd, set mesh.rnsd.port: <port> in config.yaml, then re-create the sandbox: sbx rm <name>
+
+Warning: mesh.rnsd.port 0 is out of range; use 1-65535; Coyote in sandbox '<name>' will not join the mesh. Fix
+mesh.rnsd.port in config.yaml, then re-create the sandbox: sbx rm <name>
+```
+
+A host with the mesh off changes nothing: the sandbox gets the host's config.yaml as it is, and no warning prints. The
+mesh never stops a launch.
+
+Things to know:
+
+- The Coyote inside the sandbox comes from the sandbox image, so it joins only when that image's Coyote has the mesh.
+  The shipped kit pins an image without it until the next release; a [custom kit](#custom-kit-override) can point at
+  a newer image in the meantime.
+- The forward, the allow rule and the config.yaml copy are fixed when the sandbox is created. On re-attach, a sandbox
+  whose forward does not match the host's mesh settings (the mesh turned on or off, or a new port), including one
+  created before Coyote planned the mesh, warns that its rules are stale on every re-attach until it is re-created
+  with `sbx rm <name>`. Switching the host from the mesh off to a setup that cannot join is not reported, because
+  neither adds a forward; the warning above prints on every launch instead.
+- Only the config dir's config.yaml is rewritten. With `COYOTE_CONFIG_FILE` pointing outside the config dir, or with
+  no config.yaml in the config dir when the sandbox is created, the sandbox gets no rewrite and Coyote prints a
+  warning naming the setting to add and `sbx rm <name>`.
+- On a join, the sandbox reaches the host rnsd's shared-instance port directly, and rnsd does not authenticate its
+  clients. Any code in the sandbox can therefore use the mesh through the host's rnsd, not only Coyote. To keep a
+  sandbox off the host's mesh, turn the host's mesh off or launch with `--fresh`.
+
+### Identity and trust
+
+`coyote --sandbox` without `--fresh` copies the host config dir into the sandbox, and that copy includes `mesh/` (the
+identity key and `trust.yaml`) and the session files; only the vault file is skipped. Coyote in the sandbox therefore
+joins the host's rnsd under the host's identity and trust list. With a copied session that already has a
+`mesh_instance_id` it announces the host's own destination. The instance lock that would refuse this lives under the
+cache dir's `mesh/`, which is not copied (only LLM provider OAuth tokens are carried over from the cache dir), so if
+the host's node is also on, two nodes announce one destination through the same rnsd: turn the host's mesh off first,
+use a different session, or `.mesh on --fresh` in the sandbox. With a new session it announces as a second
+destination of the host's identity, so identity-tier grants peers gave the host extend to the sandbox and
+destination-only trusters see a knock. For a separate identity, delete `mesh/identity.key` inside the sandbox before
+`.mesh on` so a new key is minted, or create the sandbox with `--fresh` (ignored on re-attach), which copies no
+identity and does not join through the host. The copied key is chowned to `agent`, but whether `sbx cp` preserves
+its `0600` mode is not something Coyote controls: check the mode, since `.mesh on` refuses a key with the `is
+readable by other users` error otherwise.
+
+### Without the host forward
+
+The image's entrypoint also starts an `rnsd` inside the sandbox from v0.10.4 (the keep-alive command goes through the
+same entrypoint). It listens on the sandbox's abstract socket, so it does not collide with the TCP forward. Coyote
+joins through the host when the launch planned the forward; otherwise, as with `--fresh`, `.mesh on` attaches to that
+in-sandbox daemon, which hears only the sessions in that sandbox. Set `COYOTE_MESH_RELAY=host:port` on the sandbox to
+have that daemon dial a relay (a node that forwards traffic between others), or `COYOTE_MESH_RNSD=0` to start none
+and run an rnsd of your own on `mesh.rnsd.port` (see [Mesh Deployment](Mesh-Deployment) and
+[Mesh Containers](Mesh-Containers)).
+
+The relay has to be allowed through the egress policy: add its `host:port` to a kit's runtime allow list. A bare host
+means HTTPS on 443, so a relay on any other port has to be written `host:port`, as in
+[What a mixin can declare](#what-a-mixin-can-declare). The same entry covers the in-sandbox daemon's
+`COYOTE_MESH_RELAY` dial.
+
+The mesh state (identity, trust list, peer table, locks) lives under the sandbox's config and cache directories like
+everything else Coyote keeps there. Running the published image outside `sbx` is on
+[Mesh Containers](Mesh-Containers).
 
 ## See Also
 
