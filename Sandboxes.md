@@ -803,9 +803,14 @@ When the host config has `mesh.enabled: true`, `coyote --sandbox` (without `--fr
 
 ```text
 Warning: nothing accepted a TCP connection on 127.0.0.1:<port>, where Coyote in sandbox '<name>' expects the host
-rnsd shared instance; it will not join the mesh until rnsd answers there. Start rnsd on the host and run .mesh on in
-the sandbox.
+rnsd shared instance; until rnsd answers there, Coyote in the sandbox reports a lost rnsd connection and keeps
+redialing it. Start rnsd on the host; the sandbox reconnects and announces by itself.
 ```
+
+The launch goes ahead. Coyote in the sandbox still prints `Joined the mesh as ...`, because the forward inside the
+sandbox accepts its dial, then repeats `WARNING: local rnsd at 127.0.0.1:<port> lost its connection: rnsd closed the
+socket; the transport is redialing it` notices while it redials every 2 seconds. Once the host rnsd answers, the
+redial holds and the session announces again on its own; no `.mesh on` is needed.
 
 On Linux, rnsd's shared instance is an abstract socket unless its config says otherwise, and a sandbox cannot reach
 an abstract socket. A Linux host therefore needs a TCP shared instance and `mesh.rnsd.port` set to its port (see
@@ -841,6 +846,9 @@ Things to know:
 - On a join, the sandbox reaches the host rnsd's shared-instance port directly, and rnsd does not authenticate its
   clients. Any code in the sandbox can therefore use the mesh through the host's rnsd, not only Coyote. To keep a
   sandbox off the host's mesh, turn the host's mesh off or launch with `--fresh`.
+- A session announces itself when its mesh turns on and then about once an hour (every 61 minutes), so Coyote
+  in a sandbox started after a host session does not see that host session until the host announces again. Running
+  `.mesh off` and then `.mesh on` on the host announces at once.
 
 ### Identity and trust
 
