@@ -145,10 +145,10 @@ relay that does, and the only question is where that daemon runs:
    covers several sessions on one machine, the office LAN (rnsd finds the other machines' daemons by itself, through
    its AutoInterface) and VPN or internet links: a relay your team runs goes into rnsd's config, and
    `--relay host:port` writes that `[[Team Relay]]` stanza for you.
-2. **A store-and-forward node for a team.** Run one `lxmd`, the propagation node from `deployment/propagation-node`,
-   with your teammates' identities in its `allowed` file. A message to someone who is offline waits there until they
-   fetch it. The node is a relay as well, so it is the natural `--relay` target for every machine's rnsd, but sessions
-   on one machine never need it to reach each other.
+2. **Optional: a store-and-forward node for a team.** Any LXMF propagation node works: an `lxmd` your team runs, or a
+   public store-and-forward node your rnsd reaches. A message to someone who is offline waits there until they fetch
+   it. The relay between machines is still rnsd; sessions on one machine never need a propagation node to reach each
+   other.
 
 Sessions exchange nothing until they are mutually trusted, that is until each side has trusted the other
 ([Mesh Trust Model](Mesh-Trust-Model)); there is no interface-level switch and none is needed. Other transports

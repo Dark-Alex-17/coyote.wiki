@@ -1223,8 +1223,8 @@ shortly after the last (`.mesh messaging sync` says `More may be held; run .mesh
 messages already processed says `Nothing new held for you at propagation node <node8>: N listed, all already processed.`, and one
 the node listed messages for but served none of says
 `Propagation node <node8> lists N messages for you and N were asked for, but none were served; run .mesh messaging sync again or check its logs.`
-A Coyote that has heard no propagation node within the last day waits for one's next announce (61 minutes apart with
-the shipped node, see [Mesh Deployment](Mesh-Deployment#propagation-nodes)); `.mesh messaging sync` is refused until then too.
+A Coyote that has heard no propagation node within the last day waits for one's next announce (the node's announce_interval
+apart, see [Mesh Deployment](Mesh-Deployment#propagation-nodes)); `.mesh messaging sync` is refused until then too.
 
 > **Note:** this verb used to be spelled `.mesh files fetch`. `.mesh files fetch` now fetches a file from a peer (below); the old
 > spelling with no arguments prints the file verb's usage.

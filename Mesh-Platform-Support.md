@@ -83,10 +83,8 @@ machines through joining, trusting, messaging, a knock and a key rotation, and s
 - Two Windows machines, W1 and W2, on one network.
 - `rnsd` on both, set up by `scripts/mesh-relay.ps1`; Coyote keeps the shipped `local rnsd at 127.0.0.1:37428` and the
   two daemons find each other over the LAN through AutoInterface (allow the firewall prompt). The alternative is a
-  relay both reach, a node that forwards traffic between others: the
-  [propagation node container](https://github.com/Dark-Alex-17/coyote/blob/main/deployment/propagation-node/README.md)
-  (a node that also holds a message for an offline recipient until they fetch it) on any host, or an `rnsd` on
-  another host with the `scripts/mesh-relay.sh` config and `listen_ip = 0.0.0.0` on its TCP server interface
+  relay both reach: an `rnsd` on another host with the `scripts/mesh-relay.sh` config and `listen_ip = 0.0.0.0` on
+  its TCP server interface
   ([Setting up rnsd](Mesh-Deployment#setting-up-rnsd) quotes the `[[Coyote Sessions]]` stanza to edit; the relay
   authenticates nobody: keep 4242 firewalled to W1 and W2). Each machine's rnsd then dials it with
   `-Relay <relay>:4242`; Coyote itself always attaches to its own machine's rnsd

@@ -32,10 +32,10 @@ relay that does, and the only question is where that daemon runs:
    covers several sessions on one machine, the office LAN (rnsd finds the other machines' daemons by itself, through
    its AutoInterface) and VPN or internet links: a relay your team runs goes into rnsd's config, and
    `--relay host:port` writes that `[[Team Relay]]` stanza for you.
-2. **A store-and-forward node for a team.** Run one `lxmd`, the propagation node from `deployment/propagation-node`,
-   with your teammates' identities in its `allowed` file. A message to someone who is offline waits there until they
-   fetch it. The node is a relay as well, so it is the natural `--relay` target for every machine's rnsd, but sessions
-   on one machine never need it to reach each other.
+2. **Optional: a store-and-forward node for a team.** Any LXMF propagation node works: an `lxmd` your team runs, or a
+   public store-and-forward node your rnsd reaches. A message to someone who is offline waits there until they fetch
+   it. The relay between machines is still rnsd; sessions on one machine never need a propagation node to reach each
+   other.
 
 Sessions exchange nothing until they are mutually trusted, that is until each side has trusted the other
 ([Mesh Trust Model](Mesh-Trust-Model)); there is no interface-level switch and none is needed. Other transports
@@ -56,13 +56,12 @@ in place of the address on Linux and Android). Setup is in [Setting up rnsd](#se
 4242 listener on loopback; sessions on this host do not need it. For other hosts to use this one as their relay, set
 its `listen_ip` to an address they can reach and firewall the port (see [Mesh Platform Support](Mesh-Platform-Support)).
 
-### 2. The team: a relay or propagation node in rnsd's config
+### 2. The team: a relay in rnsd's config
 
 A relay your team runs, reachable over VPN or the internet, goes into rnsd's config as a `TCPClientInterface`:
 `scripts/mesh-relay.sh --relay host:port` writes it as the `[[Team Relay]]` stanza. Every node joined to that relay
-hears every other. The
-[propagation node container](https://github.com/Dark-Alex-17/coyote/blob/main/deployment/propagation-node/README.md)
-is one such relay, since it is a transport node too; see [Propagation nodes](#propagation-nodes).
+hears every other. The relay is an rnsd on a host your team reaches (scripts/mesh-relay.sh there, with listen_ip
+opened); a propagation node is optional, see [Propagation nodes](#propagation-nodes).
 
 "Private" means network reachability, not access control. The relay authenticates nobody: anyone who can reach port
 4242 joins it and sees every announce, the periodic "I am here" broadcast by which nodes learn of each other (it
@@ -114,7 +113,7 @@ than older posts.
    `already exists, not touched. Make sure it carries these settings and stanzas:` followed by the `[reticulum]`,
    `[logging]` and `[interfaces]` sections below (not the four header comment lines), and leaves the merge to you;
    when that config dials public Reticulum nodes it adds
-   `Note: this config also dials <N> public Reticulum nodes; your announces reach them (see mesh.display_name_on_public).`
+   `Note: this config also dials <N> public Reticulum nodes; your announces reach them, with mesh.display_name when it is set.`
    When that config has no listener on `127.0.0.1:4242` or leaves `enable_transport` off, an rnsd reading it could
    not serve Coyote, so the script stops there with exit `2`, before any service step, naming what it found missing:
    `Your Reticulum config at <config> has no [[Coyote Sessions]] stanza on 127.0.0.1:4242 and enable_transport is off, so this rnsd would not serve Coyote. Add the settings above (or move the file aside and run this script again), then run it again.`
@@ -124,7 +123,7 @@ than older posts.
    ```text
    # Reticulum configuration written by scripts/mesh-relay.sh for Coyote mesh.
    # This daemon owns the interfaces; every Coyote session on this host attaches to its
-   # shared instance (mesh.interfaces: [{type: local}], the shipped default).
+   # shared instance (Coyote's default; mesh.rnsd names another).
    # Interface options: https://markqvist.github.io/Reticulum/manual/interfaces.html
 
    [reticulum]
@@ -142,7 +141,7 @@ than older posts.
    # relays and community nodes keep the default.
 
    # Every Coyote session on this host attaches to this daemon as a shared-instance client
-   # (the shipped mesh.interfaces default, type: local), as do rnstatus, rnpath, Sideband and
+   # (Coyote's default; no mesh.rnsd needed), as do rnstatus, rnpath, Sideband and
    # NomadNet. The three keys below are Reticulum's own defaults, written out so the contract
    # is visible. On Linux and Android the shared instance is the abstract AF_UNIX socket
    # rns/<instance_name>: instance_name is the key that matters there, and shared_instance_port
@@ -167,8 +166,8 @@ than older posts.
        type = AutoInterface
        enabled = Yes
 
-     # The TCP hop for a session configured with type: private at 127.0.0.1:4242. It listens on
-     # loopback only: for other hosts to dial this one as their relay, set listen_ip to an
+     # The TCP listener other hosts' rnsd dial when this host is their relay. It listens on
+     # loopback only: for other hosts to dial it, set listen_ip to an
      # address they can reach and firewall the port. Sessions on this host attach over the
      # shared instance instead.
      [[Coyote Sessions]]
@@ -186,7 +185,7 @@ than older posts.
 
    ```text
 
-     # Your team's relay (a propagation node or another rnsd reachable over the network).
+     # Your team's relay: an rnsd reachable over the network. A propagation node there is optional.
      [[Team Relay]]
        type = TCPClientInterface
        enabled = Yes
@@ -354,7 +353,7 @@ On a config the script wrote, it adds this stanza and restarts rnsd; on any othe
 where to paste it:
 
 ```text
-  # Your team's relay (a propagation node or another rnsd reachable over the network).
+  # Your team's relay: an rnsd reachable over the network. A propagation node there is optional.
   [[Team Relay]]
     type = TCPClientInterface
     enabled = Yes
@@ -365,10 +364,10 @@ where to paste it:
 `rnstatus` then lists `TCPInterface[Team Relay/192.168.0.84:4244]` as `Up`. Coyote's own config does not change: the
 sessions stay attached to their rnsd, and re-announce to it when it comes back from the restart.
 
-If that relay is also a propagation node, list its hash under
+A propagation node is optional; if your team uses one, list its hash under
 [`mesh.propagation_nodes`](Mesh-Configuration#propagation_nodes); the script's last line says so. A session on a
-fresh cache then files the node from a path request at join, instead of waiting up to an hour for the node's next
-hourly announce before it can hold mail or sync (see [Propagation nodes](#propagation-nodes)).
+fresh cache then files the node from a path request at join, instead of waiting for the node's next announce (up to
+its `announce_interval`) before it can hold mail or sync (see [Propagation nodes](#propagation-nodes)).
 
 ## Two laptops on one network
 
@@ -636,22 +635,10 @@ LXMF, the messaging layer on top of Reticulum, has
 [propagation nodes](https://github.com/markqvist/LXMF#propagation-nodes): store-and-forward. A message that cannot be
 delivered over a direct link (a direct encrypted connection between two nodes) is posted to one, which holds it until
 the recipient fetches it. A `.mesh access ask` whose peer is unreachable takes the same path. Coyote is never a propagation
-node itself; the
-[deployment/propagation-node](https://github.com/Dark-Alex-17/coyote/blob/main/deployment/propagation-node/README.md)
-directory builds one from the reference daemon, `lxmd`, for a private team network.
-
-The container is `python:3.12-slim` with `rns==1.6.2` and `lxmf==1.3.2`, an entrypoint that seeds the volume on first
-start and then runs `lxmd`, and everything on the `/data` volume: the config, the `allowed` file, the identity and the
-message storage. A fresh volume mints a fresh node identity, so copy the whole `/data` to move the node, and never run
-two copies of it. It publishes TCP 4242 and runs with `enable_transport = Yes`: it is a team relay and
-store-and-forward node, which each host's rnsd dials with `--relay`, and never the way sessions on one host reach each
-other. The shipped config sets `[propagation] enable_node = yes`, `auth_required = yes` and `autopeer = no`, so the
-node never replicates its store to another propagation node. `auth_required` reads `/data/lxmd/allowed`: one
-Reticulum identity hash per line, 32 hex characters and nothing else on the line, LF or CRLF, read once at start. The
-hash to list is a Coyote node's `identity:` line from `.mesh on` or `.mesh config show`, not its destination. An empty list
-fails closed: every fetch is answered no-access. `auth_required` gates fetching only; posting is stamp-gated and open
-to anyone who reaches 4242, and so is relaying, so the same rule as for the relay applies: the firewall or VPN in
-front of the port is the boundary, not Coyote's trust list.
+node itself, and running one is optional: use any `lxmd` your team runs or a public store-and-forward node your rnsd
+reaches. An lxmd with `auth_required` lists the Coyote node's `identity:` hash (from `.mesh on` or `.mesh config show`,
+not its destination) in its `allowed` file; posting stays open to anyone who reaches it, so the firewall or VPN in front
+of it is the boundary, not Coyote's trust list.
 
 Today Coyote discovers propagation nodes from their announces (`.mesh config show` lists them under `propagation_nodes`,
 nearest by hops first) and posts to one when a peer's direct link fails (the send reports `via: "store_and_forward"`
@@ -661,30 +648,27 @@ messages are fetched back automatically: once a propagation node is heard after 
 and `.mesh messaging sync` runs one now (see [Mesh Commands](Mesh-Commands#mesh-messaging-sync)). The node table keeps the nodes heard
 within the last day across restarts (`propagation-nodes.json`), so a restarted Coyote can fetch from the node it used
 before without waiting for an announce; one that has not heard the node within the last day waits for its next
-announce (up to `announce_interval`, 61 minutes with the shipped `lxmd.config`). Coyote uses the nearest by hops (an
+announce (up to the node's `announce_interval`). Coyote uses the nearest by hops (an
 operator-pinned node goes first, see below). The nodes listed under `mesh.propagation_nodes` are pinned: they are
 never evicted from the table of 32, and while any of them is filed Coyote posts to and fetches from pinned nodes
 only, asking each of them once per sync interval; other filed nodes are used only when no pinned node is filed. On a
 public network the table fills with strangers' nodes that do not peer with one another, and mail posted to one of
 them is never seen by a machine that fetches from another, so pin your own node when your rnsd reaches a public hub.
 
-To skip that wait of up to an hour, list the node's destination hash under
+To skip that wait, list the node's destination hash under
 [`mesh.propagation_nodes`](Mesh-Configuration#propagation_nodes) in `config.yaml`. At join, and again every 30 s
 while a listed node is not filed, whatever strangers' nodes are, Coyote sends a path request for each listed hash it
 does not hold; the
 path response carries the node's announce, which files the node as if it had been heard, and the join-time sync then
 runs. A listed hash that answers as something other than a propagation node, or does not answer, is logged once per
 run and not filed. `.mesh config show` marks the listed nodes `configured` beside their hops and age, and lists one
-that is not filed yet as `(configured, not resolved yet; asking again every 30 s)`. `scripts/mesh-relay.sh --relay` ends by pointing at the key,
-since a team relay is often the propagation node too.
+that is not filed yet as `(configured, not resolved yet; asking again every 30 s)`. `scripts/mesh-relay.sh --relay` ends by pointing at the key.
 
-The shipped node announces every 61 minutes, not every hour or more often. Every relay between it and a Coyote
+Set a propagation node's announce_interval above an hour (61 minutes or more). Every relay between it and a Coyote
 rate-limits announces per destination (RNS `announce_rate_target` 3600 s, `announce_rate_grace` 5) with a strict
 compare, so an announce exactly an hour after the last can count as early; past the grace the relay
 stops forwarding the node's announces, and a Coyote that joins after that never hears the node. This is the same
-reason Coyote's own heartbeat runs a minute past the hour. `lxmd.config` is copied to `/data/lxmd/config` only on
-the first start, so on a node set up from an earlier image, set `announce_interval = 61` there and restart the
-container.
+reason Coyote's own heartbeat runs a minute past the hour.
 
 ## Identity portability
 

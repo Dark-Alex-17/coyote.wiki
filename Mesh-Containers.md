@@ -114,11 +114,8 @@ touches HTTP tooling running in the same container. Add `[::1]` to `NO_PROXY` if
 Inside an `sbx` sandbox the same rules apply, with the sandbox's egress policy on top; see
 [Sandboxes](Sandboxes#mesh-inside-a-sandbox).
 
-## A propagation node container
+## Propagation nodes
 
-The relay-and-store-and-forward daemon has its own image under
-[deployment/propagation-node](https://github.com/Dark-Alex-17/coyote/blob/main/deployment/propagation-node/README.md).
-It publishes `4242` and keeps its identity on a volume; a host's rnsd dials it with `--relay`, a container's with
-`COYOTE_MESH_RELAY=<node host>:4242`. What Coyote does and does not do with propagation nodes today is on
-[Mesh Deployment](Mesh-Deployment#propagation-nodes).
-Like the relay, it authenticates nobody for transport or posting; its `allowed` list gates fetching only.
+Coyote ships no propagation node image, and one is optional. A container's rnsd dials your team's relay with
+`COYOTE_MESH_RELAY=<host>:4242`; any lxmd or public store-and-forward node reachable from there serves held messages,
+see [Mesh Deployment](Mesh-Deployment#propagation-nodes).
