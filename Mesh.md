@@ -476,8 +476,8 @@ question under `.mesh envoy questions`, you see `` <who> asks: <text>; answer wi
 `(full text: .mesh envoy questions)` before the command when the text was cut), and the peer is told
 `escalated to the human; no answer yet (ref <id>)`. With `envoy_escalation_timeout: 0` (the default) the hand-off is
 immediate; otherwise the run is held up to that many seconds (never past the 120 s ceiling) for your `.mesh envoy answer`.
-A message the envoy cannot place in any class, or a run that ends with no reply and no tool call, is escalated the same
-way with no hold, and your line starts `the envoy could not classify this; `.
+A message the envoy cannot place in any class, or a run that ends with no reply, no refusal and no escalation, is
+escalated the same way with no hold, and your line starts `the envoy could not classify this; `.
 Escalations reach you only through the REPL, as that idle line, `.mesh envoy questions` and `.mesh envoy answer`; a headless or ACP
 session has no way to see or answer them.
 In the [full-screen UI](TUI#notifications) an escalation arrives as an `Envoy needs you` notification, marked as
@@ -490,7 +490,7 @@ Every reply carries a `disposition` on the wire. What the peer hears, by what it
 | The peer's message                                      | What happens                                                                                                                                                                                                                 | Disposition                        |
 |---------------------------------------------------------|------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|------------------------------------|
 | An informational question                               | The envoy answers from the brief and its read-only tools                                                                                                                                                                     | `answered`                         |
-| Asks this session to do, change, decide or commit       | The peer hears `a human has been asked; the answer will follow (ref <id>)` at once, then the hand-off `escalated to the human; no answer yet (ref <id>)` when the run ends; your `.mesh envoy answer <id>` goes out as the reply; a message the envoy cannot place in any class, or a run that ends with no reply and no tool call, is escalated the same way with no hold, and your line says the envoy could not classify it | `escalated`, then `answered`       |
+| Asks this session to do, change, decide or commit       | The peer hears `a human has been asked; the answer will follow (ref <id>)` at once, then the hand-off `escalated to the human; no answer yet (ref <id>)` when the run ends; your `.mesh envoy answer <id>` goes out as the reply; a message the envoy cannot place in any class, or a run that ends with no reply, no refusal and no escalation, is escalated the same way with no hold, and your line says the envoy could not classify it | `escalated`, then `answered`       |
 | A request the envoy will not handle, including any request for the contents of a file or a directory | The envoy calls its `envoy__refuse` tool and the reason it gives is the reply (`this session will not handle that request` when the reason is blank); for files it tells the peer to ask via `/access`, the peer's `mesh__request_access`. Reply text is never read as a refusal: words starting `REFUSED:` go out as an answer. Prompt-level, best effort | `refused`                          |
 | Any message, when the run times out, is interrupted, or the envoy is unavailable or fails | `no answer (timed out)`, `no answer (this session is shutting down)` or `this session cannot answer right now`                                                                                                        | `refused`                          |
 | Any message, from a peer over `peer_max_tokens_per_hour` or `peer_max_cost_usd_per_hour` | The budget refusal text, with `retry_after`                                                                                                                                                                                 | `budget_exhausted`                 |
@@ -499,9 +499,10 @@ Every reply carries a `disposition` on the wire. What the peer hears, by what it
 `envoy_model` sets the model the envoy answers with; it never follows a `.model` switch. Behaviour varies by model: a
 cautious model escalates more, and a provider may refuse a question outright (the peer then hears `the envoy declined to
 answer`). If the default model refuses or over-escalates, point `envoy_model` at a cheaper model or one from another
-provider. The envoy's tools are its own read-only `fs_read`, `fs_grep` and `fs_glob`, confined to the working directory
-and refusing `.git`, `.env*`, `.ssh`, `.aws`, key and certificate files and the like. Its `global_tools` list is empty,
-so nothing else is reachable, and a built-in tool call is killed at 30 s. Each answered message costs a model call; the
+provider. The envoy's tools are its `user__*` escalation tools, its `envoy__refuse` tool, and its own read-only
+`fs_read`, `fs_grep` and `fs_glob`, confined to the working directory and refusing `.git`, `.env*`, `.ssh`, `.aws`, key
+and certificate files and the like. Its `global_tools` list is empty, so nothing else is reachable, and a built-in tool
+call is killed at 30 s. Each answered message costs a model call; the
 peer-spend budget on [Mesh Configuration](Mesh-Configuration) bounds it. Those are the mechanical bounds; what the
 envoy says within them is prompt-level instruction, and peer text is one of its inputs.
 
