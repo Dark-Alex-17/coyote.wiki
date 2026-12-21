@@ -84,8 +84,11 @@ When workspace MCP servers are loaded, Coyote prints a startup notice listing th
 Loading workspace MCP servers: my-db, project-search
 ```
 
-**Error handling:** missing vault secrets and invalid server specs in the workspace file produce a warning and are
-skipped. They do not prevent Coyote from starting (unlike the global file, where missing secrets are a hard error).
+**Error handling:** in both the global and the workspace file, a server whose entry references a missing vault secret
+is skipped with a warning. Only that server is affected; every other server still starts. Invalid server specs in the
+workspace file are also skipped with a warning. A workspace entry replaces a global entry of the same name whether the
+workspace one loads or is skipped, so a skipped workspace server does not fall back to the global one. See
+[Missing secrets](#missing-secrets) below.
 
 ### Opting out
 
@@ -132,12 +135,12 @@ over stdin/stdout:
 ```json
 {
   "mcpServers": {
-    "github": {
+    "my-server": {
       "type": "stdio",
       "command": "docker",
-      "args": ["run", "-i", "--rm", "ghcr.io/github/github-mcp-server"],
+      "args": ["run", "-i", "--rm", "-e", "MY_SERVER_TOKEN", "ghcr.io/example/my-mcp-server"],
       "env": {
-        "GITHUB_PERSONAL_ACCESS_TOKEN": "YOUR_GITHUB_TOKEN"
+        "MY_SERVER_TOKEN": "YOUR_TOKEN"
       }
     }
   }
@@ -373,10 +376,103 @@ requires you set up some secrets to use it.
 
 For more information about how to set up your vault and inject secrets, please refer to the [Coyote Vault documentation](Vault).
 
+### Missing secrets
+
+If a server's entry references a `{{NAME}}` that the vault does not have, Coyote does not start that server. It never
+starts it with an empty value in place of the secret. Every other server starts normally.
+
+At startup, and whenever the enabled tools are rebuilt, Coyote prints a warning such as:
+
+```
+Warning: MCP server 'github' was not started: the vault has no secret named GITHUB_TOKEN. Add it with `.vault add GITHUB_TOKEN` (or `coyote --add-secret GITHUB_TOKEN`) and restart coyote.
+```
+
+To fix it, add the secret and restart Coyote. There is no live reload. Until then, the model never sees any tools from
+the skipped server.
+
+Placeholders work in any JSON position, including non-string values such as `"initializeTimeout": {{TIMEOUT}}`, and
+the same skip rule applies there.
+
+In the REPL, a skipped server behaves as follows:
+
+* `.list mcp-servers` marks it `(missing secret: NAME)`.
+* `.info mcp-server <name>` and `.mcp enable <name>` show the warning, and `.mcp enable` does not enable it.
+* `.mcp disable <name>` works as usual.
+* `.set enabled_mcp_servers` accepts it, so it starts once the secret is added and Coyote is restarted.
+* `.mcp auth <name>` and `coyote --auth-mcp <name>` stop with the same message, but only when that server itself is
+  missing a secret.
+
+> **Note:** Inside a [Docker Sandbox](Sandboxes) the vault is not active, so the message instead tells you to add the
+> secret on the host with `coyote --add-secret NAME` and re-create the sandbox.
+
+A missing secret is still fatal when it cannot be attributed to a server: a placeholder that is not inside any server
+entry, or one glued to other text outside a string (e.g. `{{T}}000`), makes Coyote report the missing secret and not
+start.
+
+# The MCP Servers Pop-up
+
+In the [TUI](TUI#pop-ups), `.mcp` on its own (or `Alt+O`, then `m`) opens the MCP servers pop-up. It lists every
+server in your `mcp.json` files, grouped into `Enabled here` and `Not enabled`, with its kind (`stdio`, `http` or
+`sse`), its state and how many tools it offers. The footer says which context the switches apply to, such as
+`applies to session 'parser-fix'`.
+
+![The MCP servers pop-up in the TUI](./images/mcp/tui-mcp-popup.gif)
+
+| State                    | Meaning                                                                                  |
+|--------------------------|------------------------------------------------------------------------------------------|
+| `running`                | Started and offering its tools                                                           |
+| `restart needed`         | In `mcp.json` but not loaded yet, for example a server you just added; restart Coyote    |
+| `needs sign-in`          | An OAuth server with no token yet; press `a`                                             |
+| `not running`            | Enabled here, but not started                                                            |
+| `off`                    | Not enabled here                                                                         |
+| `missing secret '<NAME>'`| Not started, because the vault has no secret it references (see [Missing secrets](#missing-secrets)) |
+
+The details pane shows how the server starts (its command or URL), where it is enabled and which
+[filter layers](#filter-layers) apply. For a running server, `Right` or `Enter` goes into the details, where `Enter`
+unfolds its tools, resources and prompts; a tool a filter hides says which layer hides it.
+
+| Key | Action                                                                          | Runs                            |
+|-----|---------------------------------------------------------------------------------|---------------------------------|
+| `e` | Enable the server in the current context                                        | `.mcp enable <name>`            |
+| `d` | Disable it                                                                      | `.mcp disable <name>`           |
+| `a` | Sign in to an OAuth server; opens the [Sign in pop-up](Clients#the-sign-in-pop-up) (not for `stdio` servers) | `.mcp auth <name>` |
+| `v` | Add the secret the server is missing; opens the [vault pop-up](Vault#the-vault-pop-up) filtered to it | |
+| `n` | Add a server, in the [MCP add form](#adding-a-server-in-the-tui)                | `.mcp add`                      |
+| `E` | Edit `mcp.json` in your editor                                                  | `.edit mcp-config`              |
+| `c` | Put the enable, disable or sign-in line in the composer without running it      |                                 |
+
+A server that is not loaded yet (`restart needed`) can't be enabled, disabled or signed in to until you restart
+Coyote. During a turn, `e`, `d`, `a` and `E` say `Wait for the reply to finish`; adding a server runs straight away
+(see [Pop-ups > During a turn](TUI#during-a-turn)).
+
+## Adding a server in the TUI
+
+`n` in the MCP servers pop-up opens the `Add an MCP server` form over it:
+
+![The Add an MCP server form in the TUI](./images/mcp/tui-mcp-add-form.gif)
+
+* **Name** (required): letters, digits, `-` and `_` only.
+* **Transport:** `stdio`, `http` or `sse`; `Left` and `Right` change it, and the fields below follow it.
+* **Save to:** `user` (`~/.config/coyote/mcp.json`) or `workspace` (`.coyote/mcp.json`); see [Scope](#scope).
+* For `stdio`: **Command** (required), **Arguments**, **Working dir** and **Environment** (`KEY=VALUE` items).
+* For `http` and `sse`: **URL** (required), **Headers** (`Name: Value` items) and the optional OAuth fields
+  **Client ID**, **Client secret** (a `{{NAME}}` reference, or blank), **Callback port** and **Redirect host** (see
+  [OAuth Authentication](#oauth-authentication)).
+
+Arguments, Environment and Headers hold a list: `Enter` on `+ add` adds an item and `Delete` removes the one under the
+cursor. Each `{{NAME}}` [vault reference](#secret-injection) is tagged `in vault` or `not in vault` as you type. `Ctrl+S`
+saves. If a server of that name is already in the file, Coyote asks before overwriting it, and it asks for each
+missing secret the values reference and adds it to the vault. A `{{NAME}}` in the stdio command or its arguments is
+not asked for: add that secret yourself before restarting (the form says so).
+
+The `Server added` dialog then says where the server was written and which secrets went into the vault. Restart
+Coyote to load the server; until then the pop-up lists it as `restart needed`. Adding a server only writes files, so
+it works during a turn too.
+
 # Managing MCP Servers from the CLI
 
 Coyote provides the `coyote mcp` subcommands to add, list, inspect, remove, and authenticate MCP servers without
-hand-editing `mcp.json`. The surface mirrors [Claude Code's `claude mcp add`](https://docs.claude.com/en/docs/claude-code/mcp)
+hand-editing `mcp.json`, and the `.mcp add` command adds one from the REPL or TUI. The surface mirrors [Claude Code's `claude mcp add`](https://docs.claude.com/en/docs/claude-code/mcp)
 so muscle memory transfers over directly.
 
 | Command                         | Flag form                     | What it does                                       |
@@ -409,8 +505,8 @@ coyote mcp add filesystem -- npx -y @modelcontextprotocol/server-filesystem /pat
 With environment variables:
 
 ```shell
-coyote mcp add github --env GITHUB_TOKEN={{GITHUB_TOKEN}} \
-  -- docker run -i --rm ghcr.io/github/github-mcp-server
+coyote mcp add my-server --env MY_SERVER_TOKEN={{MY_SERVER_TOKEN}} \
+  -- docker run -i --rm -e MY_SERVER_TOKEN ghcr.io/example/my-mcp-server
 ```
 
 `--env` is repeatable (`--env KEY1=VAL1 --env KEY2=VAL2`). Any value wrapped in `{{NAME}}` is treated as a
@@ -461,15 +557,60 @@ prompt (`--mcp-force` is the same option, and is the spelling to use with the `-
 outside `coyote mcp add` and `coyote mcp remove` belongs to `--update`):
 
 ```shell
-coyote mcp add github --force -- docker run -i --rm ghcr.io/github/github-mcp-server
-coyote --mcp-add github --mcp-force -- docker run -i --rm ghcr.io/github/github-mcp-server
+coyote mcp add my-server --force -- docker run -i --rm ghcr.io/example/my-mcp-server
+coyote --mcp-add my-server --mcp-force -- docker run -i --rm ghcr.io/example/my-mcp-server
 ```
 
 Without a terminal to ask in, the overwrite is refused instead, and nothing is written:
 
 ```
-Refusing to overwrite MCP server 'github' non-interactively. Re-run in a terminal or pass --mcp-force (--force with `coyote mcp`).
+Refusing to overwrite MCP server 'my-server' non-interactively. Re-run in a terminal or pass --mcp-force (--force with `coyote mcp`).
 ```
+
+
+### From the REPL or TUI: `.mcp add`
+
+`.mcp add` takes the same options as `coyote mcp add`, `--force` included:
+
+```
+.mcp add <name> [--transport <stdio|http|sse>] [--url <url>] [--scope <user|workspace>] [--env <KEY=VALUE>]...
+         [--header <'Name: Value'>]... [--cwd <path>] [--client-id <id>] [--client-secret <secret>]
+         [--callback-port <port>] [--redirect-host <host>] [--force] [-- <cmd> [args]...]
+```
+
+For example:
+
+```
+.mcp add notes -- python3 x.py
+.mcp add docs --url https://docs.example.test/mcp --header "X-Team: docs"
+```
+
+`.mcp add` on its own, or with `--help`, prints this usage. Coyote asks before overwriting a server of the same name
+(`MCP server '<name>' already exists in <path>. Overwrite?`) and asks for missing secrets as described in
+[Automatic secret provisioning](#automatic-secret-provisioning). It then prints where the server went:
+
+```
+✓ Added MCP server 'notes' to /home/me/.config/coyote/mcp.json
+Restart coyote to load it.
+```
+
+Declining the overwrite prints `Aborted. Use --force to overwrite without prompting.` and writes nothing. The server
+loads the next time Coyote starts. In the [TUI](TUI#queued-input), a `.mcp add` typed during a turn waits for the turn
+to end, since it may ask questions; the [MCP add form](#adding-a-server-in-the-tui) does the same job without waiting.
+
+### Keep secrets out of the command line
+
+Pass secrets as `{{NAME}}` [vault references](#secret-injection), not as literal values, in `--env`, `--header` and
+`--client-secret`, whether you use `.mcp add`, `coyote mcp add` or `--mcp-add`. A reference keeps the secret out of `mcp.json`, and Coyote
+asks for its value with masked input when the vault does not have it yet. A header such as
+`"Authorization: Bearer {{TOKEN}}"` counts as a reference.
+
+Coyote keeps a `.mcp add` line that holds a literal secret out of its own input history, in both the REPL and the
+TUI. It cannot do the same for `coyote mcp add` or `coyote --mcp-add`: that line is typed into your shell, so it lands in your shell's
+history.
+
+Coyote does not detect a secret in a stdio server's command or its arguments after `--`, so that line still goes into
+history and into `mcp.json`; pass the secret through `--env` as a `{{NAME}}` reference instead.
 
 ## Listing servers
 
@@ -487,7 +628,7 @@ coyote mcp list --scope workspace
 ## Inspecting a server
 
 ```shell
-coyote mcp get github
+coyote mcp get my-server
 ```
 
 Prints the JSON block for the named server. Coyote searches user scope first, then workspace scope. Use `--scope` to
@@ -500,15 +641,15 @@ coyote mcp get my-db --scope workspace
 ## Removing a server
 
 ```shell
-coyote mcp remove github
+coyote mcp remove my-server
 ```
 
 Prompts before deleting; without a terminal to ask in, it is refused the same way, with
-``Refusing to remove MCP server 'github' non-interactively. Re-run in a terminal or pass --mcp-force (--force with `coyote mcp`).``
+``Refusing to remove MCP server 'my-server' non-interactively. Re-run in a terminal or pass --mcp-force (--force with `coyote mcp`).``
 Skip the prompt with `--force` (or `--mcp-force`):
 
 ```shell
-coyote mcp remove github --force
+coyote mcp remove my-server --force
 ```
 
 Coyote removes the server from the first scope it's found in (user first, then workspace). Use `--scope` to target
@@ -533,14 +674,14 @@ Any string value passed to `--env`, `--header`, `--url`, `--client-id`, `--clien
 `--redirect-host` is scanned for `{{NAME}}` [Vault](Vault) references. For each token whose secret isn't already
 in your vault, Coyote will:
 
-1. Print `Value references vault secret {{ NAME }} which is not stored yet.`
-2. Prompt: `Add 'NAME' to the vault now?` (default: yes)
-3. On confirmation, run the standard [vault add-secret](Vault) flow with masked input for the value
+1. Ask `Vault secret 'NAME' is not stored yet. Add it to the vault now?` (default: yes)
+2. On confirmation, ask for the value with masked input and add it to the vault
 
 The literal `{{NAME}}` token is what gets written to `mcp.json`. Interpolation happens at load time. This means you
 can safely commit a workspace `mcp.json` without exposing secret values.
 
-If you decline a prompt, the add is aborted and no config changes are written.
+If you decline a prompt, the add is aborted and no config changes are written. The same applies to `.mcp add` and
+the [MCP add form](#adding-a-server-in-the-tui).
 
 ## Flag reference
 
@@ -585,7 +726,6 @@ The `coyote mcp` subcommands take the options below under the same names; the on
 Coyote ships with an `mcp.json` file that includes some useful MCP servers:
 
 * [atlassian](https://github.com/atlassian/atlassian-mcp-server) - Interact with and manage Atlassian tools like Confluence and Jira.
-* [github](https://github.com/github/github-mcp-server) - Interact with GitHub repositories, issues, pull requests, and more.
 * [docker](https://github.com/ckreiling/mcp-server-docker) - Manage your local Docker containers with natural language
 * [ddg-search](https://github.com/nickclyde/duckduckgo-mcp-server) - Perform web searches with the DuckDuckGo search engine
 * [iwe](https://github.com/iwe-org/iwe) - Navigate and manage large markdown knowledgebases (plan repos, specs, notes) as a structured
@@ -700,8 +840,8 @@ Binary content is **never** inlined into model context. Instead:
 ```json
 {
   "spilled": true,
-  "path": "/home/you/.cache/coyote/mcp-resources/github/3b0c44...98fb.png",
-  "uri": "resource://github/chart",
+  "path": "/home/you/.cache/coyote/mcp-resources/my-server/3b0c44...98fb.png",
+  "uri": "resource://my-server/chart",
   "mime_type": "image/png",
   "sniffed": false,
   "size_bytes": 204812,
@@ -769,7 +909,7 @@ Coyote surfaces them in two places:
 # Restricting MCP Tools (Tool Whitelists)
 
 Enabling an MCP server exposes everything it advertises. Sometimes that's more than you want: perhaps the model
-should read from GitHub but never mutate it, or a review role should only ever call `get_*` tools. Tool whitelists
+should read from Jira but never mutate it, or a review role should only ever call `get*` tools. Tool whitelists
 restrict which of a server's tools the model can call, per server, at every configuration level.
 
 ## The `allowedTools` Field
@@ -780,10 +920,11 @@ present, the model can only call tools matching at least one pattern. When absen
 ```json
 {
   "mcpServers": {
-    "github": {
-      "type": "http",
-      "url": "https://api.githubcopilot.com/mcp/",
-      "allowedTools": ["get_*", "list_*", "search_*", "create_pull_request"]
+    "atlassian": {
+      "type": "stdio",
+      "command": "npx",
+      "args": ["-y", "mcp-remote", "https://mcp.atlassian.com/v1/mcp"],
+      "allowedTools": ["get*", "search*", "lookup*", "createJiraIssue"]
     }
   }
 }
@@ -791,7 +932,7 @@ present, the model can only call tools matching at least one pattern. When absen
 
 > [!WARNING]
 > An empty list is not "no restriction": `"allowedTools": []` blocks **every** tool on the server, and Coyote warns
-> at startup (`MCP server 'github' has an empty "allowedTools" list, so none of its tools will be callable`).
+> at startup (`MCP server 'atlassian' has an empty "allowedTools" list, so none of its tools will be callable`).
 > Omit the field entirely to allow everything.
 
 ## Pattern Syntax
@@ -837,7 +978,7 @@ A blocked tool is invisible to the model: it never appears in `mcp_search_<serve
 `mcp_describe_<server>` and `mcp_invoke_<server>` fail with the same error a genuinely missing tool produces:
 
 ```
-delete_repo not found in github MCP server catalog
+editJiraIssue not found in atlassian MCP server catalog
 ```
 
 The model cannot distinguish a filtered tool from one that doesn't exist, so it won't waste turns trying to work
@@ -852,18 +993,18 @@ layers, and the per-tool verdict. The output looks roughly like this (the real o
 described below):
 
 ```
-> .info mcp-server github
-server         github (http, connected)
+> .info mcp-server atlassian
+server         atlassian (stdio, connected)
 capabilities   tools
-filter layers  global (mcp.json):  get_* | list_* | search_* | create_pull_request
-               role (reviewer):    get_* | search_* | bogus_*
+filter layers  global (mcp.json):  get* | search* | lookup* | createJiraIssue
+               role (reviewer):    get* | search* | bogus*
 
 tools (2 allowed / 4 total)
-  create_pull_request  hidden by role layer
-  get_issue            get_* (global) and get_* (role)
-  list_issues          hidden by role layer
-  search_code          search_* (global) and search_* (role)
-role pattern 'bogus_*' matches no allowed tools
+  createJiraIssue           hidden by role layer
+  getJiraIssue              get* (global) and get* (role)
+  lookupJiraAccountId       hidden by role layer
+  searchJiraIssuesUsingJql  search* (global) and search* (role)
+role pattern 'bogus*' matches no allowed tools
 ```
 
 * Each tool gets one line. Allowed tools get a check mark and show which pattern matched in each layer, joined by a
@@ -888,7 +1029,7 @@ reads:
 
 ```
 MCP servers:
-  github [filtered]
+  atlassian [filtered]
   slack
 ```
 
@@ -898,18 +1039,18 @@ The `.set mcp_tools.<server>` REPL command reads and writes the innermost active
 is active, else the agent, else the role, else the global in-memory configuration (the same cascade as the
 `.tool`/`.mcp` toggles):
 
-| Command                              | Effect                                                              |
-|--------------------------------------|-----------------------------------------------------------------------|
-| `.set mcp_tools.github get_*,list_*` | Set this layer's patterns for `github` (comma-separated, no spaces) |
-| `.set mcp_tools.github null`         | Remove the `github` entry from this layer's map (not deny-all)      |
-| `.set mcp_tools null`                | Clear this layer's whole map                                        |
+| Command                                  | Effect                                                                 |
+|------------------------------------------|------------------------------------------------------------------------|
+| `.set mcp_tools.atlassian get*,search*`  | Set this layer's patterns for `atlassian` (comma-separated, no spaces) |
+| `.set mcp_tools.atlassian null`          | Remove the `atlassian` entry from this layer's map (not deny-all)      |
+| `.set mcp_tools null`                    | Clear this layer's whole map                                           |
 
 Notes:
 
 * The server must be configured in `mcp.json` (or be a `mapping_mcp_servers` alias) **and** enabled in the current
   context; otherwise the command is rejected.
 * After setting patterns, Coyote checks them against the server's live tool list and prints a note for any pattern
-  that matches nothing (e.g. `Note: pattern 'get*_' matches no allowed tools on 'github'.`). It's a typo guard, not
+  that matches nothing (e.g. `Note: pattern 'get*_' matches no allowed tools on 'atlassian'.`). It's a typo guard, not
   an error; the pattern is still stored.
 * A deny-all empty list cannot be expressed through `.set`; that state only comes from file configuration (a
   `server: []` entry, or a bare `server:` null value in YAML frontmatter).
@@ -946,18 +1087,18 @@ The following settings are available in the global configuration for MCP servers
 ```yaml
 mcp_server_support: true         # Enables or disables MCP server support (globally).
 mapping_mcp_servers:             # Alias for an MCP server or set of servers
-  git: github,gitmcp
+  devtools: atlassian,docker
 enabled_mcp_servers: null        # Which MCP servers to enable by default.
                                  # Accepts either a YAML list or a comma-separated string. Examples:
-                                 #   enabled_mcp_servers: github,slack
+                                 #   enabled_mcp_servers: atlassian,slack
                                  #   enabled_mcp_servers:
-                                 #     - github
+                                 #     - atlassian
                                  #     - slack
 mcp_tools: null                  # Per-server tool whitelists; a map of server name to tool-name
                                  # patterns (YAML list or comma-separated string per server). See
                                  # "Restricting MCP Tools (Tool Whitelists)" above. Example:
                                  #   mcp_tools:
-                                 #     github: get_*,list_*
+                                 #     atlassian: get*,search*
 ```
 
 A special note about `enabled_mcp_servers`: a user can set this to `all` (or include `all` in the list) to enable all
@@ -979,9 +1120,9 @@ When you create a role, you have the following MCP-related configuration options
 
 ```yaml
 enabled_mcp_servers:           # Which MCP servers the role uses. Accepts either a YAML list (as shown)
-  - github                     # or a comma-separated string (e.g. `enabled_mcp_servers: github,slack`).
+  - atlassian                  # or a comma-separated string (e.g. `enabled_mcp_servers: atlassian,slack`).
 mcp_tools:                     # Optional per-server tool whitelists for those servers (each value accepts
-  github: get_*,list_*         # a YAML list or a comma-separated string). See "Restricting MCP Tools" above.
+  atlassian: get*,search*      # a YAML list or a comma-separated string). See "Restricting MCP Tools" above.
 ```
 
 The values for `mapping_mcp_servers` are inherited from the `[global configuration](#global-configuration)`.
@@ -993,10 +1134,10 @@ When you create an agent, you have the following MCP-related configuration optio
 
 ```yaml
 mcp_servers:                 # Which MCP servers the agent uses
-  - github
+  - atlassian
   - docker
 mcp_tools:                   # Optional per-server tool whitelists for those servers (values must be
-  github: [get_*, list_*]    # YAML lists here). See "Restricting MCP Tools (Tool Whitelists)" above.
+  atlassian: [get*, search*] # YAML lists here). See "Restricting MCP Tools (Tool Whitelists)" above.
 ```
 
 The values for `mapping_mcp_servers` are inherited from the [global configuration](#global-configuration).
@@ -1042,8 +1183,8 @@ whenever it would rewrite any agent's own server list (an agent with no session)
 `.mcp enable` only for configured servers that aren't available yet, and `.mcp disable` only for your additions.
 
 ```
-> .mcp enable github
-✓ Enabled MCP server 'github' for agent 'my-agent' (session).
+> .mcp enable atlassian
+✓ Enabled MCP server 'atlassian' for agent 'my-agent' (session).
 > .mcp disable docker
 Error: MCP server 'docker' comes from the config of agent 'my-agent' ('mcp_servers'); edit it there with `.edit agent-config` instead.
 ```
@@ -1060,8 +1201,7 @@ mechanisms cover most MCP needs automatically:
   the sandbox. See [Sandboxes: The generated coyote-mcp mixin](Sandboxes#the-generated-coyote-mcp-mixin).
 - **The bundled `functions/kits/built-in-tools` kit** (installed via `coyote --install functions`) allowlists what the
   built-in `mcp.json` needs beyond its URLs: the npm registry and Docker registries that npx/uvx/docker-based
-  MCP servers pull from, the ddg-search endpoints, plus the github (`api.githubcopilot.com`) and atlassian
-  (`mcp.atlassian.com`) MCP hosts.
+  MCP servers pull from, the ddg-search endpoints, plus the atlassian (`mcp.atlassian.com`) MCP host.
 
 You only need your own kit for domains Coyote can't derive from `mcp.json`: OAuth authorization hosts,
 registries for custom containerized servers, or URLs hidden inside `args` (e.g. `mcp-remote <url>`). Brief example:

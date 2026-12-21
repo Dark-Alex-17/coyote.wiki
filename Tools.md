@@ -97,8 +97,8 @@ Two things cover the built-in tools:
   these need no further setup.
 - **The one kit Coyote ships for them, `<config-dir>/functions/kits/built-in-tools/`:** written by
   `coyote --install functions` (or any normal `coyote` start), it allows the network domains the built-in tools and
-  default MCP servers reach: Wikipedia, arxiv, jina, wttr, WolframAlpha, Perplexity, Tavily, Twilio, github MCP,
-  atlassian MCP, ddg-search MCP, npm registry, and common Docker registries.
+  default MCP servers reach: Wikipedia, arxiv, jina, wttr, WolframAlpha, Perplexity, Tavily, Twilio, atlassian MCP,
+  ddg-search MCP, npm registry, and common Docker registries.
 
 For tools you wrote yourself, see [Custom Tools: Sandbox Support](Custom-Tools#sandbox-support).
 
@@ -206,6 +206,24 @@ The values for `mapping_tools` are inherited from the [global configuration](#gl
 For more information about agents, refer to the [Agents](Agents) documentation.
 
 For a full example configuration for an agent, see the [Agent Configuration Example](https://github.com/Dark-Alex-17/coyote/blob/main/config.agent.example.yaml) file.
+
+# The Tools Pop-up
+In the [TUI](TUI#pop-ups), `.tool` on its own (or `Alt+O`, then `t`) opens the tools pop-up. It lists the tools of
+the current context, grouped into `Aliases` (your `mapping_tools`), `Built-in` and one `MCP · '<server>'` group per
+MCP server, each with a `[x]` when it is on. The title and the footer name the context a switch applies to, such as
+`role 'parser-fix'`. The details pane shows what the tool does and which layer sets it, including the alias that
+turns it on.
+
+![The tools pop-up in the TUI](./images/tools/tui-tools-popup.gif)
+
+`Space` turns the highlighted tool on or off, with `.tool enable <name>` or `.tool disable <name>` (see
+[`.tool`](REPL#tool--mcp-enabledisable---toggle-a-single-tool-or-mcp-server)). It waits while a turn runs, saying
+`Wait for the reply to finish`. `c` puts that line in the composer without running it.
+
+Two kinds of row can't be toggled on their own:
+
+* An MCP tool: turn its server on or off in the [MCP servers pop-up](MCP-Servers#the-mcp-servers-pop-up) instead.
+* A tool an alias turns on: turn the alias off instead, or set the list yourself with `.set enabled_tools`.
 
 ---
 

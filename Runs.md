@@ -44,6 +44,8 @@ Every runs action is a verb of `coyote runs`. Each verb also has a flag form tha
 | `coyote runs group add <NAME> [--parallel N]`               | `--run-group-add NAME [--run-parallel N]`                            |
 | `coyote runs group remove <NAME>`                           | `--run-group-remove NAME`                                            |
 | `coyote runs group parallel <NAME> <N>`                     | `--run-group NAME --run-parallel N`                                  |
+| `coyote runs install-daemon`                                | `--install-daemon`                                                   |
+| `coyote runs uninstall-daemon`                              | `--uninstall-daemon`                                                 |
 
 Ids can be separated by spaces or commas: `coyote runs kill 3 4 5` and `coyote runs kill 3,4,5` are the same.
 `--run-*` spellings are accepted after a verb too, so `coyote runs list --run-group reviews` is
@@ -299,14 +301,28 @@ them if you want that too.
 | `.runs show <id>`, `.runs log <id>`, `.runs follow <id>` | `coyote runs show`, `log`, `follow`, or `--run-show`, `--run-log`, `--run-follow` |
 | `.runs wait`, `start`, `pause`, `kill`, `rerun`, `remove`, `stash`, `enqueue`, `clean` | the matching `coyote runs` verb, or the matching `--run-*` flag |
 | `.runs group add NAME`, `group remove NAME`, `group parallel NAME N` | `coyote runs group ...`, or the group flags  |
-| `.runs help`                                     | Lists every `.runs` command with its usage                       |
+| `.runs install-daemon`, `.runs uninstall-daemon` | `coyote runs install-daemon`, `uninstall-daemon`, or `--install-daemon`, `--uninstall-daemon` |
+| `.runs help`                                     | Lists every `.runs` command with what it does                    |
 
 The options take their short names, as in `.runs kill --group nightly`, or the `--run-*` spellings (`--run-group`
-and the rest). Each command takes `--help` and prints its usage, as in `.runs kill --help`:
+and the rest). Each command takes `--help` and prints its help, as in `.runs kill --help`:
 
 ```text
-Usage: .runs kill <ids> [--group NAME]
-  Stop runs, or every run of the group
+Stop runs, or every run of --group, with SIGTERM and then SIGKILL after a grace period
+
+Usage: .runs kill [OPTIONS] [ID]...
+
+Arguments:
+  [ID]...  Run ids, separated by spaces or commas
+
+Options:
+      --group <NAME>  The run group to act on
+      --json          Print the result as JSON
+  -h, --help          Print help
+
+Examples:
+  .runs kill 3 4
+  .runs kill --group reviews
 ```
 
 `Tab` completes the commands, their options and the options' values: group names after `--group` and for the group
@@ -372,7 +388,7 @@ usual. `runs.notifications` chooses which runs notify (see [Configuration](#conf
 
 ## The runs daemon
 
-Runs are carried out by a small background program of Coyote's own, the runs daemon. You never start it yourself:
+Runs are carried out by a small background program of Coyote's own, the runs daemon. You never have to start it:
 the first runs command that needs it starts it and says so once, on stderr:
 
 ```text
@@ -382,10 +398,50 @@ Started the runs daemon (pid 51234)
 It then stays up. When you update Coyote, the daemon updates itself the next time a runs command finds it idle; while
 runs are going, the command says it will wait for them, and carries on with the old daemon.
 
-**Starting at login is not automatic yet.** After a reboot, queued runs wait until you next use a runs command,
-which starts the daemon again. Runs that were going when the machine went down show as `killed`, with
-`interrupted by daemon restart` at the end of their log. A group that was running starts its queued runs again; a
-group you had paused stays paused.
+After a reboot, queued and delayed runs wait until the daemon starts again: by default that is the next runs command
+you type. Runs that were going when the machine went down show as `killed`, with `interrupted by daemon restart` at
+the end of their log. A group that was running starts its queued runs again; a group you had paused stays paused.
+
+### Starting at login
+
+To have the daemon start when you log in, so queued and scheduled runs carry on after a reboot without you typing a
+runs command, install it as a login item:
+
+```sh
+coyote runs install-daemon     # or: coyote --install-daemon
+coyote runs uninstall-daemon   # or: coyote --uninstall-daemon
+```
+
+Nothing is installed unless you ask: the daemon never adds itself. The item is per user and needs no administrator
+rights:
+
+| System  | What `install-daemon` adds                                                                                         |
+|---------|--------------------------------------------------------------------------------------------------------------------|
+| macOS   | A launchd agent, `~/Library/LaunchAgents/com.coyote.runs.plist`, loaded with `launchctl bootstrap`                  |
+| Linux   | A systemd user unit, `~/.config/systemd/user/coyote-runs.service`, enabled with `systemctl --user enable`           |
+| Windows | The value `CoyoteRuns` under `HKCU\Software\Microsoft\Windows\CurrentVersion\Run`, listed in Task Manager's startup apps |
+
+The item runs `coyote --runs-daemon` from the path the output prints. That is the first `coyote` on your `PATH`
+that is the running binary, such as Homebrew's `bin/coyote` rather than the versioned path behind it, so the item
+keeps working after an upgrade. If `COYOTE_CACHE_DIR` is set when you install, the item sets it too, so the daemon
+serves the same queue. The Windows Run value cannot carry it, so there `install-daemon` says so and the daemon
+started at logon serves the default queue; set `COYOTE_CACHE_DIR` as a user environment variable to keep yours. A
+binary path or `COYOTE_CACHE_DIR` that contains a line break is refused with exit `1`, and nothing is written.
+
+Installing leaves a daemon serving your queue: the one already running, or a new one. Installing again rewrites the
+item. On Linux and Windows a daemon that is already serving keeps running unchanged, and the new item applies the next
+time it starts. On macOS, while that daemon has runs going, the loaded agent is left alone: the plist is rewritten
+and takes effect at the next login. On Linux the unit starts at login; to start it at boot, before you log in, run
+`loginctl enable-linger`. Linux needs a systemd user manager: in a container, under WSL without systemd or on another
+system, `install-daemon` exits `1`, writes nothing, and says what it looked for. Start `coyote --runs-daemon` from your
+own startup mechanism there.
+
+On Windows a console window may flash briefly at logon; it closes once the daemon starts, and `install-daemon` says
+so. If you turn the item off in Task Manager, installing again keeps it off and says so.
+
+`uninstall-daemon` removes the item and never stops a daemon that has runs going: on macOS the agent stays loaded
+until you log out, and on Linux the unit is disabled but the daemon keeps running. With nothing installed it prints
+a note and exits `0`.
 
 ---
 

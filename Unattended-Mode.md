@@ -56,8 +56,8 @@ followed by the way around it, if there is one. For example:
 
 ```
 Refusing to uninstall bundle 'my-bundle' non-interactively. Re-run in a terminal or pass --yes.
-Refusing to add secret 'GITHUB_TOKEN' non-interactively. Re-run in a terminal.
-Refusing to sign in to 'github' with OAuth non-interactively. Re-run in a terminal.
+Refusing to add secret 'MY_SERVER_TOKEN' non-interactively. Re-run in a terminal.
+Refusing to sign in to 'atlassian' with OAuth non-interactively. Re-run in a terminal.
 ```
 
 That OAuth refusal, like the headless one above, comes before any URL is printed or browser opened.
@@ -145,7 +145,7 @@ It cannot be combined with flags that produce some other output or no single rep
 * the maintenance flags: `--sync-models`, `--build-tools`, `--init-memory`, `--init-instructions`, `--update`,
   `--completions`, `--tail-logs`, `--authenticate`, `--auth-mcp`, `--install`, `--install-builtins`,
   `--update-bundle`, `--uninstall`, `--mcp-add`, `--mcp-remove`, `--mcp-list`, `--mcp-get`, `--add-secret`,
-  `--get-secret`, `--update-secret`, `--delete-secret`.
+  `--get-secret`, `--update-secret`, `--delete-secret`, `--add-client`.
 
 The `coyote vault` and `coyote mcp` subcommands (for example `coyote mcp list`, the same as `--mcp-list`) have no
 `--json` option either. The `coyote runs` verbs print their own JSON with `--json`; see [Runs](Runs#for-scripts).

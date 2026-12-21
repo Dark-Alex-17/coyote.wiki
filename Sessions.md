@@ -102,6 +102,29 @@ will be available again when you continue that session. A session a [graph agent
 rendered system prompt in the session yaml (`chat_agent`, `chat_agent_variables`, `chat_agent_instructions`); see
 [Graph Agents > Sessions](Graph-Agents#handing-chat-turns-to-a-config-agent).
 
+## The sessions pop-up
+In the [TUI](TUI#pop-ups), `.session` on its own (or `Alt+O`, then `s`) opens the sessions pop-up. It lists your saved
+sessions with their [scope](#scope), the agent they belong to and how long ago they changed, grouped into `Today`,
+`This week` and `Older` (`s` sorts them by name instead, and back). A `+ Start a temporary session` row comes first,
+and the session you are in is marked. The details pane shows the session's file, scope, agent and age; for the session
+you are in, its messages, tokens, cost and role.
+
+![The sessions pop-up in the TUI](./images/sessions/tui-sessions-popup.gif)
+
+| Key     | Action                                                                 | Same as                                    |
+|---------|------------------------------------------------------------------------|--------------------------------------------|
+| `Enter` | Close the pop-up and open the session, or start a temporary one        | `.session <name>`, `.agent <agent> <name>` |
+| `n`     | Start a named session: type its name                                   | `.session <name>`                          |
+| `x`     | Exit the session you are in                                            | `.exit session`                            |
+| `D`     | Delete the session, after a dialog                                     |                                            |
+| `c`     | Put the highlighted row's line in the composer without running it      |                                            |
+| `s`     | Sort by name or by last change                                         |                                            |
+
+Inside a session, `Enter` and `n` are off until you leave it with `x`, and the session you are in can't be deleted. A
+global session hidden by a workspace session of the same name can't be opened from here. Opening, starting and
+exiting wait while a turn runs (`Wait for the reply to finish`); deleting a session only removes its file, so it
+works during a turn too.
+
 # Auto-Saved Sessions
 
 When `save_session` is set to `true` and you don't provide an explicit session name (i.e., you're in a temporary 
@@ -227,7 +250,7 @@ at runtime using the `.set` command or configured in the session's YAML file:
 | `top_p`                    | Global `top_p` value                    | Model top-p for this session.                                                                                                   |
 | `reasoning_effort`         | Global `reasoning_effort` value         | Reasoning effort level for models that support it (e.g. `low`, `medium`, `high`). Only valid when the active model declares `reasoning_levels`. |
 | `enabled_tools`            | Global `enabled_tools` value            | Tools enabled for this session. Accepts a comma-separated string (e.g. `fs_ls,fs_cat`) or `all`.                               |
-| `enabled_mcp_servers`      | Global `enabled_mcp_servers` value      | MCP servers enabled for this session. Accepts a comma-separated string (e.g. `github,slack`) or `all`.                         |
+| `enabled_mcp_servers`      | Global `enabled_mcp_servers` value      | MCP servers enabled for this session. Accepts a comma-separated string (e.g. `atlassian,slack`) or `all`.                         |
 | `mcp_server_additions`     | None                                    | Agent sessions only: MCP servers added with `.mcp enable` on top of the agent's `mcp_servers`, saved with the session. Accepts a YAML list or a comma-separated string. Under such an agent the servers that run are the agent's current `mcp_servers` plus this list; the session's `enabled_mcp_servers` is not used to pick them. See [Adding MCP Servers to an Agent at Runtime](MCP-Servers#adding-mcp-servers-to-an-agent-at-runtime). |
 | `mcp_tools`                | None (not inherited from the role)      | Per-server MCP tool whitelists for this session, set via `.set mcp_tools.<server> <patterns>` and persisted in the session YAML. The role's `mcp_tools` map is **not** copied into the session; it applies as its own layer. See [Restricting MCP Tools](MCP-Servers#restricting-mcp-tools-tool-whitelists). |
 | `auto_continue`            | Global `auto_continue` value            | Enable the [Todo System](TODO-System) auto-continuation for this session. Overrides global and role settings.                   |

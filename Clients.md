@@ -26,6 +26,127 @@ In addition to the settings detailed below, each client may have additional sett
 [example global configuration file](https://github.com/Dark-Alex-17/coyote/blob/main/config.example.yaml) to verify that your client has all the necessary fields
 defined.
 
+# Adding a client
+You don't have to edit `config.yaml` by hand to add another provider. `coyote --add-client` on the command line, or
+`.client add` in the REPL or TUI, runs the provider wizard for one new client and appends it to the `clients:` list
+in `config.yaml`. Comments and formatting elsewhere in the file are kept, and the previous file is saved as
+`config.yaml.bak`.
+
+```
+$ coyote --add-client
+API Provider (required): cohere
+Client Name (optional): cohere-work
+(the vault asks for the value of COHERE-WORK-API-KEY)
+Set `cohere-work:command-a-plus-05-2026` as the default model in config.yaml? Yes
+Added client 'cohere-work' to /home/user/.config/coyote/config.yaml.
+Default model set to cohere-work:command-a-plus-05-2026.
+Restart coyote for the change to take effect.
+```
+
+The new client is available after you restart Coyote; the running session keeps the clients it started with.
+
+## Client names
+The client name is optional. Leave it empty and the client is named after the provider. A name:
+
+* may only use letters, digits, `-` and `_`;
+* must not clash with an existing client. Names that differ only in letter case or in `-` versus `_` count as a clash
+  (e.g. `cohere-work` and `COHERE_WORK`), because they would map to the same vault keys;
+* must start with the provider for catalog-backed OpenAI-compatible providers such as `deepseek`, e.g.
+  `deepseek-work`, so the [model catalog](Model-Catalog) still applies to it.
+
+For the generic `openai-compatible` provider, the wizard asks for a required provider name instead, and spaces in it
+become `-`.
+
+If a name is refused, the wizard says why and asks again.
+
+## API keys in the vault
+API keys are stored in the [vault](Vault), never in `config.yaml`, and the client entry references them with
+`{{...}}` injection. The key is named after the client, so a second client of the same provider doesn't overwrite
+the first one's key:
+
+| Client                                     | Vault key             |
+|--------------------------------------------|-----------------------|
+| `cohere` named `cohere-work`               | `COHERE-WORK-API-KEY` |
+| `claude` named `claude-work`               | `CLAUDE_WORK_API_KEY` |
+| `openai-compatible` named `my-local`       | `MY_LOCAL_API_KEY`    |
+
+Clients left unnamed keep the usual names (e.g. `COHERE-API-KEY`, `CLAUDE_API_KEY`). This includes OpenAI-compatible
+providers, whose API key now goes to the vault too.
+
+If the vault already holds a secret with that name, the wizard offers to reuse it, or to go back and choose a
+different client name.
+
+## Default model
+After the client is set up, the wizard asks whether to make its model the default. Answer yes and the top-level
+`model:` in `config.yaml` is set to it as well.
+
+## When the file cannot be changed
+* Without a `config.yaml`, `coyote --add-client` runs the first-run setup instead. `.client add` tells you to run
+  `coyote --add-client`.
+* Adding a client is refused inside a [Docker Sandbox](Sandboxes); add it on the host, then re-create the sandbox.
+* Without a terminal, `coyote --add-client` refuses with
+  `Refusing to add a client non-interactively. Re-run in a terminal.`
+* A `config.yaml` that fails to load must be fixed before `coyote --add-client` can run.
+* If `config.yaml` cannot be edited safely, nothing is written. Coyote prints the client entry (and the `model:` line,
+  if you made it the default) for you to paste into the file yourself.
+
+# Removing a client
+`.client remove <name>` in the REPL or TUI takes a client's entry out of the `clients:` list in `config.yaml`. It
+asks first, and the answer defaults to no:
+
+```
+Remove client 'groq' from '/home/user/.config/coyote/config.yaml'?
+```
+
+If the default model, a role or an agent still uses the client, the question names them instead, for example
+`Client 'gemini' is used by the default model 'gemini:gemini-2.5-pro', role 'writer'. Remove it from '<path>' anyway?`.
+Change those after removing it. On a yes, Coyote prints:
+
+```
+Removed client 'groq' from '/home/user/.config/coyote/config.yaml'.
+Restart coyote for the change to take effect.
+```
+
+Only the client's entry is removed: comments and formatting elsewhere are kept, the previous file is saved as
+`config.yaml.bak`, and the client's API key stays in the [vault](Vault). The running session keeps the client until
+you restart. The `config.yaml.bak` backup still holds the removed entry, including any `api_key` written inline in
+`config.yaml`, so delete the backup if that matters.
+
+Nothing is written, and Coyote tells you why, when there is no client of that name (it lists the ones there are),
+when two clients share the name, when `config.yaml` can't be edited automatically, or when it would not load without
+the entry; remove the entry by hand in those cases. Removing a client is refused inside a
+[Docker Sandbox](Sandboxes); remove it on the host, then re-create the sandbox.
+
+`.client help` prints the usage of `.client add` and `.client remove`.
+
+# The Clients Pop-up
+In the [TUI](TUI#pop-ups), `.client` on its own (or `Alt+O`, then `c`) opens the clients pop-up. It lists every
+client in `config.yaml` with its provider, how it signs in (`API key`, `OAuth`, `cloud` or `none`), its state (such
+as `key set`, `signed in` or `needs sign-in`) and how many models it offers. The footer names the current model's
+client. The details pane shows the client's models.
+
+![The clients pop-up and its add form in the TUI](./images/clients/tui-clients-popup.gif)
+
+| Key | Action                                                                     | Same as                    |
+|-----|----------------------------------------------------------------------------|----------------------------|
+| `a` | Sign in, for an OAuth client; opens the [Sign in pop-up](#the-sign-in-pop-up) | `.authenticate <name>`  |
+| `m` | Show its models, in the models pop-up filtered to this client              |                            |
+| `n` | Add a client, in the [client add form](#adding-a-client-in-the-tui)        | `.client add`              |
+| `D` | Remove the client, after a dialog                                          | `.client remove <name>`    |
+| `c` | Put `.authenticate <name>` in the composer without running it              |                            |
+
+The remove dialog, `Remove client '<name>'?`, lists what still uses the client, says how many models leave the model
+list and that a backup is kept, and starts on `Keep it`. Removing and adding only change `config.yaml`, so they work
+during a turn too; signing in waits for the turn to end (see [Pop-ups > During a turn](TUI#during-a-turn)). Restart
+Coyote for a change to take effect.
+
+## Adding a client in the TUI
+`n` in the clients pop-up opens the client add form, which runs the same wizard as `.client add`. First pick the
+provider: type to filter the list and press `Enter`. Then the form asks the provider's questions one at a time, each
+as a field (secrets are masked); `Enter` answers and `Esc` cancels. When it is done, the form says
+`Saved to <config> (with a backup). Restart coyote for the change to take effect.` and the `Client added` dialog
+names the client. `Enter` takes you back to the clients pop-up.
+
 # Client Configuration
 Each client in Coyote has the same configuration settings available to them, with only special authentication fields added
 for specific clients as necessary. They are each placed under the `clients` array in your global configuration file:
@@ -505,6 +626,36 @@ coyote -m my-claude-oauth:claude-sonnet-4-20250514 "Hello!"
 
 > **Note:** You can have multiple clients for the same provider. For example: you can have one with an API key and 
 > another with OAuth. Use the `name` field to distinguish them.
+
+### The Sign in pop-up
+
+In the [TUI](TUI#pop-ups), every sign-in opens the `Sign in to '<client>'` pop-up: `.authenticate`, `.mcp auth`, `a`
+in the [clients pop-up](#the-clients-pop-up) and `a` in the
+[MCP servers pop-up](MCP-Servers#the-mcp-servers-pop-up). Coyote opens the sign-in page in your browser, and the
+pop-up shows the link in case it didn't. What happens next depends on the provider:
+
+![The Sign in pop-up in the TUI](./images/clients/tui-sign-in-popup.png)
+
+* **Coyote listens for the redirect.** The pop-up waits, showing for how long, until the browser sends you back to
+  Coyote. If that can't work (another machine, a blocked port), press `p` and paste the callback URL instead.
+* **You paste a code.** After you approve, the page shows a code. Paste it into the `Code or URL` field (the code,
+  `code#state` or the whole callback URL) and press `Enter`. `Esc` leaves the field so that `y` and `o` work.
+* **You approve on another device.** The pop-up shows a code to enter on the page and waits for you to approve.
+
+| Key      | Action                                     |
+|----------|--------------------------------------------|
+| `Enter`  | Sign in with the pasted code               |
+| `y`      | Copy the sign-in link                      |
+| `o`      | Open the link in the browser again         |
+| `p`      | Paste the code instead of waiting          |
+| `Ctrl+C` | Cancel the sign-in                         |
+
+Cancelling, or closing the pop-up while it waits, ends the sign-in with `Sign-in cancelled. Nothing was saved.`
+Inside a [Docker Sandbox](Sandboxes) the browser can't reach Coyote's listener, so the pop-up asks you to paste the
+URL of the error page the browser lands on.
+
+> **Windows:** a terminal paste does not reach the pop-up's field on Windows. Type the code or the callback URL, or
+> use a provider whose sign-in lets Coyote's listener receive the redirect.
 
 ### OpenAI OAuth Note
 

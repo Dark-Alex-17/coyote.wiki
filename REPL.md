@@ -217,6 +217,11 @@ Coyote prepares every image before sending it:
 All REPL commands begin with a `.` to indicate that they're not part of a prompt. The following list details the 
 commands available in Coyote:
 
+`help` as the only argument of `.mcp`, `.tool`, `.skill`, `.vault`, `.client`, `.model`, `.role`, `.rag`, `.session`
+or `.agent` prints that command's usage, for example `.session help`. A role, session, RAG, agent, model or skill
+named `help` wins: the command uses it instead. In the [TUI](TUI#pop-ups), these commands on their own open a
+pop-up for their area.
+
 ## `.model` - Change the current LLM
 When browsing models in the REPL, use the following legend to understand the purpose of each column in the model table:
 ```
@@ -239,6 +244,35 @@ In the REPL:
 ![model](./images/repl/model.gif)
 
 For more information about how to add models to Coyote, refer to the [clients documentation](Clients).
+To add a provider without leaving Coyote, use [`.client add`](#client-add---add-a-model-provider-client).
+
+### The models pop-up
+In the [TUI](TUI#pop-ups), `.model` or `.models` on its own (or `Alt+O`, then `o`) opens the models pop-up. It lists
+every chat model grouped by client, with `(needs sign-in)` after a client you have not signed in to yet. The columns
+are the context window, the maximum output, the input and output prices per million tokens, the capability icons and
+the reasoning levels; on a terminal narrower than 100 columns the prices and reasoning levels are left out. The
+current model is marked, and the footer says which context a switch applies to.
+
+![The models pop-up in the TUI](./images/models/tui-models-popup.gif)
+
+`Enter` closes the pop-up and switches to the highlighted model with `.model <id>`; during a turn it says
+`Wait for the reply to finish` instead. `c` puts `.model <id>` in the composer without running it. The
+[clients pop-up](Clients#the-clients-pop-up) opens this pop-up filtered to one client (`m`).
+
+`.model help` prints `Usage: .model <name> (add a provider with .client add)`, unless a model is named `help`.
+
+## `.client add` - Add a model provider client
+The `.client add` command runs the provider wizard for one new client and appends it to the `clients:` list in
+`config.yaml`, the same as `coyote --add-client`. The current session keeps the clients it started with; restart
+Coyote to use the new one.
+
+For more information about client names, where the API key is stored and what happens when `config.yaml` cannot be
+edited, refer to the [clients documentation](Clients#adding-a-client).
+
+## `.client remove` - Remove a model provider client
+`.client remove <name>` takes the client out of the `clients:` list in `config.yaml`, after asking, and keeps a
+backup of the file. Restart Coyote for the change to take effect. See
+[Removing a client](Clients#removing-a-client) for what it checks first.
 
 ## `.role` - Role management
 Coyote offers the following commands to manage your roles:
@@ -286,7 +320,7 @@ result as your chat input:
 For example:
 
 ```
-.prompt github summarize_pr repo=coyote number=42
+.prompt my-server summarize_ticket key=PROJ-42
 ```
 
 * **Arguments are named**, matching the prompt's declared argument names (MCP prompt arguments have no positional
@@ -647,8 +681,8 @@ The following settings can be adjusted at runtime:
 | `top_p`                    | float   | Model top-p parameter                                                                                                                                                       |
 | `reasoning_effort`         | string  | Reasoning effort level for models that support it (e.g. `low`, `medium`, `high`); supported levels vary by model; `null` to reset to the model's default                    |
 | `enabled_tools`            | string  | Comma-separated list of enabled tools (e.g. `fs_ls,fs_cat` or `all`); the saved YAML config also accepts a list form                                                        |
-| `enabled_mcp_servers`      | string  | Comma-separated list of enabled MCP servers (e.g. `github,slack` or `all`); the saved YAML config also accepts a list form                                                  |
-| `mcp_tools.<server>`       | string  | Per-server MCP [tool whitelist](MCP-Servers#restricting-mcp-tools-tool-whitelists) patterns, comma-separated (e.g. `.set mcp_tools.github get_*,list_*`); `null` removes that server's entry, and bare `.set mcp_tools null` clears the current layer's whole map |
+| `enabled_mcp_servers`      | string  | Comma-separated list of enabled MCP servers (e.g. `atlassian,slack` or `all`); the saved YAML config also accepts a list form                                                  |
+| `mcp_tools.<server>`       | string  | Per-server MCP [tool whitelist](MCP-Servers#restricting-mcp-tools-tool-whitelists) patterns, comma-separated (e.g. `.set mcp_tools.atlassian get*,search*`); `null` removes that server's entry, and bare `.set mcp_tools null` clears the current layer's whole map |
 | `enabled_skills`           | string  | Comma-separated list of enabled [skills](Skills) (e.g. `git-master,ai-slop-remover`); `null` clears the override                                                            |
 | `enabled_macros`           | string  | Comma-separated list of enabled [macros](Macros) at the global level (e.g. `standup,review-work`); `null` clears the list, re-enabling all macros                            |
 | `save_session`             | boolean | Whether to auto-save sessions                                                                                                                                               |

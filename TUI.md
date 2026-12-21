@@ -45,10 +45,11 @@ From top to bottom, the screen has five parts:
 * **Status row.** While a turn runs, a spinner and what Coyote is doing: `Working . <time> . <tool>` while a tool
   runs, `Thinking for <time>` while the model reasons, and `Esc to interrupt`. Times here, on rows and in the
   transcript view count whole seconds: `42s`, `1m 3s`, `2h 36m 5s`. Between turns the row lists the keys for the
-  panels, `? = keys  Alt+T = tasks  Alt+S = threads  Alt+R = runs  Alt+X = todo`, and with text in the composer
-  (where `?` just types a question mark) it leaves out the first one:
-  `Alt+T = tasks  Alt+S = threads  Alt+R = runs  Alt+X = todo`. On a narrow terminal the panel keys drop off whole
-  from the right. While Coyote shuts down it reads `Leaving...`.
+  panels, `? = keys  Alt+T = tasks  Alt+S = threads  Alt+R = runs  Alt+X = todo  Alt+O = manage`, and with text in
+  the composer (where `?` just types a question mark) it leaves out the first one:
+  `Alt+T = tasks  Alt+S = threads  Alt+R = runs  Alt+X = todo  Alt+O = manage`. On a narrow terminal the panel keys
+  drop off whole from the right, so 80 columns leave out `Alt+O = manage` while `? = keys` is listed. After `Alt+O`
+  it lists the letter of each [pop-up](#pop-ups) instead. While Coyote shuts down it reads `Leaving...`.
 * **Composer.** The box you type in. A band above it shows whatever is open: your [queued lines](#queued-input), the
   [command palette](#command-palette), [history search](#history-search) or the [rewind](#rewind) picker. When a tool
   or an agent asks you something, the [question](#prompt-modal) takes the composer's place until you answer it.
@@ -129,6 +130,10 @@ The first column of the table says when a key applies:
 * **Key help** and **Todo pop-up:** that pop-up is open.
 * **Notifications** and **Opened notification:** the [notifications](#notifications) list is open, or one
   notification is open from it.
+* **Leader:** the key right after `Alt+O`, which picks a [pop-up](#pop-ups).
+* **Pop-ups:** one of the [pop-ups](#pop-ups) is open, or a form, dialog or the Sign in pop-up over it. One row covers
+  every pop-up, so where a key does something different in each, the row names the pop-up in brackets. A pop-up only
+  offers the keys that act on what is highlighted; its details pane lists them.
 * **Runs screen:** the [runs screen](#runs-screen) is open.
 
 While a pop-up or the transcript view is open, only its own keys and the Anywhere keys work.
@@ -199,12 +204,14 @@ Keyboard), and in iTerm2 set Left Option to "Esc+" (Settings, Profiles, Keys).
 | Composer      | `Alt+S`                           | Open the thread picker over the main screen                                                                    |
 | Composer      | `Alt+R`                           | Show or hide the [runs screen](#runs-screen)                                                                   |
 | Composer      | `Alt+X`                           | Open the todo list in a pop-up; a click on the todo panel's title does the same                                |
+| Composer      | `Alt+O`                           | Open a [pop-up](#pop-ups): its letter next, or `Alt+O` again for the one opened last                           |
 | Composer      | `?`                               | Open the key help, on an empty composer with no popup open (Vim mode too)                                      |
 | Popup         | `Up`, `Shift+Tab`                 | Move the highlight up                                                                                          |
 | Popup         | `Down`, `Tab`                     | Move the highlight down                                                                                        |
 | Popup         | `Enter`                           | Take the highlighted row                                                                                       |
 | Popup         | `Backspace`                       | Delete the last character of the history search filter                                                        |
 | Popup         | `Esc`, `Ctrl+C`, `Ctrl+D`         | Close it                                                                                                       |
+| Popup         | `Alt+O`                           | Open a [pop-up](#pop-ups), from the command palette: its letter next, or `Alt+O` again for the one opened last |
 | Roster        | `Up`, `k`, `Shift+Tab`            | Move the highlight up                                                                                          |
 | Roster        | `Down`, `j`, `Tab`                | Move the highlight down                                                                                        |
 | Roster        | `Ctrl+D`, `Ctrl+U`                | Move the highlight half a page down or up                                                                      |
@@ -300,6 +307,49 @@ Keyboard), and in iTerm2 set Left Option to "Esc+" (Settings, Profiles, Keys).
 | Key help      | `PageUp`                          | Scroll up a page                                                                                               |
 | Key help      | `Ctrl+D`, `Ctrl+U`                | Scroll half a page down or up                                                                                  |
 | Key help      | `?`, `q`, `Alt+Q`, `Esc`, `Ctrl+C` | Close the key help                                                                                            |
+| Leader        | `a`                               | Open the Agents pop-up                                                                                         |
+| Leader        | `s`                               | Open the Sessions pop-up                                                                                       |
+| Leader        | `o`                               | Open the Models pop-up                                                                                         |
+| Leader        | `r`                               | Open the Roles pop-up                                                                                          |
+| Leader        | `g`                               | Open the RAGs pop-up                                                                                           |
+| Leader        | `t`                               | Open the Tools pop-up                                                                                          |
+| Leader        | `k`                               | Open the Skills pop-up                                                                                         |
+| Leader        | `m`                               | Open the MCP servers pop-up                                                                                    |
+| Leader        | `v`                               | Open the Vault pop-up                                                                                          |
+| Leader        | `c`                               | Open the Clients pop-up                                                                                        |
+| Leader        | `Alt+O`                           | Open the pop-up opened last                                                                                    |
+| Leader        | `Esc`                             | Cancel; any other key cancels too                                                                              |
+| Pop-ups       | `j`, `k`, `Up`, `Down`            | Move the highlight, or scroll the details; in a dialog, choose; in a filter or field, `j` and `k` are typed    |
+| Pop-ups       | `PageUp`, `PageDown`              | Move the highlight or scroll the details a page                                                                |
+| Pop-ups       | `Left`, `Right`                   | Go back to the list, or into the details; in a form, change the choice in a select field                       |
+| Pop-ups       | `Tab`, `Shift+Tab`                | Go to the next or previous pane or field                                                                       |
+| Pop-ups       | `Enter`                           | Open the highlighted row, or run the highlighted action: use the model, role or RAG (Models, Roles, RAGs), open the session (Sessions), start the agent (Agents), load or unload the skill (Skills); in a dialog, confirm the choice or resume the saved session; sign in with the pasted code (Sign in) |
+| Pop-ups       | `Space`                           | Turn the highlighted row on or off, where it has a switch: the tool (Tools), the skill (Skills)                |
+| Pop-ups       | `/`                               | Filter the list                                                                                                |
+| Pop-ups       | `c`                               | Put the highlighted action's command in the composer, without running it                                      |
+| Pop-ups       | `r`                               | Load a pop-up that failed to load again; reveal or hide the secret (Vault)                                     |
+| Pop-ups       | `?`                               | Show the key help, outside a filter or field                                                                   |
+| Pop-ups       | `Esc`                             | Clear the filter or leave the field, or else close the pop-up; cancel a form; back out of a dialog without choosing |
+| Pop-ups       | `q`, `Alt+Q`                      | Close the pop-up; in a filter or field, `q` is typed                                                           |
+| Pop-ups       | `Ctrl+C`                          | Close the pop-up; cancel the sign-in (Sign in)                                                                 |
+| Pop-ups       | `Ctrl+S`                          | Save the form, or start the agent from its variables                                                           |
+| Pop-ups       | `Delete`                          | Remove the item under the cursor from a list field of a form                                                   |
+| Pop-ups       | `e`                               | Enable the server (MCP servers); edit the skill in your editor (Skills); edit the RAG's documents (RAGs)       |
+| Pop-ups       | `d`                               | Disable the server (MCP servers)                                                                               |
+| Pop-ups       | `a`                               | Sign in (MCP servers, Clients); put `.rag attach` in the composer (RAGs)                                       |
+| Pop-ups       | `n`                               | Add a server, secret or client (MCP servers, Vault, Clients); make a skill, role or RAG (Skills, Roles, RAGs); start a named session (Sessions) |
+| Pop-ups       | `E`                               | Edit `mcp.json` (MCP servers) or the running agent's config (Agents)                                           |
+| Pop-ups       | `v`                               | Add the vault secret the server is missing (MCP servers)                                                       |
+| Pop-ups       | `D`                               | Delete or remove the highlighted item (Skills, Vault, Clients, Roles, Sessions)                                |
+| Pop-ups       | `u`                               | Update the secret (Vault)                                                                                      |
+| Pop-ups       | `m`                               | Show the client's models (Clients)                                                                             |
+| Pop-ups       | `x`                               | Exit the session (Roles, Sessions), stop using the RAG (RAGs) or exit the running agent (Agents)               |
+| Pop-ups       | `R`                               | Rebuild the RAG (RAGs)                                                                                         |
+| Pop-ups       | `s`                               | Show the sources of the last answer (RAGs); sort by name or by last change (Sessions)                          |
+| Pop-ups       | `i`                               | Show the RAG's or the running agent's info (RAGs, Agents)                                                      |
+| Pop-ups       | `y`                               | Copy the sign-in link (Sign in)                                                                                |
+| Pop-ups       | `o`                               | Open the sign-in link in the browser again (Sign in)                                                           |
+| Pop-ups       | `p`                               | Paste the code or callback URL instead of waiting for the browser (Sign in)                                    |
 
 `Shift+Enter` needs a terminal that tells Coyote Shift was held. If yours sends a plain Enter, use `Alt+Enter` or
 `Ctrl+J` for a line break.
@@ -339,6 +389,10 @@ colors when you don't. The marks themselves (backticks, `**`, `#`, `-`) stay whe
 what you see is exactly what is sent and the cursor moves over them as usual. A line that starts with a command keeps
 the command colors, and an image placeholder keeps its blue. Turning off `highlight` does not turn this off; set
 `tui_composer_markdown: false` to do that. Under `NO_COLOR` it is off too.
+
+A line you send keeps the same markdown colors in the transcript, marks and all, so your prompt reads there as it did
+while you typed it. That is always on: `tui_composer_markdown` only changes the composer, and only `NO_COLOR` leaves
+sent lines plain.
 
 Images attach as they do in the [REPL](REPL#pasting-images). `Ctrl+V` or `Alt+V` puts an `[Image #N]` placeholder at
 the cursor for each image on the clipboard, and the image is sent where its placeholder stands. A dragged or pasted
@@ -411,6 +465,9 @@ Commands typed during a turn don't all wait. Each one does one of three things:
 Anything not in the table, such as a macro or a `!` shell line, is queued. With no turn running, every command runs
 straight away, as usual.
 
+A bare command that opens a [pop-up](#pop-ups), such as `.session` on its own, is not held: the pop-up opens straight
+away, even during a turn. What its actions may do while the turn runs is under [Pop-ups](#during-a-turn).
+
 | Command              | Class     | Why it is queued                               |
 |----------------------|-----------|------------------------------------------------|
 | `.help`              | At once   |                                                |
@@ -455,6 +512,7 @@ straight away, as usual.
 | `.set command_prefix` | Queued   | changes how lines are read                     |
 | `.reasoning`         | Next turn |                                                |
 | `.authenticate`      | Queued    | asks questions while it runs                   |
+| `.mcp add`           | Queued    | asks questions while it runs                   |
 | `.mcp auth`          | Queued    | asks questions while it runs                   |
 | `.mcp enable`        | Queued    | changes the tools the model is offered         |
 | `.mcp disable`       | Queued    | changes the tools the model is offered         |
@@ -525,6 +583,7 @@ straight away, as usual.
 | `.vault list`        | Queued    | asks questions while it runs                   |
 | `.client`            | Queued    | asks questions while it runs                   |
 | `.client add`        | Queued    | asks questions while it runs                   |
+| `.client remove`     | Queued    | asks questions while it runs                   |
 | `.install`           | Queued    | asks questions while it runs                   |
 | `.uninstall`         | Queued    | asks questions while it runs                   |
 | `.update`            | Queued    | asks questions while it runs                   |
@@ -772,6 +831,99 @@ Interrupting a turn in the TUI never cancels the agents and jobs it started, wit
 running and stay in the tasks pop-up, where `x` cancels each one. This is different from the
 [REPL](Sessions#interrupting-a-turn-with-background-work), where interrupting a turn with no session cancels them.
 
+# Pop-ups
+
+A pop-up lists everything in one area of Coyote, such as your sessions or your MCP servers, and lets you act on it
+without typing the commands yourself. Each one shows a list on the left and, on the right, the details of the
+highlighted row with the actions you can take on it, each with its key and the command it runs. On a narrow terminal
+the details open in the list's place. Every action runs the same command you could type, so the REPL commands and
+the pop-ups always agree.
+
+| Pop-up      | Command               | `Alt+O` then | What it covers                                     |
+|-------------|-----------------------|--------------|----------------------------------------------------|
+| Agents      | `.agent`              | `a`          | [Starting an agent](Agents#the-agents-pop-up)      |
+| Sessions    | `.session`            | `s`          | [Saved sessions](Sessions#the-sessions-pop-up)     |
+| Models      | `.model` or `.models` | `o`          | [Switching models](REPL#the-models-pop-up)         |
+| Roles       | `.role`               | `r`          | [Roles](Roles#the-roles-pop-up)                    |
+| RAGs        | `.rag`                | `g`          | [RAGs](RAG#the-rags-pop-up)                        |
+| Tools       | `.tool`               | `t`          | [Turning tools on and off](Tools#the-tools-pop-up) |
+| Skills      | `.skill`              | `k`          | [Skills](Skills#the-skills-pop-up)                 |
+| MCP servers | `.mcp`                | `m`          | [MCP servers](MCP-Servers#the-mcp-servers-pop-up)  |
+| Vault       | `.vault`              | `v`          | [Vault secrets](Vault#the-vault-pop-up)            |
+| Clients     | `.client`             | `c`          | [Model providers](Clients#the-clients-pop-up)      |
+
+The [Sign in pop-up](Clients#the-sign-in-pop-up) is not on the list: it opens by itself whenever a sign-in starts.
+
+## Opening a pop-up
+
+* **Bare command.** Send one of the commands above with nothing after it and its pop-up opens in place of running
+  the command. Under `command_prefix: slash` they are `/agent`, `/session` and so on. With anything after it, such as
+  `.session parser-fix`, the command runs as it does in the REPL. An enabled macro of the same name wins over the
+  pop-up. The line goes into this run's input history only, not the history file the REPL shares.
+* **`Alt+O`.** Press `Alt+O`, then the pop-up's letter. The status row lists the letters while Coyote waits for it.
+  A capital letter works too. `Alt+O` twice opens the pop-up you opened last (nothing, if you have not opened one
+  yet). `Esc`, or any other key, cancels. `Alt+O` works from the composer, also while the command palette is open,
+  but not while a question, a pop-up or another overlay is up.
+
+Each pop-up's title shows both ways to open it, for example `/mcp · Alt+O m`.
+
+![Opening pop-ups with Alt+O in the TUI](./images/tui/popup-leader.gif)
+
+## Keys in a pop-up
+
+These keys work in every pop-up; the [keys table](#keys) lists them all under Pop-ups, and `?` shows them in the key
+help. The bottom border and the status row list the keys that matter at the moment.
+
+* `Up` and `Down` move the highlight, and `PageUp` and `PageDown` move it a page. `Right` (or `Enter` on a row
+  that has more to show) goes into the details, where the same keys scroll; `Left` goes back to the list. `Tab` and
+  `Shift+Tab` move between panes.
+* `/` filters the list as you type. `Esc` clears the filter.
+* `Enter` runs the highlighted action, and `Space` turns a row with a switch on or off.
+* `c` puts the highlighted action's command in the composer without running it, so you can change it first. Pop-ups
+  that have no such command ignore it.
+* `Esc` leaves a field or a filter, and otherwise closes the pop-up. `q`, `Alt+Q` and `Ctrl+C` close it too (in a
+  field, `q` is just typed).
+
+An action that cannot run says why next to it in the details, for example `sign in: stdio servers don't use OAuth`.
+When an action finishes, its result or its error shows at the top of the details pane. A question an action asks,
+such as whether to overwrite something, opens over the pop-up: `Up` and `Down` choose, `Enter` answers and `Esc`
+cancels.
+
+**Forms** (adding a client, an MCP server, a secret, an agent's variables): `Tab` and `Shift+Tab` move between
+fields, `Left` and `Right` change a field that offers choices, `Delete` removes the item under the cursor from a field
+that holds a list, `Ctrl+S` saves (or starts the agent), and `Esc` cancels. A field marked `*` is required.
+
+**Dialogs** (confirming a delete, choosing a session): `Up` and `Down` choose, `Enter` confirms and `Esc` backs out
+without choosing. There are no `y` and `n` keys, and a dialog that deletes something starts on `Keep it`.
+
+## During a turn
+
+You can open a pop-up and look around while a turn runs. What its actions do depends on what they touch:
+
+* **Actions that only change files run straight away**, next to the turn: adding, updating and deleting vault
+  secrets, adding or removing a client, adding an MCP server, and deleting a session, role or skill. Only one pop-up
+  action runs at a time; while one runs, another says `Another action is running`.
+* **Actions that change the live conversation wait.** Using a model, role, RAG or session, starting or leaving an
+  agent, loading a skill, turning a tool or server on or off, signing in, rebuilding a RAG and opening a file in your
+  editor all say `Wait for the reply to finish` until the turn ends. The pop-up stays open, so you can try again
+  then.
+
+Picking an item (a model, session, role, RAG or agent) closes the pop-up and runs its command, exactly as if you had
+typed it, so it shows in the transcript.
+
+## When a pop-up cannot load
+
+If what a pop-up lists cannot be read, it shows `Cannot load the <what>: <error>` in its place, for example
+`Cannot load the MCP servers: cannot read mcp.json: permission denied (os error 13)`. Only two keys work then: `r`
+tries again and `Esc` closes it.
+
+## Command help
+
+`help` as the only argument of an area's command prints that command's usage instead of acting:
+`.mcp help`, `.tool help`, `.skill help`, `.vault help`, `.client help`, `.model help`, `.role help`, `.rag help`,
+`.session help` and `.agent help`. If you have a role, session, RAG, agent, model or skill named `help`, the command
+uses it instead. This works in the REPL too.
+
 # Notifications
 
 Things that happen while you work, such as a [mesh](Mesh) message, a contact or file request from another session,
@@ -836,10 +988,11 @@ on the whole screen. On a narrow terminal the panes become tabs, and `Tab` moves
   the screen, so you can edit it or keep it for a script. Nothing runs until you press `Enter`.
 * **Filter.** `/` filters the runs by label, prompt or agent, in any case.
 * **Submit box.** `n` opens a one-line box labelled `.runs submit`, already filled with the selected group and your
-  current agent and model. Type the rest exactly as you would after `.runs submit`, flags and prompt; pasting a line
-  that starts with `.runs submit` or `coyote --run` drops that start. `Tab` completes, and `Ctrl+E` edits the text in
-  your editor. `Enter` queues the run, closes the box and highlights the queued run; a mistake shows under the box and
-  keeps your text. `Esc` cancels.
+  current agent and model. Type the rest exactly as you would after `.runs submit`: submit options such as `--group`
+  and `--label` first, then the command's flags and prompt. Pasting a line that starts with `.runs submit`,
+  `coyote runs submit` or `coyote --run` drops that start. `Tab` completes, and `Ctrl+E` edits the text in your editor.
+  `Enter` queues the run, closes the box and highlights the queued run; a mistake shows under the box and keeps your
+  text. `Esc` cancels.
 
 Every other `.runs` command prints its output in the transcript, as in the REPL, followed by
 `Alt+R opens the runs screen.` See [Runs](Runs) for the commands.
@@ -902,7 +1055,7 @@ it up again, `Session saved: <name> (resume: coyote -s <name>)` (with `-a <agent
 | `tui_chart_height`      | `12`    | Rows a `` ```chart `` block takes, from 6 to 30; a chart's own `height` overrides it |
 | `tui_chart_hint`        | `false` | When `true`, the TUI tells the model in your conversation that it can draw charts with a `` ```chart `` block |
 | `tui_command_hints`     | `true`  | Ends a command's output with a dim tip naming the key for the screen that does the same job (see [Command hints](#command-hints)); never sent to the model |
-| `tui_composer_markdown` | `true`  | Colors the markdown in your draft as you type it; the marks stay visible, just dimmed (see [Composer](#composer)) |
+| `tui_composer_markdown` | `true`  | Colors the markdown in your draft as you type it; the marks stay visible, just dimmed (see [Composer](#composer)). Sent lines in the transcript are colored either way |
 
 `tui_chart_height`, `tui_chart_hint`, `tui_command_hints` and `tui_composer_markdown` can also be set with the
 `COYOTE_TUI_CHART_HEIGHT`, `COYOTE_TUI_CHART_HINT`, `COYOTE_TUI_COMMAND_HINTS` and `COYOTE_TUI_COMPOSER_MARKDOWN`
@@ -923,7 +1076,12 @@ but keeps bold, dim and underline, and nothing on screen relies on color alone: 
 
 # Windows
 
-The TUI works the same on Windows, except that `Ctrl+Z` does nothing: suspending is a Unix feature.
+The TUI works the same on Windows, with two exceptions:
+
+* `Ctrl+Z` does nothing: suspending is a Unix feature.
+* A terminal paste does not reach the fields of a [pop-up](#pop-ups), because the terminal does not mark it as a
+  paste there. Type the value instead. For a sign-in, type the code or the callback URL, or let Coyote's listener
+  receive the browser's redirect (see [the Sign in pop-up](Clients#the-sign-in-pop-up)).
 
 # Limits
 

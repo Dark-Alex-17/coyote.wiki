@@ -37,7 +37,7 @@ model: openai:gpt-4o
 temperature: 0.2
 top_p: 0
 enabled_tools: fs_ls,fs_cat
-enabled_mcp_servers: github
+enabled_mcp_servers: atlassian
 ---
 <!-- This is the instructions -->
 You are an expert resume builder.
@@ -75,12 +75,12 @@ The following table lists the available configuration settings and their default
 | `continuation_prompt`      | Global setting for `continuation_prompt`                       | Custom prompt used when auto-continuing                                                                       |
 | `prompt`                   | `null`                                                         | See [Prompt Types](#prompt-types) for detailed usage                                                          | 
 
-**Example: A role restricted to read-only GitHub access**
+**Example: A role restricted to read-only Atlassian access**
 ```markdown
 ---
-enabled_mcp_servers: github
+enabled_mcp_servers: atlassian
 mcp_tools:
-  github: get_*,list_*,search_*   # a YAML list works too
+  atlassian: get*,search*,lookup*   # a YAML list works too
 ---
 ```
 
@@ -114,12 +114,12 @@ enabled_tools: fs_ls,fs_cat,fs_mkdir,fs_patch,fs_write
 ---
 ```
 
-**Example: Role that enables the GitHub MCP server with the ollama:deepseek-r1 model**
-`roles/github.md`
+**Example: Role that enables the Atlassian MCP server with the ollama:deepseek-r1 model**
+`roles/atlassian.md`
 ```markdown
 ---
 model: ollama:deepseek-r1
-enabled_mcp_servers: github
+enabled_mcp_servers: atlassian
 ---
 ```
 
@@ -259,6 +259,25 @@ messages for the model:
 ]
 ```
 
+# The Roles Pop-up
+In the [TUI](TUI#pop-ups), `.role` on its own (or `Alt+O`, then `r`) opens the roles pop-up. It lists your roles
+(`Yours`) and the [built-in roles](#built-in-roles), with each role's model and the start of its prompt. The details
+pane shows the role's file, its model, temperature and tools, and its prompt.
+
+![The roles pop-up in the TUI](./images/roles/tui-roles-popup.gif)
+
+| Key     | Action                                                                     | Same as          |
+|---------|----------------------------------------------------------------------------|------------------|
+| `Enter` | Close the pop-up and switch to the role                                    | `.role <name>`   |
+| `n`     | Make a role: type its name, then it opens in your editor                   | `.role <name>`   |
+| `D`     | Delete one of your roles, after a dialog (built-in roles can't be deleted) |                  |
+| `x`     | Exit the session you are in                                                | `.exit session`  |
+| `c`     | Put `.role <name>` in the composer without running it                      |                  |
+
+Roles can't change inside a session or an agent, so there `Enter` and `n` are off and the details pane says why; in a
+session, `x` leaves it first. Switching, making a role and exiting the session wait while a turn runs
+(`Wait for the reply to finish`); deleting a role only removes its file, so it works during a turn too.
+
 # Built-In Roles
 Coyote comes packaged with some useful built-in roles. These are also good examples if you're looking for more examples on
 how to make your own roles, so be sure to check out the [built-in role definitions](https://github.com/Dark-Alex-17/coyote/blob/main/assets/roles) if you're looking 
@@ -271,7 +290,6 @@ for more examples.
 * `diagnose`: Autonomously diagnoses and fixes technical issues (services, networking, containers, OS) by running diagnostic commands itself
 * `explain-shell`: Explains shell commands
 * `functions`: Enable all globally-visible functions
-* `github`: Interact with GitHub using natural language
 * `mcp-servers`: Enables all MCP servers
 * `repo-analyzer`: Ask questions about the code repository in the current working directory
 * `shell`: Convert natural language into shell commands (used by `coyote -e`)
