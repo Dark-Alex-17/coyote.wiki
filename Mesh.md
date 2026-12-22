@@ -470,6 +470,9 @@ question under `.mesh envoy questions`, you see `` <who> asks: <text>; answer wi
 immediate; otherwise the run is held up to that many seconds (never past the 120 s ceiling) for your `.mesh envoy answer`.
 Escalations reach you only through the REPL, as that idle line, `.mesh envoy questions` and `.mesh envoy answer`; a headless or ACP
 session has no way to see or answer them.
+
+![A peer's question escalated by the envoy, then listed by .mesh envoy questions](./images/mesh/envoy-question.gif)
+
 In the [full-screen UI](TUI#notifications) an escalation arrives as an `Envoy needs you` notification, marked as
 needing you; opening it and pressing `c` puts its `.mesh envoy answer` command in the composer.
 An escalated question you never answer expires after 7 days; the node then prints one `[mesh:message]` line saying it
