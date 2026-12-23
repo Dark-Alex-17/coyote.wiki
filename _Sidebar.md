@@ -122,4 +122,5 @@
   - [Deployment](Mesh-Deployment)
   - [Containers](Mesh-Containers)
   - [Platform Support](Mesh-Platform-Support)
+  - [Glossary](Mesh-Glossary)
 - [Themes](Themes)
