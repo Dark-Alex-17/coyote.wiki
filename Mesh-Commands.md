@@ -1172,6 +1172,8 @@ Its help adds: It is saved with the session and beats mesh.steering.autonomous_t
 session with no setting of its own follows `mesh.steering.autonomous_turns`, which is `false` unless you changed it.
 Setting the value a session already holds prints `Autonomous turns are on in this session already. Nothing was changed.`
 (or `off`), and a REPL that runs no session gives the same refusal as `.mesh steering on`.
+With autonomous turns on, a steer still starts a turn only at an empty prompt, never over a line you have started
+typing; [Mesh](Mesh#steering) says how the REPL and the full-screen UI each decide.
 
 TAB offers: `on` and `off`.
 
