@@ -638,13 +638,14 @@ this one when every one of these holds:
 
 - `mesh.steering.enabled` is true;
 - this session has not refused steering with `.mesh steering off`;
-- the sending session's address is not kept out with `.mesh steering exclude`;
+- the session address it was sent from is not kept out with `.mesh steering exclude`;
 - you trust the sending session, on its own or through its user;
 - its user holds a steering grant;
 - this session is an interactive one whose model can call tools and has the `mesh__*` tools;
 - the user has steers left within the grant's hourly bound. Past it the proposal is escalated to you as a plain
   question, with the line
-  `<who> (user <user8>) has used its <N> steers per 3600 seconds, so its proposal was escalated as a plain question`.
+  `<who> (user <user8>) has used its <N> steers per 3600 seconds, so its proposal was escalated as a plain question`,
+  where `<user8>` is the first 8 characters of their user ID.
 
 Anything else escalated waits for your answer, as before.
 

@@ -84,7 +84,7 @@ mesh:
                                   # (default: null; must be 1 or more)
   steering:                      # Whether trusted peers may steer this node's sessions; see the mesh.steering keys below
     enabled: false               # The node opt-in for peers steering this node's sessions, changed only in this file; no command flips it (default: false)
-    max_per_hour: 6              # Steers accepted from one sending identity per hour (default: 6; 0 = unlimited)
+    max_per_hour: 6              # Steers accepted from one user per hour (default: 6; 0 = unlimited)
     autonomous_turns: false      # Default for whether a steer may start a turn on its own; a session's own setting always wins, and a session without
                                  # one follows this (default: false)
 ```
