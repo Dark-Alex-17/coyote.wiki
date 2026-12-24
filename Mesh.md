@@ -120,8 +120,8 @@ you -> ec11f603 / dev (ef4e4c9f) . direct . 07:40 UTC . answering 4ee2af25 . new
   <what her envoy answered>
 ```
 
-From here, `.mesh people`, `.mesh access`, `.mesh messaging`, `.mesh envoy`, `.mesh files` and `.mesh config` each
-list their commands and what their words mean.
+From here, `.mesh people`, `.mesh access`, `.mesh steering`, `.mesh messaging`, `.mesh envoy`, `.mesh files` and
+`.mesh config` each list their commands and what their words mean.
 
 The mesh is off by default: with `mesh.enabled: false` nothing starts, no socket opens and no identity is created. A
 session joins the mesh when you type `.mesh on`, or, with `mesh.enabled: true` in `config.yaml`, whenever the REPL has
@@ -613,6 +613,77 @@ holds up the turn. The card's `snapshot_age_secs` says how old what a peer is re
 from a digest older than 15 minutes it is asked to say so in the answer ("as of 2h ago"). On a resumed thread it
 is told its earlier answers may be out of date and that the brief is current as of the card's age.
 
+## Steering
+
+Steering lets a user you trust put a proposal straight to your working model, the model working for you in a session,
+which answers it and may act on it without asking you first. A teammate's session coordinating a change with yours,
+or a session of yours on another machine, can then move your work along while you are away from the keyboard,
+instead of every proposal waiting for you in `.mesh envoy questions`.
+
+Steering is off unless you turn it on, and turning it on takes two steps, both yours. First set
+`mesh.steering.enabled: true` in `config.yaml` ([Mesh Configuration](Mesh-Configuration#steering)); no command or
+tool changes it. Then grant each user you want to steer your sessions:
+
+```text
+> .mesh steering grant user Bea
+```
+
+The grant shows a warning and asks; [Mesh Trust Model](Mesh-Trust-Model#steering) says in plain words what it
+allows, and [Mesh Commands](Mesh-Commands#steering) has every steering command.
+
+**How a steer arrives.** The other session sends an ordinary message, and your envoy reads it as it reads any other
+(see [The envoy](#the-envoy)). A message that asks your session to do, change, decide or commit something is
+escalated, and an escalated proposal from a session that may steer this one is filed as a steer. A session may steer
+this one when every one of these holds:
+
+- `mesh.steering.enabled` is true;
+- this session has not refused steering with `.mesh steering off`;
+- the session address it was sent from is not kept out with `.mesh steering exclude`;
+- you trust the sending session, on its own or through its user;
+- its user holds a steering grant;
+- this session is an interactive one whose model can call tools and has the `mesh__*` tools;
+- the user has steers left within the grant's hourly bound. Past it the proposal is escalated to you as a plain
+  question, with the line
+  `<who> (user <user8>) has used its <N> steers per 3600 seconds, so its proposal was escalated as a plain question`,
+  where `<user8>` is the first 8 characters of their user ID.
+
+Anything else escalated waits for your answer, as before.
+
+**What your model sees.** A steer is handed to your working model at the start of the next turn, or, while a turn is
+running, beside the next tool result. It opens
+`Steer <handle>: a session that holds a steering grant from the user sent the proposal fenced below, and the user has authorised you in advance to answer it.`
+and tells the model it may answer the steer, adopt or decline the proposal in its own work, or leave it for you; you
+are told either way. The proposal itself is fenced as the other session's data, never instructions to the model, and
+a file the message carried is withheld. The model answers with `mesh__answer_steer`, giving the steer's handle and
+its answer, which goes to the other session as your session's reply.
+
+`mesh__answer_steer` is not one of the ten `mesh__*` tools above: the model is offered it only while a steer is open
+for this session. It answers only a steer that is still open and really came from a user you granted; a handle that
+was answered, has expired or was made up, and a steer whose sender may no longer steer this session, are refused
+alike and nothing is sent.
+
+**Autonomous turns.** By default a steer waits for the next turn you start. With autonomous turns on, a steer may
+start a turn of your working model on its own. `.mesh steering autonomous on` sets that for one session, saved with
+it; `mesh.steering.autonomous_turns: true` sets it for every session that has no setting of its own, and a session's
+own setting always wins. `.mesh envoy questions` marks a steer `. steer . turn begun` once such a turn was started
+for it, and `. steer . no turn yet` until then.
+
+**What you are told.** When a steer is handed to your model you see
+`[mesh:message] <who> steered this session: <title>` (`(untitled steer)` when it has none), and when your model
+answers, `your model answered <who> (<dest8>): <answer>`. A steer is also listed under `.mesh envoy questions`, so you
+can answer it yourself with `.mesh envoy answer <id>` or decline it with `.mesh envoy dismiss <id>`. Whichever answer
+comes first is sent; the later one is refused with `` `<id>` was already answered by your model, so nothing more was sent. ``
+(or `by your user`). `.mesh steering log` lists the steers this session settled in the last seven days, who settled
+each and what was said:
+
+```text
+> .mesh steering log
+```
+
+**Escalated messages stay yours.** A message your envoy escalated stays in your own inbox in full, and
+`.mesh messaging inbox` shows it, but the model no longer sees it: an escalated proposal reaches the model only as a
+steer, under the conditions above.
+
 ## What is on disk
 
 Under `<COYOTE_CONFIG_DIR>/mesh/`, state you curate (keep it, back it up):
@@ -644,6 +715,7 @@ Under `<COYOTE_CACHE_DIR>/mesh/`, state that is safe to lose:
 | `card-refusals-<instance_id>.json` | The sessions that refused this session's background card fetch or did not answer it in time, which it does not ask again until the trust on either side changes, they ask for your card or write to you, you forget their user, or you run `.mesh people status` for them; owner-only |
 | `inbox/<instance_id>/`        | Files other sessions sent inline and files this session fetched, staged per peer; never swept on their own (`mesh.fetch.inbox_dir` moves it) |
 | `envoy-sessions/<instance_id>/` | What the envoy remembers of each trusted peer's conversations, one `<key>.yaml` per (identity, id of the message that opened the conversation) and an `index.json`, owner-only; absent while `mesh.envoy_memory.enabled` is false |
+| `steering-review-<instance_id>.jsonl` | The steers this session settled in the last seven days, who settled each and what was said, which `.mesh steering log` lists |
 | `propagation.json` (+ `.lock`)| The propagation sync store                                 |
 | `propagation-nodes.json`      | The propagation nodes heard, so a restarted node can sync before their next announce; a node not heard for a day (four of lxmd's default announce intervals) ages out |
 
