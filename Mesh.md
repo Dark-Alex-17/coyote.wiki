@@ -784,5 +784,5 @@ sudo scripts/mesh-netns/teardown.sh
 - [Mesh Deployment](Mesh-Deployment): the local rnsd every session dials, two laptops on one network, team relays and propagation nodes, running without rnsd
 - [Mesh Containers](Mesh-Containers): running Coyote in a container with the mesh on
 - [Mesh Platform Support](Mesh-Platform-Support): Linux, macOS and Windows, identity-file protection
-- [Hooks](Hooks#mesh-events): the fifteen `mesh.*` hook events
+- [Hooks](Hooks#mesh-events): the eighteen `mesh.*` hook events
 - [SCOPE specification](https://github.com/Dark-Alex-17/scope-protocol): the normative wire format

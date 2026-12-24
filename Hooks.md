@@ -198,7 +198,7 @@ Every event carries this **base environment**:
 | `COYOTE_AGENT_NAME`      | The active agent's name, when one is present                                                                 |
 | `COYOTE_RUN_ID`, `COYOTE_RUN_GROUP`, `COYOTE_RUN_LABEL` | Set only when the hook fires inside a background [run](Runs): the run's id, its group, and its label (empty when it has none). See [Run events](#run-events) |
 
-The 56 events, and the extra variables each one adds:
+The 59 events, and the extra variables each one adds:
 
 | Event                    | Fires when                                                                                 | Extra env vars                                                                                                                                                                                                                                                 |
 |--------------------------|--------------------------------------------------------------------------------------------|----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
@@ -249,6 +249,9 @@ The 56 events, and the extra variables each one adds:
 | `mesh.fetch.served`      | A peer fetched a file this node serves                                                     | `COYOTE_MESH_PEER_IDENTITY`, `COYOTE_MESH_PEER_DESTINATION`, `COYOTE_MESH_SIZE`, `COYOTE_MESH_HASH_PREFIX`                                                                                                                                                     |
 | `mesh.access.requested`  | A trusted peer asked for paths this node does not share                                    | `COYOTE_MESH_PEER_IDENTITY`, `COYOTE_MESH_PEER_DESTINATION`, `COYOTE_MESH_ACCESS_ID`, `COYOTE_MESH_PATH_COUNT`                                                                                                                                                 |
 | `mesh.access.decided`    | `.mesh files grant` or `.mesh files refuse` answered an access request                                 | `COYOTE_MESH_PEER_IDENTITY`, `COYOTE_MESH_PEER_DESTINATION`, `COYOTE_MESH_ACCESS_ID`, `COYOTE_MESH_DECISION`                                                                                                                                                   |
+| `mesh.steer.handed`      | A [steer](Mesh#steering) reached your working model: a request carrying it was accepted    | `COYOTE_MESH_PEER_IDENTITY`, `COYOTE_MESH_PEER_DESTINATION`, `COYOTE_MESH_MESSAGE_ID`                                                                                                                                                                          |
+| `mesh.steer.answered`    | A steer was answered or declined, and the reply sent                                       | `COYOTE_MESH_PEER_IDENTITY`, `COYOTE_MESH_PEER_DESTINATION`, `COYOTE_MESH_MESSAGE_ID`, `COYOTE_MESH_CLOSER`                                                                                                                                                    |
+| `mesh.steer.over_bound`  | A user's proposal went past its hourly steer bound and was escalated as a plain question   | `COYOTE_MESH_PEER_IDENTITY`, `COYOTE_MESH_PEER_DESTINATION`, `COYOTE_MESH_MESSAGE_ID`, `COYOTE_MESH_MAX`                                                                                                                                                       |
 | `run.queued`             | A [run](Runs) is submitted or enqueued and waits for its turn                              | the run variables&nbsp;<sup>2</sup>, `COYOTE_HOOK_PAYLOAD_FILE`                                                                                                                                                                                                |
 | `run.stashed`            | A run is held (`--run-stashed`, `--run-stash`)                                             | the run variables&nbsp;<sup>2</sup>, `COYOTE_HOOK_PAYLOAD_FILE`                                                                                                                                                                                                |
 | `run.started`            | The run's process starts                                                                   | the run variables&nbsp;<sup>2</sup>, `COYOTE_HOOK_PAYLOAD_FILE`                                                                                                                                                                                                |
@@ -453,12 +456,13 @@ so those boot-time connects fire no `mcp.server.*` events. Connects made on dema
 
 ## Mesh events
 
-The fifteen `mesh.*` events report what this session's [Coyote Mesh](Mesh) node does: joining and leaving, peers
+The eighteen `mesh.*` events report what this session's [Coyote Mesh](Mesh) node does: joining and leaving, peers
 heard, knocks (an untrusted node asking to be trusted), trust changes, messages in and out, broadcasts, brief updates,
-files served and access requests asked and decided. Every variable is a hash, an enum, a count or a short
-peer-supplied string. Message content, the wire `fields`, the brief text, file paths, file contents and the private
-key are never present: an allow-list of variables per event is enforced when the hook fires, and nothing outside it
-gets through. No mesh event writes a payload file.
+files served, access requests asked and decided, and [steers](Mesh#steering) handed, answered and refused for being
+over their bound. Every variable is a hash, an enum, a count or a short peer-supplied string. Message content, the
+wire `fields`, the brief text, a steer's proposal and its answer, file paths, file contents and the private key are
+never present: an allow-list of variables per event is enforced when the hook fires, and nothing outside it gets
+through. No mesh event writes a payload file.
 
 `mesh.started` / `mesh.stopped`:
 
@@ -548,6 +552,21 @@ gets through. No mesh event writes a payload file.
 - `COYOTE_MESH_ACCESS_ID`: the request's id, the one `.mesh files grant` and `.mesh files refuse` take.
 - `COYOTE_MESH_PATH_COUNT` (requested only): how many paths the request names; the paths themselves are not carried.
 - `COYOTE_MESH_DECISION` (decided only): `granted` or `denied`.
+
+`mesh.steer.handed` / `mesh.steer.answered` / `mesh.steer.over_bound`:
+
+- `mesh.steer.handed` fires once per steer, when the first request that carries it to your working model is
+  accepted, whether that request opens an autonomous turn or carries a tool round's results. A request that fails
+  fires nothing, and the steer is offered again.
+- `mesh.steer.answered` fires once the reply that settles a steer was sent, whether it answered or declined the
+  proposal.
+- `mesh.steer.over_bound` fires when a user with a steering grant sent a proposal past its hourly bound, so it was
+  escalated to you as a plain question instead of being filed as a steer.
+- `COYOTE_MESH_PEER_IDENTITY`, `COYOTE_MESH_PEER_DESTINATION`: the user and session that sent the steer.
+- `COYOTE_MESH_MESSAGE_ID`: the id of the message that carried the proposal.
+- `COYOTE_MESH_CLOSER` (answered only): `user` when you settled it with `.mesh envoy answer` or
+  `.mesh envoy dismiss`, `model` when your working model answered it, `envoy` when the envoy settled it.
+- `COYOTE_MESH_MAX` (over bound only): the hourly bound the user went past.
 
 Mesh events are node-level, so they resolve **global hooks only**. An agent's `global_hooks` whitelist is not
 consulted, even for `mesh.message.sent`, `mesh.message.failed` and `mesh.bulletin.sent` triggered by an agent's
