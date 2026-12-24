@@ -198,7 +198,7 @@ Every event carries this **base environment**:
 | `COYOTE_AGENT_NAME`      | The active agent's name, when one is present                                                                 |
 | `COYOTE_RUN_ID`, `COYOTE_RUN_GROUP`, `COYOTE_RUN_LABEL` | Set only when the hook fires inside a background [run](Runs): the run's id, its group, and its label (empty when it has none). See [Run events](#run-events) |
 
-The 56 events, and the extra variables each one adds:
+The 62 events, and the extra variables each one adds:
 
 | Event                    | Fires when                                                                                 | Extra env vars                                                                                                                                                                                                                                                 |
 |--------------------------|--------------------------------------------------------------------------------------------|----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
@@ -249,6 +249,12 @@ The 56 events, and the extra variables each one adds:
 | `mesh.fetch.served`      | A peer fetched a file this node serves                                                     | `COYOTE_MESH_PEER_IDENTITY`, `COYOTE_MESH_PEER_DESTINATION`, `COYOTE_MESH_SIZE`, `COYOTE_MESH_HASH_PREFIX`                                                                                                                                                     |
 | `mesh.access.requested`  | A trusted peer asked for paths this node does not share                                    | `COYOTE_MESH_PEER_IDENTITY`, `COYOTE_MESH_PEER_DESTINATION`, `COYOTE_MESH_ACCESS_ID`, `COYOTE_MESH_PATH_COUNT`                                                                                                                                                 |
 | `mesh.access.decided`    | `.mesh files grant` or `.mesh files refuse` answered an access request                                 | `COYOTE_MESH_PEER_IDENTITY`, `COYOTE_MESH_PEER_DESTINATION`, `COYOTE_MESH_ACCESS_ID`, `COYOTE_MESH_DECISION`                                                                                                                                                   |
+| `mesh.task.received`     | A peer's task reached this node's [worker](Mesh-Workers)                                   | `COYOTE_MESH_TASK_ID`, `COYOTE_MESH_PEER_IDENTITY`, `COYOTE_MESH_PEER_DESTINATION`, `COYOTE_MESH_TASK_EXPIRES_AT_SECS`, `COYOTE_MESH_QUEUE_DEPTH`                                                                                                              |
+| `mesh.task.accepted`     | The worker took the task on and queued it                                                  | `COYOTE_MESH_TASK_ID`, `COYOTE_MESH_PEER_IDENTITY`, `COYOTE_MESH_PEER_DESTINATION`, `COYOTE_MESH_TASK_PROFILE`, `COYOTE_MESH_TASK_SESSION`, `COYOTE_MESH_QUEUE_DEPTH`                                                                                          |
+| `mesh.task.refused`      | The worker answered the task `refused` or `budget_exhausted`                               | `COYOTE_MESH_TASK_ID`, `COYOTE_MESH_PEER_IDENTITY`, `COYOTE_MESH_PEER_DESTINATION`, `COYOTE_MESH_TASK_PROFILE`, `COYOTE_MESH_TASK_REFUSAL`                                                                                                                     |
+| `mesh.task.started`      | The task's run started                                                                     | `COYOTE_MESH_TASK_ID`, `COYOTE_MESH_PEER_IDENTITY`, `COYOTE_MESH_PEER_DESTINATION`, `COYOTE_MESH_TASK_PROFILE`, `COYOTE_MESH_TASK_SESSION`                                                                                                                     |
+| `mesh.task.finished`     | The task ended `answered` or `failed`                                                      | `COYOTE_MESH_TASK_ID`, `COYOTE_MESH_PEER_IDENTITY`, `COYOTE_MESH_PEER_DESTINATION`, `COYOTE_MESH_TASK_PROFILE`, `COYOTE_MESH_TASK_OUTCOME`, `COYOTE_MESH_TASK_FAILURE`, `COYOTE_MESH_TASK_DURATION_MS`, `COYOTE_MESH_TASK_TOKENS`                              |
+| `mesh.task.cancelled`    | The requester or the owner cancelled the task                                              | `COYOTE_MESH_TASK_ID`, `COYOTE_MESH_PEER_IDENTITY`, `COYOTE_MESH_PEER_DESTINATION`, `COYOTE_MESH_TASK_PROFILE`, `COYOTE_MESH_TASK_DURATION_MS`                                                                                                                 |
 | `run.queued`             | A [run](Runs) is submitted or enqueued and waits for its turn                              | the run variables&nbsp;<sup>2</sup>, `COYOTE_HOOK_PAYLOAD_FILE`                                                                                                                                                                                                |
 | `run.stashed`            | A run is held (`--run-stashed`, `--run-stash`)                                             | the run variables&nbsp;<sup>2</sup>, `COYOTE_HOOK_PAYLOAD_FILE`                                                                                                                                                                                                |
 | `run.started`            | The run's process starts                                                                   | the run variables&nbsp;<sup>2</sup>, `COYOTE_HOOK_PAYLOAD_FILE`                                                                                                                                                                                                |
@@ -453,12 +459,13 @@ so those boot-time connects fire no `mcp.server.*` events. Connects made on dema
 
 ## Mesh events
 
-The fifteen `mesh.*` events report what this session's [Coyote Mesh](Mesh) node does: joining and leaving, peers
+The twenty-one `mesh.*` events report what this session's [Coyote Mesh](Mesh) node does: joining and leaving, peers
 heard, knocks (an untrusted node asking to be trusted), trust changes, messages in and out, broadcasts, brief updates,
-files served and access requests asked and decided. Every variable is a hash, an enum, a count or a short
-peer-supplied string. Message content, the wire `fields`, the brief text, file paths, file contents and the private
-key are never present: an allow-list of variables per event is enforced when the hook fires, and nothing outside it
-gets through. No mesh event writes a payload file.
+files served, access requests asked and decided, and the tasks a [worker](Mesh-Workers) takes in. Every variable is a
+hash, an id, an enum, a count, a profile name you configured or a short peer-supplied string. Message content, the
+wire `fields`, the brief text, file paths, file contents, a task's text and params, its progress, its artifact paths,
+the run's output and the private key are never present: an allow-list of variables per event is enforced when the
+hook fires, and nothing outside it gets through. No mesh event writes a payload file.
 
 `mesh.started` / `mesh.stopped`:
 
@@ -548,6 +555,26 @@ gets through. No mesh event writes a payload file.
 - `COYOTE_MESH_ACCESS_ID`: the request's id, the one `.mesh files grant` and `.mesh files refuse` take.
 - `COYOTE_MESH_PATH_COUNT` (requested only): how many paths the request names; the paths themselves are not carried.
 - `COYOTE_MESH_DECISION` (decided only): `granted` or `denied`.
+
+`mesh.task.received` / `mesh.task.accepted` / `mesh.task.refused` / `mesh.task.started` / `mesh.task.finished` /
+`mesh.task.cancelled`:
+
+- `COYOTE_MESH_TASK_ID`: the task's id, the one the worker's queue lists.
+- `COYOTE_MESH_PEER_IDENTITY`, `COYOTE_MESH_PEER_DESTINATION`: who sent the task.
+- `COYOTE_MESH_TASK_EXPIRES_AT_SECS` (received only): the task's expiry in Unix seconds. **Omitted** when the task
+  set none.
+- `COYOTE_MESH_QUEUE_DEPTH` (received and accepted only): how many tasks the worker's queue holds.
+- `COYOTE_MESH_TASK_PROFILE` (all but received): the name of the [profile](Mesh-Workers#profiles) in your config
+  the task matched, never the name the peer asked for. **Omitted** on `mesh.task.refused` when no profile matched.
+- `COYOTE_MESH_TASK_SESSION` (accepted and started only): `fresh` or `resumed`.
+- `COYOTE_MESH_TASK_REFUSAL` (refused only): the refusal reason the reply carries, for example `no_profile` or
+  `invalid_params`.
+- `COYOTE_MESH_TASK_OUTCOME` (finished only): `answered` or `failed`.
+- `COYOTE_MESH_TASK_FAILURE` (finished only): the failure reason, one of those listed on
+  [Mesh Workers](Mesh-Workers). **Omitted** when the task was answered.
+- `COYOTE_MESH_TASK_DURATION_MS` (finished and cancelled only): how long the run took, in milliseconds. **Omitted** on
+  `mesh.task.cancelled` when the task was cancelled before its run started.
+- `COYOTE_MESH_TASK_TOKENS` (finished only): the tokens the run used.
 
 Mesh events are node-level, so they resolve **global hooks only**. An agent's `global_hooks` whitelist is not
 consulted, even for `mesh.message.sent`, `mesh.message.failed` and `mesh.bulletin.sent` triggered by an agent's
