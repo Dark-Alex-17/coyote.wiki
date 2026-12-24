@@ -1,7 +1,7 @@
 `.mesh` is the REPL command for the [Coyote Mesh](Mesh), the feature that lets running Coyote sessions find each
 other, pass messages and share files. This page follows the command tree: the top-level commands, then one section
-per group (`people`, `access`, `messaging`, `envoy`, `files`, `config`), and under each group one section per
-command with what it asks, what it prints and what TAB completes.
+per group (`people`, `access`, `steering`, `messaging`, `envoy`, `files`, `config`), and under each group one section
+per command with what it asks, what it prints and what TAB completes.
 
 The mesh has three kinds of thing in it. A **user** is a person or an installation (one config dir); you are `you`.
 A **session** is one running Coyote session of a user; one user can run several, and every line names one as
@@ -30,6 +30,7 @@ Then comes the command table, with these rows:
 | .mesh help | List the mesh commands by group |
 | .mesh people | See the users and sessions you have heard from, and what one session is doing |
 | .mesh access | Decide whom you trust, block or forget, and answer requests to be trusted |
+| .mesh steering | Let a user you trust steer your working model, and keep chosen sessions of theirs out |
 | .mesh messaging | Send to people's sessions, read your inbox and follow up on what you asked |
 | .mesh envoy | Shape what your envoy tells other sessions and handle what it escalates to you |
 | .mesh files | Share files, decide requests for them and fetch other sessions' files |
@@ -115,6 +116,20 @@ section below gives what each prints.
 | `access forget` | `.mesh access forget user <who> [--dry-run\|--confirm forget-<user-short>]` | Erase everything you know about them, blocks included; they become a stranger | on |
 | `access requests` | `.mesh access requests` | People asking you to trust them | on |
 | `access ask` | `.mesh access ask <session> [--yes] [--intro "text"]` | Ask a session to trust you, with an optional intro | on, heard session only |
+
+### `steering`
+
+| Command | Usage | What it does | Node |
+|---------|-------|--------------|------|
+| `steering grant` | `.mesh steering grant user <who> [--max-per-hour N]` | Let every session of a user steer your working model, after a warning and your yes | on |
+| `steering revoke` | `.mesh steering revoke user <who>` | Take back a user's steering grant | on |
+| `steering exclude` | `.mesh steering exclude session <address> [--this-session]` | Refuse steering from one session of a user, in every session of yours or in this one only | on |
+| `steering include` | `.mesh steering include session <address>` | Lift the exclusion of a session address, in every session of yours and in this one | on |
+| `steering list` | `.mesh steering list` | List the steering grants and the session addresses kept out of steering | on |
+| `steering log` | `.mesh steering log` | List the steers this session settled in the last seven days, who answered and what | on |
+| `steering on` | `.mesh steering on` | Let the users you granted steer this session again | on, and a named session |
+| `steering off` | `.mesh steering off` | Refuse every steer in this session, whatever the grants | on, and a named session |
+| `steering autonomous` | `.mesh steering autonomous on\|off` | Decide whether a steer may start a turn in this session on its own | on, and a named session |
 
 ### `messaging`
 
@@ -924,6 +939,242 @@ key change (the wire does not say), the refused request itself reached it as a r
 TAB offers: the heard sessions, trusted or not, minus the blocked sessions and a blocked user's sessions (the
 verb refuses both), `--yes`, `--intro `.
 
+## steering
+
+Steering lets a user you trust put proposals to your working model, the model working for you in this session, which
+answers them and acts on them without asking you first. Steering is off unless you turn it on: no session of yours
+takes a steer until `mesh.steering.enabled` is `true` in `config.yaml` (see
+[Mesh Configuration](Mesh-Configuration#steering)), and no command changes that setting. Even then only a user you
+granted steering with `.mesh steering grant` can steer, and only from a session of theirs you trust. What a steer is
+and what your model can do with it is on [Mesh](Mesh#steering); how a grant sits beside trust is on
+[Mesh Trust Model](Mesh-Trust-Model#steering).
+
+`.mesh steering` on its own, or with `help` or `--help` after it, and `.mesh help steering` print the line
+`steering: Let a user you trust steer your working model, and keep chosen sessions of theirs out`, the table of its
+commands, and what its words mean:
+
+| word | meaning |
+| --- | --- |
+| steer | What a session of a user you granted it does: it puts a proposal to your working model, which answers and acts on it without asking you first. |
+| grant | Your yes to one user steering, covering every session of theirs, with an hourly bound: your mesh.steering.max_per_hour unless you gave one. |
+| exclusion | A session address of a user whose steering you refuse, in every session of yours or in this one only. |
+| user ID | What a user is known by, the same for every session of theirs; `.mesh people info <who>` shows it whole. |
+| session address | What one session is reached at; its first 8 characters, the short address, can be typed in its place. |
+
+It ends with the paragraph
+`Under the hood: a user ID is an identity hash and a session address a destination hash. A grant and the exclusions for every session of yours live in your trust list, mesh/trust.yaml; an exclusion for this session only is saved with the session. Revoking, blocking or forgetting a user takes their steering records with them.`
+
+The commands are typed the same way at the prompt of the [full-screen UI](TUI) and of the REPL. Every one of them
+needs this session on the mesh; with it off each answers
+`` `Mesh is off, so the trust list cannot be changed. Run `.mesh on` first.` ``
+In the lines below `<user>` is the user's name, else their short user ID, `<who>` a session as `<user> / <session>`,
+`<identity>` the whole user ID and `<destination>` the whole session address. A declined prompt prints
+`Nothing was changed.`
+
+### `.mesh steering grant`
+
+`.mesh steering grant user <who> [--max-per-hour N]` lets every session of a user steer your working model, the
+sessions they run now and the ones they start later:
+
+```text
+> .mesh steering grant user Bea
+```
+
+It shows a warning, then asks `Let every session of <user> steer your working model?`:
+`This lets <user> (user ID <identity>) steer your working model. A proposal from any session of <user>, whatever model drives it and however it was prompted, is put to the model working for you here, which answers it and acts on it without asking you first. Your own instructions to that model are the only limit on what it may agree to. The grant's bound is <bound>.`
+In plain words: once you say yes, anything any session of that user proposes reaches the model working for you. You
+cannot tell, and the grant does not care, which model drives their session or what it was told to ask; your model
+answers and acts on the proposal itself, and you hear about it afterwards. Nothing but the instructions you gave
+your own model limits what it agrees to, so grant steering only to a user you would let type into your session.
+
+On yes it prints
+`Granted <user> steering, bound <bound>. .mesh steering revoke user <identity> takes it back.`
+`<bound>` is how many steers an hour the user may send: `6 per hour (your default)` when you gave no
+`--max-per-hour`, which follows `mesh.steering.max_per_hour`, `N per hour` with `--max-per-hour N`, and `unlimited`
+with `--max-per-hour 0`:
+
+```text
+> .mesh steering grant user Bea --max-per-hour 2
+```
+
+Its help adds: What they propose goes to your working model, which answers and acts on it without asking you; `--max-per-hour 0` sets no limit.
+
+A user who holds a grant already gets a new one in its place: the warning adds
+` It replaces the grant <user> holds now, made <age>, bound <bound>.` and the result ends
+`; it replaces the grant they held`. A session named after `user` stands for its user, and the warning then opens
+`<who> is a session of <user>, so this acts on <user> and every session of theirs.` A blocked user is refused with
+`<user> (<identity>) is blocked, so they cannot be granted steering; .mesh access unblock user <identity> lifts the block.`
+and a user your trust list holds no record of with
+`<user> (<identity>) is not on your trust list, so they cannot be granted steering; .mesh people list shows the users you know, and .mesh access trust user <identity> trusts them first.`
+
+The answer at the prompt is the only way to grant steering: there is no `--yes`, and without a terminal on stdin
+nothing is granted. The command then prints
+`Standard input is not a terminal, so there is no prompt to answer; steering is granted only at a prompt.` and
+`Nothing was changed.` In the full-screen UI the question is a yes/no dialog with the warning above it.
+
+TAB offers: `user `, then the users you trust; after the user, `--max-per-hour `.
+
+### `.mesh steering revoke`
+
+`.mesh steering revoke user <who>` takes the grant back at once and asks nothing:
+
+```text
+> .mesh steering revoke user Bea
+Took back the steering grant of Bea, made 2h ago, bound 6 per hour (your default): no session of theirs steers your working model now.
+```
+
+Its help adds: Their session-address exclusions stay, so a later grant starts from them.
+
+When the user had sessions kept out of steering, the line adds
+` Their N session-address exclusions stay for a later grant; .mesh steering list shows them.` (`exclusion stays` for
+one). A user who holds no grant is refused with
+`<user> (<identity>) holds no steering grant, so there is nothing to revoke.`
+`.mesh access revoke user`, `.mesh access block user` and `.mesh access forget user` take the grant too, together
+with the user's exclusions.
+
+TAB offers: `user `, then the users who hold a grant.
+
+### `.mesh steering exclude` and `.mesh steering include`
+
+`.mesh steering exclude session <address> [--this-session]` refuses steering from one session of a user you know,
+named by its session address, while their other sessions keep their grant:
+
+```text
+> .mesh steering exclude session 0c1d2e3f
+Steering from Bea / laptop is refused in every session of yours, now and after a restart. .mesh steering include session 0c1d2e3f9a8b7c6d5e4f3a2b1c0d9e8f lifts it.
+```
+
+Its help adds: The exclusion holds with or without a grant; `--this-session` saves it with this session alone.
+
+With `--this-session` the line reads
+`Steering from <who> is refused in this session only; the exclusion is saved with the session. .mesh steering include session <destination> lifts it.`
+
+```text
+> .mesh steering exclude session 0c1d2e3f --this-session
+```
+
+An exclusion already in place prints `<who> is kept out of steering in every session of yours already. Nothing was changed.`,
+`<who> is kept out of steering in this session already. Nothing was changed.` or, for `--this-session` on one kept
+out everywhere, `<who> is kept out of steering in every session of yours already, this one included. Nothing was changed.`
+A session address no user you know has is refused with
+`No user you know has the session address <destination>, so it cannot be kept out of steering; .mesh people list shows the users and sessions you know.`
+and `--this-session` in a REPL that runs no session with
+`This REPL runs no session to save the exclusion with, so nothing was changed; leave out --this-session to refuse it in every session of yours.`
+
+`.mesh steering include session <address>` lifts the exclusion of that session address wherever it is, in every
+session of yours and in this one:
+
+```text
+> .mesh steering include session 0c1d2e3f
+Steering from Bea / laptop is no longer refused: the exclusion for every session of yours is lifted.
+```
+
+Its help adds: It says which exclusions it lifted, or that there was none to lift.
+
+The line ends `the exclusion for this session is lifted.` or
+`the exclusion for every session of yours and the one for this session are lifted.` as the case may be; with none it
+prints `<who> is not kept out of steering, in every session of yours or in this one. Nothing was changed.`
+
+TAB offers: for `exclude`, `session `, then after the address `--this-session`; for `include`, `session `, then the
+session addresses kept out of steering, the ones kept out of this session only marked `this session`.
+
+### `.mesh steering list`
+
+`.mesh steering list` prints the grants, then the session addresses kept out of steering in every session of yours,
+then the ones kept out of this session only, each section reading `none` when it is empty, and last the steering in
+effect for this session:
+
+```text
+> .mesh steering list
+Steering grants:
+  Bea  user ID 5ad7e82c41f09b3e6d2a7c58e1b4f093  granted 2h ago  6 per hour (your default)
+Kept out of steering in every session of yours:
+  Bea / laptop  0c1d2e3f9a8b7c6d5e4f3a2b1c0d9e8f
+Kept out of steering in this session:
+  none
+This session: opt-in: on; switch: on; autonomous: off (config)
+```
+
+Its help adds: Each grant shows when it was made and its hourly bound; the exclusions show for every session of yours and for this one.
+
+The last line reads the three settings that decide whether this session takes steers: `opt-in` is
+`mesh.steering.enabled`, `switch` is what `.mesh steering on` and `.mesh steering off` set, and `autonomous` is
+whether a steer may start a turn here on its own, followed by where that value came from: `session` when
+`.mesh steering autonomous` set it, `config` when it follows `mesh.steering.autonomous_turns`. `.mesh config show`
+carries the same text in its `steering in this session` row.
+
+TAB offers: nothing.
+
+### `.mesh steering log`
+
+`.mesh steering log` lists the steers this session settled in the last seven days, oldest first: who sent each, its
+title (or its question when it has none, cut to one line), who settled it and the answer in full:
+
+```text
+> .mesh steering log
+Steers settled in the last seven days:
+  Bea / laptop  user ID 5ad7e82c41f09b3e6d2a7c58e1b4f093  session address 0c1d2e3f9a8b7c6d5e4f3a2b1c0d9e8f  settled 12m ago
+    "Switch the parser tests to the shared fixtures"
+    answered by your model: Done; the parser tests use the shared fixtures now.
+```
+
+Its help adds: Each shows when it was settled, the user ID and session address that sent it, its title or question, and the answer.
+
+A steer is `answered` or `declined`, by `your model` (through `mesh__answer_steer`), by `you` (with
+`.mesh envoy answer` or `.mesh envoy dismiss`) or by `your envoy`. The title, the question and the answer are the
+other session's and your model's own words, printed as they stand. With nothing settled the list reads `none`.
+Entries older than seven days are dropped.
+
+TAB offers: nothing.
+
+### `.mesh steering on` and `.mesh steering off`
+
+Every session takes steers from the users you granted until you turn steering off for it. `.mesh steering off`
+refuses every steer in this session, whatever the grants:
+
+```text
+> .mesh steering off
+Steering is off in this session: every steer is refused, whatever the grants, and the setting is saved with the session. .mesh steering on turns it back on.
+```
+
+Its help adds: It is saved with the session and leaves the grants and exclusions as they are; `.mesh steering on` lifts it.
+
+`.mesh steering on` lets the users you granted steer this session again:
+
+```text
+> .mesh steering on
+Steering is on in this session again: the users you granted may steer it, and the setting is saved with the session.
+```
+
+Its help adds: It is saved with the session; steering still needs mesh.steering.enabled in config.yaml.
+
+When it is not, the line adds
+` You have not opted in, so nothing steers it until mesh.steering.enabled is true in config.yaml.` Either command on a
+session already in that state prints `Steering is on in this session already. Nothing was changed.` (or `off`). In a
+REPL that runs no session, each answers
+`This REPL runs no session to save the setting with, so nothing was changed; start or load one with .session first.`
+
+TAB offers: nothing.
+
+### `.mesh steering autonomous`
+
+`.mesh steering autonomous on|off` decides whether a steer may start a turn of your working model in this session
+on its own, or waits for the next turn you start:
+
+```text
+> .mesh steering autonomous on
+Autonomous turns are on in this session: a steer may start a turn on its own. The setting is saved with the session and beats mesh.steering.autonomous_turns; .mesh steering autonomous off changes it.
+```
+
+Its help adds: It is saved with the session and beats mesh.steering.autonomous_turns for it; `.mesh steering list` shows the value in effect and where it came from.
+
+`.mesh steering autonomous off` prints the same line with `off` and `a steer never starts a turn on its own`. A
+session with no setting of its own follows `mesh.steering.autonomous_turns`, which is `false` unless you changed it.
+Setting the value a session already holds prints `Autonomous turns are on in this session already. Nothing was changed.`
+(or `off`), and a REPL that runs no session gives the same refusal as `.mesh steering on`.
+
+TAB offers: `on` and `off`.
+
 ## messaging
 
 Your own words to other sessions, and what they send you. `.mesh messaging send` reaches one session and
@@ -1104,7 +1355,7 @@ Waiting for YOU (2)         answer: .mesh envoy answer <id> "<text>" . dismiss: 
   1. Coworker A / review (1a2b3c4d) asked 2m ago . expires in 6d . id 7c9d2e1f
      "Please delete docs/notes.md."
      envoy asks: Coworker A wants docs/notes.md deleted here; do you want that done?
-  2. maki / laptop (2b3c4d5e) asked 8s ago . expires in 6d . id 320b8f7b
+  2. maki / laptop (2b3c4d5e) asked 8s ago . expires in 6d . steer . no turn yet . id 320b8f7b
      "Please rename src/main.rs to app.rs and commit it."
 `.mesh envoy help` says what escalated questions and their states mean.
 Access requests (1)         grant: .mesh files grant <id> [--standing] . refuse: .mesh files refuse <id>
@@ -1130,7 +1381,11 @@ question your session asked reads `-> <user> / <session> (<dest8>) <age> . <stat
 reads `<user8> / <dest8> (<dest8>)`, one of your own sessions running on this computer reads
 `you / <session> (<dest8>)`, and a user you named reads `<name> / <session> (<dest8>)`), the age is relative, and `expires in <span>`
 is the time the entry has left (`6d`, `23h`, `12m`,
-`45s`). An asked question's state is `open`, `escalated: that session's user has been asked` or `answered, awaiting
+`45s`). A question filed as a steer (see [steering](#steering)) carries one more mark between the expiry and the id:
+`. steer . turn begun` once a turn of your working model was started for it on its own, or `. steer . no turn yet`
+while none has, so the entry reads
+`<user> / <session> (<dest8>) asked <age> . expires in <span> . steer . no turn yet . id <id8>`. Answering or
+dismissing a steer here settles it as yours, and `.mesh steering log` lists it. An asked question's state is `open`, `escalated: that session's user has been asked` or `answered, awaiting
 the model`. A message your session sent is listed the same way under `Sent by your sessions`, in the state `no reply yet` until its reply arrives, which
 closes it, so it never reads `answered` and has nothing to collect; follow up on it like a question. An `open`, `no reply yet` or `escalated` entry
 whose peer said it was leaving the mesh carries `. session left <age>` after the

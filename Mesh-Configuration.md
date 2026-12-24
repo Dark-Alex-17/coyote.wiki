@@ -82,6 +82,11 @@ mesh:
     prune_unused_after_days: null # Days an instance's whole store may go unused (its envoy neither loading nor saving a thread) before any session that
                                   # joins the mesh deletes it, swept at join and daily even with enabled: false; null keeps only each session's own pruning
                                   # (default: null; must be 1 or more)
+  steering:                      # Whether trusted peers may steer this node's sessions; see the mesh.steering keys below
+    enabled: false               # The node opt-in for peers steering this node's sessions, changed only in this file; no command flips it (default: false)
+    max_per_hour: 6              # Steers accepted from one sending identity per hour (default: 6; 0 = unlimited)
+    autonomous_turns: false      # Default for whether a steer may start a turn on its own; a session's own setting always wins, and a session without
+                                 # one follows this (default: false)
 ```
 
 ## Keys
@@ -121,9 +126,12 @@ mesh:
 | `envoy_memory.max_bytes`     | bytes                    | `65536`          | Most bytes of turn text kept per thread; the oldest exchange goes first. Kept turns that do not fit the envoy model's context are left out of the run, oldest first, and stay remembered | >= 1 when enabled |
 | `envoy_memory.ttl_hours`     | hours                    | `168`            | Hours a thread is remembered after its last written exchange                                                   | >= 1 when enabled           |
 | `envoy_memory.prune_unused_after_days` | days or null   | `null`           | Days an instance's whole store may go unused (its envoy neither loading nor saving a thread) before any session that joins the mesh deletes it, at join and once a day after, even with `enabled: false`; `null` keeps only each session's own pruning. See [envoy_memory](#envoy_memory) | >= 1 when set |
+| `steering.enabled`           | bool                     | `false`          | Let the users you granted steering put proposals to your working model; off, no session of yours takes a steer. Only this file changes it. See [steering](#steering) | - |
+| `steering.max_per_hour`      | count                    | `6`              | Steers one user may send per hour under a grant that gives no bound of its own; `0` = unlimited | - |
+| `steering.autonomous_turns`  | bool                     | `false`          | Whether a steer may start a turn on its own in a session that has no setting of its own; a session's own setting always wins | - |
 
 `.mesh config show` prints every key as a row of one `key` / `value` table, `about`, `rnsd.instance`, `rnsd.port`, `fetch.inline_max_bytes`, `fetch.max_bytes`, `fetch.inbox_dir` and
-the seven `envoy_memory.*` keys included; `digest_prompt` shows `default` or `custom` (the prompt body is never printed) and a zero cost ceiling shows
+the three `steering.*` keys and the seven `envoy_memory.*` keys included; `digest_prompt` shows `default` or `custom` (the prompt body is never printed) and a zero cost ceiling shows
 `0 (off)`; a zero sync interval shows `0 (manual)`, and one made inert by `announce: false` shows
 `300 (off: announce is false)`. With the node on, an `envoy memory` row follows the node facts: `off`, or how many
 conversations of how many identities this instance's store holds.
@@ -297,6 +305,41 @@ once a day while it runs, and delete a whole store whose envoy has neither loade
 last-used stamp, set on every save and on a load (at most hourly), and a store found without one is stamped at the
 sweep rather than deleted. The sweep runs even with `enabled: false`, never touches the running session's store or
 one whose session is still running, and leaves a store whose index cannot be read where it is, with a warning.
+
+## `steering`
+
+The three `steering.*` keys govern steering, where a user you trust puts proposals to your working model, which
+answers them and acts on them without asking you first; what a steer is and what the model does with it is on
+[Mesh](Mesh#steering), and the commands are on [Mesh Commands](Mesh-Commands#steering).
+
+Steering is off unless you turn it on here:
+
+```yaml
+mesh:
+  steering:
+    enabled: true
+    max_per_hour: 3
+    autonomous_turns: false
+```
+
+`enabled` is the one switch for every session of yours, and only this file changes it: no `.mesh` command and no
+tool flips it, so a session of someone else's cannot talk your model into turning it on. With it `false`, the
+default, no session takes a steer, whatever the grants you made with `.mesh steering grant`; the grants and
+exclusions stay on your trust list for when you turn it on. With it `true` a user still needs your grant, and a
+session can still refuse every steer with `.mesh steering off`.
+
+`max_per_hour` is the hourly bound of a grant made without `--max-per-hour`: how many steers one user may send in an
+hour, counted across all their sessions, `6` unless you change it and `0` for no limit. A grant made with
+`--max-per-hour N` keeps its own bound whatever this says. A proposal past the bound is not lost: your envoy escalates
+it to you as a plain question in `.mesh envoy questions`.
+
+`autonomous_turns` is what a session does when it has no setting of its own: with `true` a steer may start a turn
+of your working model on its own, with `false`, the default, it waits for the next turn you start.
+`.mesh steering autonomous on` or `off` gives a session its own setting, which always wins over this key.
+
+`.mesh config show` lists the three keys as `steering.enabled`, `steering.max_per_hour` and
+`steering.autonomous_turns`, and adds a `steering in this session` row with what is in effect for the session
+you run it in.
 
 ## Function calling
 

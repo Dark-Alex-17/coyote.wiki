@@ -1,8 +1,8 @@
 Trust is how you decide which users and sessions on the [Coyote Mesh](Mesh) your session answers. The mesh is closed
 by default: a fresh trust list trusts nobody, nothing removes a record on its own, and every request another session
 makes passes the trust gate before anything else looks at it. This page covers the two kinds of grant, how someone you
-do not trust yet asks for one, how you take a grant back, and what happens when a session you trust shows up under a
-new key.
+do not trust yet asks for one, how you take a grant back, what happens when a session you trust shows up under a
+new key, and how a steering grant sits on top of trust.
 
 A few words come up throughout. A **user** is a person or an installation, and a **session** is one running Coyote
 session of theirs; one user can run several sessions, and every line names one as `<user> / <session>`. A user's
@@ -278,6 +278,51 @@ Related guards:
 - The [peer-spend budget](Mesh-Configuration#the-peer-spend-budget) caps what one user can make your envoy spend.
 - A macro step starting with `.mesh` is refused, so a shared macro cannot grant trust; see [Mesh Commands](Mesh-Commands#where-mesh-is-refused).
 
+## Steering
+
+Trust lets a session message you, ask your envoy and fetch what you share; everything it sends stays data, and
+anything that asks your session to act waits for you. Steering is the one exception, and it is a separate grant on
+top of trust: it lets a user's sessions put proposals to your working model, the model working for you in a session,
+which answers them and acts on them without asking you first. What a steer looks like to the model is on
+[Mesh](Mesh#steering) and the commands are on [Mesh Commands](Mesh-Commands#steering).
+
+Steering is off unless you turn it on. Nothing steers any session of yours until you set `mesh.steering.enabled` to
+`true` in `config.yaml` ([Mesh Configuration](Mesh-Configuration#steering)); no command or tool changes that setting,
+so no session can talk your model into it. With it on, a user still needs your grant:
+
+```text
+> .mesh steering grant user Bea
+```
+
+A grant covers every session of that user, now and later, and holds only alongside trust: a steer counts only from a
+session you trust, on its own or through its user. A grant can only be made to a user your trust list knows and who
+is not blocked, and only at a prompt: there is no `--yes`, and without a terminal on stdin nothing is granted.
+
+Before you answer, the grant shows a warning: any session of that user, whatever model drives it and however it was
+prompted, can put proposals to your working model, which answers them and acts on them without asking you first.
+Your own instructions to that model are the only limit on what it agrees to. In other words, you cannot see who or
+what is typing on the other side, and the grant does not check; you are trusting everything that user's sessions
+might send, and the only brake is what you told your own model. Grant it to a user you would let type into your
+session.
+
+Three things narrow a grant:
+
+- **The hourly bound.** A user may send so many steers an hour across all their sessions: the grant's own
+  `--max-per-hour N`, else `mesh.steering.max_per_hour`, which is `6` unless you change it; `0` is no limit. A proposal
+  past the bound is not acted on: your envoy escalates it to you as a plain question.
+- **Exclusions.** An exclusion is one of the granted user's sending session addresses: a session of theirs whose
+  steers you refuse while their other sessions keep the grant. `.mesh steering exclude session <address>` refuses it
+  in every session of yours, and with `--this-session` in the session you type it in only; `.mesh steering include`
+  lifts it. An exclusion holds with or without a grant, and an exclusion always wins over the grant.
+- **The switch.** `.mesh steering off` refuses every steer in one session, whatever the grants, until
+  `.mesh steering on`.
+
+Taking steering back: `.mesh steering revoke user <who>` takes the grant alone and leaves the user's exclusions for a
+later grant. Revoking, blocking or forgetting a user takes their steering records with them.
+`.mesh access revoke user`, `.mesh access block user` and `.mesh access forget user` therefore take the grant and the
+exclusions together, and `.mesh access revoke session` or `.mesh access block session` stops steering from that
+session, since a steer counts only from a session you trust that is not blocked.
+
 ## Under the hood
 
 The trust file, the hooks and the protocol use Reticulum's and SCOPE's own words. A user is an **identity**, the key
@@ -293,4 +338,6 @@ session hash and the whole user hash, as the line prints them.
 session of theirs is trusted or only that their other sessions may ask; `destinations` are the sessions trusted on
 their own; `denied_destinations` are sessions refused by `.mesh access block session <who>`; `blocked_identities` are
 users refused by `.mesh access block user <who>`; `people` holds the names you gave users and sessions and the ones
-they advertised; and `version` is the file format.
+they advertised; `delegations` holds the steering grants, each `kind: steering` with when it was made and its hourly
+bound; `steering_exclusions` holds, by user, the sending sessions kept out of steering in every session of yours; and
+`version` is the file format.
