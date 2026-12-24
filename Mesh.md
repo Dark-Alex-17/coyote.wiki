@@ -65,7 +65,9 @@ Trusted 5ad7e82c / 5ab7189b - added. 5ad7e82c is now known - their other session
 
 Either may go first. A session that joined after you is not in your list until it announces again, so the command
 first asks the mesh for it (`Asking the mesh for <dest8>'s announce; Ctrl-C cancels...`); that is why the whole hash
-is typed. Once both have trusted each other, Alice can read Bea's status card, which carries her session's name:
+is typed. This session's own hash is not asked for: the command is refused at once with
+`<own8> is this session's own hash; a session cannot message or ask itself.` Once both have trusted each other, Alice
+can read Bea's status card, which carries her session's name:
 
 ```text
 > .mesh people status 5ab7189b
@@ -138,17 +140,15 @@ relay that does, and the only question is where that daemon runs:
 
 1. **Default: rnsd on this machine.** Run `scripts/mesh-relay.sh` (Linux and macOS), `scripts/mesh-relay.ps1`
    (Windows) or the installer with `--with-mesh` / `-WithMesh` once per machine. It installs and starts `rnsd`, the
-   Reticulum daemon, and every Coyote session keeps the shipped default `local rnsd at 127.0.0.1:37428` (the
-   abstract socket `@rns/default` on Linux and Android) and attaches to its shared instance. This
+   Reticulum daemon, and every Coyote session attaches to its shared instance at `local rnsd at 127.0.0.1:37428`
+   (the abstract socket `@rns/default` on Linux and Android). This
    covers several sessions on one machine, the office LAN (rnsd finds the other machines' daemons by itself, through
    its AutoInterface) and VPN or internet links: a relay your team runs goes into rnsd's config, and
    `--relay host:port` writes that `[[Team Relay]]` stanza for you.
-2. **A store-and-forward node for a team.** Run one `lxmd`, the propagation node from `deployment/propagation-node`,
-   with your teammates' identities in its `allowed` file. A message to someone who is offline waits there until they
-   fetch it. The node is a relay as well, so it is the natural `--relay` target for every machine's rnsd, but sessions
-   on one machine never need it to reach each other.
-3. **Running without rnsd.** Replace the `local` entry with a team relay (`private host:port`), or use `lan`,
-   which joins the local network directly from Coyote: one session per machine, LAN only, no LoRa or I2P.
+2. **Optional: a store-and-forward node for a team.** Any LXMF propagation node works: an `lxmd` your team runs, or a
+   public store-and-forward node your rnsd reaches. A message to someone who is offline waits there until they fetch
+   it. The relay between machines is still rnsd; sessions on one machine never need a propagation node to reach each
+   other.
 
 Sessions exchange nothing until they are mutually trusted, that is until each side has trusted the other
 ([Mesh Trust Model](Mesh-Trust-Model)); there is no interface-level switch and none is needed. Other transports
@@ -183,6 +183,12 @@ interfaces so several programs on one machine can share them; its **AutoInterfac
 local network by itself. **Loopback** is 127.0.0.1, the machine itself. A request to be trusted is a **knock** on the
 wire. A **hop** is one relay a packet passes through on its way to a session; the fewer, the nearer.
 
+Coyote speaks Reticulum as Python RNS 1.6.2 does. Every announce carries a **stamp**, a small proof of work the
+session computes once when it starts, before its first announce (well under a second on a recent machine; start waits
+up to 30 s for it). Every link request carries one too. Announces and link requests that arrive without a valid stamp
+are dropped. So Coyote works with RNS 1.6.2 nodes, relays and LXMF 1.3.2 propagation nodes, and does not hear
+Reticulum nodes older than 1.6, which send no stamps.
+
 ## How it works
 
 Three identifiers matter, each shown by `.mesh config show`:
@@ -202,23 +208,17 @@ Mesh needs a session: your address on the mesh comes from an id kept in the sess
 
 While the mesh is on, your session announces its session hash and the protocol version, at join and then hourly.
 Brand-new sessions appear within an hour; known sessions are reachable at once. Your
-`display_name` travels in the announce only when you set it, and is left out of every announce, on every interface,
-while any `public` entry is configured, unless `display_name_on_public` is true. A session running an agent announces
+`display_name` travels in every announce when you set it, and in none when you do not. A session running an agent announces
 `<display_name> . <agent>` (for example `alice . pr-reviewer`), set when the node joins; the agent part is shortened to
 fit the 64-byte limit, the name itself is never cut, and no label goes out when no name does. Peers can request
 `/status` (the status card), `/message`, `/list`, `/fetch` and `/access`. Every request passes the trust gate first,
 which is closed by default (see [Mesh Trust Model](Mesh-Trust-Model)). The last three are file sharing, on
 [Mesh File Sharing](Mesh-File-Sharing).
 
-An interface entry under `mesh.interfaces` tells the node how to reach the network. The node joins exactly what you
-list there and nothing else; nothing is auto-detected:
-
-- `local`: shared-instance client of the host's rnsd; the default, `local rnsd at 127.0.0.1:37428` (the abstract socket `@rns/default` on Linux and Android).
-- `private`: TCP client to a relay your team runs; requires `host` and `port`.
-- `lan`: Reticulum AutoInterface, link-local only; the no-daemon fallback.
-- `public`: same wire shape as `private`, but the relay is a community node, so your announce is visible to the world.
-
-See [Mesh Deployment](Mesh-Deployment) for all four.
+Coyote joins the mesh only as a shared-instance client of the host's rnsd: `local rnsd at 127.0.0.1:37428` by
+default (the abstract socket `@rns/default` on Linux and Android). `mesh.rnsd.instance` picks another rnsd instance,
+and `mesh.rnsd.port` makes the node dial TCP `127.0.0.1:<port>` on every platform. The LAN, relays and any other
+transport are configured in rnsd itself; see [Mesh Deployment](Mesh-Deployment).
 
 `.mesh on` shows you what will leave this machine before anything does: the announce (session hash and protocol
 version), the display name if one is set, and the status card, served to trusted sessions on request only, and the brief
@@ -249,7 +249,9 @@ hash you have not heard announce yet
 (`.mesh access trust`, `.mesh people info`, `.mesh access ask`, `.mesh people status`, `.mesh messaging send`,
 `.mesh files fetch`) asks the mesh for that session's announce once, waits a few seconds for it, then carries on;
 if nothing answers, check the hash or wait for its announce in
-`.mesh people list`. The other session's envoy, the built-in agent described below, answers a `.mesh messaging send`;
+`.mesh people list`. A command typed with this session's own hash asks nothing: it is refused at once with
+`<own8> is this session's own hash; a session cannot message or ask itself.` The other session's envoy, the built-in
+agent described below, answers a `.mesh messaging send`;
 its user sees your text as well, in `.mesh messaging inbox`. Every command is on [Mesh Commands](Mesh-Commands); the per-host
 daemon setup is on [Mesh Deployment](Mesh-Deployment). Two laptops? See
 [Two laptops on one network](Mesh-Deployment#two-laptops-on-one-network) on Mesh Deployment.
@@ -260,12 +262,12 @@ Ten `mesh__*` tools give the model the same reach you have from the REPL:
 
 | Tool                   | Arguments                                                                 | Returns                                                                 |
 |------------------------|---------------------------------------------------------------------------|-------------------------------------------------------------------------|
-| `mesh__peers`          | `with_status` (bool)                                                      | The sessions heard, one row each with its session hash (`destination`), its user hash (`identity`), `user` and `session`, `trust` (`trusted`, `known`, `untrusted`, `blocked (session)` or `blocked (user)`), `compatibility` (`compatible`, or `incompatible` with a `compatibility_note`) and `reachable` (route known, not peer live: `false` for what `.mesh people list` reads `no route` or `left`; a path this host's rnsd already holds is asked for before the rows are read, up to 3 s in all, and the session also asks rnsd for those paths in the background when it joins and when an rnsd interface comes back up, so a restarted session reaches the peers it already knew without a listing); a session that said it was leaving the mesh has `left_secs_ago` until it announces again or is heard over a link; a row whose `user` is `you` is one of your own sessions on this computer, its `session` the name it runs under, with `session_gone: true` once that session has ended; `/status` cards for trusted sessions with a known path when `with_status` is true, never for a session of yours that has ended or one that has left |
+| `mesh__peers`          | `with_status` (bool)                                                      | The sessions heard, one row each with its session hash (`destination`), its user hash (`identity`), `user` and `session`, `trust` (`trusted`, `known`, `untrusted`, `blocked (session)` or `blocked (user)`), `compatibility` (`compatible`, or `incompatible` with a `compatibility_note`) and `reachable` (route known, not peer live: `false` for what `.mesh people list` reads `no route` or `left`; a row is reachable when this host's rnsd holds a path to it, from one read of rnsd's path table per listing, or, when rnsd cannot be read, when this session holds one itself; nothing is asked of the network); a session that said it was leaving the mesh has `left_secs_ago` until it announces again or is heard over a link; a row whose `user` is `you` is one of your own sessions on this computer, its `session` the name it runs under, with `session_gone: true` once that session has ended; `/status` cards for trusted sessions with a known path when `with_status` is true, never for a session of yours that has ended or one that has left |
 | `mesh__send`           | `to`, `message` (<= 4000 chars), `title` (<= 120), `in_reply_to`, `kind` (`reply` or `note`, with `in_reply_to`), `thread` (omit for a new conversation; only a thread this session has sent or received, any other value is refused and nothing is sent) | The message id and `via` (`direct` or `store_and_forward`); for a note, `kind: message` and `in_reply_to` |
 | `mesh__ask`            | `to`, `message`, `title`, `thread` (as for `mesh__send`), `timeout_secs` (<= 600), `wait` | The question id at once, or the reply when `wait` is true               |
 | `mesh__collect`        | `id`, `timeout_secs`                                                      | The reply, or `status: pending` without cancelling the question; a question another of your sessions asked is refused with `kind: asked_by_another_session`, since only the session that asked it can collect the reply; a message has nothing to collect: one this session sent returns `status: message` with the `thread` its reply lands in (read it with `mesh__check_inbox`), and one another of your sessions sent is refused with `kind: sent_by_another_session` and the `thread` its reply lands in, in that session's inbox |
 | `mesh__check_inbox`    | none                                                                      | The messages and bulletins the model has not read yet, oldest first, grouped under `threads` by sender and thread, plus answered questions still to collect; `escalated` lists the ids of your open questions whose session has asked its user, and `escalated_messages` the ids of your open messages in the same state, which have nothing to collect |
-| `mesh__broadcast`      | `message`, `title`                                                        | One outcome per trusted peer with a known path: delivered, store_and_forward, unreachable, refused, not_trusted_by_peer, no_answer, throttled or retry_later (not_trusted_by_peer and no_answer carry `message` and `next_action`; throttled and retry_later were not stored and their `reason` says to try again) |
+| `mesh__broadcast`      | `message`, `title`                                                        | One outcome per trusted peer with a known path, never this session itself: delivered, store_and_forward, unreachable, refused, not_trusted_by_peer, no_answer, throttled or retry_later (not_trusted_by_peer and no_answer carry `message` and `next_action`; throttled and retry_later were not stored and their `reason` says to try again) |
 | `mesh__list`           | `peer`, `prefix`, `cursor`                                                | One page of the files the session shares with you: each entry's `path`, `size`, `sha256` and `mtime`, with `next` as the cursor for the page after it |
 | `mesh__fetch`          | `peer`, `path`, `if_sha256`                                               | The file staged under your session's mesh inbox: `staged_path`, `size` and `sha256`, never the bytes; `text` inline for a file of at most 32768 bytes of valid UTF-8; `not_modified` when `if_sha256` matches; `not_shared` with `reason` (`already_fetched` with `already_staged_at` + `message_id` and `already_staged_present` saying whether that copy is still there, `grant_expired` with `expired_at`, or `unknown`) and a `next_action` naming the `mesh__request_access` call; an `already_fetched` answered from your own records before the peer is asked carries `answered_from: local_claims` and a `next_action` naming the `mesh__list` call instead |
 | `mesh__request_access` | `peer`, `paths` (1 to 16), `reason` (<= 500 chars, written for that session's user) | `granted` (fetch until `expires`), `pending` (the decision arrives later as a `system_notifications` entry, read with `mesh__collect --id <id>`) or `refused` with reason `duplicate` or `too_many_pending` |
@@ -278,7 +280,8 @@ short user hash and session hash. A name a peer advertised for itself on its sta
 never a bare value: where `.mesh people list` would show it, the result carries it in `advertised_names`, fenced as that
 session's data (`advertised user: ...` and `advertised session: ...` lines). The tools still take the full session
 hash, never a name. A refusal
-that names a session it could not use (not trusted, could not be reached, busy) opens on
+that names a session it could not use (not trusted, could not be reached, busy, or left with no propagation node to
+hold the message) opens on
 `<user> / <session> (session hash <hash>)`.
 
 `thread` continues a conversation; it is never made up. Omit it to start a new conversation: a root message is then its
@@ -296,12 +299,14 @@ In one line each: send = nothing to collect, the reply (if any) lands in the inb
 exactly one reply, collect it with `mesh__collect`; a send with `in_reply_to` and `kind: "note"` = an interim note on an
 open question, not an answer, never envoy-handled.
 
-A peer that said it was leaving the mesh (`left_secs_ago` in `mesh__peers`) is not tried over a link by `mesh__send`,
-`mesh__ask` or `mesh__request_access`, and nothing waits on a path for it: what you send goes straight to a
-propagation node until it announces again or is heard over a link. A peer whose last link failed (`reachable:
-false`) is still tried over a path this node holds, but never waited on for one. `mesh__ask` with `wait: true` returns
-at once for a peer that left, since no reply can come before it is back; collect it later as any other. When a
-propagation node holds the message or request for either, the result carries `departed`: `state` (`left` or
+A peer that said it was leaving the mesh (`left_secs_ago` in `mesh__peers`) is tried over a link by `mesh__send`,
+`mesh__ask` and `mesh__request_access` only when the network has heard a path to it since it left (with none held at
+all, one is waited on as for any other peer); otherwise what you send goes to a propagation node until it announces
+again or is heard over a link.
+`mesh__ask` with `wait: true` returns at once when a propagation node held the question for a peer that left, since
+no reply can come before it is back; collect it later as any other. When a
+propagation node holds the message or request for it, or for a peer whose link failed with no path left after asking
+for a new one, the result carries `departed`: `state` (`left` or
 `no_route`), `left_secs_ago` for `left`, `last_seen_secs_ago` for `no_route`, and a `message` naming the peer by its
 destination hash, such as
 `<hash> left 2h ago; held at the propagation node, delivered to any of <hash>'s sessions when one syncs`, or, for a
@@ -342,9 +347,11 @@ them (a spawned child has no node of its own), and built-in agents, the envoy in
 names a session takes its full session hash: a `to` or `peer` that is a name or a short prefix is refused with
 `kind: not_a_session_hash`, asking for the full session hash, and nothing is sent, listed, fetched or requested. Trust is
 checked on every call; a full hash the trust list rules out is `not_trusted`, whichever rule ruled it out.
+A full hash that is this session's own is refused with `kind: own_session`, even when another of your sessions has
+heard it: a session cannot message or ask itself, and nothing is sent, listed, fetched or requested.
 
 A failed send comes back as `status: error` with one of these kinds: `not_a_session_hash`, `unknown_thread`,
-`not_trusted`, `unknown_destination`, `not_running`, `content_too_long`, `title_too_long`, `invalid_fields`,
+`not_trusted`, `own_session`, `unknown_destination`, `not_running`, `content_too_long`, `title_too_long`, `invalid_fields`,
 `invalid_parts`, `refused`, `direct`, `incompatible_version`, `no_propagation_node`, `no_answer`, `propagation`,
 `not_acknowledged`.
 
@@ -459,7 +466,8 @@ An inbound message is routed like this:
   filed for its previous run, is discarded as well, and cleared when the session joins: its own row is never `left`.
 - An access request never reaches the envoy; it goes to you, as `[mesh:access]` and `.mesh files requests`.
 
-The envoy queues 8 jobs; past that, messages go to the inbox instead. One run is capped at 120 s. Held messages
+At most 8 messages wait for the envoy, counting its queued jobs and held messages across every sender (the run in
+progress is not one of them); past that, messages go to the inbox instead. One run is capped at 120 s. Held messages
 from one sender that arrive in one sync run one after another rather than being refused for the sender's run in
 flight; [the peer-spend budget](Mesh-Configuration#the-peer-spend-budget) has the details.
 
@@ -468,6 +476,8 @@ question under `.mesh envoy questions`, you see `` <who> asks: <text>; answer wi
 `(full text: .mesh envoy questions)` before the command when the text was cut), and the peer is told
 `escalated to the human; no answer yet (ref <id>)`. With `envoy_escalation_timeout: 0` (the default) the hand-off is
 immediate; otherwise the run is held up to that many seconds (never past the 120 s ceiling) for your `.mesh envoy answer`.
+A message the envoy cannot place in any class, or a run that ends with no reply, no refusal and no escalation, is
+escalated the same way with no hold, and your line starts `the envoy could not classify this; `.
 Escalations reach you only through the REPL, as that idle line, `.mesh envoy questions` and `.mesh envoy answer`; a headless or ACP
 session has no way to see or answer them.
 
@@ -483,8 +493,8 @@ Every reply carries a `disposition` on the wire. What the peer hears, by what it
 | The peer's message                                      | What happens                                                                                                                                                                                                                 | Disposition                        |
 |---------------------------------------------------------|------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|------------------------------------|
 | An informational question                               | The envoy answers from the brief and its read-only tools                                                                                                                                                                     | `answered`                         |
-| Asks this session to do, change, decide or commit       | The peer hears `a human has been asked; the answer will follow (ref <id>)` at once, then the hand-off `escalated to the human; no answer yet (ref <id>)` when the run ends; your `.mesh envoy answer <id>` goes out as the reply   | `escalated`, then `answered`       |
-| A request the envoy will not handle, including any request for the contents of a file or a directory | The envoy writes one line starting `REFUSED:` and the text after it is the reply (`this session will not handle that request` when it wrote nothing); for files it tells the peer to ask via `/access`, the peer's `mesh__request_access`. Prompt-level, best effort | `refused`                          |
+| Asks this session to do, change, decide or commit       | The peer hears `a human has been asked; the answer will follow (ref <id>)` at once, then the hand-off `escalated to the human; no answer yet (ref <id>)` when the run ends; your `.mesh envoy answer <id>` goes out as the reply; a message the envoy cannot place in any class, or a run that ends with no reply, no refusal and no escalation, is escalated the same way with no hold, and your line says the envoy could not classify it | `escalated`, then `answered`       |
+| A request the envoy will not handle, including any request for the contents of a file or a directory | The envoy calls its `envoy__refuse` tool and the reason it gives is the reply (`this session will not handle that request` when the reason is blank); for files it tells the peer to ask via `/access`, the peer's `mesh__request_access`. Reply text is never read as a refusal: words starting `REFUSED:` go out as an answer. Prompt-level, best effort | `refused`                          |
 | Any message, when the run times out, is interrupted, or the envoy is unavailable or fails | `no answer (timed out)`, `no answer (this session is shutting down)` or `this session cannot answer right now`                                                                                                        | `refused`                          |
 | Any message, from a peer over `peer_max_tokens_per_hour` or `peer_max_cost_usd_per_hour` | The budget refusal text, with `retry_after`                                                                                                                                                                                 | `budget_exhausted`                 |
 | Any message, under another refusal (busy, messages per hour, concurrency) | The refusal text, with `retry_after`                                                                                                                                                                                       | `refused`                          |
@@ -492,9 +502,10 @@ Every reply carries a `disposition` on the wire. What the peer hears, by what it
 `envoy_model` sets the model the envoy answers with; it never follows a `.model` switch. Behaviour varies by model: a
 cautious model escalates more, and a provider may refuse a question outright (the peer then hears `the envoy declined to
 answer`). If the default model refuses or over-escalates, point `envoy_model` at a cheaper model or one from another
-provider. The envoy's tools are its own read-only `fs_read`, `fs_grep` and `fs_glob`, confined to the working directory
-and refusing `.git`, `.env*`, `.ssh`, `.aws`, key and certificate files and the like. Its `global_tools` list is empty,
-so nothing else is reachable, and a built-in tool call is killed at 30 s. Each answered message costs a model call; the
+provider. The envoy's tools are its `user__*` escalation tools, its `envoy__refuse` tool, and its own read-only
+`fs_read`, `fs_grep` and `fs_glob`, confined to the working directory and refusing `.git`, `.env*`, `.ssh`, `.aws`, key
+and certificate files and the like. Its `global_tools` list is empty, so nothing else is reachable, and a built-in tool
+call is killed at 30 s. Each answered message costs a model call; the
 peer-spend budget on [Mesh Configuration](Mesh-Configuration) bounds it. Those are the mechanical bounds; what the
 envoy says within them is prompt-level instruction, and peer text is one of its inputs.
 
@@ -584,8 +595,8 @@ branch), `todo` (the todo goal string plus done/total), snapshot age and `served
 this session's name (on by default; `mesh.share_session_name: false` leaves it out), and `person`, the name you prefer
 to be called (only when `mesh.person_name` is set). It never carries a full path or the working directory; `repo` is
 the repository directory's basename. Nor does it carry the model, the role, todo items or brief text, and the two
-names stay out of the brief, so your envoy never repeats them. `display_name_on_public` gates announces only; the card
-carries `display_name` to trusted peers regardless. A trusted peer's card is remembered: its `person` as that user's
+names stay out of the brief, so your envoy never repeats them. The card carries `display_name` to trusted peers
+as the announce does. A trusted peer's card is remembered: its `person` as that user's
 advertised name and its `session` as that session's advertised name, shown wherever no name of yours stands for them.
 See [share_session_name and person_name](Mesh-Configuration#share_session_name-and-person_name).
 
@@ -651,7 +662,7 @@ The implementation is checked against the SCOPE specification by its conformance
 run; `COYOTE_MESH_FUZZ_ITERS` lifts its iteration cap for a longer soak and `COYOTE_MESH_FUZZ_SEED` reproduces a run.
 
 Two further suites are opt-in with `COYOTE_MESH_INTEROP=1` and need a one-time setup. The interop suite runs Coyote
-against the upstream Python Reticulum and LXMF (RNS 1.5.2 and LXMF 0.9.6), which its setup script installs
+against the upstream Python Reticulum and LXMF (RNS 1.6.2 and LXMF 1.3.2), which its setup script installs
 ([README](https://github.com/Dark-Alex-17/coyote/blob/main/scripts/mesh-interop/README.md)):
 
 ```sh

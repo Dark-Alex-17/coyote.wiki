@@ -277,8 +277,6 @@ Related guards:
 
 - The [peer-spend budget](Mesh-Configuration#the-peer-spend-budget) caps what one user can make your envoy spend.
 - A macro step starting with `.mesh` is refused, so a shared macro cannot grant trust; see [Mesh Commands](Mesh-Commands#where-mesh-is-refused).
-- `display_name_on_public` withholds your display name from announces when a public interface is configured; the
-  status card still carries it, but only to sessions you trust.
 
 ## Under the hood
 

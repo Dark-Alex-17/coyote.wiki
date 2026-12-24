@@ -12,7 +12,7 @@ automatic discovery of other machines on the same local network.
 ## The image as published
 
 The root `Dockerfile` builds `FROM docker/sandbox-templates:shell-docker`, installs the prebuilt musl release tarball
-and, from v0.10.4, a Reticulum daemon (`rnsd`, `uv tool install "rns==1.5.2"` under a uv-managed CPython 3.12), and
+and, from v0.10.4, a Reticulum daemon (`rnsd`, `uv tool install "rns==1.6.2"` under a uv-managed CPython 3.12), and
 ends with `USER 1000`, `WORKDIR /home/agent/workspace` and
 `ENTRYPOINT ["/usr/bin/tini", "-s", "-g", "--", "/usr/local/bin/coyote-entrypoint"]`. It sets
 `NO_PROXY=localhost,127.0.0.1,::1,172.17.0.0/16`. There is no `EXPOSE`, no `VOLUME`, and no compose file in the
@@ -30,18 +30,18 @@ That is on purpose:
 
 Before v0.10.4 the image shipped only the Coyote binary and no daemon, so a Coyote inside it had no rnsd to attach to.
 
-## Running with `type: local`
+## Running with the local rnsd
 
 The image runs `rnsd` for you. On every start the entrypoint starts it beside the main command (coyote, or the
-`sh`/`bash`/path you pass, the Docker Sandboxes keep-alive included), and the shipped default
-`type: local` entry attaches to its shared instance (`@rns/default`) with no mesh configuration at all. Three
+`sh`/`bash`/path you pass, the Docker Sandboxes keep-alive included), and Coyote attaches to its shared instance
+(`@rns/default`) with no mesh configuration at all. Three
 environment variables shape the daemon:
 
 | Variable | Effect |
 |---|---|
 | `COYOTE_MESH_RELAY=host:port` | Adds a `[[Team Relay]]` `TCPClientInterface` to your team relay or propagation node; this is how a container reaches anything outside itself. |
 | `COYOTE_MESH_LAN=1` | Adds the AutoInterface for link-local discovery. Only useful with `--network host` on Linux: the default bridge does not carry link-local multicast. With it the daemon is a transport node for every Reticulum peer on that LAN, and bridges the LAN into the Team Relay when both are set; the entrypoint prints a note saying so. |
-| `COYOTE_MESH_RNSD=0` | Starts no daemon. Point `mesh.interfaces` at a relay yourself, as before v0.10.4. |
+| `COYOTE_MESH_RNSD=0` | Starts no daemon. Coyote then joins only if an rnsd you run yourself answers on `mesh.rnsd.port` on the container's loopback. |
 
 The daemon's config is rendered once, from `/opt/coyote/reticulum.config.tmpl` into `~/.reticulum/config`
 (`enable_transport = True`, `[logging] loglevel = 4`, the loopback `[[Coyote Sessions]]` listener with
@@ -96,13 +96,12 @@ exactly like two identities on one host (see [Two sessions on one host](Mesh-Dep
 port joins it and sees every announce. Keep the relay behind the firewall or VPN; Coyote's trust list is what gates
 status cards and messages.
 
-## `type: lan` inside a container
+## The LAN inside a container
 
 The AutoInterface is IPv6 link-local multicast on `:42671` (discovery `29716`), which does not cross the Docker
 bridge. It works only with `--network host`, and then only one process on the host can hold it, the container
 included. In the image that process is the daemon: `COYOTE_MESH_LAN=1` with `--network host` gives it the
-AutoInterface, and sessions keep the `local` default; a `type: lan` entry in the same container would compete with
-it for the port. Prefer a relay.
+AutoInterface, and sessions attach to it as usual. Prefer a relay.
 
 ## The `[::1]` gap
 
@@ -115,12 +114,8 @@ touches HTTP tooling running in the same container. Add `[::1]` to `NO_PROXY` if
 Inside an `sbx` sandbox the same rules apply, with the sandbox's egress policy on top; see
 [Sandboxes](Sandboxes#mesh-inside-a-sandbox).
 
-## A propagation node container
+## Propagation nodes
 
-The relay-and-store-and-forward daemon has its own image under
-[deployment/propagation-node](https://github.com/Dark-Alex-17/coyote/blob/main/deployment/propagation-node/README.md).
-It publishes `4242` and keeps its identity on a volume; a host's rnsd dials it with `--relay`, a container's with
-`COYOTE_MESH_RELAY=<node host>:4242`, and a container running with `COYOTE_MESH_RNSD=0` can point `type: private` at
-it directly. What Coyote does and does not do with propagation nodes today is on
-[Mesh Deployment](Mesh-Deployment#propagation-nodes).
-Like the relay, it authenticates nobody for transport or posting; its `allowed` list gates fetching only.
+Coyote ships no propagation node image, and one is optional. A container's rnsd dials your team's relay with
+`COYOTE_MESH_RELAY=<host>:4242`; any lxmd or public store-and-forward node reachable from there serves held messages,
+see [Mesh Deployment](Mesh-Deployment#propagation-nodes).

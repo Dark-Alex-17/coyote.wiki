@@ -40,7 +40,7 @@ Default directories on Windows: the config dir is `%APPDATA%\coyote`, so the key
 
 The mesh runs over Reticulum, a networking stack that gives every participant a cryptographic identity. The usual way
 to run it is one daemon per machine that owns the network interfaces: `rnsd`, a small background program that lets
-several programs on one machine share them. The default `mesh.interfaces` attaches to that daemon's shared instance
+several programs on one machine share them. Coyote joins the mesh only through that daemon's shared instance
 (`local rnsd at 127.0.0.1:37428`; on Linux and Android the abstract socket `@rns/default`), the machine itself;
 [Mesh Deployment](Mesh-Deployment#setting-up-rnsd) has what the setup script writes. Per platform:
 
@@ -83,13 +83,11 @@ machines through joining, trusting, messaging, a knock and a key rotation, and s
 - Two Windows machines, W1 and W2, on one network.
 - `rnsd` on both, set up by `scripts/mesh-relay.ps1`; Coyote keeps the shipped `local rnsd at 127.0.0.1:37428` and the
   two daemons find each other over the LAN through AutoInterface (allow the firewall prompt). The alternative is a
-  relay both reach, a node that forwards traffic between others: the
-  [propagation node container](https://github.com/Dark-Alex-17/coyote/blob/main/deployment/propagation-node/README.md)
-  (a node that also holds a message for an offline recipient until they fetch it) on any host, or an `rnsd` on
-  another host with the `scripts/mesh-relay.sh` config and `listen_ip = 0.0.0.0` on its TCP server interface
+  relay both reach: an `rnsd` on another host with the `scripts/mesh-relay.sh` config and `listen_ip = 0.0.0.0` on
+  its TCP server interface
   ([Setting up rnsd](Mesh-Deployment#setting-up-rnsd) quotes the `[[Coyote Sessions]]` stanza to edit; the relay
   authenticates nobody: keep 4242 firewalled to W1 and W2). Each machine's rnsd then dials it with
-  `-Relay <relay>:4242`, or Coyote dials it directly with `host: <relay>` in place of its own daemon
+  `-Relay <relay>:4242`; Coyote itself always attaches to its own machine's rnsd
   ([Running without rnsd](Mesh-Deployment#running-without-rnsd)).
 - Coyote on both, each with a `config.yaml` carrying `function_calling_support: true` and:
 
@@ -98,8 +96,6 @@ machines through joining, trusting, messaging, a knock and a key rotation, and s
     enabled: true    # the REPL joins at start when a session is open; started without --session it prints the no-session refusal and step 2 joins
     announce: true
     display_name: w1          # w2 on the other machine
-    interfaces:
-      - type: local           # or type: private with host: <relay>, port: 4242 for the alternative
   ```
 
   The display name is what the knock line in step 10 quotes and what `.mesh people list` shows in place of a hash.
@@ -117,8 +113,7 @@ machines through joining, trusting, messaging, a knock and a key rotation, and s
    `Joined the mesh as you / w1 (<dest8>); .mesh help shows the commands and what they mean.`, and `.mesh config show`
    lists the `user hash`, `session hash`, `session id` and interface rows.
    `%APPDATA%\coyote\mesh\identity.key` exists and `icacls` on it shows a single entry for your user with `(F)` and
-   nothing inherited. No FAT32/exFAT warning on NTFS. Hook log: `mesh.started` with
-   `COYOTE_MESH_INTERFACES=local`.
+   nothing inherited. No FAT32/exFAT warning on NTFS. Hook log: `mesh.started`.
 3. W2: the same with `.session w2`.
    Expect: within a few seconds `.mesh people list` on W1 lists `w2` with trust `untrusted`. W2 does not list W1 yet: the
    relay does not replay W1's announce (the periodic "I am here" broadcast by which nodes learn of each other), and
@@ -161,7 +156,8 @@ machines through joining, trusting, messaging, a knock and a key rotation, and s
     and the request fails later, at the link stage, after the 10 s link timeout (W1 was heard within the last two
     heartbeats, so the line says it may have left):
     `` No mesh link to that session came up within 10.0s. It may have left the mesh; a session that crashes or loses its network says nothing. Try again in a minute; `.mesh people list` shows when that session was last heard. A status request is answered live or not at all; nothing queues it for later. ``
-    That failed link also marks `w1` `no route` in W2's `.mesh people list` until a link to it comes up or it announces.
+    That failed link also drops W2's route to `w1`, so `w1` reads `no route` in W2's `.mesh people list` until a new
+    path arrives.
     Only when nothing on the network holds a path for W1 (its `rnsd` gone too, or the path expired) would the
     request fail at the path request, and then within 5 s:
     `` `<user> / <session> (<dest8>) could not be reached: you asked the network for a route to it and got no answer within 5 s (a relay that restarted has no path to it until it announces again). It may be offline or on a network you cannot reach. A status request is answered live or not at all, so nothing was queued; try again in a minute. `.mesh people list` shows when it was last heard.` ``

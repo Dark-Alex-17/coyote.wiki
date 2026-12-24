@@ -20,30 +20,19 @@ mesh:
   announce: true                 # Announce this node so peers can see it (default: true); false = outbound-only, see peers without being seen; also turns the
                                  # automatic propagation sync off (`.mesh messaging sync` still works)
   display_name: null             # Opt-in plaintext label carried in the announce (default: null = nothing but the protocol version is announced)
-  display_name_on_public: false  # Also carry display_name when any interface is type public (default: false; public presence is world-visible)
   about: null                    # One human-written line (up to 200 characters) on what this node's envoy can help with; carried on the status card to trusted
                                  # peers only, never in the announce (default: null = nothing)
   share_session_name: true       # Carry this session's name on the status card to trusted peers only; never in an announce, knock or message, never logged
                                  # (default: true in Coyote; the SCOPE spec's default is off, since a session name may be a project or customer codename)
   person_name: null              # The name you prefer to be called (up to 64 characters), carried on the status card to trusted peers only; never in an
                                  # announce, knock or message, never logged (default: null = no name is sent; display_name is never used in its place)
-  interfaces:                    # Interfaces the node joins. Exactly what is listed here and nothing else; there is no auto-detection and no fallback between
-                                 # types (default: a single local entry, the shared instance of the local rnsd)
-    - type: local                # local = shared-instance client of the host rnsd (Linux/Android: abstract socket @rns/<instance>, default instance `default`;
-                                 # elsewhere TCP 127.0.0.1:<port>, default 37428). Run scripts/mesh-relay.sh once per host to install and start rnsd
-    #   port: 37428              # The shared-instance TCP port where rnsd has no abstract socket (macOS, BSD, Windows); ignored on Linux and Android
-    #   instance: default        # The rnsd instance whose abstract socket @rns/<instance> is dialed on Linux and Android; ignored elsewhere
-    # - type: lan                # lan = link-local only (Reticulum AutoInterface), the no-daemon fallback. Does not cross sbx, WireGuard, Tailscale or
-                                 # OpenVPN; only one process per host can bind it
-                                 # On local or lan, Coyote reads the LAN host count (the `.mesh status` LAN row) from the lan interface or from
-                                 # the local rnsd's interface stats (its config dir found as rnsd finds it), and falls back to hosts heard when it cannot
-    # - type: private            # private = TCP client to a relay your team runs; requires host + port
-    #   host: relay.example.com
-    #   port: 4242
-    # - type: public             # public = same wire shape as private, but the relay is a community node so your presence is world-visible; requires host + port
-    #   host: node.example.com
-    #   port: 4242
-    # Other transports (LoRa/RNode, I2P, UDP, serial) are configured in rnsd and reached through the local rnsd above.
+  rnsd:                          # The local rnsd shared instance the node joins, its only way onto the mesh. Run scripts/mesh-relay.sh once per host
+                                 # to install and start rnsd; LAN, relays, LoRa/RNode, I2P, UDP and serial are all configured in rnsd itself
+    instance: null               # The rnsd instance (default: null = `default`); on Linux and Android the node dials its abstract socket @rns/<instance>
+    port: null                   # The shared instance's loopback TCP port (default: null = the abstract socket on Linux and Android, TCP 37428 elsewhere).
+                                 # Set, the node dials TCP 127.0.0.1:<port> on every platform
+                                 # Coyote reads the LAN host count (the `.mesh status` LAN row) from the local rnsd's interface stats (its config dir
+                                 # found as rnsd finds it), and falls back to hosts heard when it cannot
   brief: auto                    # What the envoy serves to trusted peers (default: auto): auto = status card + session digest + user brief;
                                  # manual = card + user brief only, no model spend; off = card only
   digest_prompt: null            # Prompt used to build the shareable session digest. If null or blank, uses built-in default
@@ -68,10 +57,10 @@ mesh:
                                       # propagation node is heard after the node joins (default: 300; 0 = fetch only on `.mesh messaging sync`; at most 31536000); off
                                       # while `announce` is false
   propagation_nodes: []          # Destination hashes (32 hex characters each) of propagation nodes to ask the mesh for by path request at join, and again
-                                 # every 30 s while one is not filed, rather than waiting up to an hour for the node's next announce: a team relay
-                                 # that is also a propagation node, or a first run before the node's hourly announce; listed nodes are never evicted and
-                                 # do not count against the 32 others kept, and while one is filed held mail is posted to and fetched from listed nodes
-                                 # only, each synced once per interval (default: [] = none)
+                                 # every 30 s while one is not filed, rather than waiting for the node's next announce: a propagation node your team uses,
+                                 # or a first run before that announce; listed nodes are never evicted and do not count against the 32 others kept, and
+                                 # while one is filed held mail is posted to and fetched from listed nodes only, each synced once per interval (default:
+                                 # [] = none)
   fetch:                         # File sharing between trusted peers
     inline_max_bytes: 65536      # Largest file a peer may attach inline to a message; larger files are dropped by the receiver (default: 65536; must be 1 to
                                  # 98304, the per-message total)
@@ -102,11 +91,11 @@ mesh:
 | `enabled`                    | bool                     | `false`          | Joins the mesh when the REPL starts with a session or when you enter one (the `.mesh on --yes` path); validates the block at load and arms the function-calling guard | -                   |
 | `announce`                   | bool                     | `true`           | Announce this node. `false` = outbound-only: see peers without being seen, and no automatic propagation sync   | -                           |
 | `display_name`               | string or null           | `null`           | Plaintext label in the announce and the status card. At most 64 bytes, no control or invisible characters      | at `.mesh on`               |
-| `display_name_on_public`     | bool                     | `false`          | Carry `display_name` in announces even when a `public` interface is configured                                 | -                           |
 | `about`                      | string or null           | `null`           | One human-written line on what this node's envoy can help with; carried on the status card to trusted peers only, never in the announce | <= 200 characters when enabled |
 | `share_session_name`         | bool                     | `true`           | Carry this session's name on the status card to trusted peers only; never in an announce, knock or message, never logged. Coyote shares the session name by default; the SCOPE spec's default is off. See [share_session_name and person_name](#share_session_name-and-person_name) | - |
 | `person_name`                | string or null           | `null`           | The name you prefer to be called, carried on the status card to trusted peers only; `null` = no name is sent (`display_name` is never used in its place) | <= 64 characters when enabled |
-| `interfaces`                 | list                     | `[{type: local}]` | `{type: local, port?, instance?}` (the default: the host rnsd's shared instance, `@rns/<instance>` on Linux and Android, `127.0.0.1:<port>` elsewhere; no host), `{type: private\|public, host, port}` with port 1-65535, or `{type: lan}` (no host or port; the no-daemon fallback) | at parse; count when enabled |
+| `rnsd.instance`              | string or null           | `null`           | The local rnsd shared instance the node joins, its only way onto the mesh; `null` = `default`. With `rnsd.port` unset, the node dials the abstract socket `@rns/<instance>` on Linux and Android | non-blank when enabled |
+| `rnsd.port`                  | port or null             | `null`           | The shared instance's loopback TCP port. Set, the node dials TCP `127.0.0.1:<port>` on every platform; `null` = the abstract socket on Linux and Android, `127.0.0.1:37428` elsewhere | 1 to 65535 when enabled |
 | `brief`                      | `auto`, `manual`, `off`  | `auto`           | What the envoy serves; see [The brief](Mesh#the-brief)                                                         | at parse                    |
 | `digest_prompt`              | string or null           | `null`           | Prompt for the session digest; null or blank uses the built-in prompt                                          | -                           |
 | `brief_model`                | string or null           | `null`           | Model for the digest; null = the session's current model                                                       | -                           |
@@ -121,7 +110,7 @@ mesh:
 | `request_timeout_secs`       | seconds or null          | `null`           | How long to wait for a peer's answer on `/message`, `/knock`, `/list`, `/access` and `/status`; raises a path's built-in deadline (15 s; 30 s for `/status`) and never lowers one; `null` = each path's own; `/fetch` and the `mesh__peers` status sweep keep theirs. See [Timers](#timers) | 15 to 31536000 when enabled |
 | `link_timeout_secs`          | seconds or null          | `null`           | How long to wait for the link to open and identify before a request on the same five paths; raises the built-in 10 s and never lowers it; `null` = 10. See [Timers](#timers) | 10 to 31536000 when enabled |
 | `propagation_sync_interval_secs` | seconds              | `300`            | Seconds between automatic fetches from a propagation node; the first runs once a node is heard after the join; `0` = only on `.mesh messaging sync`; off while `announce` is false | <= 31536000 when enabled |
-| `propagation_nodes`          | list of hashes           | `[]`             | Propagation nodes asked for by path request at join, and every 30 s while one is not filed, so none waits up to an hour for the node's announce. See [propagation_nodes](#propagation_nodes) | 32 hex characters each when enabled |
+| `propagation_nodes`          | list of hashes           | `[]`             | Propagation nodes asked for by path request at join, and every 30 s while one is not filed, so none waits for the node's next announce. See [propagation_nodes](#propagation_nodes) | 32 hex characters each when enabled |
 | `fetch.inline_max_bytes`     | bytes                    | `65536`          | Largest file a peer may attach inline to a message; larger files are dropped by the receiver                   | 1 to 98304 when enabled     |
 | `fetch.max_bytes`            | bytes                    | `4194304`        | Largest file this node serves to a peer that fetches it; a larger one is refused                                | 1 to 4194304 when enabled |
 | `fetch.inbox_dir`            | absolute path or null    | `null`           | Where files peers send inline and files this node fetches are staged, under `<inbox_dir>/<instance id>`; `null` = `<cache dir>/mesh/inbox/<instance id>` | absolute when set and enabled |
@@ -133,40 +122,23 @@ mesh:
 | `envoy_memory.ttl_hours`     | hours                    | `168`            | Hours a thread is remembered after its last written exchange                                                   | >= 1 when enabled           |
 | `envoy_memory.prune_unused_after_days` | days or null   | `null`           | Days an instance's whole store may go unused (its envoy neither loading nor saving a thread) before any session that joins the mesh deletes it, at join and once a day after, even with `enabled: false`; `null` keeps only each session's own pruning. See [envoy_memory](#envoy_memory) | >= 1 when set |
 
-`.mesh config show` prints every key as a row of one `key` / `value` table, `about`, `fetch.inline_max_bytes`, `fetch.max_bytes`, `fetch.inbox_dir` and
+`.mesh config show` prints every key as a row of one `key` / `value` table, `about`, `rnsd.instance`, `rnsd.port`, `fetch.inline_max_bytes`, `fetch.max_bytes`, `fetch.inbox_dir` and
 the seven `envoy_memory.*` keys included; `digest_prompt` shows `default` or `custom` (the prompt body is never printed) and a zero cost ceiling shows
 `0 (off)`; a zero sync interval shows `0 (manual)`, and one made inert by `announce: false` shows
 `300 (off: announce is false)`. With the node on, an `envoy memory` row follows the node facts: `off`, or how many
 conversations of how many identities this instance's store holds.
 
-Unknown keys inside `mesh:` are ignored, like unknown keys elsewhere in `config.yaml`. Interface entries are the
-exception: an unknown key inside one is refused.
+Unknown keys inside `mesh:` are ignored, like unknown keys elsewhere in `config.yaml`.
 
 ## Validation
 
-Interface entries are checked whenever the config is parsed, `enabled` or not:
-
-| Input                                     | Error                                                                                                                                            |
-|-------------------------------------------|--------------------------------------------------------------------------------------------------------------------------------------------------|
-| `type: lan` with `host` or `port`         | `type 'lan' takes no host or port; use 'private' or 'public' to attach to a relay`                                                               |
-| `type: local` with `host`                 | `type 'local' takes no host; use port and instance to pick the local rnsd`                                                                       |
-| `type: local` with a blank `instance`     | `type 'local' requires a non-empty instance when one is given`                                                                                   |
-| `instance` on any other `type`            | `type 'private' takes no instance; only type 'local' names an rnsd instance`                                                                     |
-| `type: private` or `public` missing one   | `type 'private' requires both host and port`                                                                                                     |
-| blank `host`                              | `type 'private' requires a non-empty host`                                                                                                       |
-| `port: 0`                                 | `port 0 is out of range; use 1-65535`                                                                                                            |
-| `type: auto`                              | `type 'auto' was removed and is no longer valid; use 'lan' for link-local discovery (the likely intent), or 'private'/'public' with host and port for a relay` |
-| any other `type`                          | `unknown type '<other>'; valid values are lan, local, private, public`                                                                           |
-| a bare string instead of a mapping        | `a mapping like {type: local}, {type: lan} or {type: private, host: relay.example.com, port: 4242}`                                              |
-
-The rest is checked only when `enabled` is true: at load, at `.mesh on`, and at node start:
+The block is checked only when `enabled` is true: at load, at `.mesh on`, and at node start:
 
 | Condition                                | Error                                                                                                                       |
 |------------------------------------------|-----------------------------------------------------------------------------------------------------------------------------|
 | `function_calling_support: false`        | see [Function calling](#function-calling)                                                                                   |
-| `interfaces: []`                         | `mesh.interfaces is empty; list at least one interface (the default is a single {type: local} entry, the local rnsd)`                       |
-| two `lan` entries                        | `mesh.interfaces lists lan more than once; only one lan interface can be bound per process`                                 |
-| two `local` entries                      | `mesh.interfaces lists local more than once; only one shared-instance client can be attached per process`                   |
+| `rnsd.port: 0`                           | `mesh.rnsd.port 0 is out of range; use 1-65535`                                                                             |
+| a blank `rnsd.instance`                  | `mesh.rnsd.instance is blank; name the rnsd instance or leave it unset for the default`                                     |
 | `knock_retention_hours: 0`               | `mesh.knock_retention_hours is 0, which is out of range; use 1 or more`                                                     |
 | a negative or non-finite cost ceiling    | `mesh.peer_max_cost_usd_per_hour is <value>, which is out of range; use 0 (no ceiling) or a positive amount`                |
 | `request_timeout_secs` under 15 or over 31536000 | `mesh.request_timeout_secs is <value>, which is out of range; use 15 (the shortest built-in deadline, which this key raises but never lowers) to 31536000 (one year), or null to keep each path's built-in deadline` |
@@ -230,13 +202,14 @@ therefore reach it only when it runs `.mesh messaging sync`, however often your 
 
 ## `propagation_nodes`
 
-A node hears a propagation node from its announce, and the shipped node announces about once an hour, so a first
-run, or one that has not heard the node within the last day, can wait up to an hour before it can post or sync.
+A node hears a propagation node from its announce, which comes once per the node's `announce_interval` (an hour or
+more), so a first run, or one that has not heard the node within the last day, can wait that long before it can post
+or sync.
 Listing the node's destination hash here (32 hex characters, either case) skips that wait: at join, and again every 30 s
 while a listed node is not filed (a post or a sync asks too, no more often), the node sends a path request for each
 listed hash it does not hold, in the background, so nothing waits on it; strangers' nodes being filed does not stop it. The path response carries the node's announce, which files it as if
-it had been heard, and the join-time sync then runs. Use it for a team relay that is also a propagation node, or for a
-first run before the node's hourly announce. A listed hash that answers as something other than a propagation node, or
+it had been heard, and the join-time sync then runs. Use it for a propagation node your team uses, or for a first run
+before the node's next announce. A listed hash that answers as something other than a propagation node, or
 does not answer, is logged once per run and not filed. A listed node is also pinned: it is never evicted from the
 table and does not count against the 32 other nodes it keeps (a listed node never takes a heard node's place), and
 while any listed node is filed the node posts to and fetches from listed nodes only, the nearest
@@ -278,7 +251,11 @@ pre-flight on `.mesh files grant` says `it is <size> and you serve at most <limi
 segment, about 1 MiB, travels as a split Resource; nothing under `max_bytes` caps it.
 
 `inline_max_bytes` is the other direction: the largest file a peer may attach inline to a message this node receives.
-The per-message inline total is 98304 bytes, which is why the key cannot exceed it.
+The per-message inline total is 98304 bytes, which is why the key cannot exceed it. That total, like every message
+cap (4096 bytes of `fields` or of a `data` part, 106496 bytes for the whole parts list), is measured on the msgpack
+bytes as received. The inline total counts file content only, so a single file of the full 98304 bytes fits it; each
+inline file's bin header counts toward the 106496-byte parts list cap instead. A sender that pads its encoding spends
+those bytes against the cap, on the Link route and on store-and-forward alike.
 
 `inbox_dir` moves the staging inbox. Files peers send inline and files this node fetches land under
 `<inbox_dir>/<instance id>/<peer's full destination hash, lowercase>/<path>`; nothing is ever served from the inbox,
@@ -362,9 +339,11 @@ What the two points do with a refused message differs:
 Held messages are the exception for `peer_concurrency`. When a propagation-node sync brings several messages from
 one sender, or a held message arrives while that sender already has `peer_max_concurrent` runs going, it waits for
 the sender's run in flight to end and then gets its own envoy run, in the order the messages were fetched; the other
-budgets still apply when its turn comes. Up to 8 wait per sender: the next one is filed in your inbox as
-`peer_concurrency` with the once-an-hour reply. One whose turn comes while the envoy's queue is full is filed as
-`envoy_busy`. Stopping the envoy, `.mesh off` and forking the session file the waiting ones in your inbox, since the
+budgets still apply when its turn comes. At most 8 messages wait across all senders, counting held messages and the
+jobs in the envoy's queue together (the run in progress is not one of them). Past that, the next held message is filed
+in your inbox as `peer_concurrency` with the once-an-hour reply, and any other message for the envoy is refused as it
+is when the envoy is busy. A held message whose turn comes already has its place, so it is never refused for room.
+Stopping the envoy, `.mesh off` and forking the session file the waiting ones in your inbox, since the
 propagation node has already handed them over. A message sent over a live link never waits: its sender is waiting
 for the answer and is refused as above.
 
@@ -394,15 +373,15 @@ cap as `propagation_sync_interval_secs`. `/fetch` and the status sweep behind `m
 `null` while unset. Before any of those deadlines runs, a request to a trusted peer the transport holds no route to
 (one known only from the saved peer table, after a restart) waits up to 5 s for the network to answer a path
 request; that wait is fixed, and the status sweep skips it, reporting a peer rnsd holds no path to unreachable at
-once instead of waiting for each. A listing (`.mesh people list`, `mesh__peers`) asks this host's rnsd only for
-the paths it already holds, up to 32 per listing, waiting up to 3 s in total for all of them, and asks the same
-path again at most once every 20 s; a peer rnsd holds no path to is reported unreachable at once.
+once instead of waiting for each. A listing (`.mesh people list`, `mesh__peers`) reads the path table of this
+host's rnsd once and waits on nothing; a peer rnsd holds no path to is reported unreachable at once, and when rnsd
+cannot be read, the paths this session holds itself are used.
 
-## `display_name_on_public`
+## `display_name`
 
-The gate is announce-only and all-or-nothing across interfaces: when any entry is `public`, the display name is
-withheld from every announce, `lan` and `private` included, unless `display_name_on_public` is true. The status card
-still carries the name to trusted peers either way, because it reaches trusted destinations and nobody else.
+When `display_name` is set, every announce carries it, so anyone who hears the node's announces reads it, including
+through a public relay rnsd connects to. Leave it `null` where that matters. The status card carries the name to
+trusted peers either way, because it reaches trusted destinations and nobody else.
 
 ## `share_session_name` and `person_name`
 

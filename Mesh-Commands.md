@@ -204,11 +204,11 @@ section below gives what each prints.
   it does not take answers `Unexpected '<token>'.` followed by its usage.
 - **TAB completion** knows every command name and, per command, the flags and the data rows it takes (sessions, requests to be trusted,
   trust records, share patterns, pending ids); each section below says what it offers. Every verb that takes a
-  destination completes it from the same row, `<user> / <session> . <dest8> . <trust> . <hops> hops . heard <age>`:
+  destination completes it from the same row, `<user> / <session> . <dest8> . <trust> . heard <age>`:
   the session named as in `.mesh people list` (a row whose destination does not re-derive from the identity it
   claims, or a request to be trusted, borrows no name and reads its short hashes, `unnamed` for the user when no user is
   known); the destination's short hash; the trust column's word (`trusted`, `known`,
-  `untrusted`, `blocked (session)`, `blocked (user)`); then how far and how long ago it was heard, or
+  `untrusted`, `blocked (session)`, `blocked (user)`); then how long ago it was heard, or
   `heard never` for a record no cache has heard from. A session with several cached requests is offered once,
   with its newest request's age. The row of a session asking to be trusted ends with its intro, when it sent one; a session the peer table
   also holds reads from the peer table and carries no intro. Your own sessions come first, offered by session name
@@ -261,20 +261,17 @@ Under brief mode manual the brief row drops the digest; under off it reads
 With `announce: false` the first line reads `announce: nothing until you contact a session (announce: false)` and the
 sync line `propagation sync: off (announce: false); .mesh messaging sync runs one`; with `propagation_sync_interval_secs: 0`
 it reads `propagation sync: off (propagation_sync_interval_secs: 0); .mesh messaging sync runs one`. A display
-name shows as `display name: '<name>' on lan and private interfaces; withheld on public ones`, or
-`display name: '<name>', on every interface including public ones` with `display_name_on_public: true`. When the
+name shows as `display name: '<name>', in every announce`. When the
 share rules resolve to any file, a line
 `` `files: N path(s) are shared with trusted sessions (`.mesh files list`)` `` follows (`at least N` or `1000 or more` when the
 count stopped early). `--fresh` adds
 `fresh id: this session gets a new mesh id and address; whoever trusted the old address must trust the new one`.
-The `local` rnsd is announced to `everyone reachable through this host's rnsd`, a `private` interface to `the nodes joined
-to that relay`, and a `public` one to `anyone on the internet who reaches that relay`.
+The `To whom:` row names the local rnsd and its audience, `everyone reachable through this host's rnsd`.
 
-The question depends on the interfaces. Without a public one:
-`Join the mesh on 1 interface(s), visible to everyone there?`. With one:
+The question names the local rnsd:
 
 ```text
-Your session will be WORLD-VISIBLE through public node.example.com:4242 (world-visible): anyone reaching that relay can see its announce and ask you to trust them. Join anyway?
+Join the mesh through the local rnsd at 127.0.0.1:37428, visible to everyone it reaches?
 ```
 
 Declining prints `Mesh stays off.`. On success one line follows the preview:
@@ -295,66 +292,31 @@ Trusted your own user <id8> as "this node", so your other sessions on this confi
 
 A fresh config dir gets the grant with its first key and prints nothing about it.
 
-Each configured interface that did not come up is reported after the
-joined line with one line on stderr, in one of the first seven shapes (a loopback relay, `lan`, any other relay, a `local`
-rnsd the node could not attach to, a `local` rnsd whose client's last dial found no rnsd at the endpoint, a `local`
-rnsd whose client's last dial failed another way, a `local` rnsd whose client has neither connected nor failed a dial
-yet); the eighth is the state a lost rnsd leaves on the `.mesh config show` row (`lost, retrying: <reason>`), which `.mesh on`
+When the local rnsd is not connected yet, that is reported after the
+joined line with one line on stderr, in one of the first three shapes (the client's last dial found no rnsd at the
+endpoint, the last dial failed another way, the client has neither connected nor failed a dial
+yet); the fourth is the state a lost rnsd leaves on the `.mesh config show` row (`lost, retrying: <reason>`), which `.mesh on`
 prints only when rnsd drops between the start and the warnings:
 
 ```text
-WARNING: <label> is unreachable (<reason>); sessions on this machine cannot reach each other until a local Reticulum daemon (rnsd) is listening there.
-WARNING: lan is unreachable (<reason>); sessions on this link-local segment are out of reach.
-WARNING: <label> is unreachable (<reason>); sessions behind that relay are out of reach.
-WARNING: <label> is unreachable (<reason>); sessions on this machine cannot reach each other until that is fixed (start rnsd or fix mesh.interfaces) and the mesh is restarted with `.mesh off`, then `.mesh on`.
 WARNING: <label> is not reachable yet: <reason>; start the local rnsd (`rnsd`), and `.mesh config show` shows when it connects
 WARNING: <label> is not reachable yet: <reason>; the transport keeps redialing it, and `.mesh config show` shows when it connects
 WARNING: <label> has not finished connecting; mesh traffic through it waits until it does
 WARNING: <label> lost its connection: <reason>; the transport is redialing it, and `.mesh config show` shows when it reconnects
 ```
 
-A `local` rnsd the node could not attach to (the attach failed, or its client stopped reporting before it connected;
-a down rnsd reads `not reachable yet` instead) is not retried: once the cause is fixed, `.mesh off`, then `.mesh on`,
-attaches it. Which of the two `not reachable yet` lines a dialing `local` rnsd gets follows the kind of its
+Which of the two `not reachable yet` lines a dialing rnsd client gets follows the kind of its
 last dial failure: `nothing is listening at <endpoint>` or `no rnsd socket at <endpoint>` means no rnsd runs there, so
 the line asks you to start it; `rnsd did not answer` or an I/O error is left to the client, which redials every 2 s.
 
-When none came up, `.mesh on` fails with the first interface's failure text:
+When the node cannot attach to the local rnsd at all, `.mesh on` fails with:
 
 ```text
-Mesh relay <endpoint> (type: <kind>) is unreachable: <reason>. This session cannot join the mesh until that relay is reachable; fix mesh.interfaces or the relay.
+Local rnsd at <endpoint> is not reachable: <reason>. This session cannot join the mesh until rnsd's shared instance answers there; start rnsd or fix mesh.rnsd.
 ```
 
-or, for a `local` rnsd:
-
-```text
-Local rnsd at <endpoint> (type: local) is not reachable: <reason>. This session cannot join the mesh until rnsd's shared instance answers there; start rnsd or fix mesh.interfaces.
-```
-
-and, when every configured interface is a loopback relay, the hint is appended (never to the `local` refusal, which already names its one fix):
-
-```text
- Nothing is listening on <endpoint>. The default configuration expects a local Reticulum daemon (rnsd) there. Run scripts/mesh-relay.sh, or use type: lan to join the LAN without one; see Mesh-Deployment.
-```
-
-The failure text for a `lan` entry that cannot bind is:
-
-```text
-Failed to bind the mesh lan interface: <err>. Another process may hold the discovery port; remove the lan entry from mesh.interfaces or stop that process. Two Coyote sessions on one host need a local relay; see Mesh-Deployment.
-```
-
-A relay that comes up later prints the idle line `[mesh] <label> connected`; one that reconnects after a restart
-prints `[mesh] <label> reconnected; announced`, even when the node announced less than five minutes earlier: the
-restarted relay has no path to your session until it announces again. After more than four reconnects within an hour
-the line is
-`[mesh] <label> reconnected again (more than 4 times this hour), so this session waits for its next heartbeat, within about an hour, to announce; .mesh off then .mesh on announces now`
-and nothing is sent. When that announce fails the line is
-`[mesh] <label> reconnected, but announcing over it failed; the next heartbeat will announce this session (details in the log).`
-(the cause is logged as a warning), and a node with `mesh.announce` off prints
-``[mesh] <label> reconnected; this session does not announce, so nothing was sent over it. To announce, set `mesh.announce` to true in the config and restart Coyote.``
-The connection to the relay need not drop for a session to need announcing again: when one of a `local` rnsd's
-upstream TCP connections comes back online (or one of the upstreams of the rnsd a `private` interface on this host dials), or this
-host's network changes, the line is
+A session needs announcing again when one of the local rnsd's
+upstream TCP connections comes back online, or this host's network changes; the line is
 `[mesh:relay] <interface> reconnected upstream; announced so other sessions can find this one again` or
 `[mesh:relay] This host's network changed; announced so other sessions can find this one again`.
 One network switch that brings several upstreams back is one transition and one line.
@@ -414,8 +376,14 @@ and `session` your own names for a session go by.
 
 The card is followed by one line, `envoy memory: off` or `envoy memory: N conversations, M users`, the same
 text as the `.mesh config show` row, counting this instance's store alone.
-When a `lan` interface or the local rnsd's AutoInterface can be read, one more line follows,
-`LAN: N hosts reachable` (`LAN: 1 host reachable`), the other hosts those LAN interfaces reach together, the count
+Then comes the local rnsd's line, its endpoint (`127.0.0.1:37428`, or `@rns/default` on Linux and Android) and its
+state in the words of the `.mesh config show` `rnsd` row: `rnsd: <endpoint> connected`,
+`rnsd: <endpoint> connecting` (the client has not connected and no dial has failed yet),
+`rnsd: <endpoint> not running, retrying: <reason>` (the last dial found no rnsd there),
+`rnsd: <endpoint> connecting, retrying: <reason>` (the last dial failed another way) or
+`rnsd: <endpoint> lost, retrying: <reason>` (the connection ended after the node attached).
+When the local rnsd's AutoInterface can be read, one more line follows,
+`LAN: N hosts reachable` (`LAN: 1 host reachable`), the other hosts that AutoInterface reaches, the count
 `rnstatus` prints as `Peers : N reachable`; see
 [When the LAN is silent](Mesh-Deployment#when-the-lan-is-silent).
 
@@ -438,17 +406,14 @@ heard recently and now does not answer, which is what a session that has gone wi
 answer within 5 s" refusal does the same: `.mesh access ask`, `.mesh files request`, `.mesh files fetch`, `.mesh messaging send` and the
 `mesh__*` tools. So does a route that was held but whose link never came up, after the link timeout:
 `` No mesh link to that session came up within 10.0s. It may have left the mesh; a session that crashes or loses its network says nothing. Try again in a minute; `.mesh people list` shows when that session was last heard. A status request is answered live or not at all; nothing queues it for later. ``
-That peer then reads `no route` in `.mesh people list` until a link to it comes up or it announces again, and the next
-request to it waits on a path request only when you typed it, and then for at most 2 s; a request the model or a
-background fetch makes does not wait at all.
-A route that rests on an interface that is down, or that came back since the route was learned, is not simply waited
-out: the command says `The route to <user> / <session> looked stale; asking the network for a new one...`, the route
-is dropped and asked for once, and the link is tried once more before anything is reported (see
-[Moving between networks](Mesh-Deployment#moving-between-networks)). Over a route that is up and was not just asked
-for, a link that does not come up gets the same drop, one ask and one more try before it is reported; in the
-background (the model's tools, the envoy, status cards) that happens at most once a minute per session, and a
-retry inside that minute tries the link once more without dropping or asking. A command you type always drops and
-asks. A first contact, a link right after a path request was sent,
+Its route has been dropped and asked for again by then, so it reads `no route` until a new path arrives.
+A link that fails over a held route, whether it never came up or came up and failed, is not simply reported: the
+command says `The route to <user> / <session> looked stale; asking the network for a new one...`, the route is dropped
+and asked for once, and the link is tried once more before anything is reported (see
+[Moving between networks](Mesh-Deployment#moving-between-networks)); in the background (the model's tools, the envoy,
+status cards) that happens at most once a minute per session, and a retry inside that minute tries the link once more
+without dropping or asking. A command you type always drops and asks. A first contact, a link right after a path
+request was sent,
 is tried once more as well, without dropping the route, and when that try fails too the error is
 ``No mesh link to <user> / <session> came up within <n> s. Far sessions (several hops, a public gateway) can take longer; try once more. `.mesh people list` shows when it was last heard.``
 It says the session may have left only when its row says it left: a stale route or a slow first link says nothing of
@@ -457,7 +422,7 @@ post or a sync with a propagation node gets the same recovery; its stale line na
 A session of yours on this computer that has ended (its row reads `you / <session> (ended)`, as after the process was
 killed) is not asked at all, by its name or by its hash, since its process is gone even while a relay still holds its
 path: `<user> / <session> ended (its process on this computer is gone), so it cannot answer; .mesh people list shows your running sessions.`
-The answer to a path request is not a sighting: `last seen` in `.mesh people list` moves only on an announce the peer sent on its own.
+`last seen` in `.mesh people list` moves on an announce the peer made no earlier than the newest one this session heard from it. A relay's answer to a path request moves it only when that answer is newer than the newest announce this session heard. A copy a relay stored earlier never moves it, and never lifts a `left` mark.
 A peer that knows you but has not trusted this session refuses the request, and the line says
 which side has to act (`<name>` is the peer's announced display name, in quotes with any quote inside it turned into
 an apostrophe, and a peer without one is named by `<dest8>` alone; `<hash>` is your own session hash, the one
@@ -509,8 +474,8 @@ lists the commands and what every column, state and name of `.mesh people list` 
 | user | session | trust | hops | last seen | state | hashes |
 | --- | --- | --- | ---: | --- | --- | --- |
 | you | test-session-2 | trusted | 1 | 3s ago | | 8b9c0d1e / 2c3d4e5f |
-| you | temp (ended) | trusted | 1 | 5m ago | (no route: no path, its link failed or its session ended; a restarted relay has none until the session announces; it may have left; run .mesh people list after its next announce) | 8b9c0d1e / 6a7b8c9d |
-| Bob | 7c8d9e0f | trusted | 1 | 40s ago | (no route: no path, its link failed or its session ended; a restarted relay has none until the session announces; it may have left; run .mesh people list after its next announce) | 4a5b6c7d / 7c8d9e0f |
+| you | temp (ended) | trusted | 1 | 5m ago | (no route: no path or its session ended; a restarted relay has none until the session announces; it may have left; run .mesh people list after its next announce) | 8b9c0d1e / 6a7b8c9d |
+| Bob | 7c8d9e0f | trusted | 1 | 40s ago | (no route: no path or its session ended; a restarted relay has none until the session announces; it may have left; run .mesh people list after its next announce) | 4a5b6c7d / 7c8d9e0f |
 | Bob | 3b4c5d6e | trusted | 1 | 2h ago | (superseded by 7c8d9e0f: same user announced a new session) | 4a5b6c7d / 3b4c5d6e |
 | carol | 4d5e6f7a | trusted | 1 | 25m ago | (left 3m ago: it said it was leaving the mesh) | 5f6a7b8c / 4d5e6f7a |
 | Coworker A | review | trusted | 1 | 12s ago | | 9f8e7d6c / 1a2b3c4d |
@@ -528,13 +493,16 @@ Trust is one of `trusted`, `known`, `untrusted`, `blocked (session)`, `blocked (
 you trust, `known` a session of a user you know (you trusted them, or another session of theirs, and have not
 forgotten them) that is not trusted itself and not covered by trust in every session of the user, `untrusted` one you
 know nothing of, `blocked (session)` one `.mesh access block session <who>` refused, whatever its user's standing, and
-`blocked (user)` one whose user `.mesh access block user <who>` refused. The `last
+`blocked (user)` one whose user `.mesh access block user <who>` refused. The `hops` column is read from rnsd's path
+table when the list is printed (from this node's own paths when rnsd cannot be read), and reads `-` when no path is
+held. The `last
 seen` column keeps the age; the `state` column says why a row is not current. The listing ends with the count and one
 line pointing at the help: `.mesh people help` (also `.mesh people` alone) lists the people commands and what each word
 of the listing means, one row per word, among them `stale: Silent for 2+ hourly heartbeats; dropped after about 3 h.`,
 `blocked (session): You refused this session with .mesh access block session <who>.` and `no route: You have no path
-to it (a relay that restarted has none until the session announces again), its last link failed, or the session has
-ended; it may have left the mesh, so wait for its next announce and run .mesh people list again.` Each row is one session: the `user` and `session` columns name it as
+to it (a relay that restarted has none until the session announces again, and a link that failed drops it until a new
+one is found), or the session has ended; it may have left the mesh, so wait for its next announce and run .mesh people
+list again.` Each row is one session: the `user` and `session` columns name it as
 every other line does, `<user> / <session>`, and the `hashes` column gives the short user and session hashes behind
 the names. Rows are grouped by user: you first, then the users with a name in alphabetical order, then the rest in the
 order they were first heard. The help's `addressing` row teaches typing a name or `<user>/<session>` in place of a hash
@@ -546,16 +514,12 @@ as early). A stale row is one that has not announced for two heartbeats and is d
 superseded row is a stale row whose user has since announced from another session (as after `.mesh on
 --fresh`) under the same announced name; the marker names the new session and the old row still ages out on its own.
 Two live sessions of one user (two sessions on one host) are never marked: a row still announcing is current.
-A row reads `no route` when you hold no path to that session right now, when the last link your session
-tried to open to it never came up, or when it is a session of yours on this computer that has ended. The listing
-never asks the network beyond this host's rnsd: when your session reaches it only through that rnsd, the listing
-first asks rnsd for the paths rnsd already holds and your session lost, up to 32 per listing and waiting up to 3 s in
-all, and asks for the same path at most once every 20 s; a session that
+A row reads `no route` when no path to that session is held right now (a failed link drops the path until the network
+answers with a new one), or when it is a session of yours on this computer that has ended. The listing
+reads the path table of this host's rnsd once and asks nothing of the network: a row has a route when rnsd holds a
+path to that session, and when rnsd cannot be read, the paths this session holds itself are used; a session that
 crashes or loses its network sends no goodbye, and a missing path or a failed link is usually the first sign it has
-gone. A failed link is remembered only while your session stays on the mesh: the next link that comes up, or the peer's next announce,
-clears it. Until then a request to that peer still goes straight to it when the transport holds a path, but never
-waits on a path request for it, unless it is a command you typed: that waits up to 2 s for the path, so a peer that
-is back is reached on the same command. `no route` takes the place of `stale` on a row that is both, and `superseded` takes
+gone. `no route` takes the place of `stale` on a row that is both, and `superseded` takes
 the place of both.
 A row reads `left <age>` when that instance said goodbye: a node that leaves the mesh in an orderly way (`.mesh off`,
 `.exit session`, `.exit agent`, or quitting Coyote with `.exit` or Ctrl-D) first sends a farewell to every trusted session
@@ -567,16 +531,17 @@ all stay, nothing lands in the inbox, the envoy never sees it and it counts agai
 announce lifts it, and so does any other request it makes over a link (a message, an access request, a request to be trusted), since
 a link is live proof it is back; a message from it held at a propagation node does not, since it can be older than the
 farewell. A farewell, over a link or synced from a propagation node, whose time is no later than the last time this
-node heard the instance (an announce, a path response or a request over a link) is discarded without effect, since
+node heard the instance (an announce or a request over a link) is discarded without effect, since
 the instance has been heard since it left; a held farewell that is newer marks the row as a direct one does, and a
 sync counts it as `presence`, never as a delivered message. `left` takes the place of
 `no route` and `stale`; `superseded` still takes the place of `left`.
 A farewell synced from a propagation node carries the sender's clock, so once this session has heard an announce
-from that instance it weighs the farewell on that clock: against the time the instance stamped on its own latest
-announce, and against a request over a link moved onto the sender's clock by the difference its announces showed. A
-sender whose clock runs behind yours is still marked `left` when its farewell is newer than its own last announce. An
-announce a relay replays from the copy it stored (one this session already heard, or older than the newest it
-heard) lifts no `left` mark and is not counted as hearing the instance.
+from that instance it weighs the farewell on that clock alone, against the time the instance stamped on the newest
+announce this session heard from it. A sender whose clock runs behind yours is still marked `left` when its farewell
+is newer than that announce. Before this session has heard an announce from the instance, as after a restart, the
+farewell is weighed against `last seen` and against a request over a link. A relay's answer to a path request is
+not counted as hearing the instance, and an announce a relay replays from the copy it stored (one older than the
+newest this session heard) lifts no `left` mark.
 Nothing is tried over a link to a `left` peer: `.mesh messaging send` and `.mesh files request` (and the model's `mesh__send`,
 `mesh__ask` and `mesh__request_access`) hand what you send straight to a propagation node, without waiting on a path,
 and say so (see [`.mesh messaging send`](#mesh-messaging-send)); with no propagation node known they report the peer unreachable at
@@ -685,8 +650,9 @@ user hash, written `<user>`.
 There is no peer-level `deny` verb: `.mesh files deny` is a share rule (a pattern of files never served, see
 [Files](#files)), and refusing one session is `.mesh access block session <who>`, which `.mesh access unblock session <who>` lifts;
 `.mesh access trust session <who>` lifts it too, and after a restart that leaves the session out of the peer table it
-asks the mesh for the session's announce first, as every verb that names one does. Only with the node off, when
-there is no mesh to ask, does `trust` answer with its generic error:
+asks the mesh for the session's announce first, as every verb that names one does. A running node refuses this
+session's own hash at once instead, with `<own8> is this session's own hash; a session cannot message or ask itself.`
+Only with the node off, when there is no mesh to ask, does `trust` answer with its generic error:
 `` `Session <hash> has not been heard and has not asked to be trusted. Run `.mesh people list` to see the sessions you have heard or `.mesh access requests` to see who asked to be trusted, and trust one of those.` ``
 
 ### `.mesh access trust`
@@ -938,6 +904,8 @@ A destination not in the peer table is asked of the mesh first, behind
 `Asking the mesh for <dest8>'s announce; Ctrl-C cancels...`; when nothing answers, the request is refused with
 `` `Session <dest8> did not answer within 5 s: it may not be running, it may be on a network you have not joined, or it may not have announced itself yet (after a relay restart nothing can reach it until it does). Check the hash, or wait until it shows in `.mesh people list`.` ``
 and when the answer does not come from a Coyote session, with `<dest8> answered, but not as a Coyote session; check the hash.`
+This session's own hash is not asked for: the request is refused at once with
+`<own8> is this session's own hash; a session cannot message or ask itself.`
 One in the table that the transport holds no route to is asked for first, behind
 `No route to <dest8> yet; asking the network for one (up to 5 s); Ctrl-C cancels...`, then an empty line, then the
 `Asking <who> ...` line once a route arrives; when that path request of up to 5 s goes unanswered the request
@@ -971,9 +939,10 @@ shares one with `.mesh envoy answer` under [envoy](#envoy).
 
 `.mesh messaging send <destination> "text"` previews `This sends your text to <name> (<dest8>, trust: trusted) over the mesh.`,
 asks `Send it?` (declining prints `Nothing was sent.`) and reports `Sent <id8> to <user> / <session> (<dest8>, via direct|store-and-forward).`
-A peer that said it was leaving the mesh (`left` in `.mesh people list`) is not tried over a link, and a peer whose last link
-failed (`no route`) is tried only over a path you still hold; neither is waited on for a path. When the
-propagation node holds the message for such a peer, the report says why and who gets it:
+A peer that said it was leaving the mesh (`left` in `.mesh people list`) is waited on for a path as any other peer, and is
+tried over a link only when the network has heard a path to it since it left. When the propagation node holds the
+message for it, or for a peer whose link failed with no path left after asking for a new one, the report says why and
+who gets it:
 `Sent <id8> to <user> / <session> (<dest8>): <user> / <session> left 2h ago; held at the propagation node, delivered to any of <user>'s sessions when one syncs. .mesh people list shows when it announces again.`,
 or `<user> / <session> has no route (its last link failed and it has not announced since, and a relay that restarted has no path to it until it announces again; last heard <age>)` in place of
 `<user> / <session> left <age>`. A follow-up with `.mesh messaging follow-up` on a question you asked ends the same way, naming the session by
@@ -999,6 +968,8 @@ A destination not in the peer table is asked of the mesh first, behind
 `Asking the mesh for <dest8>'s announce; Ctrl-C cancels...`; when nothing answers, the message is refused with
 `` `Session <dest8> did not answer within 5 s: it may not be running, it may be on a network you have not joined, or it may not have announced itself yet (after a relay restart nothing can reach it until it does). Check the hash, or wait until it shows in `.mesh people list`.` ``
 and when the answer does not come from a Coyote session, with `<dest8> answered, but not as a Coyote session; check the hash.`
+This session's own hash is not asked for: the message is refused at once with
+`<own8> is this session's own hash; a session cannot message or ask itself.`
 A trusted peer that has not trusted this session in turn refuses the message out loud, and the line says which side
 has to act (`<hash>` is your own session hash, the one the peer's owner trusts; the peer's name stays in its quotes):
 `"<user> / <session>" (<dest8>) refused the request: it has not trusted this session (<hash>). Its user can run .mesh access trust session <hash> (or .mesh access unblock session <hash> if they blocked this session). (You do trust them.)`
@@ -1025,6 +996,9 @@ followed by a tally:
 Bulletin <id8>: 1 delivered, 1 store-and-forward, 1 unreachable, 0 refused.
 ```
 
+Each row names its session once, by the label: a `<reason>` that would open on the session (`Session <hash>` for an
+unreachable row, the short hash for a throttled one) is printed without that opening.
+
 A recipient that has not trusted this session is counted refused, and its line carries the peer's own refusal in
 place of a `refused: <reason>`, in the words `.mesh messaging send` prints for it:
 `  carol / 0c1d2e3f (0c1d2e3f): "carol / 0c1d2e3f" (0c1d2e3f) refused the request: it has not trusted this session (<hash>). Its user can run .mesh access trust session <hash> (or .mesh access unblock session <hash> if they blocked this session). (You do trust them.)`
@@ -1032,7 +1006,7 @@ place of a `refused: <reason>`, in the words `.mesh messaging send` prints for i
 A recipient still busy with a message from you, and one whose wait ran out before the peer could have
 stayed silent (your own side was slow, or the answer was still in transfer), keep rows of their own, each with
 the sentence `.mesh messaging send` prints for it, and nothing is stored for either:
-`  dave (4d5e6f70): throttled, not stored: 4d5e6f70 refused it: it is already answering a message from you (one at a time per user). Try again in a minute.`
+`  dave (4d5e6f70): throttled, not stored: refused it: it is already answering a message from you (one at a time per user). Try again in a minute.`
 ``  erin (8a9b0c1d): not stored: The message could not be sent: <reason>. Try again in a minute; `.mesh people list` shows when that session was last heard ``
 The tally then adds `, <n> throttled` and `, <n> to retry` (each only when non-zero), for example
 `Bulletin <id8>: 1 delivered, 0 store-and-forward, 0 unreachable, 0 refused, 1 throttled, 1 to retry.`
@@ -1249,8 +1223,8 @@ shortly after the last (`.mesh messaging sync` says `More may be held; run .mesh
 messages already processed says `Nothing new held for you at propagation node <node8>: N listed, all already processed.`, and one
 the node listed messages for but served none of says
 `Propagation node <node8> lists N messages for you and N were asked for, but none were served; run .mesh messaging sync again or check its logs.`
-A Coyote that has heard no propagation node within the last day waits for one's next announce (61 minutes apart with
-the shipped node, see [Mesh Deployment](Mesh-Deployment#propagation-nodes)); `.mesh messaging sync` is refused until then too.
+A Coyote that has heard no propagation node within the last day waits for one's next announce (the node's announce_interval
+apart, see [Mesh Deployment](Mesh-Deployment#propagation-nodes)); `.mesh messaging sync` is refused until then too.
 
 > **Note:** this verb used to be spelled `.mesh files fetch`. `.mesh files fetch` now fetches a file from a peer (below); the old
 > spelling with no arguments prints the file verb's usage.
@@ -1583,8 +1557,8 @@ Repeated paths are asked for once. The verb confirms first (`Ask <dest8> for 2 p
 - `request <id8> to <dest8>: pending (the decision arrives as an idle line; .mesh messaging inbox lists it)`, or, when the peer
   did not answer over the link and a propagation node holds the request,
   `request <id8> to <dest8>: pending; no answer over the link, so a propagation node holds it until <dest8> fetches it (the decision arrives as an idle line; .mesh messaging inbox lists it)`;
-  for a peer that said it was leaving the mesh (never tried over a link) or whose last link failed, the held line
-  says so instead:
+  for a peer that said it was leaving the mesh (tried over a link only when the network has heard a path to it since it
+  left) or whose link failed with no path left after asking for a new one, the held line says so instead:
   `request <id8> to <dest8>: pending; <dest8> left 2h ago; held at the propagation node, delivered to any of <dest8>'s sessions when one syncs (the decision arrives as an idle line; .mesh messaging inbox lists it)`;
 - `request <id8> to <dest8>: granted until <rfc3339>: .mesh files fetch <dest8> docs/a.md`, ending
   `, then the same for the other <n> path(s).` when more than one path was granted;
@@ -1648,15 +1622,10 @@ The bare form works with the node off, when the line `mesh: off - .mesh on joins
 `key` / `value` table: every `mesh:` key with the value in effect (`digest_prompt` shows `default` or `custom`, a
 zero cost ceiling shows `0 (off)`; the `about`, `fetch.inline_max_bytes`, `fetch.max_bytes`, `fetch.inbox_dir` and
 the six `envoy_memory.*` rows are among them), then a `reach` row, then, with the node on, the node facts. The
-`reach` row sums up who the interfaces can reach, the connected interfaces while the node is on (an unreachable
-one, retrying or not, does not count; with none connected the row reads
-`nothing reachable yet (every interface is unreachable or still retrying; the interface rows below say which)`)
-and the configured ones while it is off: `this link-local segment only` (`lan` alone),
-`via rnsd at 127.0.0.1:37428 - rnstatus shows what it reaches` (the `local` rnsd, or every private relay is on this
-host's loopback, so it is the local daemon and only its own `rnstatus` knows what lies beyond it),
-`the configured relay relay.example:4242 and the sessions it reaches` (a relay elsewhere; several list as
-`the configured relays a, b and the sessions they reach`), `world-visible via a public community interface`, or
-that text plus `, plus the configured relay and the sessions it reaches`. The node facts, shown here without the
+`reach` row reads `via rnsd at 127.0.0.1:37428 - rnstatus shows what it reaches`: the node reaches as far as the
+local rnsd does, and only its own `rnstatus` knows what lies beyond it. With the node off it names the rnsd
+`mesh.rnsd` resolves to; with the node on, the rnsd it is connected to, and while that rnsd is not connected the row
+reads `nothing reachable yet (the local rnsd is not connected; the rnsd row below says why)`. The node facts, shown here without the
 settings rows above them in the same table, look like this:
 
 | key | value |
@@ -1664,24 +1633,24 @@ settings rows above them in the same table, look like this:
 | user hash | `<user hash>` |
 | session hash | `<session hash>` |
 | session id | `<session id>` |
-| interfaces[0] | `local rnsd at 127.0.0.1:37428  connected` |
+| rnsd | `127.0.0.1:37428  connected` |
 | joined | `<age>` |
 | last announce | `<age> (next in <span>)` |
 | envoy memory | 0 conversations, 0 users |
 | propagation_nodes | none heard yet |
 
-While the node is on, the `interfaces[i]  <label>  <state>` rows replace the config block's `interfaces[i]` rows, one
-per configured interface; the state is `connected`, `unreachable, retrying: <reason>` (a TCP relay, retried every
-5 s), `unreachable: <reason>` (a `lan` bind failure or a `local` rnsd the node could not attach to; neither is
-retried, and the `local` one attaches after `.mesh off`, then `.mesh on`), `connecting` (the `local` rnsd's client has not
-connected and no dial has failed yet), `connecting, retrying: <reason>` (the `local` rnsd's client's last dial failed
-and it redials every 2 s; `<reason>` is `nothing is listening at <endpoint>`, `no rnsd socket at <endpoint>` or
-`rnsd did not answer`, or the I/O error the dial met) or
-`lost, retrying: <reason>` (the `local` rnsd's connection ended after the node attached; the transport redials it;
+While the node is on, the `rnsd  <endpoint>  <state>` row shows the local rnsd the node joined through, its endpoint
+(`127.0.0.1:37428`, or the abstract socket `@rns/default` on Linux and Android) and its state, in the same words
+as the `.mesh status` line: `connected`, `connecting` (the client has not connected and no dial has failed yet),
+`not running, retrying: <reason>` (the client's last dial found no rnsd there, `<reason>` being
+`nothing is listening at <endpoint>` or `no rnsd socket at <endpoint>`, and it redials every 2 s),
+`connecting, retrying: <reason>` (the client's last dial failed another way, `rnsd did not answer` or the I/O error
+the dial met, and it redials every 2 s) or
+`lost, retrying: <reason>` (the connection ended after the node attached; the transport redials it;
 `<reason>` is `rnsd closed the socket`, `the connection was reset`, `the connection timed out`, the I/O error, or
 `the connection ended` when the client names no cause).
-With the node off the config rows are shown instead: `interfaces[i]  local rnsd at 127.0.0.1:37428` (on Linux and
-Android the abstract socket, `local rnsd at @rns/default`), `private host:port`, `lan` or `public host:port (world-visible)`.
+With the node off there is no `rnsd` row; the `rnsd.instance` and `rnsd.port` settings rows say which rnsd the node
+would join.
 
 `joined` is how long ago your session joined (`12m ago`). `last announce` is how long ago your session last sent an
 announce of any kind (the start announce, a connect or reconnect, or the hourly heartbeat) and how long until the
@@ -1707,13 +1676,15 @@ gives one`), `user hash:` in full, then `sessions:` with one line per session of
 text; .mesh people info <user>/<session> shows one session in full.` Given a session (a session name,
 `<user>/<session>` or a session hash) it opens with `who: <user> / <session>` and prints `session hash:`, `user hash:`,
 `name:` (the name the session announces), `trust:`, `protocol:`,
-`hops:`, `last seen:` (followed, as in `.mesh people list`, by `(left <age>: it said it was leaving the mesh)`, a
+`hops:` (from rnsd's path table, as in `.mesh people list`, `-` when no path is held), `last seen:` (followed, as in `.mesh people list`, by `(left <age>: it said it was leaving the mesh)`, a
 `superseded` or a `stale` note when one applies), then `asked to be trusted: no` or `asked to be trusted: <age>, intro: <text>`, and the footer
 `Names and intros are those sessions' own text.` A session neither heard nor asking to be trusted is asked of
 the mesh first, behind `Asking the mesh for <dest8>'s announce; Ctrl-C cancels...`; when nothing answers, the verb
 is refused with
 `` `Session <dest8> did not answer within 5 s: it may not be running, it may be on a network you have not joined, or it may not have announced itself yet (after a relay restart nothing can reach it until it does). Check the hash, or wait until it shows in `.mesh people list`.` ``
 and when the answer does not come from a Coyote session, with `<dest8> answered, but not as a Coyote session; check the hash.`
+This session's own hash is not asked for: the verb is refused at once with
+`<own8> is this session's own hash; a session cannot message or ask itself.`
 A session you already hold is asked for the same way once its route has expired: the link to it sends one path
 request and waits up to 5 s for a route, and a `message`, `knock` or `request` that hears no answer then falls back
 to store-and-forward on a propagation node.
