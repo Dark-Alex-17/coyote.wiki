@@ -666,7 +666,8 @@ alike and nothing is sent.
 start a turn of your working model on its own. `.mesh steering autonomous on` sets that for one session, saved with
 it; `mesh.steering.autonomous_turns: true` sets it for every session that has no setting of its own, and a session's
 own setting always wins. `.mesh envoy questions` marks a steer `. steer . turn begun` once such a turn was started
-for it, and `. steer . no turn yet` until then.
+for it, and `. steer . no turn yet` until then. In the REPL such a turn starts only while the prompt is empty: a line
+you have started typing stays as it was, and the steer waits for the next turn you start.
 
 **What you are told.** When a steer is handed to your model you see
 `[mesh:message] <who> steered this session: <title>` (`(untitled steer)` when it has none), and when your model
