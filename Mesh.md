@@ -684,6 +684,10 @@ each and what was said:
 > .mesh steering log
 ```
 
+![A steering grant's warning and confirmation, then .mesh steering autonomous on; a peer's proposal starts a turn headed Steer from you / reviewer, the model answers it with mesh__answer_steer, the notifications tell of the steer and the answer, and .mesh steering log lists it](./images/mesh/tui-steering.gif)
+
+![The same in the REPL: the grant and autonomous turns, a turn headed Steer from you / reviewer at the empty prompt, the model's mesh__answer_steer call, the your model answered line, then .mesh steering log](./images/mesh/steering.gif)
+
 **Escalated messages stay yours.** A message your envoy escalated stays in your own inbox in full, and
 `.mesh messaging inbox` shows it, but the model no longer sees it: an escalated proposal reaches the model only as a
 steer, under the conditions above.
