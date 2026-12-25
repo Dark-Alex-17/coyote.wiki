@@ -405,12 +405,12 @@ Call the laptops A and B; every step runs on both unless it names one.
    on the second only after its next announce, up to an hour later, and nothing hurries it (see
    [Relay gotchas](#relay-gotchas)). Brand-new sessions appear within an hour; known sessions are reachable at once. Until
    then the answer is
-   `No users or sessions heard yet. Sessions appear here as their announces arrive.`; after, a table with one row per
-   session under the columns `user`, `session`, `trust`, `hops`, `last seen`, `state` and `hashes`; a peer just heard
+   `No users or sessions seen yet. Sessions appear here as they are seen online.`; after, a table with one row per
+   session under the columns `user`, `session`, `trust`, `hops`, `last seen`, `state` and `user ID / address`; a peer just heard
    reads `<id8>`, `<dest8>`, `untrusted`, `1`, `12s ago`, an empty `state` cell and `<id8> / <dest8>` (`<dest8>` is
-   the first 8 characters of the session hash, `<id8>` of the user hash; `.mesh people name <id8> "name"` gives the
+   the first 8 characters of the session address, `<id8>` of the user ID; `.mesh people name <id8> "name"` gives the
    user a name). Wait until both tables show the other.
-4. Trusting: the person at A reads A's whole session hash, the `session hash` row of `.mesh config show`, to the
+4. Trusting: the person at A reads A's whole session address, the `session address` row of `.mesh config show`, to the
    person at B, over a call or the chat you already use, and B compares it character for
    character. Once A is listed in B's `.mesh people list`, the 8 characters that table shows are enough to read aloud and
    to type: `.mesh access trust session <A-dest8>`; the full hash is the out-of-band check and always works, also
@@ -509,11 +509,11 @@ The mesh service at <endpoint> is not reachable: <reason>. This session cannot j
 `.mesh status` prints the same state as `rnsd: <endpoint> <state>`:
 `rnsd  <endpoint>  connected`, `connecting` (the client has not connected and no dial has failed yet),
 `not running, retrying: <reason>` (the client's last dial found no rnsd there and it redials every 2 s; `<reason>` is
-`nothing is listening at <endpoint>` or `no rnsd socket at <endpoint>`),
+`nothing is listening at <endpoint>` or `no mesh service socket at <endpoint>`),
 `connecting, retrying: <reason>` (the client's last dial failed another way and it redials every 2 s; `<reason>` is
-`rnsd did not answer` or the I/O error the dial met) or
+`the mesh service did not answer` or the I/O error the dial met) or
 `lost, retrying: <reason>` (the connection ended after the node attached; the transport redials it;
-`<reason>` is `rnsd closed the socket`, `the connection was reset`, `the connection timed out`, the I/O error, or
+`<reason>` is `the mesh service closed the connection`, `the connection was reset`, `the connection timed out`, the I/O error, or
 `the connection ended` when the client names no cause).
 
 ## Running without rnsd
@@ -585,15 +585,15 @@ In each: `.session <name>`, then `.mesh on`. Then:
   sockets, and it answers path requests only from its own table, so a node it lost is unreachable until that node
   announces again. Each Coyote session's client reconnects on its own, and the node announces again as soon as the
   client is back, even when the node announced less than five minutes earlier, printing
-  `[mesh] <label> reconnected; announced` (for example
-  `[mesh] private relay.example.com:4242 reconnected; announced`), so peers reach each other again within seconds and no
+  `[mesh:relay] <interface> reconnected upstream; this session showed itself online again so other sessions can find it`
+  (for example `[mesh:relay] TCPInterface[Team Relay] reconnected upstream; this session showed itself online again so other sessions can find it`),
+  so peers reach each other again within seconds and no
   `.mesh off`/`.mesh on` is needed. A relay that flaps, with more than four reconnects within an hour, stops drawing
-  announces (its own rate limit would block them anyway): the node prints
-  `[mesh] <label> reconnected again (more than 4 times this hour), so this session waits for its next heartbeat, within about an hour, to announce; .mesh off then .mesh on announces now`
-  instead, and the next heartbeat carries the announce. An announce that fails prints
-  `[mesh] <label> reconnected, but announcing over it failed; the next heartbeat will announce this session (details in the log).`
-  with the cause in the log, and a node with `mesh.announce` off prints
-  ``[mesh] <label> reconnected; this session does not announce, so nothing was sent over it. To announce, set `mesh.announce` to true in the config and restart Coyote.``
+  announces (its own rate limit would block them anyway): the line ends
+  `; this session already sent its 4 greetings for this hour, so it waits for its next heartbeat, within about an hour, to show itself online; .mesh off then .mesh on does it now`
+  instead, and the next heartbeat carries the announce. An announce that fails ends the line with
+  `, but showing this session online failed; the next heartbeat will try again (details in the log).`
+  with the cause in the log, and a node with `mesh.announce` off prints nothing for a reconnect.
   No idle line is printed for a `local` rnsd: the transport redials its shared
   instance and announces again on its own, and the `.mesh config show` row goes from `lost, retrying: <reason>` back to
   `connected`.

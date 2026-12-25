@@ -201,7 +201,7 @@ The rules follow in a table like this:
 | override | `config/.env.example` | global | lifts the built-in deny for this file |
 
 A workspace override carries `ignored: overrides are honoured from the global file only`; an allow whose `peer`
-is not a hash carries `` scoped to no user or session (`<text>` is not a user or session hash) ``. With no rules:
+is not a hash carries `` scoped to no user or session (`<text>` is not a user ID or session address) ``. With no rules:
 `` No share rules in <global> or <workspace>. `.mesh files allow docs/**` shares docs/ with every trusted session.`` `--peer`
 drops the allows that do not apply to that user or session (`` No share rule applies to user or session <id8>; `.mesh files list` lists every rule. ``
 when none is left). `--effective` resolves the rules against the disk and prints what a fetch of each file would get:

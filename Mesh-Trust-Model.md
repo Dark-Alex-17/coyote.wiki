@@ -239,7 +239,7 @@ keeps its entries but one: the grant to your own old key (stored with the label 
 once the old private key is gone, is retired and your new key gets that grant in its place, in the same write. If you had taken that grant back
 with `.mesh access revoke user`, or the old key is blocked, the new key is not trusted either, and the rotation says to run
 `.mesh access trust user <new>` when you want it.
-`.mesh config show` shows the retired keys under `earlier user hashes`. The command's output is on
+`.mesh config show` shows the retired keys under `earlier user IDs`. The command's output is on
 [Mesh Commands](Mesh-Commands#mesh-config-rotate-identity).
 
 ## Key file protection

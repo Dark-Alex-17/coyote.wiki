@@ -668,7 +668,7 @@ There is no peer-level `deny` verb: `.mesh files deny` is a share rule (a patter
 asks the mesh for the session's announce first, as every verb that names one does. A running node refuses this
 session's own hash at once instead, with `<own8> is this session's own hash; a session cannot message or ask itself.`
 Only with the node off, when there is no mesh to ask, does `trust` answer with its generic error:
-`` `Session <hash> has not been heard and has not asked to be trusted. Run `.mesh people list` to see the sessions you have heard or `.mesh access requests` to see who asked to be trusted, and trust one of those.` ``
+`` `Session <hash> has not been seen and has not asked to be trusted. Run `.mesh people list` to see the sessions you have seen or `.mesh access requests` to see who asked to be trusted, and trust one of those.` ``
 
 ### `.mesh access trust`
 
@@ -689,7 +689,7 @@ Only with the node off, when there is no mesh to ask, does `trust` answer with i
   On a session `.mesh access block session <who>` refused, the preview ends ` This also lifts the block on it.` and the result adds
   `The block on this session is lifted.`
 - `.mesh access trust user <who>` previews
-  `This trusts <user>, covering every session of <user>, now and later: each can message you, ask your envoy and fetch the files you share. Should <user> ever change keys, you are told when a session is heard under the new one, but nothing is marked; .mesh access trust session <who> is the grant that keeps a mark.`,
+  `This trusts <user>, covering every session of <user>, now and later: each can message you, ask your envoy and fetch the files you share. Should <user> ever change keys, you are told when a session is seen under the new one, but nothing is marked; .mesh access trust session <who> is the grant that keeps a mark.`,
   asks `Trust every session of <user>, now and later?` and prints `Trusted <user>, every session of theirs, now and later - added.`
   Sessions of theirs you blocked stay blocked; the preview says so:
   `N sessions of theirs stay blocked; .mesh access unblock session <who> lifts each.`
@@ -702,12 +702,12 @@ Only with the node off, when there is no mesh to ask, does `trust` answer with i
   you made yourself before that first start keeps its label. Re-trusting yourself is never done for you,
   and neither is a grant to you while you are blocked.
 - `.mesh access revoke --stale [--older-than 30d]` is a dry run listing
-  `Trusted sessions not heard from in the last 30d:` with one line per stale session, then
+  `Trusted sessions not seen in the last 30d:` with one line per stale session, then
   `This was a dry run; nothing changed. To revoke these N sessions, run: .mesh access revoke --stale --confirm prune-N`.
   With the token it prints `Revoked N trusted sessions:` and the hashes, and
   `Dropped N requests to be trusted that had expired.` when any were. If the stale list moved since the dry run:
   `The stale list has changed since the dry run (now M, token names N); run .mesh access revoke --stale again for a fresh token.`
-  With nothing stale: `No trusted session has gone unheard for 30d; nothing to drop.` `--older-than` takes `30d`, `12h` or
+  With nothing stale: `No trusted session has gone unseen for 30d; nothing to drop.` `--older-than` takes `30d`, `12h` or
   `90m`. Blocked sessions and users are never dropped and are not listed. `--stale --yes` is refused:
   `` `.mesh access revoke --stale` takes `--confirm prune-<N>` from a dry run, not `--yes`. ``
 
@@ -1268,7 +1268,7 @@ A bulletin whose upload to a peer had not finished never reached that peer whole
 server and counted `through a mailbox server`, as for an unreachable peer.
 
 With no trusted peer reachable:
-`` `No trusted session has a known path right now; nothing was sent. `.mesh people list` lists the sessions you have heard.` ``
+`` `No trusted session is reachable right now; nothing was sent. `.mesh people list` lists the sessions you have seen.` ``
 
 `--yes` counts as the first word, or as the last word after a quoted text; after unquoted text, or inside the quotes,
 it is text to send. In the [full-screen UI](TUI) a broadcast without it asks `Send the bulletin?` in a dialog, with the
@@ -1904,7 +1904,7 @@ as the `.mesh status` line: `connected`, `connecting` (the client has not connec
 `connecting, retrying: <reason>` (the client's last dial failed another way, `the mesh service did not answer` or the I/O error
 the dial met, and it redials every 2 s) or
 `lost, retrying: <reason>` (the connection ended after the node attached; the transport redials it;
-`<reason>` is `rnsd closed the socket`, `the connection was reset`, `the connection timed out`, the I/O error, or
+`<reason>` is `the mesh service closed the connection`, `the connection was reset`, `the connection timed out`, the I/O error, or
 `the connection ended` when the client names no cause).
 With the node off there is no `rnsd` row; the `rnsd.instance` and `rnsd.port` settings rows say which rnsd the node
 would join.

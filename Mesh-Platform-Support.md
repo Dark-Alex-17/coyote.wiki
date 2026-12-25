@@ -111,7 +111,7 @@ machines through joining, trusting, messaging, a knock and a key rotation, and s
 2. W1: `coyote`, `.session w1`, `.mesh on`.
    Expect: the preview names `the mesh service on this machine at 127.0.0.1:37428: everyone reachable through it`; after confirming,
    `Joined the mesh as you / w1 (<dest8>); .mesh help shows the commands and what they mean.`, and `.mesh config show`
-   lists the `user hash`, `session hash`, `session id` and interface rows.
+   lists the `user ID`, `session address`, `session id` and interface rows.
    `%APPDATA%\coyote\mesh\identity.key` exists and `icacls` on it shows a single entry for your user with `(F)` and
    nothing inherited. No FAT32/exFAT warning on NTFS. Hook log: `mesh.started`.
 3. W2: the same with `.session w2`.
@@ -173,7 +173,7 @@ machines through joining, trusting, messaging, a knock and a key rotation, and s
     Expect on W1, once W2's announce lands (W1 hears it at once; W2 can contact W1 right away, through the same path
     request as in step 10): `.mesh people list` shows W2's trusted instance with the `key changed: seen under the key of user ...`
     marker and the `key changes` row of `.mesh config show` reads
-    `1 session(s) announced under another user's key; see .mesh people list`.
+    `1 session(s) came online under another user ID; see .mesh people list`.
     W1: `.mesh access trust session <W2's post-rotation destination>` clears the mark (`... key-change mark is cleared.`); read it
     from `.mesh people list` on W1 or the `destination:` row of `.mesh on` on W2.
 12. Both: `.mesh off`.
