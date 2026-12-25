@@ -334,7 +334,7 @@ and in the peer table. A peer the transport holds no route to (heard before a re
 network first, behind `No route to <dest8> yet; asking the network for one (up to 5 s); Ctrl-C cancels...`, then an
 empty line, then the `Fetching ...` line below once a route arrives; a peer nothing on the network answers for is
 refused with
-`` `<user> / <session> (<dest8>) could not be reached: you asked the network for a route to it and got no answer within 5 s (a relay that restarted has no path to it until it announces again). It may be offline or on a network you cannot reach. A fetch runs live or not at all, so nothing was queued; try again in a minute. `.mesh people list` shows when it was last heard.` ``
+`` `<user> / <session> (<dest8>) could not be reached: no answer came within 5 s while looking for it (a relay that restarted cannot reach it until it is seen again). It may be offline or on a network you cannot reach. A fetch runs live or not at all, so nothing was queued; try again in a minute. `.mesh people list` shows when it was last heard.` ``
 The verb prints `` Fetching `docs/guide.md` from <user> / <session> (<dest8>) over the mesh (up to 120 s)... ``, then an empty line,
 then one of:
 

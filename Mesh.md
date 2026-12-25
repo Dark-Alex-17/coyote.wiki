@@ -140,7 +140,7 @@ relay that does, and the only question is where that daemon runs:
 
 1. **Default: rnsd on this machine.** Run `scripts/mesh-relay.sh` (Linux and macOS), `scripts/mesh-relay.ps1`
    (Windows) or the installer with `--with-mesh` / `-WithMesh` once per machine. It installs and starts `rnsd`, the
-   Reticulum daemon, and every Coyote session attaches to its shared instance at `local rnsd at 127.0.0.1:37428`
+   Reticulum daemon, and every Coyote session attaches to its shared instance at `mesh service at 127.0.0.1:37428`
    (the abstract socket `@rns/default` on Linux and Android). This
    covers several sessions on one machine, the office LAN (rnsd finds the other machines' daemons by itself, through
    its AutoInterface) and VPN or internet links: a relay your team runs goes into rnsd's config, and
@@ -280,9 +280,9 @@ short user hash and session hash. A name a peer advertised for itself on its sta
 never a bare value: where `.mesh people list` would show it, the result carries it in `advertised_names`, fenced as that
 session's data (`advertised user: ...` and `advertised session: ...` lines). The tools still take the full session
 hash, never a name. A refusal
-that names a session it could not use (not trusted, could not be reached, busy, or left with no propagation node to
+that names a session it could not use (not trusted, could not be reached, busy, or left with no mailbox server to
 hold the message) opens on
-`<user> / <session> (session hash <hash>)`.
+`<user> / <session> (session address <hash>)`.
 
 `thread` continues a conversation; it is never made up. Omit it to start a new conversation: a root message is then its
 own thread, and a reply without it inherits the answered message's thread. To continue, pass a thread this session sent
@@ -309,8 +309,8 @@ propagation node holds the message or request for it, or for a peer whose link f
 for a new one, the result carries `departed`: `state` (`left` or
 `no_route`), `left_secs_ago` for `left`, `last_seen_secs_ago` for `no_route`, and a `message` naming the peer by its
 destination hash, such as
-`<hash> left 2h ago; held at the propagation node, delivered to any of <hash>'s sessions when one syncs`, or, for a
-reply, `<hash> left 2h ago; held at the propagation node, delivered to the session that asked when it syncs`. With no
+`<hash> left 2h ago; held at the mailbox server, delivered to any of <hash>'s sessions when one syncs`, or, for a
+reply, `<hash> left 2h ago; held at the mailbox server, delivered to the session that asked when it syncs`. With no
 propagation node known, the call fails as it does for any unreachable peer (`kind: no_propagation_node`).
 
 A propagation node keeps one mailbox per identity, not per session, so whichever of your sessions syncs first takes
