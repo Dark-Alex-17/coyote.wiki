@@ -115,6 +115,7 @@
   - [Extending with Mixins](Sandboxes#extending-the-sandbox-auto-discovered-mixins)
   - [Mesh inside a sandbox](Sandboxes#mesh-inside-a-sandbox)
 - [Mesh](Mesh)
+  - [Overview](Mesh-Overview)
   - [Commands](Mesh-Commands)
   - [Configuration](Mesh-Configuration)
   - [Trust Model](Mesh-Trust-Model)

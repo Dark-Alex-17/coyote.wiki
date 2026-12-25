@@ -23,7 +23,8 @@ you share. You trust one session (`.mesh access trust session <who>`) or every s
 (`.mesh access trust user <who>`). A user shows the name you gave them with `.mesh people name`, and a session the
 label you gave it with `.mesh session name`, else the name it advertised, else its short hash. The commands are
 grouped the same way: `.mesh help` lists the groups,
-`.mesh <group>` the commands of one, and [Mesh Commands](Mesh-Commands) has every one of them.
+`.mesh <group>` the commands of one, and [Mesh Commands](Mesh-Commands) has every one of them. Bare `.mesh` shows
+where your session stands and what to do next; [Mesh Overview](Mesh-Overview) explains each line.
 
 ### The first five minutes
 
@@ -258,7 +259,7 @@ daemon setup is on [Mesh Deployment](Mesh-Deployment). Two laptops? See
 
 ## Talking to peers (tools)
 
-Ten `mesh__*` tools give the model the same reach you have from the REPL:
+Eleven `mesh__*` tools give the model the same reach you have from the REPL:
 
 | Tool                   | Arguments                                                                 | Returns                                                                 |
 |------------------------|---------------------------------------------------------------------------|-------------------------------------------------------------------------|
@@ -266,6 +267,7 @@ Ten `mesh__*` tools give the model the same reach you have from the REPL:
 | `mesh__send`           | `to`, `message` (<= 4000 chars), `title` (<= 120), `in_reply_to`, `kind` (`reply` or `note`, with `in_reply_to`), `thread` (omit for a new conversation; only a thread this session has sent or received, any other value is refused and nothing is sent) | The message id and `via` (`direct` or `store_and_forward`); for a note, `kind: message` and `in_reply_to` |
 | `mesh__ask`            | `to`, `message`, `title`, `thread` (as for `mesh__send`), `timeout_secs` (<= 600), `wait` | The question id at once, or the reply when `wait` is true               |
 | `mesh__collect`        | `id`, `timeout_secs`                                                      | The reply, or `status: pending` without cancelling the question; a question another of your sessions asked is refused with `kind: asked_by_another_session`, since only the session that asked it can collect the reply; a message has nothing to collect: one this session sent returns `status: message` with the `thread` its reply lands in (read it with `mesh__check_inbox`), and one another of your sessions sent is refused with `kind: sent_by_another_session` and the `thread` its reply lands in, in that session's inbox |
+| `mesh__wait`           | `ids` (at most 32 question ids from `mesh__ask`; default every open question this session asked), `timeout_secs` (default 30, <= 600) | Blocks until one watched question can be collected and consumes nothing: `status: ready` with each ready question under `ready` (`id`, `state` `answered` or `escalated`, `to`, `user`, `session` and `next_action: mesh__collect --id <id>`) and the rest under `waiting`; `status: timeout` when none is ready in time, every question still open; `status: none` at once when there is no open question. An id that is not an open question is refused with `kind: unknown_id` and `recent_ids`, more than 32 ids with `kind: too_many_ids`, and a message id with `kind: not_a_question` and a `next_action` of `mesh__check_inbox` |
 | `mesh__check_inbox`    | none                                                                      | The messages and bulletins the model has not read yet, oldest first, grouped under `threads` by sender and thread, plus answered questions still to collect; `escalated` lists the ids of your open questions whose session has asked its user, and `escalated_messages` the ids of your open messages in the same state, which have nothing to collect |
 | `mesh__broadcast`      | `message`, `title`                                                        | One outcome per trusted peer with a known path, never this session itself: delivered, store_and_forward, unreachable, refused, not_trusted_by_peer, no_answer, throttled or retry_later (not_trusted_by_peer and no_answer carry `message` and `next_action`; throttled and retry_later were not stored and their `reason` says to try again) |
 | `mesh__list`           | `peer`, `prefix`, `cursor`                                                | One page of the files the session shares with you: each entry's `path`, `size`, `sha256` and `mtime`, with `next` as the cursor for the page after it |
@@ -282,7 +284,7 @@ session's data (`advertised user: ...` and `advertised session: ...` lines). The
 hash, never a name. A refusal
 that names a session it could not use (not trusted, could not be reached, busy, or left with no propagation node to
 hold the message) opens on
-`<user> / <session> (session hash <hash>)`.
+`<user> / <session> (session address <hash>)`.
 
 `thread` continues a conversation; it is never made up. Omit it to start a new conversation: a root message is then its
 own thread, and a reply without it inherits the answered message's thread. To continue, pass a thread this session sent
@@ -299,6 +301,9 @@ In one line each: send = nothing to collect, the reply (if any) lands in the inb
 exactly one reply, collect it with `mesh__collect`; a send with `in_reply_to` and `kind: "note"` = an interim note on an
 open question, not an answer, never envoy-handled.
 
+With several questions open, `mesh__wait` lets the model wait for whichever is answered first without reading any
+reply; it then collects each ready one with the `mesh__collect --id <id>` its `next_action` names.
+
 A peer that said it was leaving the mesh (`left_secs_ago` in `mesh__peers`) is tried over a link by `mesh__send`,
 `mesh__ask` and `mesh__request_access` only when the network has heard a path to it since it left (with none held at
 all, one is waited on as for any other peer); otherwise what you send goes to a propagation node until it announces
@@ -309,8 +314,8 @@ propagation node holds the message or request for it, or for a peer whose link f
 for a new one, the result carries `departed`: `state` (`left` or
 `no_route`), `left_secs_ago` for `left`, `last_seen_secs_ago` for `no_route`, and a `message` naming the peer by its
 destination hash, such as
-`<hash> left 2h ago; held at the propagation node, delivered to any of <hash>'s sessions when one syncs`, or, for a
-reply, `<hash> left 2h ago; held at the propagation node, delivered to the session that asked when it syncs`. With no
+`<hash> left 2h ago; held at the mailbox server, delivered to any of <hash>'s sessions when one syncs`, or, for a
+reply, `<hash> left 2h ago; held at the mailbox server, delivered to the session that asked when it syncs`. With no
 propagation node known, the call fails as it does for any unreachable peer (`kind: no_propagation_node`).
 
 A propagation node keeps one mailbox per identity, not per session, so whichever of your sessions syncs first takes
@@ -698,6 +703,7 @@ sudo scripts/mesh-netns/teardown.sh
 
 ## Pages
 
+- [Mesh Overview](Mesh-Overview): what bare `.mesh` shows, line by line, and the next step it suggests
 - [Mesh Commands](Mesh-Commands): the command tree, every group and command and what it prints
 - [Mesh Configuration](Mesh-Configuration): the `mesh:` block, validation and the peer-spend budget
 - [Mesh Trust Model](Mesh-Trust-Model): trusting users and sessions, requests to be trusted, revoke and block, key changes and rotation
