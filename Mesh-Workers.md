@@ -143,6 +143,17 @@ Two placeholders are built in:
 
 Any other placeholder must name a declared param. `prompt` and `work_dir` cannot be param names.
 
+A placeholder that fills the name of a command, as in `.agent {{x}}`, `.model {{x}}`, `.role {{x}}` or
+`.skill load {{x}}`, must name a `str` param with a `values` list; otherwise the profile is refused when it loads.
+A requester can therefore only ever pick an agent, model, role or skill from the names you listed, never another one
+you happen to have installed. `{{work_dir}}` is a path, not a name, so it cannot name a role or a skill either: write
+the name out, or pass it through a declared param.
+
+A task may leave out a param that is not `required`. In a prompt step the missing value becomes empty text, so the
+rest of the line is sent without it. A command step that names the missing param is dropped from that run, so the
+run keeps what it would have had without the step: in the example above, a task that passes no `model` skips
+`.model {{model}}` and runs with the `coder` agent's own model.
+
 ### Params
 
 | Key         | Type                                     | Default  | Meaning                                                                                       |

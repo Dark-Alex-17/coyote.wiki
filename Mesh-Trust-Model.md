@@ -2,7 +2,7 @@ Trust is how you decide which users and sessions on the [Coyote Mesh](Mesh) your
 by default: a fresh trust list trusts nobody, nothing removes a record on its own, and every request another session
 makes passes the trust gate before anything else looks at it. This page covers the two kinds of grant, how someone you
 do not trust yet asks for one, how you take a grant back, and what happens when a session you trust shows up under a
-new key.
+new key, and the work grants that let a user send tasks to your worker.
 
 A few words come up throughout. A **user** is a person or an installation, and a **session** is one running Coyote
 session of theirs; one user can run several sessions, and every line names one as `<user> / <session>`. A user's
@@ -278,6 +278,103 @@ Related guards:
 - The [peer-spend budget](Mesh-Configuration#the-peer-spend-budget) caps what one user can make your envoy spend.
 - A macro step starting with `.mesh` is refused, so a shared macro cannot grant trust; see [Mesh Commands](Mesh-Commands#where-mesh-is-refused).
 
+## Work grants
+
+Trust lets a session talk to you; it never lets that session run work on your machine. A **work grant** does: it
+lets one user send tasks to your [worker](Mesh-Workers), under the profiles it names and with any limits you set for
+that user. Coyote never infers a work grant from trust, and no model and no peer can create, widen or remove one:
+the owner verbs are yours only and are never tools. Setting up the worker itself is on
+[Mesh Workers](Mesh-Workers#setting-up-a-worker), and its keys on [Mesh Configuration](Mesh-Configuration#worker).
+
+### Where a grant is kept
+
+A work grant is kept in `trust.yaml`, in its `delegations` section, under the user's hash, as an entry of
+`kind: work`. Like every trust record it is written under `mesh/trust.yaml.lock` and read again before each
+decision, so a grant written from any session that shares the config dir counts for the worker's next task. A user
+holds at most one work grant; writing another replaces it. Writing or removing one fires no `mesh.trust.*` hook.
+
+```yaml
+delegations:
+  <user hash>:
+  - kind: work
+    profiles: [summarize]       # or: all
+    overrides:
+      concurrency: 2
+      max_tokens_per_day: 500000
+    label: laptop
+    note: my second machine
+    granted_at: '2026-12-23T10:00:00Z'
+```
+
+A user must be on your trust list to be granted work, and a blocked user cannot be: the refusal names
+`.mesh access trust user <identity>` or `.mesh access unblock user <identity>`. A grant that names no profiles is
+refused, as it would cover nothing; one names at most 16 profiles of at most 32 characters each.
+
+### Scope and limits
+
+You write a grant with `grant <person>`, a verb of the `work` group of `.mesh` (see
+[Granting work](Mesh-Workers#granting-work)), where `<person>` is a name, an alias or a user hash. Its flags, spelled
+as the verb takes them:
+
+| Flag                         | Stored as                        | Meaning                                                                                             |
+|------------------------------|----------------------------------|-----------------------------------------------------------------------------------------------------|
+| `--profiles a,b`             | `profiles: [a, b]`               | The grant covers only these profiles                                                                |
+| `--all-profiles`             | `profiles: all`                  | The grant covers every profile, including ones you add later. This is the default with neither flag |
+| `--concurrency N`            | `overrides.concurrency`          | How many of the user's runs go at once; omitted = 1, `0` = unlimited                                |
+| `--max-queued N`             | `overrides.max_queued`           | In place of `max_queued_per_identity` for this user; `0` = unlimited                                |
+| `--max-tokens-per-day N`     | `overrides.max_tokens_per_day`   | In place of `max_tokens_per_day` for this user; `0` = unlimited                                     |
+| `--max-cost-usd-per-day X`   | `overrides.max_cost_usd_per_day` | In place of `max_cost_usd_per_day` for this user; a finite amount, not negative; `0` = unlimited    |
+| `--run-timeout-secs N`       | `overrides.run_timeout_secs`     | In place of `run_timeout_secs` for this user's runs; `0` = unlimited                                |
+| `--label TEXT`               | `label`                          | Your own name for the grant, up to 256 characters                                                   |
+| `--note TEXT`                | `note`                           | Your own note on the grant, up to 256 characters                                                    |
+
+An override left out keeps the worker's value. Running `grant` again for the same user replaces the grant.
+`--concurrency` sets the parallel limit of the user's runs group when the worker creates that group, and again
+whenever you run `grant` with the flag; in between, the runs tools own the limit (see
+[Limits and budgets](Mesh-Workers#limits-and-budgets)).
+
+`--label` and `--note` are for you alone. They stay in your trust file and are never shown to the requester: not on
+the status card, not in a reply or notice, and not in a hook payload. `--concurrency` is owner-only too and never
+goes on the card.
+
+A grant only works while it can: the worker takes a task only when work is on, the session that sent it is trusted,
+and its user holds a grant, checked in that order. A grant that fails one of these is inert, and the `grants` verb
+says why: `work is turned off here`, `the destination is not trusted`, or `the identity holds no work grant`. The
+sender is not told which: a worker that does not take work from it answers as a session answers a kind of message it
+does not know.
+
+You can grant work to your own user, so your other sessions can hand tasks to your worker. The warning below is shown
+just the same, because your own sessions are model-driven too.
+
+### The grant warnings
+
+Before writing a grant, Coyote shows what you are agreeing to and asks you to confirm. Every grant shows:
+
+> Their sessions, whatever model drives them and however it was prompted, will have their instructions run on this machine under the profiles this grant covers, inside whatever isolation those profiles give.
+
+The person you grant work to is not the one who sends the tasks: their session is, and so is any text that session
+was talked into following. When the grant covers a profile with `sandbox: false`, a second, stronger warning follows:
+
+> At least one profile this grant covers has sandbox: false: its tasks run directly on this machine, with your user's access to files, network and credentials, and no sandbox at all.
+
+A worker never waits for a human, so in a `sandbox: false` run every tool confirmation is answered yes
+automatically: any tool the profile's agent or role has, a shell tool included, runs on your machine without asking.
+Grant such a profile only to people you would hand a shell. See [Isolation](Mesh-Workers#isolation).
+
+### When a grant goes away
+
+| What you do                                                         | The grant                               | The user's queued and running tasks                                                         |
+|---------------------------------------------------------------------|-----------------------------------------|---------------------------------------------------------------------------------------------|
+| `revoke <person>` in the `work` group                               | Removed                                 | End with `failed` / `cancelled`; running ones are killed and their sandbox stopped            |
+| `.mesh access revoke user <who>`                                    | Removed with the trust                  | End as for `revoke`                                                                         |
+| `.mesh access block user <who>`                                     | Removed                                 | Running ones are killed, and every task and work session is removed, with no reply           |
+| `.mesh access forget user <who>`                                    | Removed                                 | As for `block`: killed and removed, with no reply                                             |
+| `.mesh access revoke session <who>` or `.mesh access block session <who>` | Kept                              | Tasks from that session are no longer taken in; the user's other trusted sessions keep the grant |
+
+Taking the trust in one session back keeps the grant: it is inert while none of that user's sessions is trusted,
+and works again once one is. The worker picks up grant changes, and profile changes, while it runs: the next task is
+judged against the grant and profiles as they are then, with no restart.
+
 ## Under the hood
 
 The trust file, the hooks and the protocol use Reticulum's and SCOPE's own words. A user is an **identity**, the key
@@ -293,4 +390,5 @@ session hash and the whole user hash, as the line prints them.
 session of theirs is trusted or only that their other sessions may ask; `destinations` are the sessions trusted on
 their own; `denied_destinations` are sessions refused by `.mesh access block session <who>`; `blocked_identities` are
 users refused by `.mesh access block user <who>`; `people` holds the names you gave users and sessions and the ones
-they advertised; and `version` is the file format.
+they advertised; `delegations` holds what you let a user do beyond being served, by kind, a work grant being
+`kind: work` (see [Work grants](#work-grants)); and `version` is the file format.

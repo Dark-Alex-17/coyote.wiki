@@ -82,6 +82,42 @@ mesh:
     prune_unused_after_days: null # Days an instance's whole store may go unused (its envoy neither loading nor saving a thread) before any session that
                                   # joins the mesh deletes it, swept at join and daily even with enabled: false; null keeps only each session's own pruning
                                   # (default: null; must be 1 or more)
+  worker:                        # Worker mode: tasks this node runs for peers granted work, each naming one of the profiles below; read from the global
+                                 # config only
+    enabled: false               # Whether `--worker` may start; it refuses to while this is false (default: false)
+    work_root: null              # Absolute directory where task sessions and artifacts live (default: null = <cache dir>/mesh/work)
+    default_profile: null        # The profile a task that names none runs (default: null = a task naming no profile is refused)
+    max_queued_per_identity: 4   # Tasks one requester identity may have queued (default: 4; 0 = unlimited)
+    queue_max: 16                # Tasks queued across all requesters (default: 16; 0 = unlimited)
+    max_tokens_per_day: 2000000  # Model tokens one requester identity may cost per day (default: 2000000; 0 = unlimited)
+    max_cost_usd_per_day: 0.0    # USD one requester identity may cost per day (default: 0.0; 0 = unlimited)
+    run_timeout_secs: 3600       # Seconds a task's run may take before it is stopped; a profile's own run_timeout_secs takes its place
+                                 # (default: 3600; 0 = unlimited)
+    artifact_retention_days: 7   # Days a finished task's artifacts stay fetchable (default: 7)
+    session_ttl_days: 30         # Days a task session is kept after its last task (default: 30)
+    profiles: []                 # The kinds of task a peer may name, at most 16, each name 1 to 32 characters and used once (default: [] = none);
+                                 # uncomment and adapt the example below
+      # - name: review           # What a task names to run this profile
+      #   macro:                 # Lines run in order, at least one: a prompt, or one of the dot-commands .agent, .model, .role, .skill
+      #     - .agent coder
+      #     - Review the change in the work area and write review.md
+      #   params:                # What a requester may pass, at most 8; names 1 to 32 characters, not prompt or work_dir
+      #     focus:
+      #       type: str          # str, uint or bool
+      #       required: false    # Whether a task must pass it (default: false)
+      #       values: [security, style] # The complete set accepted: 1 to 8 entries, each 1 to 32 characters
+      #       max_chars: 16      # Longest value accepted; max_chars, values, pattern and path are for str params only
+      #     file:
+      #       type: str
+      #       required: true
+      #       path: true         # A path confined to the requester's work area
+      #       pattern: '\.rs$'   # A regex the value must match
+      #     depth: {type: uint}
+      #   outputs: [review.md]   # Globs relative to the session dir naming the files returned as artifacts (default: [])
+      #   run_timeout_secs: 1800 # Optional; takes the place of mesh.worker.run_timeout_secs for this profile
+      #   sandbox: true          # Run the task in the sandbox (default: true). WARNING: sandbox: false runs it on the owner's host with every
+      #                          # tool confirmation automatic
+      #   restartable: false     # Run again, rather than fail, a task a worker restart interrupted (default: false)
 ```
 
 ## Keys
@@ -121,6 +157,17 @@ mesh:
 | `envoy_memory.max_bytes`     | bytes                    | `65536`          | Most bytes of turn text kept per thread; the oldest exchange goes first. Kept turns that do not fit the envoy model's context are left out of the run, oldest first, and stay remembered | >= 1 when enabled |
 | `envoy_memory.ttl_hours`     | hours                    | `168`            | Hours a thread is remembered after its last written exchange                                                   | >= 1 when enabled           |
 | `envoy_memory.prune_unused_after_days` | days or null   | `null`           | Days an instance's whole store may go unused (its envoy neither loading nor saving a thread) before any session that joins the mesh deletes it, at join and once a day after, even with `enabled: false`; `null` keeps only each session's own pruning. See [envoy_memory](#envoy_memory) | >= 1 when set |
+| `worker.enabled`             | bool                     | `false`          | Whether `--worker` may start; it refuses to while this is `false`, naming the key. See [worker](#worker)       | -                           |
+| `worker.work_root`           | path or null             | `null`           | Directory where work sessions and returned files live; give an absolute path. `null` = `<cache dir>/mesh/work`  | -                           |
+| `worker.default_profile`     | string or null           | `null`           | The profile a task that names none runs; `null` = such a task is refused `no_profile`                          | -                           |
+| `worker.max_queued_per_identity` | count                | `4`              | Tasks one requesting user may have queued or running at once; `0` = unlimited                                  | -                           |
+| `worker.queue_max`           | count                    | `16`             | Tasks queued across every requesting user; `0` = unlimited                                                     | -                           |
+| `worker.max_tokens_per_day`  | count                    | `2000000`        | Model tokens one requesting user's tasks may use per 24 hours; `0` = unlimited                                 | -                           |
+| `worker.max_cost_usd_per_day` | number                  | `0.0`            | USD one requesting user's tasks may cost per 24 hours; `0` = unlimited                                         | -                           |
+| `worker.run_timeout_secs`    | seconds                  | `3600`           | Seconds a run may take before it is stopped; a profile's own `run_timeout_secs` takes its place; `0` = unlimited | -                         |
+| `worker.artifact_retention_days` | days                 | `7`              | Days the files a finished task returned stay fetchable                                                         | -                           |
+| `worker.session_ttl_days`    | days                     | `30`             | Days a work session is kept after its last task                                                                | -                           |
+| `worker.profiles`            | list of profiles         | `[]`             | The profiles a task may name; see [Profile entries](#profile-entries)                                          | at most 16, names used once, when the worker starts |
 
 `.mesh config show` prints every key as a row of one `key` / `value` table, `about`, `rnsd.instance`, `rnsd.port`, `fetch.inline_max_bytes`, `fetch.max_bytes`, `fetch.inbox_dir` and
 the seven `envoy_memory.*` keys included; `digest_prompt` shows `default` or `custom` (the prompt body is never printed) and a zero cost ceiling shows
@@ -297,6 +344,93 @@ once a day while it runs, and delete a whole store whose envoy has neither loade
 last-used stamp, set on every save and on a load (at most hourly), and a store found without one is stamped at the
 sweep rather than deleted. The sweep runs even with `enabled: false`, never touches the running session's store or
 one whose session is still running, and leaves a store whose index cannot be read where it is, with a warning.
+
+## `worker`
+
+The `worker` block sets up worker mode: a Coyote started with `--worker` that runs tasks for the people you grant
+work. The whole picture, from setup to sending a task, is on [Mesh Workers](Mesh-Workers); who may send tasks is set
+by work grants, on [Mesh Trust Model](Mesh-Trust-Model#work-grants). This section covers the keys.
+
+`mesh.worker` is read from the global `config.yaml` only. A workspace config cannot set it, so a repository you open
+can never turn a worker on or add a profile to one.
+
+There is no `max_concurrent` key. How many runs one user may have going at once is set per grant with
+`--concurrency N` on `grant` (default 1, `0` = unlimited) and is kept in that user's runs group
+afterwards; see [Limits and budgets](Mesh-Workers#limits-and-budgets).
+
+The worker compiles every profile when it starts and refuses to start while one does not compile; the error names
+the profile and the key at fault.
+
+### Profile entries
+
+Each entry of `profiles` is one profile:
+
+| Key                | Type                                       | Default                       | Meaning                                                                                           |
+|--------------------|--------------------------------------------|-------------------------------|---------------------------------------------------------------------------------------------------|
+| `name`             | string, 1 to 32 characters                 | required                      | What a task names to run this profile; unique, and left unchanged by display cleaning             |
+| `macro`            | list of strings, not empty                 | required                      | The steps a task runs, in order: prompt lines, or one of `.agent`, `.model`, `.role`, `.skill`     |
+| `params`           | map of name to param                       | `{}`                          | The values a requester may pass; at most 8, names of 1 to 32 characters other than `prompt` and `work_dir` |
+| `run_timeout_secs` | seconds                                    | worker `run_timeout_secs`     | Seconds this profile's run may take, in place of the worker's value                               |
+| `outputs`          | list of globs, relative to the session dir | `[]`                          | The files returned to the requester after the run; symbolic links are not followed                |
+| `sandbox`          | bool                                       | `true`                        | Run the task in a sandbox. `false` runs it on your machine, as you; set it only on purpose        |
+| `restartable`      | bool                                       | `false`                       | Run the task again when a worker restart interrupted it, rather than failing it                   |
+
+### Param entries
+
+Each entry of a profile's `params` is one param:
+
+| Key         | Type                                     | Default  | Meaning                                                                                       |
+|-------------|------------------------------------------|----------|-----------------------------------------------------------------------------------------------|
+| `type`      | `str`, `uint` or `bool`                  | required | The kind of value                                                                             |
+| `required`  | bool                                     | `false`  | Whether every task must pass it                                                               |
+| `max_chars` | count                                    | absent   | `str` only: the longest value accepted, in Unicode characters                                 |
+| `values`    | list of 1 to 8 strings, each 1 to 32 characters | absent | `str` only: the complete set of values accepted                                         |
+| `pattern`   | regex                                    | absent   | `str` only: a regex the value must match; never sent to peers                                 |
+| `path`      | bool                                     | `false`  | `str` only: the value is a path, confined to the requester's work area                        |
+
+A task that passes a param the profile does not declare is refused `invalid_params`.
+
+### Example
+
+The first profile is the smallest that works, handy for a first try: it sends the task's text to the model as it is,
+on your machine, with no sandbox, so it needs no `sbx`. The second runs in a sandbox and lets the requester pick one
+of two models you listed. [Setting up a worker](Mesh-Workers#setting-up-a-worker) takes it from there.
+
+```yaml
+mesh:
+  worker:
+    enabled: true
+    default_profile: echo
+    profiles:
+      - name: echo
+        sandbox: false          # no sbx needed for the smoke run
+        macro:
+          - "{{prompt}}"
+      - name: summarize
+        macro:
+          - ".model {{model}}"
+          - "{{prompt}}"
+          - "Write your summary to summary.md."
+        params:
+          model:
+            type: str
+            values: ["openai:gpt-4o-mini", "openai:gpt-4o"]
+        outputs: ["summary.md"]
+```
+
+Granting work on a profile with `sandbox: false` shows a stronger warning, and every tool that profile's run calls is
+confirmed automatically on your machine; see [Mesh Trust Model](Mesh-Trust-Model#the-grant-warnings).
+
+### Rules
+
+- Peers fill in `{{placeholders}}` and nothing else. A task never names an agent, a model, a command or a file of
+  yours: the profile names them, and a requester's text goes into a prompt as text, never as a command.
+- A requester can choose a model only through a declared `str` param with a `values` list you wrote, as `model` in
+  the example. The same holds for a placeholder that names the agent, role or skill.
+- A task that names no profile runs `default_profile`. With no `default_profile` set, such a task is refused
+  `no_profile`, as is a task naming a profile you do not offer or one its grant does not cover.
+
+The steps, placeholders and params are covered in full on [Mesh Workers](Mesh-Workers#profiles).
 
 ## Function calling
 
