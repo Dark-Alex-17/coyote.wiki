@@ -34,6 +34,7 @@ Then comes the command table, with these rows:
 | .mesh envoy | Shape what your envoy tells other sessions and handle what it escalates to you |
 | .mesh files | Share files, decide requests for them and fetch other sessions' files |
 | .mesh work | Let other users' sessions run tasks on this machine, and see and cancel what is queued |
+| .mesh task | Send tasks to other users' workers, follow them and cancel them |
 | .mesh config | Show your mesh settings and replace your mesh key |
 
 After it, under `What the words mean:`, comes the table of words:
@@ -162,6 +163,14 @@ section below gives what each prints.
 | `work profiles` | `.mesh work profiles` | List the worker profiles: sandboxed or not, their params, the default and what the card shows | on |
 | `work queue` | `.mesh work queue [<user>]` | List the tasks queued and running on this machine, from every user or one | on |
 | `work cancel` | `.mesh work cancel <task id> [--yes]` | Cancel a queued or running task on this machine | on |
+
+### `task`
+
+| Command | Usage | What it does | Node |
+|---------|-------|--------------|------|
+| `task send` | `.mesh task send <session> "text" [--profile <name>] [--param key=value] [--file <path>] [--expires-in <secs>] [--thread <id>] [--yes]` | Send a task to a session whose worker takes work from you, checked against its last status card | on, trusted session only |
+| `task cancel` | `.mesh task cancel <task id> [--yes]` | Ask the worker running a task you sent to stop it | on |
+| `task list` | `.mesh task list` | List the tasks this session sent, with their worker, profile, state and last notice | on |
 
 ### `config`
 
