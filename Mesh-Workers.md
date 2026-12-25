@@ -83,7 +83,7 @@ as everywhere in the `mesh` block.
 | `work_root`               | path                                    | `<cache dir>/mesh/work`           | Where work areas live                                                                       |
 | `default_profile`         | string or absent                        | absent                            | The profile a task that names none runs; absent, such a task is refused `no_profile`        |
 | `max_queued_per_identity` | count                                   | `4`                               | Tasks one user may have queued or running at once; `0` = unlimited                          |
-| `queue_max`               | count                                   | `16`                              | Tasks queued across every user; `0` = unlimited                                             |
+| `queue_max`               | count                                   | `16`                              | Tasks queued or running across every user; `0` = unlimited                                  |
 | `max_tokens_per_day`      | count                                   | `2000000`                         | Model tokens one user's tasks may use per 24 hours; `0` = unlimited                         |
 | `max_cost_usd_per_day`    | number                                  | `0`                               | USD one user's tasks may cost per 24 hours; `0` = unlimited                                 |
 | `run_timeout_secs`        | count                                   | `3600`                            | Seconds a run may take before it is stopped; `0` = unlimited                                |
@@ -142,6 +142,17 @@ Two placeholders are built in:
 | `{{work_dir}}` | The path of the work session's directory, as the run sees it                            |
 
 Any other placeholder must name a declared param. `prompt` and `work_dir` cannot be param names.
+
+A placeholder that fills the name of a command, as in `.agent {{x}}`, `.model {{x}}`, `.role {{x}}` or
+`.skill load {{x}}`, must name a `str` param with a `values` list; otherwise the profile is refused when it loads.
+A requester can therefore only ever pick an agent, model, role or skill from the names you listed, never another one
+you happen to have installed. `{{work_dir}}` is a path, not a name, so it cannot name a role or a skill either: write
+the name out, or pass it through a declared param.
+
+A task may leave out a param that is not `required`. In a prompt step the missing value becomes empty text, so the
+rest of the line is sent without it. A command step that names the missing param is dropped from that run, so the
+run keeps what it would have had without the step: in the example above, a task that passes no `model` skips
+`.model {{model}}` and runs with the `coder` agent's own model.
 
 ### Params
 
@@ -344,7 +355,7 @@ still counts every task and cancel as a message. Token and cost budgets are coun
 |----------------------------------------|------------|----------------------------------------------------------------|-----------|
 | Runs going at once                     | 1          | `--concurrency N` on `grant`, then the runs tools              | unlimited |
 | Tasks queued or running                | 4          | `max_queued_per_identity`, `--max-queued N`                    | unlimited |
-| Tasks queued across every user         | 16         | `queue_max`                                                    | unlimited |
+| Tasks queued or running, every user    | 16         | `queue_max`                                                    | unlimited |
 | Model tokens per 24 hours              | 2000000    | `max_tokens_per_day`, `--max-tokens-per-day N`                 | unlimited |
 | USD per 24 hours                       | 0          | `max_cost_usd_per_day`, `--max-cost-usd-per-day X`             | unlimited |
 | Run time in seconds                    | 3600       | `run_timeout_secs` (worker or profile), `--run-timeout-secs N` | unlimited |
