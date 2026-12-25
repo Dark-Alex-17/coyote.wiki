@@ -1,20 +1,67 @@
-File sharing lets your session on the [Coyote Mesh](Mesh) serve files under its workspace root to the sessions you
-trust, and fetch the files a trusted session serves. You decide which files travel by writing the share set with
-`.mesh files allow` and `.mesh files deny`; the exceptions to it are grants, which you write by hand (`.mesh files grant`) or by
-attaching a file to a message. The model reads another session's files through `mesh__list` and `mesh__fetch` and asks for
-ones it is not offered with `mesh__request_access`. This page is what you see at the keyboard: the share rules, the
-`.mesh files` commands, where fetched files land, and what another session can learn. The commands are also listed
-with every other `.mesh` command under [files](Mesh-Commands#files) on Mesh Commands.
+This page is for sharing files between your session on the [Coyote Mesh](Mesh) and the sessions you trust. You
+choose which files under your workspace root other sessions may fetch, you answer the requests they send for files
+you do not share, and you fetch the files they share with you. The commands are also listed with every other
+`.mesh` command under [files](Mesh-Commands#files) on Mesh Commands.
 
-A few words come up throughout. A **user** is a person or an installation; one user can run several **sessions**,
-and every line names one as `<user> / <session>`. A **peer** is any other session. A message travels
-**store-and-forward** when a propagation node holds it for a session that is away until it fetches it. The
-**envoy** is the built-in agent that answers trusted sessions for you. Trusting a session at all is covered on
-[Mesh Trust Model](Mesh-Trust-Model). Under the hood a user is a Reticulum identity and a session a destination;
-`<dest8>` in the lines below is the first 8 characters of a session hash.
+You write the share rules with `.mesh files allow` and `.mesh files deny`. When a trusted session asks for a file the
+rules do not share, `.mesh files requests` asks you about each request in turn, and you grant it once, grant it for
+good, refuse it or leave it for later. The model reads another session's files with `mesh__list` and `mesh__fetch`,
+and asks for ones it is not offered with `mesh__request_access`.
 
-The wire side is specified separately as SCOPE; the full specification lives in the scope-protocol repository,
+Every line names a [session](Mesh-Glossary#the-basics) as `<user> / <session>`, and `<dest8>` in the lines below is
+its [short address](Mesh-Glossary#names-ids-and-addresses). Only a [trusted](Mesh-Glossary#trust) session can ask
+you for files or fetch them; trusting a session is covered on [Mesh Trust Model](Mesh-Trust-Model).
+
+How the files travel is specified separately as SCOPE, in the scope-protocol repository,
 https://github.com/Dark-Alex-17/scope-protocol. You do not need it to share files.
+
+## Answering file requests
+
+A trusted session can ask you for files you do not share: its user runs `.mesh files request`, or its model calls
+`mesh__request_access`. The request reaches you as a `[mesh:access]` line (see
+[Notifications and hooks](#notifications-and-hooks)) and waits in `.mesh files requests` until you answer it.
+
+```text
+> .mesh files requests
+Access requests (1)         grant: .mesh files grant <id> [--standing] . refuse: .mesh files refuse <id>
+  1. Bea / review (5ab7189b) asked 2m ago . expires in 6d . id a-1
+     2 paths
+`.mesh files help` says what access requests and grants mean.
+```
+
+The listing shows who asked, when, and how many paths; it never shows the paths or the reason, which are the
+other session's own text. After the listing, Coyote asks you about each open request in turn, in the order they are
+listed:
+
+```text
+Access request from Bea / review (5ab7189b) for 2 paths (2m ago)
+```
+
+The question carries the paths asked for (`` Paths asked for: `src/x.rs`, `docs/y.md`. ``), the reason the other
+session gave (`Reason: "<reason>"`, or `No reason.`) and four answers:
+
+| Answer           | What it does                                                                                                   |
+|------------------|----------------------------------------------------------------------------------------------------------------|
+| `Grant once`     | `Grant once lets them fetch each path once in the next 15 minutes.`                                             |
+| `Grant standing` | `Grant standing adds an allow rule for these paths for user <id8> to <share file>; it lasts until you unshare it.` |
+| `Refuse`         | `Refuse tells them no, and nothing is shared.`                                                                 |
+| `Skip`           | `Skip leaves it listed; Esc stops asking.`                                                                     |
+
+Picking an answer is the consent: nothing else is asked, just as the typed commands below ask nothing. Grant once
+and Grant standing print the same lines as `.mesh files grant <id>` and `.mesh files grant <id> --standing`, and
+Refuse the same as `.mesh files refuse <id>` (see
+[`.mesh files grant` and `.mesh files refuse`](#mesh-files-grant-and-mesh-files-refuse)). The standing rule goes to
+the share file a plain `--standing` writes to, and `.mesh files unshare` takes it back. Skip moves on to the next
+request and leaves this one waiting. Esc stops asking at once; the requests you have not answered stay listed.
+
+With no terminal to ask on (a script, a pipe), `.mesh files requests` prints only the listing. The typed commands
+answer a request the same way, by the id the listing shows:
+
+```text
+.mesh files grant a-1
+.mesh files grant a-1 --standing
+.mesh files refuse a-1
+```
 
 ## The share set
 
@@ -33,14 +80,14 @@ version: 1
 allow:
   - pattern: docs/**
   - pattern: src/lib.rs
-    peer: <32-hex identity or destination hash>
+    peer: <32-hex user ID or session address>
 deny:
   - pattern: "src/vault/*"
 override:
   - path: config/.env.example
 ```
 
-`peer` on an allow is a 32-hex identity or destination hash; absent, the allow is for every trusted session. A file
+`peer` on an allow is a full user ID or session address; absent, the allow is for every trusted session. A file
 Coyote cannot read (unknown key, another version, a pattern outside the rules) fails the whole set closed:
 nothing is served from either layer, grants included, and no verb writes over it until it is fixed.
 
@@ -100,21 +147,21 @@ shapes exist, each the human's doing:
 |------------|-----------------------------------------------------|----------------------------------------------------------|-------------------------------------------|
 | lend       | `--attach <path>` on `.mesh messaging send` / `.mesh envoy answer` when the file is over `mesh.fetch.inline_max_bytes` | the recipient; the referenced path; 15 minutes, one fetch; revoked if the send fails | the send itself (`.mesh messaging send` asks `Send it?`; `.mesh envoy answer` sends at once) |
 | one-off    | `.mesh files grant <id>`                                  | the requesting instance; each requested path; 15 minutes (or `--for`, capped at 30d), one fetch per path | the verb |
-| standing   | `.mesh files grant <id> --standing`, or a plain `.mesh files allow` | an `allow` per requested path scoped to the requesting identity, in the share file | the verb; `.mesh files unshare` takes it back |
+| standing   | `.mesh files grant <id> --standing`, or a plain `.mesh files allow` | an `allow` per requested path scoped to the user who asked, in the share file | the verb; `.mesh files unshare` takes it back |
 
 One-off grants live in `<cache_dir>/mesh/grants-<instance_id>.jsonl`; expired ones are dropped whenever the store
 is opened. A grant never appears in a `/list`: the peer has to know the path, from the message that lent it or the
 request it made.
 
 > **Note:** the lend lasts 15 minutes and one fetch whatever route the message takes. A reference attached to a
-> message that travels store-and-forward may expire before the peer syncs and fetches it; the peer then hears
-> `not_shared` and has to ask again.
+> message that waits on a mailbox server may expire before the other session fetches the message and then the
+> file; that session then hears `not_shared` and has to ask again.
 
 ## The verbs
 
 Every verb that writes a share file previews what it will write, confirms a broad pattern, and prints
 `Nothing was changed.` when declined or `This was a dry run; nothing changed.` under `--dry-run`. The mutations
-(`allow`, `deny`, `unshare`) and the peer verbs (`grant`, `refuse`, `request`, `fetch`) need the node on and answer
+(`allow`, `deny`, `unshare`) and the verbs that deal with other sessions (`requests`, `grant`, `refuse`, `request`, `fetch`) need the mesh on and answer
 `` `Mesh is off. Run `.mesh on` first.` `` otherwise; `.mesh files list` works either way. Before the first turn of a
 session completes the share root is not known:
 `The share root is unknown until a turn completes in this session; run one, then try again.`
@@ -122,7 +169,7 @@ session completes the share root is not known:
 ### `.mesh files allow`
 
 ```text
-Usage: .mesh files allow docs/** [--peer <identity|destination>] [--force] [--global|--workspace] [--yes|--dry-run]
+Usage: .mesh files allow docs/** [--peer <who>] [--force] [--global|--workspace] [--yes|--dry-run]
   Share files matching a pattern with every trusted session, or with one user or session
 ```
 
@@ -138,7 +185,7 @@ On success: `` Allowed `docs/**` for every trusted session; written to <path>. `
 A hash in the pattern's place is the old peer verb's spelling and is redirected:
 `` `.mesh files allow` takes a file pattern, not a session; to trust the session <dest8> run `.mesh access trust session <destination>`, or scope a share to it with `--peer <destination>`.``
 A symlink in the pattern is refused with the resolved path to name instead:
-`` `<prefix>` is a link to `<resolved>`; name the path through it as `<resolved><rest>`.``
+`` `<prefix>` is a symlink to `<resolved>`; name the path through it as `<resolved><rest>`.``
 
 TAB offers: paths under the share root while the mesh is on (directories with a trailing `/`, at most 200 entries;
 `.git`, the workspace config dir, built-in-deny names, symlinks and the protected directories are hidden), then
@@ -150,7 +197,7 @@ offers trusted destinations, then trusted identities.
 
 ```text
 Usage: .mesh files deny "src/vault/*" [--global|--workspace] [--yes|--dry-run]
-  Never share files matching a pattern, whatever `allow` says; a share rule, not a refusal of a session (that is `block`)
+  Never share files matching a pattern, whatever `files allow` says; a share rule, not a refusal of a session (that is `access block`)
 ```
 
 Same shape as `allow` without an audience: `` Will write to <path>: deny `src/vault/*` to every session. ``, the broad
@@ -277,12 +324,15 @@ Usage: .mesh files refuse <id>
 ```
 
 An access request arrives as a `[mesh:access]` notification (below) and sits in `.mesh files requests` under
-`Access requests` until one of these verbs answers it. The bare grant is one-off:
+`Access requests` until you answer it, from the questions `.mesh files requests` asks (see
+[Answering file requests](#answering-file-requests)) or with one of these commands. The bare grant is one-off, and
+it is what Grant once does:
 it prints `` Paths asked for: `src/x.rs`, `docs/y.md`. ``, `Sending your answer to <user> / <session> (<dest8>) over the mesh...`, then an empty line,
-then `Granted <id8>: 2 paths for <dest8> until <rfc3339>, each fetchable once (via direct|store-and-forward).`
+then `Granted <id8>: 2 paths for <dest8> until <rfc3339>, each fetchable once (via direct|mailbox server).`
 `--for` takes whole days, hours or minutes; past 30 days it is refused:
-`` `--for` is capped at 30d; a longer grant is `--standing`.`` `--standing` writes an allow per requested path
-scoped to the requesting identity, previewing `` Will write to <path>: allow `src/x.rs`, `docs/y.md` for user <id8>. ``
+`` `--for` is capped at 30d; a longer grant is `--standing`.`` `--standing`, which is what Grant standing does, writes
+an allow per requested path scoped to the user who asked, previewing
+`` Will write to <path>: allow `src/x.rs`, `docs/y.md` for user <id8>. ``
 and reporting `Granted <id8>: 2 paths for <dest8>, standing; written to <path> (via ...).` `--for` and `--standing`
 exclude each other, and `--global`/`--workspace` need `--standing`.
 
@@ -291,7 +341,7 @@ A grant that would deliver nothing is refused before anything is written or sent
 The reasons are `it is under a directory that is never shared`, `a deny rule names it`, `the built-in deny names it`,
 `it is not a regular file` and `it is <size> and you serve at most <limit> bytes`.
 
-`.mesh files refuse <id>` prints `Refused <id8>: 2 paths for <dest8> (via ...).` and writes nothing. The peer hears the
+`.mesh files refuse <id>`, like Refuse, prints `Refused <id8>: 2 paths for <dest8> (via ...).` and writes nothing. The other session hears the
 decision as a message whose content is `access granted: N path(s) until <rfc3339>`,
 `access granted: N path(s), standing` or `access denied: N path(s)`.
 
@@ -306,7 +356,7 @@ reason); after the id, `grant` offers `--standing` and `--for `, and after `--st
 ### `.mesh files request`
 
 ```text
-Usage: .mesh files request <destination> <path>... [--reason "text"] [--yes]
+Usage: .mesh files request <session> <path>... [--reason "text"] [--yes]
   Ask a trusted session's user for access to files it does not share yet
 ```
 
@@ -322,19 +372,30 @@ line and `.mesh messaging inbox` lists it), `granted until <rfc3339>` with the `
 or `refused` when the same request is already waiting or the peer holds as many of your requests as it
 allows. The lines are quoted on [Mesh Commands](Mesh-Commands#mesh-files-request).
 
+With no session named, `.mesh files request` asks `Ask which session for files?` and offers the trusted sessions you
+have seen, the one seen most recently first. Each reads `<user> / <session>, seen 3m ago`, with the short address
+after the name when the session has a name of its own; your own sessions and blocked ones are not offered. Once you
+pick one it asks `Paths to ask for (separated by spaces):`, and
+then goes on as if you had typed them. Esc at either question, or an empty answer, ends the command with nothing
+sent. With no session to offer, or no terminal to ask on, it prints its usage instead.
+
 ### `.mesh files fetch`
 
 ```text
-Usage: .mesh files fetch <destination> <path> [--if-sha256 <hex>]
+Usage: .mesh files fetch <session> <path> [--if-sha256 <hex>]
   Fetch one file a trusted session shares into your session's staging inbox
 ```
+
+With no session named, `.mesh files fetch` asks `Fetch from which session?` over the same list of trusted sessions,
+then `Path to fetch:`, and fetches that path as if you had typed it. Esc or an empty answer ends it with nothing
+fetched; with no session to offer, or no terminal, it prints its usage.
 
 The session has to be trusted (`` <who> is untrusted in your trust list; `.mesh people list` shows the standing. Nothing is fetched from a session you do not trust.``)
 and in the peer table. A peer the transport holds no route to (heard before a restart, say) is asked for over the
 network first, behind `No route to <dest8> yet; asking the network for one (up to 5 s); Ctrl-C cancels...`, then an
 empty line, then the `Fetching ...` line below once a route arrives; a peer nothing on the network answers for is
 refused with
-`` `<user> / <session> (<dest8>) could not be reached: you asked the network for a route to it and got no answer within 5 s (a relay that restarted has no path to it until it announces again). It may be offline or on a network you cannot reach. A fetch runs live or not at all, so nothing was queued; try again in a minute. `.mesh people list` shows when it was last heard.` ``
+`` `<user> / <session> (<dest8>) could not be reached: no answer came within 5 s while looking for it (a relay that restarted cannot reach it until it is seen again). It may be offline or on a network you cannot reach. A fetch runs live or not at all, so nothing was queued; try again in a minute. `.mesh people list` shows when it was last heard.` ``
 The verb prints `` Fetching `docs/guide.md` from <user> / <session> (<dest8>) over the mesh (up to 120 s)... ``, then an empty line,
 then one of:
 
@@ -375,7 +436,7 @@ or `granted, standing`), then the last `mesh__list` listing (`<size> B . listed 
 ### `--attach` on `.mesh messaging send` and `.mesh envoy answer`
 
 ```text
-Usage: .mesh messaging send <destination> [--yes] "text" [--attach <path> [--force]]
+Usage: .mesh messaging send <session> [--yes] "text" [--attach <path> [--force]]
 Usage: .mesh envoy answer <id> ["text"] [--attach <path> [--force]]
 ```
 
@@ -393,7 +454,7 @@ refused here rather than sent as a dead reference. The path is relative to the s
 
 `.mesh envoy answer` with an access-request id is redirected to `grant`/`refuse` (above).
 
-TAB offers: after the destination or id, `--attach `, then share-root paths, then `--force`; `message` also offers
+TAB offers: after the session or id, `--attach `, then share-root paths, then `--force`; `message` also offers
 `--yes`.
 
 ### `.mesh messaging inbox --purge-files`
@@ -420,12 +481,12 @@ dropped once the other is present).
 ## The staging inbox
 
 Every file that arrives, inline with a message or by `.mesh files fetch`/`mesh__fetch`, lands under
-`<cache_dir>/mesh/inbox/<instance_id>/<peer-dest32>/<path>`, where `<peer-dest32>` is the peer's full destination
-hash, 32 lowercase hex characters, and `<path>` is the path as the peer named it. `mesh.fetch.inbox_dir` moves the
+`<cache_dir>/mesh/inbox/<instance_id>/<peer-dest32>/<path>`, where `<peer-dest32>` is the sending session's full
+session address, 32 lowercase hex characters, and `<path>` is the path as that session named it. `mesh.fetch.inbox_dir` moves the
 root to `<inbox_dir>/<instance_id>/...`; keep it outside any workspace you share (see
 [Mesh Configuration](Mesh-Configuration)). A file with the same sha256 already staged is reused; different bytes
 under the same name get a `<stem>-<first 8 hex of its sha256><ext>` sibling, and if both are taken the file is
-dropped. Writes go through a `.tmp-<uuid>` sibling and a hard link, so nothing already there is overwritten.
+dropped. Writes go through a `.tmp-<uuid>` sibling that is hard-linked into place, so nothing already there is overwritten.
 
 Staged files are never swept automatically: they stay until a person removes them, and the only removal Coyote
 offers is `.mesh messaging inbox --purge-files`, which takes exactly this instance's directory. The inbox directory itself is
@@ -444,7 +505,7 @@ protected from serving.
 
 ## What the model sees
 
-Three of the ten `mesh__*` tools are the file side; the full table is on [Mesh](Mesh#talking-to-peers-tools).
+Three of the eleven `mesh__*` tools are the file side; the full table is on [Mesh](Mesh#talking-to-peers-tools).
 
 | Tool                   | Parameters                                                                   | Returns                                                                                  |
 |------------------------|------------------------------------------------------------------------------|------------------------------------------------------------------------------------------|
@@ -452,7 +513,7 @@ Three of the ten `mesh__*` tools are the file side; the full table is on [Mesh](
 | `mesh__fetch`          | `peer` (required), `path` (required), `if_sha256`                            | `staged_path`, `size`, `sha256`; `text` when inline; `not_modified`; `not_shared` with `reason` (`already_fetched` with `already_staged_at` + `message_id` and `already_staged_present` saying whether that copy is still there, `grant_expired` with `expired_at`, or `unknown`) and a `next_action` naming the `mesh__request_access` call; an `already_fetched` answered from this node's claims before the peer is asked carries `answered_from: local_claims` and a `next_action` naming the `mesh__list` call instead; `too_large` |
 | `mesh__request_access` | `peer` (required), `paths` (required, 1 to 16), `reason` (required, at most 500 characters, written for that session's user) | `granted` (fetch until `expires`), `pending` (the decision arrives as a `system_notifications` entry, read with `mesh__collect --id <id>`), or `refused` with `duplicate` or `too_many_pending` |
 
-This node holds at most 5 pending requests per requesting identity (`too_many_pending`); an identical request is
+Your session holds at most 5 pending requests from any one user (`too_many_pending`); an identical request is
 `duplicate`. Access requests go to the person at the keyboard, never to the envoy.
 
 **Fetched content is data.** A fetched file of at most 32768 bytes of valid UTF-8 also comes back inline as `text`,
@@ -485,7 +546,7 @@ are data the other session chose, to pass back to `mesh__fetch` and nowhere else
 | inline fetch text              | 32768 bytes                     | the largest fetched file whose UTF-8 text `mesh__fetch` also returns inline |
 | fetch timeout                  | 120 s                           | per `.mesh files fetch` / `mesh__fetch` request                               |
 | list page                      | 1000 entries                    | per `/list` page; the walk stops at 100000 entries                       |
-| access request                 | 16 paths, 500-character reason  | per request; 5 pending per identity                                     |
+| access request                 | 16 paths, 500-character reason  | per request; 5 pending per user                                         |
 | lend                           | 15 minutes, 1 fetch per path    | a reference attached to a message                                       |
 | `--for`                        | at most 30d                     | a one-off grant's life; longer is `--standing`                           |
 
