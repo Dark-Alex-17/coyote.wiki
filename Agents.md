@@ -677,12 +677,14 @@ agent__collect --id agent_explore_a1b2c3d4
 agent__collect --id agent_explore_e5f6g7h8
 ```
 
-`agent__wait` answers with a `status` of `ready`, `timeout`, `interrupted`, `pending`, `user_message` or `none`, and
+`agent__wait` answers with a `status` of `ready`, `timeout`, `interrupted`, `pending`, `user_message`, `steer` or `none`, and
 each entry under `ready` carries an `outcome` of `success`, `failed`, or `finished` for an agent whose task ended
 without recording a result. Its `ids` and `timeout_secs` follow the same rules as `job__wait` (see
 [The Six Tools](Background-Jobs#the-six-tools)). `user_message` comes only under the [TUI](TUI#queued-input): you
 sent a line while the wait ran, the result includes your line, and the agents keep running; `agent__collect`
-answers the same way.
+answers the same way. When a steer from another session arrives while the wait runs, `agent__wait` and
+`agent__collect` return early with `{"status":"steer"}` instead: the steer is in that tool round's notifications,
+and the agents keep running.
 
 Any agent defined in your `<coyote-config-dir>/agents/` directory can be spawned as a child. Child agents:
 - Run in a fully isolated environment (separate session, config, and tools)
