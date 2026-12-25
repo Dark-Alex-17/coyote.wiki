@@ -33,6 +33,7 @@ Then comes the command table, with these rows:
 | .mesh messaging | Send to people's sessions, read your inbox and follow up on what you asked |
 | .mesh envoy | Shape what your envoy tells other sessions and handle what it escalates to you |
 | .mesh files | Share files, decide requests for them and fetch other sessions' files |
+| .mesh work | Let other users' sessions run tasks on this machine, and see and cancel what is queued |
 | .mesh config | Show your mesh settings and replace your mesh key |
 
 After it, under `What the words mean:`, comes the table of words:
@@ -150,6 +151,17 @@ section below gives what each prints.
 | `files refuse` | `.mesh files refuse <id>` | Refuse a session's access request | on |
 | `files request` | `.mesh files request <session> <path>... [--reason "text"] [--yes]` | Ask a trusted session's user for access to files it does not share yet | on, trusted session only |
 | `files fetch` | `.mesh files fetch <session> <path> [--if-sha256 <hex>]` | Fetch one file a trusted session shares into your session's staging inbox | on, trusted session only |
+
+### `work`
+
+| Command | Usage | What it does | Node |
+|---------|-------|--------------|------|
+| `work grant` | `.mesh work grant <user> [--profiles a,b\|--all-profiles] [--concurrency N] [--max-queued N] [--max-tokens-per-day N] [--max-cost-usd-per-day X] [--run-timeout-secs N] [--label "text"] [--note "text"] [--yes]` | Let a user's sessions run tasks on this machine under your worker profiles; run it again to change the grant | on |
+| `work revoke` | `.mesh work revoke <user> [--yes]` | Take back a user's work grant | on |
+| `work grants` | `.mesh work grants [<user>]` | List the work grants you gave, to every user or one, with their profiles, limits and labels | on |
+| `work profiles` | `.mesh work profiles` | List the worker profiles: sandboxed or not, their params, the default and what the card shows | on |
+| `work queue` | `.mesh work queue [<user>]` | List the tasks queued and running on this machine, from every user or one | on |
+| `work cancel` | `.mesh work cancel <task id> [--yes]` | Cancel a queued or running task on this machine | on |
 
 ### `config`
 
