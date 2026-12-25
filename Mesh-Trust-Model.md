@@ -312,34 +312,38 @@ refused, as it would cover nothing; one names at most 16 profiles of at most 32 
 
 ### Scope and limits
 
-You write a grant with `grant <person>`, a verb of the `work` group of `.mesh` (see
-[Granting work](Mesh-Workers#granting-work)), where `<person>` is a name, an alias or a user hash. Its flags, spelled
-as the verb takes them:
+You write a grant with `.mesh work grant <user>` (see [Granting work](Mesh-Workers#granting-work) and
+[Mesh Commands](Mesh-Commands#work)), where `<user>` is a name or a user hash. Its flags, spelled as the verb takes
+them:
 
 | Flag                         | Stored as                        | Meaning                                                                                             |
 |------------------------------|----------------------------------|-----------------------------------------------------------------------------------------------------|
 | `--profiles a,b`             | `profiles: [a, b]`               | The grant covers only these profiles                                                                |
 | `--all-profiles`             | `profiles: all`                  | The grant covers every profile, including ones you add later. This is the default with neither flag |
-| `--concurrency N`            | `overrides.concurrency`          | How many of the user's runs go at once; omitted = 1, `0` = unlimited                                |
+| `--concurrency N`            | `overrides.concurrency`          | How many of the user's runs go at once; omitted = 1 for a new runs group, `0` = unlimited           |
 | `--max-queued N`             | `overrides.max_queued`           | In place of `max_queued_per_identity` for this user; `0` = unlimited                                |
 | `--max-tokens-per-day N`     | `overrides.max_tokens_per_day`   | In place of `max_tokens_per_day` for this user; `0` = unlimited                                     |
 | `--max-cost-usd-per-day X`   | `overrides.max_cost_usd_per_day` | In place of `max_cost_usd_per_day` for this user; a finite amount, not negative; `0` = unlimited    |
 | `--run-timeout-secs N`       | `overrides.run_timeout_secs`     | In place of `run_timeout_secs` for this user's runs; `0` = unlimited                                |
 | `--label TEXT`               | `label`                          | Your own name for the grant, up to 256 characters                                                   |
 | `--note TEXT`                | `note`                           | Your own note on the grant, up to 256 characters                                                    |
+| `--yes`                      | not stored                       | Skips the confirmation                                                                              |
 
-An override left out keeps the worker's value. Running `grant` again for the same user replaces the grant.
-`--concurrency` sets the parallel limit of the user's runs group when the worker creates that group, and again
-whenever you run `grant` with the flag; in between, the runs tools own the limit (see
-[Limits and budgets](Mesh-Workers#limits-and-budgets)).
+An override left out keeps the worker's value. Running `.mesh work grant` again for the same user replaces the grant
+and every limit stored in it. `--concurrency` sets the parallel limit of the user's runs group when the worker creates
+that group, and again whenever you run `.mesh work grant` with the flag; a re-grant without it leaves the group's
+limit as it is, and in between the runs tools own the limit (see
+[Limits and budgets](Mesh-Workers#limits-and-budgets)). `.mesh work revoke <user>` takes the grant back and
+`.mesh work grants [<user>]` lists the grants you gave.
 
 `--label` and `--note` are for you alone. They stay in your trust file and are never shown to the requester: not on
 the status card, not in a reply or notice, and not in a hook payload. `--concurrency` is owner-only too and never
 goes on the card.
 
 A grant only works while it can: the worker takes a task only when work is on, the session that sent it is trusted,
-and its user holds a grant, checked in that order. A grant that fails one of these is inert, and the `grants` verb
-says why: `work is turned off here`, `the destination is not trusted`, or `the identity holds no work grant`. The
+and its user holds a grant, checked in that order. A grant that fails one of these is inert, and `.mesh work grants`
+says why after `inert:`: `work is turned off here`, `the destination is not trusted`, or
+`the identity holds no work grant`. The
 sender is not told which: a worker that does not take work from it answers as a session answers a kind of message it
 does not know.
 
@@ -357,23 +361,25 @@ was talked into following. When the grant covers a profile with `sandbox: false`
 
 > At least one profile this grant covers has sandbox: false: its tasks run directly on this machine, with your user's access to files, network and credentials, and no sandbox at all.
 
-A worker never waits for a human, so in a `sandbox: false` run every tool confirmation is answered yes
-automatically: any tool the profile's agent or role has, a shell tool included, runs on your machine without asking.
-Grant such a profile only to people you would hand a shell. See [Isolation](Mesh-Workers#isolation).
+A worker never waits for a human, and nothing answers yes for one: a tool that asks for confirmation is denied and
+the run ends. Every tool that does not ask, a shell tool included, runs in a `sandbox: false` run on your machine with
+nobody watching. Grant such a profile only to people you would hand a shell. See [Isolation](Mesh-Workers#isolation).
 
 ### When a grant goes away
 
-| What you do                                                         | The grant                               | The user's queued and running tasks                                                         |
-|---------------------------------------------------------------------|-----------------------------------------|---------------------------------------------------------------------------------------------|
-| `revoke <person>` in the `work` group                               | Removed                                 | End with `failed` / `cancelled`; running ones are killed and their sandbox stopped            |
-| `.mesh access revoke user <who>`                                    | Removed with the trust                  | End as for `revoke`                                                                         |
-| `.mesh access block user <who>`                                     | Removed                                 | Running ones are killed, and every task and work session is removed, with no reply           |
-| `.mesh access forget user <who>`                                    | Removed                                 | As for `block`: killed and removed, with no reply                                             |
-| `.mesh access revoke session <who>` or `.mesh access block session <who>` | Kept                              | Tasks from that session are no longer taken in; the user's other trusted sessions keep the grant |
+| What you do                                                               | The grant                               | New tasks from the user                                                                     |
+|---------------------------------------------------------------------------|-----------------------------------------|---------------------------------------------------------------------------------------------|
+| `.mesh work revoke <user>`                                                | Removed                                 | No longer taken in                                                                          |
+| `.mesh access revoke user <who>`                                          | Removed with the trust                  | No longer taken in                                                                          |
+| `.mesh access block user <who>`                                           | Removed                                 | No longer taken in                                                                          |
+| `.mesh access forget user <who>`                                          | Removed                                 | No longer taken in                                                                          |
+| `.mesh access revoke session <who>` or `.mesh access block session <who>` | Kept                                    | Tasks from that session are no longer taken in; the user's other trusted sessions keep the grant |
 
-Taking the trust in one session back keeps the grant: it is inert while none of that user's sessions is trusted,
-and works again once one is. The worker picks up grant changes, and profile changes, while it runs: the next task is
-judged against the grant and profiles as they are then, with no restart.
+Removing a grant does not end the tasks of that user that are already queued or running; `.mesh work queue <user>`
+lists them and `.mesh work cancel <task id>` cancels one. Taking the trust in one session back keeps the grant: it is
+inert while none of that user's sessions is trusted, and works again once one is. The worker picks up grant changes
+while it runs: the next task is judged against the grant as it is then, with no restart. Profiles are read when the
+worker starts.
 
 ## Under the hood
 

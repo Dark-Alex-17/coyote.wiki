@@ -119,6 +119,7 @@
   - [Configuration](Mesh-Configuration)
   - [Trust Model](Mesh-Trust-Model)
   - [File Sharing](Mesh-File-Sharing)
+  - [Workers](Mesh-Workers)
   - [Deployment](Mesh-Deployment)
   - [Containers](Mesh-Containers)
   - [Platform Support](Mesh-Platform-Support)
