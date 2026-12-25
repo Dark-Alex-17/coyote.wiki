@@ -684,6 +684,8 @@ each and what was said:
 > .mesh steering log
 ```
 
+![A steering grant's warning and confirmation, a peer's proposal filed as a steer and answered with .mesh envoy answer, then listed by .mesh steering log](./images/mesh/steering.gif)
+
 **Escalated messages stay yours.** A message your envoy escalated stays in your own inbox in full, and
 `.mesh messaging inbox` shows it, but the model no longer sees it: an escalated proposal reaches the model only as a
 steer, under the conditions above.
