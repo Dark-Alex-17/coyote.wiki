@@ -83,7 +83,7 @@ as everywhere in the `mesh` block.
 | `work_root`               | path                                    | `<cache dir>/mesh/work`           | Where work areas live                                                                       |
 | `default_profile`         | string or absent                        | absent                            | The profile a task that names none runs; absent, such a task is refused `no_profile`        |
 | `max_queued_per_identity` | count                                   | `4`                               | Tasks one user may have queued or running at once; `0` = unlimited                          |
-| `queue_max`               | count                                   | `16`                              | Tasks queued across every user; `0` = unlimited                                             |
+| `queue_max`               | count                                   | `16`                              | Tasks queued or running across every user; `0` = unlimited                                  |
 | `max_tokens_per_day`      | count                                   | `2000000`                         | Model tokens one user's tasks may use per 24 hours; `0` = unlimited                         |
 | `max_cost_usd_per_day`    | number                                  | `0`                               | USD one user's tasks may cost per 24 hours; `0` = unlimited                                 |
 | `run_timeout_secs`        | count                                   | `3600`                            | Seconds a run may take before it is stopped; `0` = unlimited                                |
@@ -355,7 +355,7 @@ still counts every task and cancel as a message. Token and cost budgets are coun
 |----------------------------------------|------------|----------------------------------------------------------------|-----------|
 | Runs going at once                     | 1          | `--concurrency N` on `grant`, then the runs tools              | unlimited |
 | Tasks queued or running                | 4          | `max_queued_per_identity`, `--max-queued N`                    | unlimited |
-| Tasks queued across every user         | 16         | `queue_max`                                                    | unlimited |
+| Tasks queued or running, every user    | 16         | `queue_max`                                                    | unlimited |
 | Model tokens per 24 hours              | 2000000    | `max_tokens_per_day`, `--max-tokens-per-day N`                 | unlimited |
 | USD per 24 hours                       | 0          | `max_cost_usd_per_day`, `--max-cost-usd-per-day X`             | unlimited |
 | Run time in seconds                    | 3600       | `run_timeout_secs` (worker or profile), `--run-timeout-secs N` | unlimited |

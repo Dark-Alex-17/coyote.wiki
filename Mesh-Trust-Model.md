@@ -2,7 +2,7 @@ Trust is how you decide which users and sessions on the [Coyote Mesh](Mesh) your
 by default: a fresh trust list trusts nobody, nothing removes a record on its own, and every request another session
 makes passes the trust gate before anything else looks at it. This page covers the two kinds of grant, how someone you
 do not trust yet asks for one, how you take a grant back, and what happens when a session you trust shows up under a
-new key, and the work grants that let a user send tasks to your worker.
+new key. It also covers work grants, which let a user send tasks to your worker.
 
 A few words come up throughout. A **user** is a person or an installation, and a **session** is one running Coyote
 session of theirs; one user can run several sessions, and every line names one as `<user> / <session>`. A user's
