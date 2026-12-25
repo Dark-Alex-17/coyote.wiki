@@ -962,7 +962,7 @@ commands, and what its words mean:
 | session address | What one session is reached at; its first 8 characters, the short address, can be typed in its place. |
 
 It ends with the paragraph
-`Under the hood: a user ID is an identity hash and a session address a destination hash. A grant and the exclusions for every session of yours live in your trust list, mesh/trust.yaml; an exclusion for this session only is saved with the session. Revoking, blocking or forgetting a user takes their steering records with them.`
+`Under the hood: a grant and the exclusions for every session of yours live in your trust list, mesh/trust.yaml; an exclusion for this session only is saved with the session. Revoking, blocking or forgetting a user takes their steering records with them.`
 
 The commands are typed the same way at the prompt of the [full-screen UI](TUI) and of the REPL. Every one of them
 needs this session on the mesh; with it off each answers
