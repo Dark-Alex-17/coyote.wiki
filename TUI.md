@@ -260,9 +260,12 @@ Keyboard), and in iTerm2 set Left Option to "Esc+" (Settings, Profiles, Keys).
 | Thread picker | `Space`                           | Fold or unfold the highlighted thread                                                                          |
 | Thread picker | `Enter`, `o`                      | Show the highlighted thread, at any depth                                                                      |
 | Thread picker | `Esc`, `Tab`, `q`, `Alt+Q`, `Ctrl+C` | Close the picker and go back to the screen it was opened from                                           |
-| Todo pop-up   | `Down`, `j`                       | Scroll down a line                                                                                             |
-| Todo pop-up   | `Up`, `k`                         | Scroll up a line                                                                                               |
-| Todo pop-up   | `PageDown`, `PageUp`              | Scroll a page                                                                                                  |
+| Todo pop-up   | `Down`, `j`, `Up`, `k`            | Move the highlight                                                                                             |
+| Todo pop-up   | `Right`, `l`                      | Unfold the highlighted todo, or go to its first sub-todo when it is open                                       |
+| Todo pop-up   | `Left`, `h`                       | Fold the highlighted todo, or go to its parent when it is folded or has no sub-todos                           |
+| Todo pop-up   | `Space`                           | Fold or unfold the highlighted todo                                                                            |
+| Todo pop-up   | `Enter`                           | Show why the highlighted todo was removed; `Esc` closes the box                                                |
+| Todo pop-up   | `PageDown`, `PageUp`              | Scroll a page, leaving the highlight where it is                                                               |
 | Todo pop-up   | `Ctrl+D`, `Ctrl+U`                | Scroll half a page down or up                                                                                  |
 | Todo pop-up   | `Home`, `End`                     | Go to the top or the end                                                                                       |
 | Todo pop-up   | `q`, `Alt+Q`, `Esc`, `Ctrl+C`, `Alt+X` | Close the pop-up and go back                                                                              |
@@ -499,6 +502,7 @@ away, even during a turn. What its actions may do while the turn runs is under [
 | `.list tools`        | At once   |                                                |
 | `.list mcp-servers`  | At once   |                                                |
 | `.list bundles`      | At once   |                                                |
+| `.list todo`         | At once   |                                                |
 | `.list runs`         | At once   |                                                |
 | `.sources rag`       | At once   |                                                |
 | `.skill loaded`      | At once   |                                                |
@@ -524,6 +528,12 @@ away, even during a turn. What its actions may do while the turn runs is under [
 | `.mesh session`      | At once   |                                                |
 | `.mesh people`       | At once   |                                                |
 | `.mesh access`       | At once   |                                                |
+| `.mesh steering`     | At once   |                                                |
+| `.mesh steering exclude` | Queued | changes the session                            |
+| `.mesh steering include` | Queued | changes the session                            |
+| `.mesh steering on`  | Queued    | changes the session                            |
+| `.mesh steering off` | Queued    | changes the session                            |
+| `.mesh steering autonomous` | Queued | changes the session                         |
 | `.mesh messaging`    | At once   |                                                |
 | `.mesh envoy`        | At once   |                                                |
 | `.mesh envoy brief auto` | Queued | changes the brief mode                         |
