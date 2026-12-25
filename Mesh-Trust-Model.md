@@ -252,7 +252,7 @@ Every mesh store, the key, `trust.yaml`, the predecessors file, the share files 
 to a regular file only. A path that is a symlink is refused before anything is written:
 
 ```text
-'<path>' is a symlink; mesh state is written only to regular files. Replace the link with the file it points to and try again.
+'<path>' is a symlink; mesh state is written only to regular files. Replace the symlink with the file it points to and try again.
 ```
 
 Two processes sharing a cache dir cannot put the same session on the mesh: the session lock under

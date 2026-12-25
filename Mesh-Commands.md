@@ -1952,47 +1952,47 @@ TAB offers: the heard sessions, then the ones asking to be trusted (one row per 
 ### `.mesh config rotate-identity`
 
 Refused while the node is on:
-`` `Mesh is on. Run `.mesh off` first; the key is replaced only while no session on this config dir is on the mesh, then `.mesh on` announces the new one.` ``
+`` `Mesh is on. Run `.mesh off` first; your user ID is replaced only while no session on this config dir is on the mesh, then `.mesh on` goes online under the new one.` ``
 Bare `.mesh config rotate-identity` is the dry run:
 
 ```text
-Rotating your mesh key replaces <identity hash>:
+Rotating gives you a new user ID in place of <user ID>:
   a new key is minted and written over mesh/identity.key; the old private key is not kept
-  the old user hash is appended to mesh/identity.predecessors.jsonl (0 recorded so far)
-  your session id is unchanged, so the session announces a new address under the new key
+  the old user ID is appended to mesh/identity.predecessors.jsonl (0 recorded so far)
+  your session id is unchanged, so the session goes online at a new address under the new user ID
   rotation is refused while any session on this config dir is on the mesh: each one holds mesh/identity.key.lock
-  every user who trusted you or your sessions now sees a stranger and must run .mesh access trust again after verifying the new hash out of band
-  your own trust list retires the old key's "this node" grant, which no key can use once the old private key is gone, and trusts the new key as "this node" in its place, so your sessions on this config dir can still message each other; its other entries stay
+  every user who trusted you or your sessions now sees a stranger and must run .mesh access trust again after verifying the new user ID out of band
+  your own trust list retires the old user ID's "this node" grant, which nobody can use once the old private key is gone, and trusts the new user ID as "this node" in its place, so your sessions on this config dir can still message each other; its other entries stay
 This was a dry run; nothing changed. To rotate, run: .mesh config rotate-identity --confirm rotate-<id8>
 ```
 
-If you took the own grant back with `.mesh access revoke user <own>`, the last line says the new identity is not
+If you took the own grant back with `.mesh access revoke user <own>`, the last line says the new user ID is not
 trusted instead, and rotating keeps it that way:
-`your own trust list keeps its entries and does not trust the new key, because the old key holds no "this node" grant; to let your sessions on this config dir message each other after rotating, run .mesh on, then .mesh access trust user <the new hash the rotation prints>`.
-When the old identity is blocked the line says so: `because the old key is blocked on it and so holds no
+`your own trust list keeps its entries and does not trust the new user ID, because the old user ID holds no "this node" grant; to let your sessions on this config dir message each other after rotating, run .mesh on, then .mesh access trust user <the new user ID the rotation prints>`.
+When the old user ID is blocked the line says so: `because the old user ID is blocked on it and so holds no
 "this node" grant to move`.
 
 A trust list that cannot be read does not stop the dry run; the last line names the file and the way out instead:
-`the trust list could not be read (<why>), so rotating will not move the "this node" grant; fix or move <config dir>/mesh/trust.yaml, and after rotating run .mesh on, then .mesh access trust user <the new hash the rotation prints>`.
+`the trust list could not be read (<why>), so rotating will not move the "this node" grant; fix or move <config dir>/mesh/trust.yaml, and after rotating run .mesh on, then .mesh access trust user <the new user ID the rotation prints>`.
 
 With the token:
 
 ```text
-Rotated your mesh key: <old hash> -> <new hash>.
-Predecessors recorded: 1. Run .mesh on to announce the new key; other users must trust it again.
-Retired the old key's "this node" grant and trusted the new key <id8> as "this node" in its place, so your sessions on this config dir can message each other.
+Rotated your user ID: <old user ID> -> <new user ID>.
+Earlier user IDs recorded: 1. Run .mesh on to go online under the new user ID; other users must trust it again.
+Retired the old user ID's "this node" grant and trusted the new user ID <id8> as "this node" in its place, so your sessions on this config dir can message each other.
 ```
 
 The grant moves in one write to `trust.yaml`, so the `mesh.trust` hooks see the old identity's grant revoked and the
 new one granted. After an opt-out the last line is
-`The new key <id8> is not trusted, because the old key held no "this node" grant. To let your sessions on this config dir message each other, run .mesh on, then .mesh access trust user <new hash>.`
-If the new identity is blocked on your trust list it is not trusted either, and the last line says
-`... the new key <id8> is blocked on your trust list, so it was not trusted. To let your sessions on this config dir message each other, run .mesh on, then .mesh access unblock user <new hash> --yes and .mesh access trust user <new hash>.`
+`The new user ID <id8> is not trusted, because the old user ID held no "this node" grant. To let your sessions on this config dir message each other, run .mesh on, then .mesh access trust user <new user ID>.`
+If the new user ID is blocked on your trust list it is not trusted either, and the last line says
+`... the new user ID <id8> is blocked on your trust list, so it was not trusted. To let your sessions on this config dir message each other, run .mesh on, then .mesh access unblock user <new user ID> --yes and .mesh access trust user <new user ID>.`
 If the trust list cannot be read or written, the rotation still happens and the command fails naming the trust file
-to fix or move first, then `.mesh on`, `.mesh access trust user <new hash>` and `.mesh access revoke user <old hash>`.
+to fix or move first, then `.mesh on`, `.mesh access trust user <new user ID>` and `.mesh access revoke user <old user ID>`.
 
 A node running in another process on the same config dir refuses both the dry run and the rotation:
-`` `A mesh session on this config dir is running in a Coyote process ...; the identity is rotated only while no session on this config dir is on the mesh. Run `.mesh off` in every Coyote session that shares this config dir (the holder may be another process), then rotate again.` ``
+`` `A mesh session on this config dir is running in a Coyote process ...; your user ID is replaced only while no session on this config dir is on the mesh. Run `.mesh off` in every Coyote session that shares this config dir (the holder may be another process), then rotate again.` ``
 
 TAB offers: `--dry-run`, `--confirm `.
 

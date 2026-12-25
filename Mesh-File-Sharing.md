@@ -33,7 +33,7 @@ version: 1
 allow:
   - pattern: docs/**
   - pattern: src/lib.rs
-    peer: <32-hex identity or destination hash>
+    peer: <32-hex user ID or session address>
 deny:
   - pattern: "src/vault/*"
 override:
@@ -122,7 +122,7 @@ session completes the share root is not known:
 ### `.mesh files allow`
 
 ```text
-Usage: .mesh files allow docs/** [--peer <identity|destination>] [--force] [--global|--workspace] [--yes|--dry-run]
+Usage: .mesh files allow docs/** [--peer <who>] [--force] [--global|--workspace] [--yes|--dry-run]
   Share files matching a pattern with every trusted session, or with one user or session
 ```
 
@@ -150,7 +150,7 @@ offers trusted destinations, then trusted identities.
 
 ```text
 Usage: .mesh files deny "src/vault/*" [--global|--workspace] [--yes|--dry-run]
-  Never share files matching a pattern, whatever `allow` says; a share rule, not a refusal of a session (that is `block`)
+  Never share files matching a pattern, whatever `files allow` says; a share rule, not a refusal of a session (that is `access block`)
 ```
 
 Same shape as `allow` without an audience: `` Will write to <path>: deny `src/vault/*` to every session. ``, the broad
@@ -306,7 +306,7 @@ reason); after the id, `grant` offers `--standing` and `--for `, and after `--st
 ### `.mesh files request`
 
 ```text
-Usage: .mesh files request <destination> <path>... [--reason "text"] [--yes]
+Usage: .mesh files request <session> <path>... [--reason "text"] [--yes]
   Ask a trusted session's user for access to files it does not share yet
 ```
 
@@ -325,7 +325,7 @@ allows. The lines are quoted on [Mesh Commands](Mesh-Commands#mesh-files-request
 ### `.mesh files fetch`
 
 ```text
-Usage: .mesh files fetch <destination> <path> [--if-sha256 <hex>]
+Usage: .mesh files fetch <session> <path> [--if-sha256 <hex>]
   Fetch one file a trusted session shares into your session's staging inbox
 ```
 
