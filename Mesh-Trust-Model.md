@@ -1,8 +1,8 @@
 Trust is how you decide which users and sessions on the [Coyote Mesh](Mesh) your session answers. The mesh is closed
 by default: a fresh trust list trusts nobody, nothing removes a record on its own, and every request another session
-makes passes the trust gate before anything else looks at it. This page covers the two kinds of grant, how someone you
-do not trust yet asks for one, how you take a grant back, and what happens when a session you trust shows up under a
-new key.
+makes passes the trust gate before anything else looks at it. This page covers the two kinds of grant, how an invite
+code starts trust and what it gives away, how someone you do not trust yet asks for one, how you take a grant back, and
+what happens when a session you trust shows up under a new key.
 
 A few words come up throughout. A **user** is a person or an installation, and a **session** is one running Coyote
 session of theirs; one user can run several sessions, and every line names one as `<user> / <session>`. A user's
@@ -56,6 +56,145 @@ files in your share set and ask you for others with an access request (see [Mesh
 Your own outbound is gated too. `.mesh messaging send` and `mesh__send` refuse a session you do not trust
 (`Nothing is sent to a session you do not trust.`), and `.mesh people status <session>` only asks sessions you trust.
 
+## Invite codes
+
+An invite code is the usual way two sessions start to trust each other. One side makes a code with `.mesh invite`,
+the other answers it with `.mesh connect <invite-code>` and gets a reply code back, and the first side enters that
+reply code with `.mesh invite accept <reply-code>`. [Mesh Getting Started](Mesh-Getting-Started#inviting-someone)
+walks through the steps. This section says what each step trusts, and what a code gives away to whoever holds it.
+
+### What each step trusts
+
+`.mesh invite` trusts nobody. It makes a code and prints it:
+
+```text
+Invite code (one use, expires in 24h at 2026-12-26 14:05 UTC):
+
+  mesh-...
+
+Send it to them yourself. They answer it from their Coyote and send you back a reply code; accepting that reply with `.mesh invite accept <reply-code>` trusts the one session that answered.
+Anyone holding this code can answer it, so share it only with them and accept only a reply code they sent you.
+It names this session's address: after `.mesh on --fresh` it no longer reaches you. `.mesh invite list` shows your open invites.
+```
+
+For an invite made with `--user`, the line after the code ends `trusts every session of the user who answered.`
+instead, and one made with `--label "text"` opens `Invite code for <label> (...)`.
+
+`.mesh connect <invite-code>` trusts the inviter **at once**, before the inviter has done anything. With `--session`
+(or the answer `Only this session`) it trusts the one session that made the invite, as
+`.mesh access trust session` would. With `--user` (or `Every session of this user`) it trusts every session of that
+session's user, now and later, as `.mesh access trust user` would; that needs the session to have been seen online
+first, and is refused until then with
+``Session <address> has not been seen online with what proves its user ID, so its user cannot be trusted yet. Run `.mesh people list` to see the sessions you have seen, and try again once it is there.``
+After the trust line it prints the reply code and three more lines:
+
+```text
+Your reply code: mesh-...
+Send this reply code back to whoever invited you, for them to enter with `.mesh invite accept <reply-code>`. You are waiting for them to accept: until they enter it, their session does not answer yours.
+Lost the reply code? Run `.mesh connect` with the same invite code again to see it.
+```
+
+So the trust runs one way until the inviter acts. From the moment you connect, the inviter's session can do everything
+a [grant](#two-tiers) allows: message you, ask your envoy and fetch the files you share. Their session does not
+answer yours yet, because it does not trust you until they run `.mesh invite accept <reply-code>`. Answer only an
+invite code that came from someone you meant to trust. If they never accept, `.mesh access revoke session <who>` takes
+your trust back.
+
+`.mesh invite accept <reply-code>` trusts the session that answered, or every session of its user for an invite made
+with `--user`, and uses up one use of the invite:
+
+```text
+<user> / <session> is now trusted: that session can message you, ask your envoy and fetch the files you share.
+<user> is now trusted, every session of theirs, now and later.
+```
+
+The first line is for a session invite and the second for a `--user` one. An invite made with `--label` adds
+`(invite for <label>)` right after `is now trusted`. When the answering session has not been seen yet, Coyote looks
+for it first and, if nothing answers, stops with
+`<dest8> is not reachable yet; try again once both sessions are on the mesh. The invite was not used.`
+
+Neither side lifts a block for you. `.mesh connect` with a code from a session you blocked is refused with
+``You blocked this session (<who>). Unblock it with `.mesh access unblock session <dest8>` first if you want to connect.``,
+and `.mesh invite accept` with a reply code from one ends
+`first if you want to accept their reply code.` instead. A reply code from your own session is refused with
+`That reply code names this session; a session cannot accept its own invite.`
+
+### Anyone holding the code can answer it
+
+An invite code holds your session address and a secret, and nothing in it says whom it was meant for. Whoever enters
+it in `.mesh connect` can answer it, and their reply code carries that secret back to you. The code works for whoever
+holds it, so `.mesh invite` says
+`Anyone holding this code can answer it, so share it only with them and accept only a reply code they sent you.`
+
+- Send the invite code over something you already trust, such as a chat or an email, and only to the person it is for.
+- Accept only a reply code that person sent you. The reply code names the session that answered, and
+  `.mesh invite accept` trusts exactly that session.
+- Keep the defaults when you can. An invite allows one use and lasts 24 hours. `--uses <n>` raises the uses, up to
+  100, and `--expires <dur>` the lifetime, up to `30d`; every extra use is one more person who can answer the same code.
+
+An invite stops working when it expires, when its uses are used up, or when you cancel it. A reply code for any of
+these, or for an invite that never existed, is refused with the same words, so a guess learns nothing from them:
+
+```text
+That reply code does not match an open invite. Invites expire, get used up and can be cancelled; make a new one with `.mesh invite` and send it to them.
+```
+
+The code names the session that made it. After `.mesh on --fresh` that session has a new address and the code no
+longer reaches you.
+
+### Codes are never stored
+
+Neither side keeps a code on disk.
+
+- `.mesh invite` keeps a record of each open invite in `<COYOTE_CACHE_DIR>/mesh/invites.jsonl`: its label, what it
+  trusts, the uses left and when it expires. It keeps only a SHA-256 of the code's secret, never the code, so whoever
+  reads the file cannot answer an invite from it. Every session of yours with the same cache dir shares the file, so an
+  invite made in one session can be accepted from another.
+- `.mesh connect` keeps no reply code. `<COYOTE_CACHE_DIR>/mesh/connects.jsonl` holds one row per inviting session you
+  answered and that has not accepted yet: its session address, its user ID when known, what you trusted and when. That
+  row is what puts the waiting tag below on the session. To see your reply code again, run `.mesh connect` with the
+  same invite code: it prints the same reply code.
+
+Because the codes are not kept, `.mesh invite list` shows each open invite by its label and never its code, and ends:
+
+```text
+Codes are never kept, so only whoever holds one can cancel it with `.mesh invite cancel <code>`; the rest expire on their own.
+```
+
+### Cancelling an invite
+
+`.mesh invite cancel <code>` stops an invite from working, whether or not the mesh is on:
+
+```text
+Invite cancelled; its code no longer works.
+```
+
+A code that matches no open invite is refused with
+`That code does not match an open invite. Invites expire, get used up and can be cancelled.` Cancelling stops new
+answers only: a session you already accepted stays trusted until you `.mesh access revoke` it.
+
+### Waiting for them to accept your reply code
+
+After `.mesh connect`, the inviting session carries a tag until you know they accepted:
+
+- `.mesh people list` ends that session's `state` with `(waiting for them to accept your reply code)`.
+- `.mesh people info <who>` prints `waiting for them to accept your reply code` right after the `trust:` line, and
+  `.mesh people info <user>` ends that session's line with ` . waiting for them to accept your reply code`.
+- `.mesh doctor <who>` adds a `reply code` check that warns
+  `waiting for them to accept your reply code; it clears once you message or check on them`.
+
+The tag clears when:
+
+- their session answers a request from yours: a message the other side answers, `.mesh people status <who>`, a file
+  list or fetch, or the status card Coyote asks for in the background. An answer means they trust you, so they
+  accepted. A refusal or no answer leaves the tag, since it does not say whether they accepted;
+- you take the trust back with `.mesh access revoke session <who>`, or `.mesh access revoke user <who>` once
+  confirmed;
+- you block the session or its user with `.mesh access block session <who>` or `.mesh access block user <who>`.
+
+`.mesh doctor <who>` sends nothing, so it never clears the tag. If the tag will not clear, send them the reply code
+again (run `.mesh connect` with their invite code to see it).
+
 ## Requests to be trusted
 
 A request to be trusted is usually not something a session sends on purpose (`.mesh access ask`, below, is the
@@ -81,8 +220,9 @@ that request fetched from a propagation node when the asking session could not r
 A request to be trusted is not first contact. It is heard only by a session whose user already knows you, typically
 because you are asking from a new session of yours; a session whose owner has never trusted you drops it in silence,
 and your side reports the request as unanswered rather than the session as unreachable. First contact is exchanging
-session hashes out of band and running `.mesh access trust session <who>` on both sides, as the
-[two laptops walkthrough](Mesh-Deployment#two-laptops-on-one-network) shows; that needs no request to be trusted at all.
+an [invite code](#invite-codes), or reading each other your session addresses out of band and running
+`.mesh access trust session <who>` on both sides, as [Trusting by hand](Mesh-Getting-Started#trusting-by-hand) shows;
+neither needs a request to be trusted at all.
 
 `.mesh access ask <session> [--intro "text"]` asks to be trusted on purpose (see [Mesh Commands](Mesh-Commands#mesh-access-ask));
 trying a request (for example `.mesh people status`) after the other side has trusted one of your sessions files one

@@ -85,9 +85,12 @@ the question. With `Only this session`, B sees:
 Trusted <A's user> / <A's session> - added. <A's user> is now known - their other sessions may ask to be trusted - but only this session is trusted.
 Your reply code: mesh-...
 Send this reply code back to whoever invited you, for them to enter with `.mesh invite accept <reply-code>`. You are waiting for them to accept: until they enter it, their session does not answer yours.
+Lost the reply code? Run `.mesh connect` with the same invite code again to see it.
 ```
 
-B now trusts A, and B sends the reply code back to A the same way the invite came.
+B now trusts A, and B sends the reply code back to A the same way the invite came. A's session does not answer B's
+until A accepts the reply; [Mesh Trust Model](Mesh-Trust-Model#what-each-step-trusts) explains why, and what an invite
+code gives away to whoever holds it.
 
 ## Accepting the reply
 
@@ -162,6 +165,8 @@ sessions seen and your mailbox server. These are the messages you are most likel
   did not arrive whole.
 - `This is a reply code, not an invite code.` means the reply code went to `.mesh connect`; it belongs in
   `.mesh invite accept`. The opposite mistake says `This is an invite code, not a reply code.`
+- ``Lost the reply code? Run `.mesh connect` with the same invite code again to see it.`` is printed under every
+  reply code. B runs `.mesh connect` with the same invite code and gets the same reply code back, to send to A again.
 - `That code does not match an open invite. Invites expire, get used up and can be cancelled.` means the invite is
   gone. A makes a new one with `.mesh invite`.
 - `<dest8> is not reachable yet; try again once both sessions are on the mesh. The invite was not used.` means A

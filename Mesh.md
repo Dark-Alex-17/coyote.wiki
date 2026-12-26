@@ -708,7 +708,7 @@ sudo scripts/mesh-netns/teardown.sh
 - [Mesh Getting Started](Mesh-Getting-Started): from nothing to two sessions that trust each other, with an invite, on one machine and on two
 - [Mesh Commands](Mesh-Commands): the command tree, every group and command and what it prints
 - [Mesh Configuration](Mesh-Configuration): the `mesh:` block, validation and the peer-spend budget
-- [Mesh Trust Model](Mesh-Trust-Model): trusting users and sessions, requests to be trusted, revoke and block, key changes and rotation
+- [Mesh Trust Model](Mesh-Trust-Model): trusting users and sessions, invite codes and what they give away, requests to be trusted, revoke and block, key changes and rotation
 - [Mesh File Sharing](Mesh-File-Sharing): the share set, grants, fetching and the staging inbox
 - [Mesh Deployment](Mesh-Deployment): the local rnsd every session dials, two laptops on one network, team relays and propagation nodes, running without rnsd
 - [Mesh Containers](Mesh-Containers): running Coyote in a container with the mesh on
