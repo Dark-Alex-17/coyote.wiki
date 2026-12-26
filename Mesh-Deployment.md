@@ -27,7 +27,7 @@ relay that does, and the only question is where that daemon runs:
 
 1. **Default: rnsd on this machine.** Run `scripts/mesh-relay.sh` (Linux and macOS), `scripts/mesh-relay.ps1`
    (Windows) or the installer with `--with-mesh` / `-WithMesh` once per machine. It installs and starts `rnsd`, the
-   Reticulum daemon, and every Coyote session attaches to its shared instance at `local rnsd at 127.0.0.1:37428`
+   Reticulum daemon, and every Coyote session attaches to its shared instance at `mesh service at 127.0.0.1:37428`
    (the abstract socket `@rns/default` on Linux and Android). This
    covers several sessions on one machine, the office LAN (rnsd finds the other machines' daemons by itself, through
    its AutoInterface) and VPN or internet links: a relay your team runs goes into rnsd's config, and
@@ -51,7 +51,7 @@ Coyote joins the mesh as a shared-instance client of the host's own `rnsd`, atta
 the other Reticulum utilities are; the shipped `local rnsd at 127.0.0.1:37428` (on Linux and Android the abstract
 socket, `local rnsd at @rns/default`) is that daemon. Every session on the host dials it, the daemon's AutoInterface
 (Reticulum's automatic discovery of other machines on the same local network) reaches the other hosts on the LAN, and
-the `reach` row of `.mesh config show` reads `via rnsd at 127.0.0.1:37428 - rnstatus shows what it reaches` (`@rns/default`
+the `reach` row of `.mesh config show` reads `via the mesh service at 127.0.0.1:37428 - rnstatus shows what it reaches` (`@rns/default`
 in place of the address on Linux and Android). Setup is in [Setting up rnsd](#setting-up-rnsd). The daemon keeps its
 4242 listener on loopback; sessions on this host do not need it. For other hosts to use this one as their relay, set
 its `listen_ip` to an address they can reach and firewall the port (see [Mesh Platform Support](Mesh-Platform-Support)).
@@ -237,9 +237,9 @@ instance, a container, WSL without systemd) the unit is written, the enable comm
 skipped and the exit is still `0`.
 
 The script refuses to run as root or Administrator. On Linux and macOS:
-`running as root is a usage error: rnsd, its config and its service belong to your user. Re-run without sudo, or pass --allow-root.`
+`running as root is a usage error: the mesh service, its config and its user service belong to your user. Re-run without sudo, or pass --allow-root.`
 On Windows:
-`running as Administrator is a usage error: rnsd, its config and its task belong to your user. Re-run from a normal PowerShell, or pass -AllowRoot.`
+`running as Administrator is a usage error: the mesh service, its config and its task belong to your user. Re-run from a normal PowerShell, or pass -AllowRoot.`
 Over SSH every session to an account in the Administrators group is elevated, so the script always refuses there:
 over SSH, pass `-AllowRoot`. The task, config and venv still belong to the account you logged in as.
 
@@ -261,7 +261,7 @@ Before that, when it wrote the config (or would have, on a dry run) or found an 
 AutoInterface enabled, it prints the firewall sentence:
 
 ```text
-Firewall: AutoInterface listens for LAN peers, and with enable_transport this rnsd forwards traffic for any Reticulum peer on the LAN (and on to the Team Relay when one is configured).
+Firewall: the mesh service listens for sessions on the local network and forwards traffic for other sessions there (and on to the team relay when one is set).
 ```
 
 The ports behind that sentence: AutoInterface discovers on UDP `29716` and carries traffic on UDP `42671`, both over
@@ -271,11 +271,11 @@ from this machine and needs no inbound rule. macOS and Windows append a prompt w
 
 | `mesh-relay.sh`        | `mesh-relay.ps1`     | Effect                                                                   |
 |------------------------|----------------------|--------------------------------------------------------------------------|
-| `--relay <host:port>`  | `-Relay <host:port>` | Also dial your team's relay (TCPClientInterface)                         |
+| `--relay <host:port>`  | `-Relay <host:port>` | Also connect to your team's relay (TCPClientInterface)                   |
 | `--version <X>`        | `-Version <X>`       | rns version to install (default: 1.6.2)                                  |
-| `--bin-dir <dir>`      | `-BinDir <path>`     | Where the rnsd command goes (default: /usr/local/bin or ~/.local/bin); Windows `%LOCALAPPDATA%\coyote\bin` |
+| `--bin-dir <dir>`      | `-BinDir <path>`     | Where the mesh service command goes (default: /usr/local/bin or ~/.local/bin); Windows `%LOCALAPPDATA%\coyote\bin` |
 | `--no-service`         | `-NoService`         | Skip the user service (Windows: skip the Scheduled Task); nothing starts the daemon and the 30 s wait is skipped; start `rnsd` yourself before `.mesh on` |
-| `--keep-rnsd`          | `-KeepRnsd`          | Keep an older rnsd that is already installed instead of upgrading it to the pinned version |
+| `--keep-rnsd`          | `-KeepRnsd`          | Keep an older mesh service that is already installed instead of upgrading it to the pinned version |
 | `--dry-run`            | `-DryRun`            | Print the plan and write nothing                                         |
 | `--allow-root`         | `-AllowRoot`         | Permit running as root (Windows: as Administrator)                       |
 | `-h, --help`           | `-Help`              | Show help                                                                |
@@ -307,7 +307,7 @@ uses its `rpc_key` or the key rnsd derives from its transport identity). `.mesh 
 `LAN: N hosts reachable`. Coyote never raises this on its own: a session doing its own work alone sees nothing. Only
 when you ask for something that comes back empty, `.mesh people list` with nobody in it or a name that resolves to
 nobody, does the answer carry, in place of the empty list or on its own line after the refusal,
-`No one heard yet. If another host on your network should be here, many Wi-Fi routers block the multicast Coyote uses to find them; a TCP relay works instead`
+`No one seen yet. If another host on your network should be here, many Wi-Fi routers block the multicast Coyote uses to find them; a relay works instead`
 and a link here. It is left out when the session already reaches the mesh another way: when it knows peers, that is
 any row in its peer table heard within the last three hourly announces (about three hours), the rows kept from an
 earlier run included; or when it sits on a relay, that is when the local rnsd reports a `TCPClientInterface` online (the
@@ -405,12 +405,12 @@ Call the laptops A and B; every step runs on both unless it names one.
    on the second only after its next announce, up to an hour later, and nothing hurries it (see
    [Relay gotchas](#relay-gotchas)). Brand-new sessions appear within an hour; known sessions are reachable at once. Until
    then the answer is
-   `No users or sessions heard yet. Sessions appear here as their announces arrive.`; after, a table with one row per
-   session under the columns `user`, `session`, `trust`, `hops`, `last seen`, `state` and `hashes`; a peer just heard
+   `No users or sessions seen yet. Sessions appear here as they are seen online.`; after, a table with one row per
+   session under the columns `user`, `session`, `trust`, `hops`, `last seen`, `state` and `user ID / address`; a peer just heard
    reads `<id8>`, `<dest8>`, `untrusted`, `1`, `12s ago`, an empty `state` cell and `<id8> / <dest8>` (`<dest8>` is
-   the first 8 characters of the session hash, `<id8>` of the user hash; `.mesh people name <id8> "name"` gives the
+   the first 8 characters of the session address, `<id8>` of the user ID; `.mesh people name <id8> "name"` gives the
    user a name). Wait until both tables show the other.
-4. Trusting: the person at A reads A's whole session hash, the `session hash` row of `.mesh config show`, to the
+4. Trusting: the person at A reads A's whole session address, the `session address` row of `.mesh config show`, to the
    person at B, over a call or the chat you already use, and B compares it character for
    character. Once A is listed in B's `.mesh people list`, the 8 characters that table shows are enough to read aloud and
    to type: `.mesh access trust session <A-dest8>`; the full hash is the out-of-band check and always works, also
@@ -435,7 +435,7 @@ Call the laptops A and B; every step runs on both unless it names one.
    - No peers after an hour: `rnstatus` on both; the `AutoInterface[Coyote Local]` block quoted in
      [Setting up rnsd](#setting-up-rnsd) must read `1 reachable`, else the daemons do not hear each other: the network
      or the firewall ports above; [When the LAN is silent](#when-the-lan-is-silent) tells which and how to get around it.
-   - `.mesh on` fails with `Local rnsd at 127.0.0.1:37428 is not reachable` (`@rns/default` on Linux
+   - `.mesh on` fails with `The mesh service at 127.0.0.1:37428 is not reachable` (`@rns/default` on Linux
      and Android): rnsd is not running; the service commands in [Setting up rnsd](#setting-up-rnsd) start it.
    - Peers listed but `.mesh access trust` refused: the user or the session is blocked; see
      [Mesh Trust Model](Mesh-Trust-Model#revoke-block-unblock-forget).
@@ -450,8 +450,8 @@ upstream TCP connections comes back online after
 being down, that is a transition: Coyote reads again every 5 seconds until 30 seconds pass with nothing new (60 seconds
 at most), so one network switch that changes the addresses and then drops and brings back Team Relay, the propagation
 node and the public hub one after another, seconds apart, is one transition, then announces once and prints
-`[mesh:relay] This host's network changed; announced so other sessions can find this one again` or
-`[mesh:relay] <interface> reconnected upstream; announced so other sessions can find this one again`. The reconnect
+`[mesh:relay] This host's network changed; this session showed itself online again so other sessions can find it` or
+`[mesh:relay] <interface> reconnected upstream; this session showed itself online again so other sessions can find it`. The reconnect
 greetings share one limit of four an hour, the same number a relay reconnect is held to, counted per transition and not
 per interface. A change of the host's addresses is not counted against it: moves have a limit of their own, eight an
 hour, so relay flaps never use up the greeting a roam needs, and a relay link that comes back within 60 seconds of a
@@ -485,35 +485,35 @@ The node has one interface, the local rnsd's shared instance. When `.mesh on` at
 connected yet, the node is on: the summary is printed, then one `WARNING:` line on stderr, in one of four shapes:
 
 ```text
-WARNING: <label> is not reachable yet: <reason>; start the local rnsd (`rnsd`), and `.mesh config show` shows when it connects
+WARNING: <label> is not reachable yet: <reason>; start the mesh service (`rnsd`), and `.mesh config show` shows when it connects
 WARNING: <label> is not reachable yet: <reason>; the transport keeps redialing it, and `.mesh config show` shows when it connects
 WARNING: <label> has not finished connecting; mesh traffic through it waits until it does
 WARNING: <label> lost its connection: <reason>; the transport is redialing it, and `.mesh config show` shows when it reconnects
 ```
 
 The first is a client whose last dial found no rnsd there (`nothing is listening at <endpoint>` or
-`no rnsd socket at <endpoint>`), the second a client whose last dial failed another way (`rnsd did not answer` or an
+`no mesh service socket at <endpoint>`), the second a client whose last dial failed another way (`the mesh service did not answer` or an
 I/O error such as `connection reset`; the client redials every 2 s), the third a client that has neither connected
 nor failed a dial yet, and the fourth, printed only when rnsd drops between the start and the warnings, a connection
 that ended after the node attached, the state a lost rnsd leaves on the `.mesh config show` row
-(`lost, retrying: <reason>`). `<label>` is `local rnsd at 127.0.0.1:37428` (`local rnsd at @rns/default` on Linux
+(`lost, retrying: <reason>`). `<label>` is `mesh service at 127.0.0.1:37428` (`mesh service at @rns/default` on Linux
 and Android, or the loopback port `mesh.rnsd.port` names). Autostart with `mesh.enabled: true` prints the same lines.
 
 When the node cannot attach at all, `.mesh on` fails with:
 
 ```text
-Local rnsd at <endpoint> is not reachable: <reason>. This session cannot join the mesh until rnsd's shared instance answers there; start rnsd or fix mesh.rnsd.
+The mesh service at <endpoint> is not reachable: <reason>. This session cannot join the mesh until the mesh service answers there; start the mesh service (`rnsd`) or fix `mesh.rnsd`.
 ```
 
 `.mesh config show` while the node is on lists the shared instance as the node block's `rnsd` row, and
 `.mesh status` prints the same state as `rnsd: <endpoint> <state>`:
 `rnsd  <endpoint>  connected`, `connecting` (the client has not connected and no dial has failed yet),
 `not running, retrying: <reason>` (the client's last dial found no rnsd there and it redials every 2 s; `<reason>` is
-`nothing is listening at <endpoint>` or `no rnsd socket at <endpoint>`),
+`nothing is listening at <endpoint>` or `no mesh service socket at <endpoint>`),
 `connecting, retrying: <reason>` (the client's last dial failed another way and it redials every 2 s; `<reason>` is
-`rnsd did not answer` or the I/O error the dial met) or
+`the mesh service did not answer` or the I/O error the dial met) or
 `lost, retrying: <reason>` (the connection ended after the node attached; the transport redials it;
-`<reason>` is `rnsd closed the socket`, `the connection was reset`, `the connection timed out`, the I/O error, or
+`<reason>` is `the mesh service closed the connection`, `the connection was reset`, `the connection timed out`, the I/O error, or
 `the connection ended` when the client names no cause).
 
 ## Running without rnsd
@@ -585,15 +585,15 @@ In each: `.session <name>`, then `.mesh on`. Then:
   sockets, and it answers path requests only from its own table, so a node it lost is unreachable until that node
   announces again. Each Coyote session's client reconnects on its own, and the node announces again as soon as the
   client is back, even when the node announced less than five minutes earlier, printing
-  `[mesh] <label> reconnected; announced` (for example
-  `[mesh] private relay.example.com:4242 reconnected; announced`), so peers reach each other again within seconds and no
+  `[mesh:relay] <interface> reconnected upstream; this session showed itself online again so other sessions can find it`
+  (for example `[mesh:relay] TCPInterface[Team Relay] reconnected upstream; this session showed itself online again so other sessions can find it`),
+  so peers reach each other again within seconds and no
   `.mesh off`/`.mesh on` is needed. A relay that flaps, with more than four reconnects within an hour, stops drawing
-  announces (its own rate limit would block them anyway): the node prints
-  `[mesh] <label> reconnected again (more than 4 times this hour), so this session waits for its next heartbeat, within about an hour, to announce; .mesh off then .mesh on announces now`
-  instead, and the next heartbeat carries the announce. An announce that fails prints
-  `[mesh] <label> reconnected, but announcing over it failed; the next heartbeat will announce this session (details in the log).`
-  with the cause in the log, and a node with `mesh.announce` off prints
-  ``[mesh] <label> reconnected; this session does not announce, so nothing was sent over it. To announce, set `mesh.announce` to true in the config and restart Coyote.``
+  announces (its own rate limit would block them anyway): the line ends
+  `; this session already sent its 4 greetings for this hour, so it waits for its next heartbeat, within about an hour, to show itself online; .mesh off then .mesh on does it now`
+  instead, and the next heartbeat carries the announce. An announce that fails ends the line with
+  `, but showing this session online failed; the next heartbeat will try again (details in the log).`
+  with the cause in the log, and a node with `mesh.announce` off prints nothing for a reconnect.
   No idle line is printed for a `local` rnsd: the transport redials its shared
   instance and announces again on its own, and the `.mesh config show` row goes from `lost, retrying: <reason>` back to
   `connected`.
@@ -611,7 +611,7 @@ In each: `.session <name>`, then `.mesh on`. Then:
   `mesh.peer.discovered` does not fire. Only when nothing on the network answers for the peer does the request
   fail, and then within those 5 s. A message to a peer whose key the table kept from its announce is then held on a
   propagation node instead; only a peer with no stored key gets this refusal:
-  `` `Session <hash> could not be reached: you asked the network for a route to it and got no answer within 5 s (a relay that restarted has no path to it until it announces again). It may be offline or on a network you cannot reach. Nothing was queued for it: you hold no key for that session yet, and a propagation node can hold a message for it only once its announce has brought the key. Try again after it announces; `.mesh people list` shows when it was last heard.` ``
+  `` `Session <hash> could not be reached: no answer came within 5 s while looking for it (a relay that restarted cannot reach it until it is seen again). It may be offline or on a network you cannot reach. Nothing was queued for it: you hold no key for that session yet, and a mailbox server can hold a message for it only once the session has been seen online, which brings its key. Try again after it is seen online; `.mesh people list` shows when it was last seen.` ``
   Listings never ask the network: `.mesh people list` and `mesh__peers` read the table and read the path table of
   this host's rnsd once, and `mesh__peers` with `with_status: true` reports a peer rnsd holds no path to unreachable
   at once rather than waiting 5 s for each.

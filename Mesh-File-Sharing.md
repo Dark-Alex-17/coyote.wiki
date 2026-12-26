@@ -33,7 +33,7 @@ version: 1
 allow:
   - pattern: docs/**
   - pattern: src/lib.rs
-    peer: <32-hex identity or destination hash>
+    peer: <32-hex user ID or session address>
 deny:
   - pattern: "src/vault/*"
 override:
@@ -122,7 +122,7 @@ session completes the share root is not known:
 ### `.mesh files allow`
 
 ```text
-Usage: .mesh files allow docs/** [--peer <identity|destination>] [--force] [--global|--workspace] [--yes|--dry-run]
+Usage: .mesh files allow docs/** [--peer <who>] [--force] [--global|--workspace] [--yes|--dry-run]
   Share files matching a pattern with every trusted session, or with one user or session
 ```
 
@@ -150,7 +150,7 @@ offers trusted destinations, then trusted identities.
 
 ```text
 Usage: .mesh files deny "src/vault/*" [--global|--workspace] [--yes|--dry-run]
-  Never share files matching a pattern, whatever `allow` says; a share rule, not a refusal of a session (that is `block`)
+  Never share files matching a pattern, whatever `files allow` says; a share rule, not a refusal of a session (that is `access block`)
 ```
 
 Same shape as `allow` without an audience: `` Will write to <path>: deny `src/vault/*` to every session. ``, the broad
@@ -201,7 +201,7 @@ The rules follow in a table like this:
 | override | `config/.env.example` | global | lifts the built-in deny for this file |
 
 A workspace override carries `ignored: overrides are honoured from the global file only`; an allow whose `peer`
-is not a hash carries `` scoped to no user or session (`<text>` is not a user or session hash) ``. With no rules:
+is not a hash carries `` scoped to no user or session (`<text>` is not a user ID or session address) ``. With no rules:
 `` No share rules in <global> or <workspace>. `.mesh files allow docs/**` shares docs/ with every trusted session.`` `--peer`
 drops the allows that do not apply to that user or session (`` No share rule applies to user or session <id8>; `.mesh files list` lists every rule. ``
 when none is left). `--effective` resolves the rules against the disk and prints what a fetch of each file would get:
@@ -306,7 +306,7 @@ reason); after the id, `grant` offers `--standing` and `--for `, and after `--st
 ### `.mesh files request`
 
 ```text
-Usage: .mesh files request <destination> <path>... [--reason "text"] [--yes]
+Usage: .mesh files request <session> <path>... [--reason "text"] [--yes]
   Ask a trusted session's user for access to files it does not share yet
 ```
 
@@ -325,7 +325,7 @@ allows. The lines are quoted on [Mesh Commands](Mesh-Commands#mesh-files-request
 ### `.mesh files fetch`
 
 ```text
-Usage: .mesh files fetch <destination> <path> [--if-sha256 <hex>]
+Usage: .mesh files fetch <session> <path> [--if-sha256 <hex>]
   Fetch one file a trusted session shares into your session's staging inbox
 ```
 
@@ -334,7 +334,7 @@ and in the peer table. A peer the transport holds no route to (heard before a re
 network first, behind `No route to <dest8> yet; asking the network for one (up to 5 s); Ctrl-C cancels...`, then an
 empty line, then the `Fetching ...` line below once a route arrives; a peer nothing on the network answers for is
 refused with
-`` `<user> / <session> (<dest8>) could not be reached: you asked the network for a route to it and got no answer within 5 s (a relay that restarted has no path to it until it announces again). It may be offline or on a network you cannot reach. A fetch runs live or not at all, so nothing was queued; try again in a minute. `.mesh people list` shows when it was last heard.` ``
+`` `<user> / <session> (<dest8>) could not be reached: no answer came within 5 s while looking for it (a relay that restarted cannot reach it until it is seen again). It may be offline or on a network you cannot reach. A fetch runs live or not at all, so nothing was queued; try again in a minute. `.mesh people list` shows when it was last heard.` ``
 The verb prints `` Fetching `docs/guide.md` from <user> / <session> (<dest8>) over the mesh (up to 120 s)... ``, then an empty line,
 then one of:
 

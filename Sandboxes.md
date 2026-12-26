@@ -808,8 +808,8 @@ redialing it. Start rnsd on the host; the sandbox reconnects and announces by it
 ```
 
 The launch goes ahead. Coyote in the sandbox still prints `Joined the mesh as ...`, because the forward inside the
-sandbox accepts its dial, then repeats `WARNING: local rnsd at 127.0.0.1:<port> lost its connection: rnsd closed the
-socket; the transport is redialing it` notices while it redials every 2 seconds. Once the host rnsd answers, the
+sandbox accepts its dial, then repeats `WARNING: mesh service at 127.0.0.1:<port> lost its connection: the mesh service closed the
+connection; the transport is redialing it` notices while it redials every 2 seconds. Once the host rnsd answers, the
 redial holds and the session announces again on its own; no `.mesh on` is needed.
 
 On Linux, rnsd's shared instance is an abstract socket unless its config says otherwise, and a sandbox cannot reach

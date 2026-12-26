@@ -36,7 +36,7 @@ joins; `.mesh on` previews what leaves the machine, asks, and then prints one li
 Joined the mesh as you / dev (ef4e4c9f); .mesh help shows the commands and what they mean.
 ```
 
-Bea does the same in her session `review`. Each reads her whole session hash from the `session hash` row of
+Bea does the same in her session `review`. Each reads her whole session address from the `session address` row of
 `.mesh config show` and gives it to the other over a channel they already trust (a call, the chat they use anyway).
 Alice lists who she has heard:
 
@@ -140,7 +140,7 @@ relay that does, and the only question is where that daemon runs:
 
 1. **Default: rnsd on this machine.** Run `scripts/mesh-relay.sh` (Linux and macOS), `scripts/mesh-relay.ps1`
    (Windows) or the installer with `--with-mesh` / `-WithMesh` once per machine. It installs and starts `rnsd`, the
-   Reticulum daemon, and every Coyote session attaches to its shared instance at `local rnsd at 127.0.0.1:37428`
+   Reticulum daemon, and every Coyote session attaches to its shared instance at `mesh service at 127.0.0.1:37428`
    (the abstract socket `@rns/default` on Linux and Android). This
    covers several sessions on one machine, the office LAN (rnsd finds the other machines' daemons by itself, through
    its AutoInterface) and VPN or internet links: a relay your team runs goes into rnsd's config, and
@@ -242,7 +242,7 @@ The [first five minutes](#the-first-five-minutes) above, as a list:
 ```
 
 A successful `.mesh on` prints one line, `Joined the mesh as you / <session> (<dest8>); .mesh help shows the commands and what they mean.`,
-and `.mesh config show` lists the whole hashes. The hash to verify is the other side's `session hash` row there: read
+and `.mesh config show` lists the whole hashes. The hash to verify is the other side's `session address` row there: read
 it to each other over a channel you already trust (a call, the chat you use anyway) and compare it character for
 character; `.mesh access trust session` takes that hash. Either side may join first: a command typed with a session
 hash you have not heard announce yet
@@ -280,9 +280,9 @@ short user hash and session hash. A name a peer advertised for itself on its sta
 never a bare value: where `.mesh people list` would show it, the result carries it in `advertised_names`, fenced as that
 session's data (`advertised user: ...` and `advertised session: ...` lines). The tools still take the full session
 hash, never a name. A refusal
-that names a session it could not use (not trusted, could not be reached, busy, or left with no propagation node to
+that names a session it could not use (not trusted, could not be reached, busy, or left with no mailbox server to
 hold the message) opens on
-`<user> / <session> (session hash <hash>)`.
+`<user> / <session> (session address <hash>)`.
 
 `thread` continues a conversation; it is never made up. Omit it to start a new conversation: a root message is then its
 own thread, and a reply without it inherits the answered message's thread. To continue, pass a thread this session sent
@@ -309,15 +309,15 @@ propagation node holds the message or request for it, or for a peer whose link f
 for a new one, the result carries `departed`: `state` (`left` or
 `no_route`), `left_secs_ago` for `left`, `last_seen_secs_ago` for `no_route`, and a `message` naming the peer by its
 destination hash, such as
-`<hash> left 2h ago; held at the propagation node, delivered to any of <hash>'s sessions when one syncs`, or, for a
-reply, `<hash> left 2h ago; held at the propagation node, delivered to the session that asked when it syncs`. With no
+`<hash> left 2h ago; held at the mailbox server, delivered to any of <hash>'s sessions when one syncs`, or, for a
+reply, `<hash> left 2h ago; held at the mailbox server, delivered to the session that asked when it syncs`. With no
 propagation node known, the call fails as it does for any unreachable peer (`kind: no_propagation_node`).
 
 A propagation node keeps one mailbox per identity, not per session, so whichever of your sessions syncs first takes
 the messages, bulletins, knocks and access requests it holds for you. A held reply is the exception: it goes only to
 the session whose question or thread it answers. Another of your sessions that syncs first leaves it on the node,
 without telling the node it has it, and does not ask for it again until that session restarts (after a restart it
-downloads it once more and leaves it again); `.mesh messaging sync` counts it as left on the propagation node for another session. The
+downloads it once more and leaves it again); `.mesh messaging sync` counts it as left on the mailbox server for another of your sessions. The
 session that asked takes it on its own next sync, and the reply answers its question there. A session owns a reply
 when its question (open or already answered, until it ages out after 7 days) is the one the reply names and was asked
 of the identity that sent it, or else when the reply's thread is one that session sent or received. The question is
@@ -426,14 +426,13 @@ question the envoy escalated to you, since it is filed under `.mesh envoy questi
 tail of the line, such as `answer with .mesh envoy answer <id> "<text>"`, is always kept. An access request prints as
 `"<who>" asks for <N> path(s):`, then the paths
 with whether each exists and its size, then the peer's reason and `grant: .mesh files grant <id> [--standing] | refuse: .mesh files refuse <id>`.
-A relay that was unreachable at `.mesh on` and comes up later prints `[mesh] <label> connected`
-(for example `[mesh] private relay.example.com:4242 connected`); no hook fires for it. A relay that restarts forgets
-every path it held, so when the client reconnects the node announces again, even when the node announced less than
-five minutes earlier, and prints `[mesh] <label> reconnected; announced`. A relay that flaps, with more than four
-reconnects within an hour, prints `[mesh] <label> reconnected again (more than 4 times this hour), so this session waits
-for its next heartbeat, within about an hour, to announce; .mesh off then .mesh on announces now` instead. A failed
-announce and a node with `mesh.announce` off still print the reconnect, saying what became of the announce; no hook
-fires for any of them.
+A relay that restarts forgets every path it held, so when one of rnsd's upstream connections comes back online the
+node announces again, even when the node announced less than five minutes earlier, and prints
+`[mesh:relay] <interface> reconnected upstream; this session showed itself online again so other sessions can find it`.
+A relay that flaps, with more than four reconnects within an hour, ends the line
+`; this session already sent its 4 greetings for this hour, so it waits for its next heartbeat, within about an hour, to show itself online; .mesh off then .mesh on does it now`
+instead, and a failed announce ends it `, but showing this session online failed; the next heartbeat will try again (details in the log).`;
+a node with `mesh.announce` off prints nothing for a reconnect. No hook fires for any of them.
 
 The [full-screen UI](TUI#notifications) shows these same arrivals as notifications (a toast, the footer count and the
 `Alt+A` list) instead of printing them, and writes each to the log too. Some of the REPL's between-turn mesh work
