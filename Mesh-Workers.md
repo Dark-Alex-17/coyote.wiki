@@ -227,6 +227,13 @@ The owner verbs are the `work` group of `.mesh`. They are yours only, never tool
 mesh is off. `<user>` is a name or a user hash, as for the other `.mesh` verbs. They work from any session that
 shares the worker's config dir. Each verb, with what it prints, is on [Mesh Commands](Mesh-Commands#work).
 
+The worker prints a `[mesh:work]` notice when a task arrives, is accepted, refused or started, finishes, or is refused
+because its sender hit their daily token budget. A REPL or TUI session sharing the worker's config, with
+`mesh.worker.enabled` set, shows the same notices without running the worker: it checks the worker's queue every 2
+seconds and announces what changed since it started. A cancelled task gets no notice. The notices name the task and
+the sender's short user hash, never a grant's label or note, the task's text or its params. The matching
+`mesh.task.*` hooks are on [Hooks](Hooks#mesh-events).
+
 | Verb                                                                                                       | What it does                                                                                                  |
 |------------------------------------------------------------------------------------------------------------|---------------------------------------------------------------------------------------------------------------|
 | `.mesh work grant <user> [--profiles a,b\|--all-profiles] [--concurrency N] [--max-queued N] [--max-tokens-per-day N] [--max-cost-usd-per-day X] [--run-timeout-secs N] [--label "text"] [--note "text"] [--yes]` | Shows the warning below, confirms, and writes the grant. Without `--profiles` it covers every profile. Run it again to change the grant |
