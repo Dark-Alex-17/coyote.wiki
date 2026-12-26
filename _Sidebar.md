@@ -116,6 +116,7 @@
   - [Mesh inside a sandbox](Sandboxes#mesh-inside-a-sandbox)
 - [Mesh](Mesh)
   - [Overview](Mesh-Overview)
+  - [Getting Started](Mesh-Getting-Started)
   - [Commands](Mesh-Commands)
   - [Configuration](Mesh-Configuration)
   - [Trust Model](Mesh-Trust-Model)

@@ -372,7 +372,8 @@ its `announce_interval`) before it can hold mail or sync (see [Propagation nodes
 ## Two laptops on one network
 
 Two people, two laptops on the same Wi-Fi, and the two sessions should see each other and exchange a first message.
-Call the laptops A and B; every step runs on both unless it names one.
+Call the laptops A and B; every step runs on both unless it names one. [Mesh Getting Started](Mesh-Getting-Started)
+walks the same invite with every line each command prints.
 
 1. Install Coyote and run the `rnsd` one-liner from [Setting up rnsd](#setting-up-rnsd); accept the firewall prompt
    it triggers (the ports are on [Mesh Platform Support](Mesh-Platform-Support#running-rnsd-per-platform)). A guest
@@ -401,27 +402,17 @@ Call the laptops A and B; every step runs on both unless it names one.
    again), and `.exit session` leaves the mesh, which the next `.session` joins again. A `WARNING:` line after the
    block means the shared instance has not connected yet; see
    [Joining with some interfaces down](#joining-with-some-interfaces-down).
-3. Seeing each other: `.mesh people list`. The laptop that joined second is listed on the first at once; the first is listed
-   on the second only after its next announce, up to an hour later, and nothing hurries it (see
-   [Relay gotchas](#relay-gotchas)). Brand-new sessions appear within an hour; known sessions are reachable at once. Until
-   then the answer is
-   `No users or sessions heard yet. Sessions appear here as their announces arrive.`; after, a table with one row per
-   session under the columns `user`, `session`, `trust`, `hops`, `last seen`, `state` and `hashes`; a peer just heard
-   reads `<id8>`, `<dest8>`, `untrusted`, `1`, `12s ago`, an empty `state` cell and `<id8> / <dest8>` (`<dest8>` is
-   the first 8 characters of the session hash, `<id8>` of the user hash; `.mesh people name <id8> "name"` gives the
-   user a name). Wait until both tables show the other.
-4. Trusting: the person at A reads A's whole session hash, the `session hash` row of `.mesh config show`, to the
-   person at B, over a call or the chat you already use, and B compares it character for
-   character. Once A is listed in B's `.mesh people list`, the 8 characters that table shows are enough to read aloud and
-   to type: `.mesh access trust session <A-dest8>`; the full hash is the out-of-band check and always works, also
-   before A is listed. On B: `.mesh access trust session <A-session-hash>`. It previews
-   `This trusts <who>: that session can message you, ask your envoy and fetch the files you share.`, asks
-   `Trust <who>?` and prints
-   `Trusted <who> - added. <user> is now known - their other sessions may ask to be trusted - but only this session is trusted.`
-   (`<who>` is the session as `<user> / <session>`).
-   Then the mirror on A with B's session hash.
-   Once each side has trusted the other, `.mesh people list` on both shows the other with trust `trusted`, and
-   `.mesh people status <dest8>` shows the other's status card with its session name.
+3. Inviting: on A, `.mesh invite` prints an invite code starting `mesh-`; send it to B over the chat you already use.
+   On B, `.mesh connect <invite-code>` trusts A and prints `Your reply code: mesh-...`; send that back to A. Neither
+   side has to wait for the other to show up in `.mesh people list` first: each command looks for the other session
+   itself. `.mesh people list` fills in on its own as sessions are seen online.
+   Brand-new sessions appear within an hour; known sessions are reachable at once.
+4. Accepting: on A, `.mesh invite accept <reply-code>` prints
+   `<B's user> / <B's session> is now trusted: that session can message you, ask your envoy and fetch the files you share.`
+   Now `.mesh people list` on both shows the other with trust `trusted`, and `.mesh people status <dest8>` shows the
+   other's status card with its session name (`<dest8>` is the short address that table shows). To trust without an
+   invite, each side runs `.mesh access trust session <address>` with the other's session address; see
+   [Trusting by hand](Mesh-Getting-Started#trusting-by-hand).
 5. First exchange, on A: `.mesh messaging send <B-dest8> "hello from A"`. It previews `This sends your text to ...`,
    asks `Send it?` and prints `Sent <id8> to <B's user> / <B's session> (<dest8>, via direct).` On B, between prompts:
    `[mesh:message] <A's user> / <A's session> said: hello from A; envoy replied: ...` once B's envoy has answered (a model
@@ -435,10 +426,11 @@ Call the laptops A and B; every step runs on both unless it names one.
    - No peers after an hour: `rnstatus` on both; the `AutoInterface[Coyote Local]` block quoted in
      [Setting up rnsd](#setting-up-rnsd) must read `1 reachable`, else the daemons do not hear each other: the network
      or the firewall ports above; [When the LAN is silent](#when-the-lan-is-silent) tells which and how to get around it.
-   - `.mesh on` fails with `Local rnsd at 127.0.0.1:37428 is not reachable` (`@rns/default` on Linux
+   - `.mesh on` fails with `The mesh service at 127.0.0.1:37428 is not reachable` (`@rns/default` on Linux
      and Android): rnsd is not running; the service commands in [Setting up rnsd](#setting-up-rnsd) start it.
-   - Peers listed but `.mesh access trust` refused: the user or the session is blocked; see
-     [Mesh Trust Model](Mesh-Trust-Model#revoke-block-unblock-forget).
+   - `.mesh connect` or `.mesh invite accept` refused with `You blocked this session ...`: the session is blocked;
+     see [Mesh Trust Model](Mesh-Trust-Model#revoke-block-unblock-forget). Other refusals are under
+     [When it does not work](Mesh-Getting-Started#when-it-does-not-work).
 
 ## Moving between networks
 
@@ -544,25 +536,16 @@ Each config dir holds your API keys and, once the node has joined, its identity 
 real `clients:` block and keeps the default `mesh.rnsd`. The `.mesh` commands need no model at all; only the
 digest and the envoy make model calls, so any `clients:` block that loads is enough.
 
-In each: `.session <name>`, then `.mesh on`. Then:
+In each: `.session <name>`, then `.mesh on`. Then pair them with an invite, as
+[Two sessions on one machine](Mesh-Getting-Started#two-sessions-on-one-machine) shows line by line:
 
-1. `.mesh people list` in B lists A once A's announce lands (and vice versa). The side that joined second is listed at once;
-   the side that joined first is listed only after its next heartbeat announce, up to an hour later (see
-   [Relay gotchas](#relay-gotchas) below). Wait until both tables show the other before going on.
-2. `.mesh people status <A-session-hash>` in B is refused locally until B trusts A:
-   `... Status is only requested from sessions you trust.`
-3. `.mesh access trust session <A-session-hash>` in B. Now B's request reaches A, and A drops it without a word: A has
-   never trusted B or any session of B's, so B is a stranger, and a stranger's request is neither answered nor recorded. B waits
-   out the 30 s request timeout and prints
-   `no answer from "<A user> / <A session>" (<A dest8>): most likely it has not trusted this session (<B destination>). Its user can run .mesh access trust session <B destination> (or .mesh access unblock session <B destination> if they blocked this session). A status request is answered live or not at all; nothing queues it for later.`
-   A prints nothing and its `.mesh access requests` stays empty. The silence is deliberate: a stranger gets no answer at all,
-   while a refusal out loud (`"<user> / <session>" (<dest8>) refused the request: it has not trusted this session (<hash>). ...`,
-   naming the command the refusing side's owner runs) is what a peer gets when its user is already known
-   but the requesting session is not trusted (see
-   [Requests to be trusted](Mesh-Trust-Model#requests-to-be-trusted)).
-4. `.mesh access trust session <B-session-hash>` in A.
-5. `.mesh people status <A-session-hash>` in B renders A's card.
-6. `.mesh messaging send <A-session-hash> "text"` in B previews `This sends your text to ...` and asks `Send it?` (or pass
+1. `.mesh invite` in A prints an invite code.
+2. `.mesh connect <invite-code>` in B trusts A and prints `Your reply code: mesh-...` and that B is waiting for A to
+   accept. Until A accepts, A does not answer B.
+3. `.mesh invite accept <reply-code>` in A trusts B.
+4. `.mesh people list` in both lists the other as `trusted`.
+5. `.mesh people status <A-session-address>` in B renders A's card.
+6. `.mesh messaging send <A-session-address> "text"` in B previews `This sends your text to ...` and asks `Send it?` (or pass
    `--yes`); after `Sent <id8> to <A's user> / <A's session> (<dest8>, via direct).` the answer comes back: A's envoy answers (a model call on
    A) with a reply that carries `in_reply_to`. B's send opened a correlation under the message's id, so B delivers the
    answer as a reply in the message's thread: the idle line is `[mesh:reply] <A's name> replies: ...` and

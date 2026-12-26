@@ -66,7 +66,7 @@ guide above stays.
 |------------------------------------------------------|------------------------------------------------------------------------------------------------------|
 | [Mesh](Mesh)                                         | The overview: what the mesh is, users, sessions and envoys, a pointer to Mesh Overview, the model tools |
 | [Mesh Overview](Mesh-Overview)                       | What bare `.mesh` prints, line by line, and the next step it suggests; linked from Mesh              |
-| Mesh Getting Started (new) | From nothing to two sessions talking, with an invite, on one machine and on two                      |
+| [Mesh Getting Started](Mesh-Getting-Started)         | From nothing to two sessions talking, with an invite, on one machine and on two                      |
 | [Mesh Commands](Mesh-Commands)                       | Every command, group by group, and what it prints                                                    |
 | [Mesh Trust Model](Mesh-Trust-Model)                 | Trust and privacy: who can reach you, requests to be trusted, invite codes, blocking, keys           |
 | [Mesh File Sharing](Mesh-File-Sharing)               | Sharing files, answering file requests, fetching                                                     |

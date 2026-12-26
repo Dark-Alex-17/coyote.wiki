@@ -25,6 +25,7 @@ label you gave it with `.mesh session name`, else the name it advertised, else i
 grouped the same way: `.mesh help` lists the groups,
 `.mesh <group>` the commands of one, and [Mesh Commands](Mesh-Commands) has every one of them. Bare `.mesh` shows
 where your session stands and what to do next; [Mesh Overview](Mesh-Overview) explains each line.
+[Mesh Getting Started](Mesh-Getting-Started) pairs two sessions with an invite code, step by step.
 
 ### The first five minutes
 
@@ -704,6 +705,7 @@ sudo scripts/mesh-netns/teardown.sh
 ## Pages
 
 - [Mesh Overview](Mesh-Overview): what bare `.mesh` shows, line by line, and the next step it suggests
+- [Mesh Getting Started](Mesh-Getting-Started): from nothing to two sessions that trust each other, with an invite, on one machine and on two
 - [Mesh Commands](Mesh-Commands): the command tree, every group and command and what it prints
 - [Mesh Configuration](Mesh-Configuration): the `mesh:` block, validation and the peer-spend budget
 - [Mesh Trust Model](Mesh-Trust-Model): trusting users and sessions, requests to be trusted, revoke and block, key changes and rotation
