@@ -221,11 +221,11 @@ keeps the text.
 
 ## Granting work
 
-The owner verbs are the `work` group of `.mesh`. They are yours only, never tools a model can call; `grant`, `revoke`
-and `cancel` show what they will do and ask you to confirm first (`--yes` skips the question), and every verb is
-refused with `` `Mesh is off. Run `.mesh on` first.` `` while the mesh is off. `<user>` is a name or a user hash, as
-for the other `.mesh` verbs. They work from any session that shares the worker's config dir. Each verb, with what it
-prints, is on [Mesh Commands](Mesh-Commands#work).
+The owner verbs are the `work` group of `.mesh`. They are yours only, never tools a model can call;
+`.mesh work grant`, `.mesh work revoke` and `.mesh work cancel` show what they will do and ask you to confirm first
+(`--yes` skips the question), and every verb is refused with `` `Mesh is off. Run `.mesh on` first.` `` while the
+mesh is off. `<user>` is a name or a user hash, as for the other `.mesh` verbs. They work from any session that
+shares the worker's config dir. Each verb, with what it prints, is on [Mesh Commands](Mesh-Commands#work).
 
 | Verb                                                                                                       | What it does                                                                                                  |
 |------------------------------------------------------------------------------------------------------------|---------------------------------------------------------------------------------------------------------------|
@@ -408,7 +408,7 @@ still counts every task and cancel as a message. Token and cost budgets are coun
 
 | Limit                                  | Default    | Set with                                                       | `0` means |
 |----------------------------------------|------------|----------------------------------------------------------------|-----------|
-| Runs going at once                     | 1          | `--concurrency N` on `grant`, then the runs tools              | unlimited |
+| Runs going at once                     | 1          | `--concurrency N` on `.mesh work grant`, then the runs tools   | unlimited |
 | Tasks queued or running                | 4          | `max_queued_per_identity`, `--max-queued N`                    | unlimited |
 | Tasks queued or running, every user    | 16         | `queue_max`                                                    | unlimited |
 | Model tokens per 24 hours              | 2000000    | `max_tokens_per_day`, `--max-tokens-per-day N`                 | unlimited |
