@@ -1209,7 +1209,7 @@ A line about a mailbox server names it as `mailbox server <hash8>`, with `(confi
 lists it, never by its full hash: a store that found no path to it ends
 `The mesh connection failed: mailbox server 9af2fd91 (configured) is not reachable`.
 With no mailbox server known the send is refused at once with
-`` `That session is not reachable and no mailbox server is known yet to hold the message for it. Run `.mesh people list` to see the sessions you have seen.` ``
+`` `That session is unreachable and no mailbox server is known yet to hold the message for it. Run `.mesh people list` to list the sessions you have seen.` ``
 or, when the session said it was leaving the mesh, with the farewell first:
 `` `<user> / <session> left <age> ago and no mailbox server is known to hold the message, so it was not sent. It is delivered once a mailbox server is seen or that session is back; .mesh people list shows both.` ``
 Nothing waits on a message: its reply, when the session's envoy or human sends one, lands in your inbox
