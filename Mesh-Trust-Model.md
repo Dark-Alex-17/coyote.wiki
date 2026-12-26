@@ -4,6 +4,10 @@ makes passes the trust gate before anything else looks at it. This page covers t
 do not trust yet asks for one, how you take a grant back, and what happens when a session you trust shows up under a
 new key.
 
+Or use the mesh screen: in the TUI, `Alt+M` opens the [mesh screen](TUI#mesh-screen), whose Contacts tab groups
+everyone by how much you trust them and offers trust, revoke, block and forget on each person, and whose Requests tab
+answers requests to be trusted. Each action there runs the same `.mesh access` command this page describes.
+
 A few words come up throughout. A **user** is a person or an installation, and a **session** is one running Coyote
 session of theirs; one user can run several sessions, and every line names one as `<user> / <session>`. A user's
 **key** is what every session of theirs signs with. An **announce** is the periodic "I am here" broadcast by which

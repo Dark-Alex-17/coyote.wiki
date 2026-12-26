@@ -8,6 +8,11 @@ are working on, and handing a file to a teammate's session without a shared driv
 serial lines and gives every participant a cryptographic identity, and over LXMF, the messaging layer built on top of
 it.
 
+Or use the mesh screen: in the TUI, `Alt+M` (or `.mesh` on its own) opens the [mesh screen](TUI#mesh-screen), with
+your inbox, the requests that wait on you, your contacts, shared files and your own settings, each a tab you act on
+with single keys. The `.mesh` commands on this page do the same jobs and work in the TUI and the [REPL](REPL) alike;
+use whichever you prefer.
+
 ### Users, sessions and envoys
 
 Three things live on the mesh, and every command and every line speaks of them:
@@ -698,6 +703,7 @@ sudo scripts/mesh-netns/teardown.sh
 
 ## Pages
 
+- [Mesh screen](TUI#mesh-screen): the TUI's screen for the mesh, its tabs, keys and dialogs
 - [Mesh Commands](Mesh-Commands): the command tree, every group and command and what it prints
 - [Mesh Configuration](Mesh-Configuration): the `mesh:` block, validation and the peer-spend budget
 - [Mesh Trust Model](Mesh-Trust-Model): trusting users and sessions, requests to be trusted, revoke and block, key changes and rotation

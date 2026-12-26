@@ -45,11 +45,13 @@ From top to bottom, the screen has five parts:
 * **Status row.** While a turn runs, a spinner and what Coyote is doing: `Working . <time> . <tool>` while a tool
   runs, `Thinking for <time>` while the model reasons, and `Esc to interrupt`. Times here, on rows and in the
   transcript view count whole seconds: `42s`, `1m 3s`, `2h 36m 5s`. Between turns the row lists the keys for the
-  panels, `? = keys  Alt+T = tasks  Alt+S = threads  Alt+R = runs  Alt+X = todo  Alt+O = manage`, and with text in
-  the composer (where `?` just types a question mark) it leaves out the first one:
-  `Alt+T = tasks  Alt+S = threads  Alt+R = runs  Alt+X = todo  Alt+O = manage`. On a narrow terminal the panel keys
-  drop off whole from the right, so 80 columns leave out `Alt+O = manage` while `? = keys` is listed. After `Alt+O`
-  it lists the letter of each [pop-up](#pop-ups) instead. While Coyote shuts down it reads `Leaving...`.
+  panels, `? = keys  Alt+T = tasks  Alt+S = threads  Alt+R = runs  Alt+X = todo  Alt+M = mesh  Alt+O = manage`, and
+  with text in the composer (where `?` just types a question mark) it leaves out the first one:
+  `Alt+T = tasks  Alt+S = threads  Alt+R = runs  Alt+X = todo  Alt+M = mesh  Alt+O = manage`. On a narrow terminal
+  the panel keys drop off whole from the right, so 80 columns leave out `Alt+M = mesh` and `Alt+O = manage` while
+  `? = keys` is listed. After `Alt+O` it lists the letter of each [pop-up](#pop-ups) instead, and while the
+  [mesh screen](#mesh-screen) is open it reads `Alt+M = close mesh  ? = keys  Alt+A = notifications`. While Coyote
+  shuts down it reads `Leaving...`.
 * **Composer.** The box you type in. A band above it shows whatever is open: your [queued lines](#queued-input), the
   [command palette](#command-palette), [history search](#history-search) or the [rewind](#rewind) picker. When a tool
   or an agent asks you something, the [question](#prompt-modal) takes the composer's place until you answer it.
@@ -69,6 +71,13 @@ A few more things show up in the transcript:
   terminal). `Alt+PageUp` and `Alt+PageDown`, or the mouse wheel over it, scroll a long list, and its borders say how
   many lines are out of view (`(+N above)`, `(+N below)`). `Alt+X`, or a click on the panel's title, opens the whole
   list in a pop-up.
+
+  Sub-todos are indented under their parent, with an arrow before each parent. A folded parent shows how many items it
+  hides, as `(+N)`. Each item starts with `[ ]` when open and `[x]` when done. An item the model removed is dimmed and
+  struck through with a `[-]` marker. In the pop-up, `j` and `k` move a highlight, `h`, `l` and `Space` fold and unfold,
+  and `Enter` on a removed item opens a box with the reason, titled `Removed`, or `Removed with todo N` for a sub-todo
+  removed with its parent. The hint row shows `Enter why removed` only while a removed item is highlighted. The panel
+  shows folds but has no fold keys, and shows removed items without their reason.
 * **Command output.** A command's table (`.list skills`, for example) is fitted to the width of the transcript, with
   long cells wrapped inside their column.
 * **Resumed sessions.** A session you resume (`-s <name>`, `.session <name>` or `.agent <name> <session>`) shows its
@@ -134,6 +143,7 @@ The first column of the table says when a key applies:
 * **Pop-ups:** one of the [pop-ups](#pop-ups) is open, or a form, dialog or the Sign in pop-up over it. One row covers
   every pop-up, so where a key does something different in each, the row names the pop-up in brackets. A pop-up only
   offers the keys that act on what is highlighted; its details pane lists them.
+  The [mesh screen](#mesh-screen) is a pop-up too; its own keys are listed in its section.
 * **Runs screen:** the [runs screen](#runs-screen) is open.
 
 While a pop-up or the transcript view is open, only its own keys and the Anywhere keys work.
@@ -153,7 +163,7 @@ Keyboard), and in iTerm2 set Left Option to "Esc+" (Settings, Profiles, Keys).
 | Transcript    | `Shift+Up`, `Shift+Down`          | Scroll the transcript a line, unless a question too tall for the screen is up                                  |
 | Transcript    | `End`                             | Jump back to the bottom, when scrolled away from it                                                            |
 | Transcript    | `Alt+C`                           | Copy the focused row's whole output, or the newest open row's, to the clipboard                                |
-| Transcript    | `Alt+M`                           | Show diagrams, charts and math as their source text, or drawn again                                            |
+| Transcript    | `Alt+U`                           | Show diagrams, charts and math as their source text, or drawn again                                            |
 | Confirm       | `y`                               | Answer yes                                                                                                     |
 | Confirm       | `n`                               | Answer no                                                                                                      |
 | Confirm       | `a`                               | Answer yes for this session (a question from a tool only): that tool does not ask the same question again; for a guarded tool it covers only that exact command or path, and anything different asks again |
@@ -204,6 +214,7 @@ Keyboard), and in iTerm2 set Left Option to "Esc+" (Settings, Profiles, Keys).
 | Composer      | `Alt+S`                           | Open the thread picker over the main screen                                                                    |
 | Composer      | `Alt+R`                           | Show or hide the [runs screen](#runs-screen)                                                                   |
 | Composer      | `Alt+X`                           | Open the todo list in a pop-up; a click on the todo panel's title does the same                                |
+| Composer      | `Alt+M`                           | Show or hide the [mesh screen](#mesh-screen)                                                                   |
 | Composer      | `Alt+O`                           | Open a [pop-up](#pop-ups): its letter next, or `Alt+O` again for the one opened last                           |
 | Composer      | `?`                               | Open the key help, on an empty composer with no popup open (Vim mode too)                                      |
 | Popup         | `Up`, `Shift+Tab`                 | Move the highlight up                                                                                          |
@@ -260,9 +271,12 @@ Keyboard), and in iTerm2 set Left Option to "Esc+" (Settings, Profiles, Keys).
 | Thread picker | `Space`                           | Fold or unfold the highlighted thread                                                                          |
 | Thread picker | `Enter`, `o`                      | Show the highlighted thread, at any depth                                                                      |
 | Thread picker | `Esc`, `Tab`, `q`, `Alt+Q`, `Ctrl+C` | Close the picker and go back to the screen it was opened from                                           |
-| Todo pop-up   | `Down`, `j`                       | Scroll down a line                                                                                             |
-| Todo pop-up   | `Up`, `k`                         | Scroll up a line                                                                                               |
-| Todo pop-up   | `PageDown`, `PageUp`              | Scroll a page                                                                                                  |
+| Todo pop-up   | `Down`, `j`, `Up`, `k`            | Move the highlight                                                                                             |
+| Todo pop-up   | `Right`, `l`                      | Unfold the highlighted todo, or go to its first sub-todo when it is open                                       |
+| Todo pop-up   | `Left`, `h`                       | Fold the highlighted todo, or go to its parent when it is folded or has no sub-todos                           |
+| Todo pop-up   | `Space`                           | Fold or unfold the highlighted todo                                                                            |
+| Todo pop-up   | `Enter`                           | Show why the highlighted todo was removed; `Esc` closes the box                                                |
+| Todo pop-up   | `PageDown`, `PageUp`              | Scroll a page, leaving the highlight where it is                                                               |
 | Todo pop-up   | `Ctrl+D`, `Ctrl+U`                | Scroll half a page down or up                                                                                  |
 | Todo pop-up   | `Home`, `End`                     | Go to the top or the end                                                                                       |
 | Todo pop-up   | `q`, `Alt+Q`, `Esc`, `Ctrl+C`, `Alt+X` | Close the pop-up and go back                                                                              |
@@ -317,6 +331,7 @@ Keyboard), and in iTerm2 set Left Option to "Esc+" (Settings, Profiles, Keys).
 | Leader        | `m`                               | Open the MCP servers pop-up                                                                                    |
 | Leader        | `v`                               | Open the Vault pop-up                                                                                          |
 | Leader        | `c`                               | Open the Clients pop-up                                                                                        |
+| Leader        | `e`                               | Open the mesh screen                                                                                           |
 | Leader        | `Alt+O`                           | Open the pop-up opened last                                                                                    |
 | Leader        | `Esc`                             | Cancel; any other key cancels too                                                                              |
 | Pop-ups       | `j`, `k`, `Up`, `Down`            | Move the highlight, or scroll the details; in a dialog, choose; in a filter or field, `j` and `k` are typed    |
@@ -329,6 +344,7 @@ Keyboard), and in iTerm2 set Left Option to "Esc+" (Settings, Profiles, Keys).
 | Pop-ups       | `c`                               | Put the highlighted action's command in the composer, without running it                                      |
 | Pop-ups       | `r`                               | Load a pop-up that failed to load again; reveal or hide the secret (Vault)                                     |
 | Pop-ups       | `?`                               | Show the key help, outside a filter or field                                                                   |
+| Pop-ups       | `Alt+M`                           | Close the mesh screen, or open it in place of another pop-up                                                   |
 | Pop-ups       | `Esc`                             | Clear the filter or leave the field, or else close the pop-up; cancel a form; back out of a dialog without choosing |
 | Pop-ups       | `q`, `Alt+Q`                      | Close the pop-up; in a filter or field, `q` is typed                                                           |
 | Pop-ups       | `Ctrl+C`                          | Close the pop-up; cancel the sign-in (Sign in)                                                                 |
@@ -370,6 +386,8 @@ enabled, `.keys` runs the macro instead, and `?` still opens the key help.
 
 A command whose job a TUI screen also does ends its output with one dim tip naming the key for that screen. After
 `.info todo` it reads `Tip: Alt+X opens the todo pop-up.` The tip only points: the command does what it always did.
+After a `.mesh` command with arguments, such as `.mesh status`, it reads `Tip: Alt+M opens the mesh screen.`; a bare
+`.mesh` opens the [mesh screen](#mesh-screen) itself.
 It shows on every successful run, the empty list included, and not when the command fails. It is drawn on screen
 only; the REPL never prints it and the model never sees it. Set `tui_command_hints: false` (or run
 `.set tui_command_hints false`) to hide it.
@@ -499,6 +517,7 @@ away, even during a turn. What its actions may do while the turn runs is under [
 | `.list tools`        | At once   |                                                |
 | `.list mcp-servers`  | At once   |                                                |
 | `.list bundles`      | At once   |                                                |
+| `.list todo`         | At once   |                                                |
 | `.list runs`         | At once   |                                                |
 | `.sources rag`       | At once   |                                                |
 | `.skill loaded`      | At once   |                                                |
@@ -688,11 +707,11 @@ diagram fits the width of the screen and is drawn again when you resize the term
 (an unknown diagram kind, a mistake in it, too wide for the screen, or too big or busy), you see its text instead, with a
 faded line under it saying why. While a reply is still arriving, the diagram shows as text until the block is complete.
 
-Styling lines (`style`, `classDef`, `click`) are ignored. `Alt+M` switches every diagram between the drawing and its
+Styling lines (`style`, `classDef`, `click`) are ignored. `Alt+U` switches every diagram between the drawing and its
 text, and back. Selecting any part of a diagram copies its text, and the [transcript view](#transcript-view) shows
 the text. The REPL always shows the text.
 
-![A flowchart, two charts and a formula, with Alt+M switching them to their source and back](./images/tui/diagrams.gif)
+![A flowchart, two charts and a formula, with Alt+U switching them to their source and back](./images/tui/diagrams.gif)
 
 ## Charts
 
@@ -747,7 +766,7 @@ columns, or too many bars), you see the spec instead, with a faded line under it
 Under `NO_COLOR` each series gets its own marker instead (braille, dot, block and bar in turn, so they repeat from
 the fifth series on), and the legend is always shown.
 
-`Alt+M` switches charts between the drawing and the spec, together with the diagrams. Selecting any part of a chart
+`Alt+U` switches charts between the drawing and the spec, together with the diagrams. Selecting any part of a chart
 copies its spec, and the [transcript view](#transcript-view) shows the spec. Mermaid's own `xychart-beta` and `pie`
 diagrams are drawn as [diagrams](#diagrams).
 
@@ -785,7 +804,7 @@ A formula is shown as written when:
 
 A display formula shown as written gets a faded line under it saying why.
 
-`Alt+M` switches math between drawn and written together with diagrams and charts. Selecting any part of a drawn
+`Alt+U` switches math between drawn and written together with diagrams and charts. Selecting any part of a drawn
 formula copies it as written, delimiters included, and the [transcript view](#transcript-view) shows it as written.
 
 ![A sum with limits and a fraction drawn over several rows](./images/tui/math.png)
@@ -851,6 +870,7 @@ the pop-ups always agree.
 | MCP servers | `.mcp`                | `m`          | [MCP servers](MCP-Servers#the-mcp-servers-pop-up)  |
 | Vault       | `.vault`              | `v`          | [Vault secrets](Vault#the-vault-pop-up)            |
 | Clients     | `.client`             | `c`          | [Model providers](Clients#the-clients-pop-up)      |
+| Mesh        | `.mesh`               | `e`          | [The mesh screen](#mesh-screen)                    |
 
 The [Sign in pop-up](Clients#the-sign-in-pop-up) is not on the list: it opens by itself whenever a sign-in starts.
 
@@ -949,9 +969,10 @@ finishing, become notifications. They never write into the transcript.
   and the top border shows which lines are in view (`1-7/17`). On a terminal 100 columns wide or more it opens in a
   panel beside the list, where `j`/`k` in the list change which one the panel shows (`Tab` or `h` moves to the
   list, `Enter` or `l` back to the panel); on a narrower one it opens in a box over the list. For an envoy question,
-  `c` puts the answering command (`.mesh envoy answer <id> ""`) in the composer with the cursor between the quotes;
-  nothing runs until you press `Enter`. `Esc` closes the notification and leaves you on the list; `Esc` again closes
-  the list.
+  `c` opens the [mesh screen](#mesh-screen) on the answer dialog for it. When the screen cannot open (while a
+  question is up, for example), `c` puts the answering command (`.mesh envoy answer <id> ""`) in the composer instead,
+  with the cursor between the quotes; nothing runs until you press `Enter`. `Esc` closes the notification and leaves
+  you on the list; `Esc` again closes the list.
 
 `.notifications` follows your command prefix, only works in the TUI and only on its own, opens the list during a turn
 too, and an enabled macro named `notifications` wins over it.
@@ -996,6 +1017,165 @@ on the whole screen. On a narrow terminal the panes become tabs, and `Tab` moves
 
 Every other `.runs` command prints its output in the transcript, as in the REPL, followed by
 `Alt+R opens the runs screen.` See [Runs](Runs) for the commands.
+
+# Mesh screen
+
+`Alt+M`, `Alt+O` then `e`, or `.mesh` on its own opens the mesh screen over the transcript: your [mesh](Mesh)
+messages, requests, contacts, files and settings in one place. `Alt+M` again, or `Esc` with nothing else open, closes
+it. The screen runs the same `.mesh` commands you can type in the TUI or the REPL, so either way works: every action
+shows the command it runs, and `c` puts that command in the composer instead of running it, for you to change or keep.
+See [Mesh commands](Mesh-Commands) for the commands themselves.
+
+![The main screen: Alt+M = mesh on the status row, and the tip a mesh command ends with](./images/mesh/tui-main-screen-hints.png)
+
+The title shows the name this session has on the mesh. Under it is a strip of five tabs: **Inbox**, **Requests**,
+**Contacts**, **Files** and **Me**. A dot and a number beside a tab count what is waiting for you there. `Tab` and
+`Shift+Tab` move between the tabs. Each tab shows a list on the left and, on the right, a reading pane for the
+highlighted row, with the keys for that row at its foot. `Enter` opens or folds a group row, or moves into the reading
+pane, where `Up` and `Down` scroll and `d` shows or hides the details (addresses and delivery facts); `Esc` goes back to
+the list. On a narrow terminal the pane opens in the list's place. `Space` opens a menu of everything the highlighted
+row allows, each with its key, and `/` searches the list.
+
+When this session is not on the mesh, the screen says `You're not on the mesh` instead. `j` joins for this session
+only (the same as `.mesh on`; `config.yaml` is not changed), and `Esc` closes the screen.
+
+## Inbox
+
+The **Received** view lists the messages that reached your sessions and the questions your
+[envoy](Mesh#the-envoy) passed on to you, under the person and the session they came from. A question that waits on
+you is tagged `needs you`; one your envoy answered for you is tagged `envoy replied`. `Enter` reads the highlighted
+message and marks what you have read. Then:
+
+* `a` answers the highlighted question and `x` dismisses it; both open the [answer dialog](#answering-a-question).
+* `n` writes a message (see [Writing a message](#writing-a-message)); on a message you received, it is addressed to
+  the sender.
+* `m` marks everything read for you (what your assistant has read is left alone), and `s` fetches your mail at once.
+* `x` on anything other than a question clears the inbox, after asking.
+
+`v` switches to the **Sent** view: the messages you or your assistant sent, each tagged with where it stands (`open`,
+`held` while the session it went to has left, `asked their human`, `answered`) and who sent it. `f` follows one up
+and `s` fetches your mail. `v` again goes back to Received.
+
+![Answering a question your envoy passed on, from the Inbox](./images/mesh/tui-inbox-answer.gif)
+
+### Answering a question
+
+`a` on a question in the Inbox, `Enter` on one in Requests, or `c` on its [notification](#notifications) opens the
+answer dialog. It shows the question and offers:
+
+* `Answer`: opens a box to write your reply in (markdown is fine). `Ctrl+S` sends it, `Esc` cancels.
+* `Answer and attach a file`: puts the answering command, with `--attach`, in the composer for you to add the file.
+* `Dismiss`: declines the question; the person who asked hears that you declined.
+* `Dismiss silently`: puts the dismissing command, with `--silent`, in the composer; the person hears nothing.
+
+`Up` and `Down` choose and `Enter` takes the choice, or `1` to `4` take one straight away.
+
+### Writing a message
+
+`n` asks what you want to send: a message to one session, or a broadcast to every session you trust. A message
+takes a `To` field (type to search your contacts, then `Enter` picks one) and the message itself; a broadcast takes
+the message alone. `Tab` moves between the fields, `Ctrl+S` sends, after asking, and `Esc` cancels.
+
+If the session you picked is not trusted, nothing can be sent to it, and the screen offers the ways forward: trust
+this session and come back to the message, trust every session of its user, ask them to trust you (with an optional
+intro; this puts the `.mesh access ask` command in the composer), or pick someone else.
+
+![Writing a message to a trusted session](./images/mesh/tui-compose.gif)
+
+## Requests
+
+Everything that waits on your decision: contact requests, file requests and questions. `1` to `4` show all of them,
+or only the contact requests, the file requests or the questions.
+
+* **A contact request.** `t` trusts the session that asked, and `T` trusts every session of its user; both ask first.
+  `i` shows what you know about it.
+* **A file request.** `Enter` opens the grant dialog and `r` refuses the request.
+* **A question.** `Enter` opens the [answer dialog](#answering-a-question).
+
+The grant dialog gives the whole request or none of it: to give fewer files, refuse it and let them ask again. Choose
+how long the grant lasts: once for 30 minutes, 2 hours or 1 day, once for another length (up to 30 days, typed in a
+box that `Ctrl+S` confirms), or always, in the workspace's share list or in your global one. The last choice refuses
+the request. `1` to `7` take a choice straight away, and each choice shows the command it runs.
+
+![Granting a file request](./images/mesh/tui-requests.gif)
+
+## Contacts
+
+The people and sessions you know, grouped by how much you trust them: your own sessions first, then trusted, known,
+untrusted and blocked (the blocked group starts folded). Each session sits under its person. `Enter` on a session
+shows its status card: what it is doing, its objective, repo, plan and todo progress, and when it was last heard.
+
+`p` pins a session's card. A pinned session is marked with a star, and its card refreshes every few minutes while the
+screen is open; `s` refreshes a card at once.
+
+`Space` opens the actions menu for the highlighted person or session. It offers what applies: refresh or pin the
+card, write a message, rename them (your own name for them), show what you know, see what they can fetch from you,
+forget what your envoy remembers of them, trust them, revoke trust for every session, block them, or forget
+everything about them. The actions that cannot be undone ask first.
+
+![The status card of a contact and the actions menu](./images/mesh/tui-contacts.gif)
+
+## Files
+
+`v` steps through three views:
+
+* **Their files.** Your trusted sessions. `Enter` on one that is online asks it which files it shares with you. A
+  file you fetch lands in this session's download folder, never in your working tree.
+* **Downloaded.** The files you fetched, under the session they came from. `P` removes everything downloaded into
+  this session's folder, after asking.
+* **My shares.** Your share rules: the workspace's first, then your global ones, then the built-in deny for secrets
+  such as `.env` files. The reading pane says how many files a rule matches. `a` adds an allow rule and `D` a deny rule
+  (each asks for the pattern, then shows what changes), `u` removes the highlighted rule, and `w` shows who can fetch
+  what.
+
+![Fetching a file list, the downloaded files and the share rules](./images/mesh/tui-files.gif)
+
+## Me
+
+This session as others see it:
+
+* **On the mesh.** How many sessions are online. `l` leaves the mesh, after asking.
+* **Your status card.** What trusted sessions can fetch about you. `o` sets your objective and `O` clears it.
+* **Envoy.** `Enter` shows the brief your envoy answers from. `m` switches the brief mode, `N` sets a note for your
+  envoy and `X` clears it, and `F` makes your envoy forget everything it remembers, after asking.
+* **Settings.** Your `mesh:` settings from `config.yaml`, read only; change them there. `Enter` shows them as
+  `.mesh config show` does, and `l` leaves the mesh.
+* **Mesh key.** Who you are on the mesh. `R` makes a fresh key, after asking; everyone who trusted you then has to
+  trust the fresh one.
+
+![The Me tab: the status card, the envoy and the settings](./images/mesh/tui-me.gif)
+
+## Dialogs
+
+Dialogs and forms open centred over the screen and size themselves to the terminal.
+
+* **Asking first.** An action that cannot be undone shows the command it is about to run under `Run this?`. It
+  starts on `Cancel`: `Up` and `Down` choose, `Enter` takes the choice and `Esc` backs out. Where the action changes
+  your rules or your trust, the dialog shows a preview of the change first.
+* **Typing to confirm.** The most far-reaching actions ask you to type a short word shown in the dialog; `Enter`
+  does nothing until what you typed matches.
+* **Forms.** `Tab` and `Shift+Tab` move between the fields, `Ctrl+S` sends or saves, and `Esc` cancels.
+
+## Keys on the mesh screen
+
+| Keys                    | Action                                                                                   |
+|-------------------------|------------------------------------------------------------------------------------------|
+| `Tab`, `Shift+Tab`      | Go to the next or previous tab                                                           |
+| `Up`, `Down`            | Move the highlight, or scroll the reading pane                                           |
+| `Enter`                 | Open or fold a group, or do the row's main thing (read, grant, answer, list their files) |
+| `h`, `l`                | Fold the group, or unfold it                                                             |
+| `v`                     | Switch the view of the Inbox (Received, Sent) or of Files (Their files, Downloaded, My shares) |
+| `1`-`4`                 | Show all requests or one kind (Requests)                                                 |
+| `Space`                 | Open or close the actions menu                                                           |
+| `c`                     | Put the highlighted action's command in the composer, without running it                 |
+| `d`                     | Show or hide the details in the reading pane                                             |
+| `/`                     | Search the list                                                                          |
+| `?`                     | Show the key help                                                                        |
+| `Esc`                   | Close the menu or the reading pane, or else the screen                                   |
+| `Alt+M`                 | Close the screen                                                                         |
+
+The letters for each tab's actions are listed in the tab's section above, and the reading pane shows the ones for the
+highlighted row.
 
 # Transcript view
 

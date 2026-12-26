@@ -3,6 +3,10 @@ other, pass messages and share files. This page follows the command tree: the to
 per group (`people`, `access`, `messaging`, `envoy`, `files`, `config`), and under each group one section per
 command with what it asks, what it prints and what TAB completes.
 
+Or use the mesh screen: in the TUI, `Alt+M` or `.mesh` on its own opens the [mesh screen](TUI#mesh-screen), where
+the common commands are a key away and each action shows the command it runs. The commands on this page stay
+available in the TUI and the REPL alike.
+
 The mesh has three kinds of thing in it. A **user** is a person or an installation (one config dir); you are `you`.
 A **session** is one running Coyote session of a user; one user can run several, and every line names one as
 `<user> / <session>`, such as `Coworker A / review` or `you / dev`. An **envoy** is the agent that answers other
