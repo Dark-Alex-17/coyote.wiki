@@ -6,6 +6,10 @@ ones it is not offered with `mesh__request_access`. This page is what you see at
 `.mesh files` commands, where fetched files land, and what another session can learn. The commands are also listed
 with every other `.mesh` command under [files](Mesh-Commands#files) on Mesh Commands.
 
+Or use the mesh screen: in the TUI, `Alt+M` opens the [mesh screen](TUI#mesh-screen), whose Files tab lists your
+trusted sessions' files, what you downloaded and your share rules, and whose Requests tab grants or refuses file
+requests. Each action there runs the same `.mesh files` command this page describes.
+
 A few words come up throughout. A **user** is a person or an installation; one user can run several **sessions**,
 and every line names one as `<user> / <session>`. A **peer** is any other session. A message travels
 **store-and-forward** when a propagation node holds it for a session that is away until it fetches it. The
