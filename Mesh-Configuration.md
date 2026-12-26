@@ -82,11 +82,11 @@ mesh:
   propagation_sync_interval_secs: 300 # Seconds between automatic fetches of the messages a mailbox server holds for this session; the first fetch runs once a
                                       # mailbox server is heard after this session joins (default: 300; 0 = fetch only on `.mesh messaging sync`; at most
                                       # 31536000); off while `announce` is false
-  propagation_nodes: []          # Destination hashes (32 hex characters each) of propagation nodes to ask the mesh for by path request at join, and again
-                                 # every 30 s while one is not filed, rather than waiting for the node's next announce: a propagation node your team uses,
-                                 # or a first run before that announce; listed nodes are never evicted and do not count against the 32 others kept, and
-                                 # while one is filed held mail is posted to and fetched from listed nodes only, each synced once per interval (default:
-                                 # [] = none)
+  propagation_nodes: []          # Addresses (32 hex characters each) of mailbox servers to look for on the mesh at join, and again every 30 s while one
+                                 # is not filed, rather than waiting up to an hour for the server to advertise itself again: a team relay that is also a
+                                 # mailbox server, or a first run before the server's hourly advertisement; listed servers are never evicted and do not
+                                 # count against the 32 others kept, and while one is filed held mail is posted to and fetched from listed servers only,
+                                 # each synced once per interval (default: [] = none)
   fetch:                         # File sharing between trusted sessions; see the mesh.fetch keys below
     inline_max_bytes: 65536      # Largest file another session may attach inline to a message; larger files are dropped by the receiver (default: 65536;
                                  # must be 1 to 98304, the per-message total)

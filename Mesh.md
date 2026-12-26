@@ -215,7 +215,7 @@ fit the 64-byte limit, the name itself is never cut, and no label goes out when 
 which is closed by default (see [Mesh Trust Model](Mesh-Trust-Model)). The last three are file sharing, on
 [Mesh File Sharing](Mesh-File-Sharing).
 
-Coyote joins the mesh only as a shared-instance client of the host's rnsd: `local rnsd at 127.0.0.1:37428` by
+Coyote joins the mesh only as a shared-instance client of the host's rnsd: `mesh service at 127.0.0.1:37428` by
 default (the abstract socket `@rns/default` on Linux and Android). `mesh.rnsd.instance` picks another rnsd instance,
 and `mesh.rnsd.port` makes the node dial TCP `127.0.0.1:<port>` on every platform. The LAN, relays and any other
 transport are configured in rnsd itself; see [Mesh Deployment](Mesh-Deployment).
@@ -345,7 +345,7 @@ Only a top-level session with `function_calling_support` on, `mesh.enabled` true
 them the same way, from the global mesh state, and its `session.chat.tools` never names them. Sub-agents never see
 them (a spawned child has no node of its own), and built-in agents, the envoy included, never do. Every tool that
 names a session takes its full session hash: a `to` or `peer` that is a name or a short prefix is refused with
-`kind: not_a_session_hash`, asking for the full session hash, and nothing is sent, listed, fetched or requested. Trust is
+`kind: not_a_session_hash`, asking for the full session address, and nothing is sent, listed, fetched or requested. Trust is
 checked on every call; a full hash the trust list rules out is `not_trusted`, whichever rule ruled it out.
 A full hash that is this session's own is refused with `kind: own_session`, even when another of your sessions has
 heard it: a session cannot message or ask itself, and nothing is sent, listed, fetched or requested.
@@ -695,8 +695,9 @@ session notices a new steer within about a second. The turn opens with a `Steer 
 line of your own, and replaying the session shows it the same way.
 
 **What you are told.** When a steer is handed to your model you see
-`[mesh:message] <who> steered this session: <title>` (`(untitled steer)` when it has none), and when your model
-answers, `your model answered <who> (<dest8>): <answer>`. A steer is also listed under `.mesh envoy questions`, so you
+`[mesh:message] <who> steered this session: <title>` (the first line of its text, shortened, when it has no title),
+and when your model answers, `your model answered <who> (<dest8>): <answer>`. A steer is also listed under
+`.mesh envoy questions`, so you
 can answer it yourself with `.mesh envoy answer <id>` or decline it with `.mesh envoy dismiss <id>`. Whichever answer
 comes first is sent; the later one is refused with `` `<id>` was already answered by your model, so nothing more was sent. ``
 (or `by your user`). `.mesh steering log` lists the steers this session settled in the last seven days, who settled

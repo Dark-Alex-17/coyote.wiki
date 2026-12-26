@@ -398,7 +398,7 @@ state in the words of the `.mesh config show` `rnsd` row: `rnsd: <endpoint> conn
 `rnsd: <endpoint> connecting, retrying: <reason>` (the last dial failed another way) or
 `rnsd: <endpoint> lost, retrying: <reason>` (the connection ended after the node attached).
 When the local rnsd's AutoInterface can be read, one more line follows,
-`LAN: N hosts reachable` (`LAN: 1 host reachable`), the other hosts that AutoInterface reaches, the count
+`sessions on this network: N`, the other hosts that AutoInterface reaches, the count
 `rnstatus` prints as `Peers : N reachable`; see
 [When the LAN is silent](Mesh-Deployment#when-the-lan-is-silent).
 
@@ -1121,7 +1121,8 @@ Steers settled in the last seven days:
 Its help adds: Each shows when it was settled, the user ID and session address that sent it, its title or question, and the answer.
 
 A steer is `answered` or `declined`, by `your model` (through `mesh__answer_steer`), by `you` (with
-`.mesh envoy answer` or `.mesh envoy dismiss`) or by `your envoy`. The title, the question and the answer are the
+`.mesh envoy answer` or `.mesh envoy dismiss`) or by `your envoy`. One you dismissed with `--silent`, so nothing
+was sent to the other session, reads `dismissed by you`. The title, the question and the answer are the
 other session's and your model's own words, printed as they stand. With nothing settled the list reads `none`.
 Entries older than seven days are dropped.
 
@@ -1889,8 +1890,8 @@ settings rows above them in the same table, look like this:
 
 | key | value |
 | --- | --- |
-| user ID | `<user hash>` |
-| session address | `<session hash>` |
+| user ID | `<user ID>` |
+| session address | `<session address>` |
 | session id | `<session id>` |
 | rnsd | `127.0.0.1:37428  connected` |
 | joined | `<age>` |
@@ -1911,8 +1912,7 @@ the dial met, and it redials every 2 s) or
 With the node off there is no `rnsd` row; the `rnsd.instance` and `rnsd.port` settings rows say which rnsd the node
 would join.
 
-`joined` is how long ago your session joined (`12m ago`). The `last seen` row was labelled `last announce` before the
-rename, and means the same: `last announce` is how long ago your session last sent an
+`joined` is how long ago your session joined (`12m ago`). `last seen` is how long ago your session last sent an
 announce of any kind (the start announce, a connect or reconnect, or the hourly heartbeat) and how long until the
 heartbeat's next tick, as `<age> (next in <span>)`: the heartbeat ticks every 61 minutes from the moment the node
 joined, and an announce between ticks does not move it. With `announce: false` the row reads ``never (`announce` is off)``.

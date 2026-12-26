@@ -4,7 +4,7 @@ to own the network interfaces: `rnsd`, a small background program that lets seve
 them. Coyote itself only dials that daemon.
 
 A node joins the mesh only through the local `rnsd`'s shared instance; nothing else is dialed and there is no
-fallback. By default that is `local rnsd at 127.0.0.1:37428` (on Linux and Android the abstract socket
+fallback. By default that is `mesh service at 127.0.0.1:37428` (on Linux and Android the abstract socket
 `@rns/default`), and `mesh.rnsd` picks another instance or port. Every Coyote session on the machine attaches to it.
 One command sets the daemon up:
 
@@ -48,8 +48,8 @@ Each rung reaches further than the one before it.
 ### 1. The host: Coyote is a client of your `rnsd`
 
 Coyote joins the mesh as a shared-instance client of the host's own `rnsd`, attached the way `rnstatus` and
-the other Reticulum utilities are; the shipped `local rnsd at 127.0.0.1:37428` (on Linux and Android the abstract
-socket, `local rnsd at @rns/default`) is that daemon. Every session on the host dials it, the daemon's AutoInterface
+the other Reticulum utilities are; the shipped `mesh service at 127.0.0.1:37428` (on Linux and Android the abstract
+socket, `mesh service at @rns/default`) is that daemon. Every session on the host dials it, the daemon's AutoInterface
 (Reticulum's automatic discovery of other machines on the same local network) reaches the other hosts on the LAN, and
 the `reach` row of `.mesh config show` reads `via the mesh service at 127.0.0.1:37428 - rnstatus shows what it reaches` (`@rns/default`
 in place of the address on Linux and Android). Setup is in [Setting up rnsd](#setting-up-rnsd). The daemon keeps its
@@ -304,7 +304,7 @@ and `.mesh people list` lists nobody on both. Coyote reads the same count `rnsta
 prints, over the local rnsd's stats listener for its AutoInterfaces
 (it finds rnsd's config where rnsd does: `/etc/reticulum`, then `~/.config/reticulum`, then `~/.reticulum`, and
 uses its `rpc_key` or the key rnsd derives from its transport identity). `.mesh status` shows it as
-`LAN: N hosts reachable`. Coyote never raises this on its own: a session doing its own work alone sees nothing. Only
+`sessions on this network: N`. Coyote never raises this on its own: a session doing its own work alone sees nothing. Only
 when you ask for something that comes back empty, `.mesh people list` with nobody in it or a name that resolves to
 nobody, does the answer carry, in place of the empty list or on its own line after the refusal,
 `No one seen yet. If another host on your network should be here, many Wi-Fi routers block the multicast Coyote uses to find them; a relay works instead`
@@ -394,7 +394,7 @@ Call the laptops A and B; every step runs on both unless it names one.
    Joined the mesh as you / <session> (<dest8>); .mesh help shows the commands and what they mean.
    ```
 
-   `.mesh config show` lists your whole user hash, session hash and session id and the local rnsd's `rnsd` row
+   `.mesh config show` lists your whole user ID, session address and session id and the local rnsd's `rnsd` row
    (`127.0.0.1:37428  connected`; on Linux and Android `@rns/default`, the abstract socket,
    in place of the address). Started without `--session`, it prints `Mesh needs a session: ...` instead; `.session a` then joins by
    itself with the same notice and block. `.mesh off` keeps the mesh off for the rest of the run (`.mesh on` joins
