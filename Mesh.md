@@ -600,6 +600,8 @@ session it answers. They are served only under `auto`, because `manual` keeps mo
 replace or remove your note. A note the model writes reaches the brief your envoy answers from straight away, in the
 middle of a turn. It is cleared when the session switches or ends and when the mesh goes off. Setting or clearing it
 fires `mesh.brief.updated` with source `session` ([Hooks](Hooks#mesh-events)).
+Each change the model makes shows you one line, `[mesh] envoy note updated (N chars)` or `[mesh] envoy note cleared`,
+never the note itself; a call that changes nothing shows nothing. Bare `.mesh envoy brief` shows the note as served.
 `mesh__envoy_note` is not one of the ten `mesh__*` tools above: it is offered only to the session's own model (never
 the envoy, a child agent, a worker, a graph step or a forked branch), only while the mesh is on, the model calls
 functions and the brief mode is `auto`, and a call outside those conditions is refused. While it is offered,
