@@ -247,11 +247,13 @@ a grant for a user none of whose sessions you trust is inert, and `.mesh work gr
 grant also shows on the `work:` line of `.mesh people info <user>`, and when this config takes work or a user holds a
 grant, `.mesh people list` ends with a line counting the users who hold one.
 
-Before writing a grant, Coyote tells you in plain words what you are agreeing to. The person you grant work to is not
-the one who sends the tasks: their session is. Whatever model drives that session and however it was prompted,
-including by text the person never saw, its instructions will run on this machine under the profiles the grant
-covers, with only the isolation those profiles give. Assume that anything their session could be talked into asking
-for, it will one day ask for. When the grant covers a profile with `sandbox: false`, a second, stronger warning says
+Before writing a grant, Coyote tells you in plain words what you are agreeing to:
+
+> Their sessions, whatever model drives them and however it was prompted, will have their instructions run on this machine under the profiles this grant covers, inside whatever isolation those profiles give.
+
+The person you grant work to is not the one who sends the tasks: their session is, including any text it was talked
+into following that the person never saw. Assume that anything their session could be talked into asking for, it
+will one day ask for. When the grant covers a profile with `sandbox: false`, a second, stronger warning says
 that such a profile runs directly on this machine, with your user's access to files, network and credentials, and no
 sandbox at all. The exact texts are on [Mesh Trust Model](Mesh-Trust-Model#the-grant-warnings).
 
@@ -278,9 +280,14 @@ See [revoke, block, unblock, forget](Mesh-Trust-Model#revoke-block-unblock-forge
 What a task can reach depends on the kind of profile it runs. In both kinds the run does not inherit the worker's
 environment: it gets only a search path, a home directory, the route to your provider key and its own Coyote
 directories. In both kinds the run has no mesh tools (`mesh__*`), none of your memory and no RAG. A run never waits
-for a human, and nothing answers a question for one: a `user__*` tool call, or a tool that asks for confirmation, is
-denied rather than answered yes, the run ends there, and the question it tried to ask goes into the answer's text for
-the requester.
+for a human: a `user__*` tool call is denied rather than answered, the run ends there, and the question it tried to
+ask goes into the answer's text for the requester.
+
+Some tools are approved without asking anyone. When a profile's macro starts an agent that has a graph, or an agent
+whose `auto_confirm` variable is set to any value, that agent's guarded tools (shell commands, file writes, git) run
+as if you had said yes. Several built-in agents set `auto_confirm` by default. Any other tool that asks for
+confirmation is denied and the run ends. Check the agents your profiles start: in a sandboxed run those tools act
+inside the box, but in a `sandbox: false` run they act as you, on your machine.
 
 A task whose profile is of the other kind than the one its thread's work session was created with gets a fresh work
 session (the `accepted` reply says `session: "fresh"`): sandbox state and host state are never mixed.
@@ -314,13 +321,14 @@ directory for its config and cache, `<mesh cache dir>/work-state/<session key>/`
 its working directory.
 
 What is isolated: only what Coyote itself withholds. The run uses its own config and cache directories, not yours,
-gets the trimmed environment, has no mesh, memory or RAG tools, and has its questions denied, as above.
+gets the trimmed environment, has no mesh, memory or RAG tools, and has its `user__*` questions denied, as above.
 
 What is not isolated: everything else. There is no filesystem, network or credential isolation: the run can read and
 write anything your user can, including your home directory, your keys and other users' work areas, and reach
 anything your machine can. Any tool the profile's agent or role has that does not stop to ask, a shell tool included,
-runs on your machine with nobody watching. Token and cost counts are advisory here too. This is what the second grant
-warning is about:
+runs on your machine with nobody watching, and so do the guarded tools of a graph agent or an agent with
+`auto_confirm` set, as above. Token and cost counts are advisory here too. This is what the second grant warning is
+about:
 
 > At least one profile this grant covers has sandbox: false: its tasks run directly on this machine, with your user's access to files, network and credentials, and no sandbox at all.
 

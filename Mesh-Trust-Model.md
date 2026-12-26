@@ -361,8 +361,10 @@ was talked into following. When the grant covers a profile with `sandbox: false`
 
 > At least one profile this grant covers has sandbox: false: its tasks run directly on this machine, with your user's access to files, network and credentials, and no sandbox at all.
 
-A worker never waits for a human, and nothing answers yes for one: a tool that asks for confirmation is denied and
-the run ends. Every tool that does not ask, a shell tool included, runs in a `sandbox: false` run on your machine with
+A worker never waits for a human: a `user__*` question is denied and the run ends. That does not mean every tool
+stops to ask. A profile whose macro starts an agent that has a graph, or an agent whose `auto_confirm` variable is
+set, gets that agent's guarded tools (shell commands, file writes, git) approved automatically, and every tool that
+does not ask, a shell tool included, simply runs. In a `sandbox: false` run all of these act on your machine with
 nobody watching. Grant such a profile only to people you would hand a shell. See [Isolation](Mesh-Workers#isolation).
 
 ### When a grant goes away
