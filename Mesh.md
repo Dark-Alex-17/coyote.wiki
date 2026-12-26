@@ -629,7 +629,11 @@ when the todo list has changed since the last attempt; the digest model is shown
 the transcript, so the new digest reflects the progress that prompted it. It runs in the background and never
 holds up the turn. The card's `snapshot_age_secs` says how old what a peer is reading is. When the envoy answers
 from a digest older than 15 minutes it is asked to say so in the answer ("as of 2h ago"). On a resumed thread it
-is told its earlier answers may be out of date and that the brief is current as of the card's age.
+is told its earlier answers may be out of date and that the brief is current as of the card's age. The brief
+overrides only the envoy's own earlier answers. An answer you gave with `.mesh envoy answer`, or your working model
+gave to a steer, is marked in the thread as yours (or your model's) and stands unless the brief is newer than it;
+when the envoy cannot tell which is newer it says so rather than contradict you. The mark comes from who closed the
+question on your side, never from anything the peer wrote.
 
 ## Steering
 
