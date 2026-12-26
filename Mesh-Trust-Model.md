@@ -180,7 +180,7 @@ After `.mesh connect`, the inviting session carries a tag until you know they ac
 - `.mesh people list` ends that session's `state` with `(waiting for them to accept your reply code)`.
 - `.mesh people info <who>` prints `waiting for them to accept your reply code` right after the `trust:` line, and
   `.mesh people info <user>` ends that session's line with ` . waiting for them to accept your reply code`.
-- `.mesh doctor <who>` adds a `reply code` check that warns
+- `.mesh doctor <who>` adds a [`reply code`](Mesh-Troubleshooting#reply-code) check that warns
   `waiting for them to accept your reply code; it clears once you message or check on them`.
 
 The tag clears when:

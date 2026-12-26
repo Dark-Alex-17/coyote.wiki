@@ -711,6 +711,7 @@ sudo scripts/mesh-netns/teardown.sh
 - [Mesh Trust Model](Mesh-Trust-Model): trusting users and sessions, invite codes and what they give away, requests to be trusted, revoke and block, key changes and rotation
 - [Mesh File Sharing](Mesh-File-Sharing): the share set, grants, fetching and the staging inbox
 - [Mesh Deployment](Mesh-Deployment): the local rnsd every session dials, two laptops on one network, team relays and propagation nodes, running without rnsd
+- [Mesh Troubleshooting](Mesh-Troubleshooting): what `.mesh doctor` checks, on your own session and between you and one other, and what to do about each problem
 - [Mesh Containers](Mesh-Containers): running Coyote in a container with the mesh on
 - [Mesh Platform Support](Mesh-Platform-Support): Linux, macOS and Windows, identity-file protection
 - [Hooks](Hooks#mesh-events): the fifteen `mesh.*` hook events

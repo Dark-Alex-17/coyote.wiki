@@ -122,6 +122,7 @@
   - [Trust Model](Mesh-Trust-Model)
   - [File Sharing](Mesh-File-Sharing)
   - [Deployment](Mesh-Deployment)
+  - [Troubleshooting](Mesh-Troubleshooting)
   - [Containers](Mesh-Containers)
   - [Platform Support](Mesh-Platform-Support)
   - [Glossary](Mesh-Glossary)

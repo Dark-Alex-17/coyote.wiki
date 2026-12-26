@@ -158,7 +158,8 @@ For machines on different networks, the mesh service needs a relay; see [Mesh De
 ## When it does not work
 
 `.mesh doctor` with no session named checks your own session first: its connection to the mesh service, the
-sessions seen and your mailbox server. These are the messages you are most likely to see:
+sessions seen and your mailbox server. [Mesh Troubleshooting](Mesh-Troubleshooting) walks through every check it
+makes. These are the messages you are most likely to see:
 
 - `This code is cut off. Check that you copied all of it, or ask for it to be sent again.` and
   `This code has a typo. Check it against the code you were sent, or ask for it to be sent again.` mean the code
