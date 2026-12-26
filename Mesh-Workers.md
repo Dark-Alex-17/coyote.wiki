@@ -20,6 +20,36 @@ Trust, shares and work grants are three separate things. Trust lets a session ta
 and only a work grant lets its tasks run. Coyote never infers a work grant from trust, and no model and no peer can
 create, widen or remove one: only you can, with the owner verbs below.
 
+## Quick start
+
+This walks one task from a second machine to your worker. Both sides must already trust each other (see
+[Mesh Trust Model](Mesh-Trust-Model)); here the worker's owner is you and the requester is `bob`.
+
+1. In your global `config.yaml`, turn work on and write a profile. This one needs no `sbx`, because it runs on your
+   machine:
+
+   ```yaml
+   mesh:
+     worker:
+       enabled: true
+       default_profile: echo
+       profiles:
+         - name: echo
+           sandbox: false
+           macro:
+             - "{{prompt}}"
+   ```
+
+2. Start the worker in a terminal of its own: `coyote --worker`. It prints the session hash it announces.
+3. In any session on the same config dir, join the mesh and grant `bob` work:
+   `.mesh on`, then `.mesh work grant bob --profiles echo`. Read the warning and answer yes.
+   `.mesh work grants` now lists the grant.
+4. On bob's machine, fetch the worker's status card so the session knows it takes work, then send the task:
+   `.mesh people status <worker session>`, then `.mesh task send <worker session> "Say hello" --profile echo`.
+5. Watch it. Bob's `.mesh task list` shows the task `sent`, then `accepted`, then `answered` once the result is
+   back, and `.mesh messaging inbox` holds the replies. On your side `.mesh work queue` lists it while it is queued or
+   running.
+
 ## Setting up a worker
 
 A worker needs three things: `mesh.worker.enabled: true` and at least one profile in your global `config.yaml`, a work
@@ -56,9 +86,11 @@ coyote --worker
 ```
 
 `--worker` is its own mode, like `--headless` or `--tui`, and cannot be combined with another mode. The worker runs
-until you stop it (Ctrl-C or SIGTERM shut it down cleanly) and works from `work_root`. Only one worker runs per config
-dir. It refuses to start when `mesh.worker.enabled` is false (the refusal names the key), when it is itself inside a
-sandbox, or when a profile does not compile (see [Profiles](#profiles)).
+until you stop it (Ctrl-C or SIGTERM shut it down cleanly) and works from `work_root`. Once its node is up it prints
+`Worker node up as <session hash> (identity <user hash>); SIGTERM or Ctrl-C stops it.` on stderr. Only one worker runs
+per cache dir: a second one is refused while the first holds its lock. It refuses to start when
+`mesh.worker.enabled` is false (the refusal names the key), when it is itself inside a sandbox, or when a profile does
+not compile (see [Profiles](#profiles)).
 
 Sandboxed profiles need `sbx` v0.45.0 or newer, installed and logged in (see [Sandboxes](Sandboxes#requirements)).
 At startup the worker checks for it and, if it is missing or not set up, refuses to start and says how to install it.
@@ -67,9 +99,9 @@ sandbox runs the published Coyote image, so it must be a Coyote release that kno
 sent to a box whose Coyote does not fails with an error that says so. A worker never prompts, so add any provider key
 it needs to the vault beforehand, from a terminal.
 
-The worker picks up grant and profile changes live: change a grant from any session that shares the config dir, or
-edit a profile, and the running worker uses the new version for the next task. Removing a profile that a grant still
-names is refused, and the error names those grants.
+The worker picks up grant changes live: change a grant from any session that shares the config dir and the running
+worker judges the next task against it. Profiles are read once, when the worker starts, so restart the worker after
+you edit one.
 
 The worker runs no envoy. A plain message or an ask sent to a worker stays in its inbox with no model answer, exactly
 as with the envoy off; nothing model-driven runs on a worker except task runs.
@@ -189,48 +221,57 @@ keeps the text.
 
 ## Granting work
 
-The owner verbs are the `work` group of `.mesh`. They are yours only, never tools a model can call; every verb that
-changes something asks you to confirm first, and all of them are refused while the mesh is off. `<person>` is a name,
-an alias or a user hash, as for the other `.mesh` verbs. They work from any session that shares the worker's config
-dir.
+The owner verbs are the `work` group of `.mesh`. They are yours only, never tools a model can call;
+`.mesh work grant`, `.mesh work revoke` and `.mesh work cancel` show what they will do and ask you to confirm first
+(`--yes` skips the question), and every verb is refused with `` `Mesh is off. Run `.mesh on` first.` `` while the
+mesh is off. `<user>` is a name or a user hash, as for the other `.mesh` verbs. They work from any session that
+shares the worker's config dir. Each verb, with what it prints, is on [Mesh Commands](Mesh-Commands#work).
 
-| Verb                     | What it does                                                                                                  |
-|--------------------------|---------------------------------------------------------------------------------------------------------------|
-| `grant <person> [--profiles a,b \| --all-profiles] [--concurrency N] [--max-queued N] [--max-tokens-per-day N] [--max-cost-usd-per-day X] [--run-timeout-secs N] [--label TEXT] [--note TEXT]` | Shows the warning below, confirms, and writes the grant. Without `--profiles` it covers every profile. Run it again to change the grant |
-| `revoke <person>`        | Confirms and removes the grant; that user's tasks end, see below                                              |
-| `grants [<person>]`      | Lists grants with their profiles, limits and label, and says when one is inert and why                        |
-| `profiles`               | Lists the profiles: name, sandboxed or not, params, the default, and whether the card can describe it         |
-| `queue [<person>]`       | Lists queued and running tasks: id, requester, profile, state and run id                                      |
-| `cancel <task id>`       | Confirms and cancels that task                                                                                |
+| Verb                                                                                                       | What it does                                                                                                  |
+|------------------------------------------------------------------------------------------------------------|---------------------------------------------------------------------------------------------------------------|
+| `.mesh work grant <user> [--profiles a,b\|--all-profiles] [--concurrency N] [--max-queued N] [--max-tokens-per-day N] [--max-cost-usd-per-day X] [--run-timeout-secs N] [--label "text"] [--note "text"] [--yes]` | Shows the warning below, confirms, and writes the grant. Without `--profiles` it covers every profile. Run it again to change the grant |
+| `.mesh work revoke <user> [--yes]`                                                                         | Confirms and removes the grant, see below                                                                     |
+| `.mesh work grants [<user>]`                                                                               | Lists grants with their profiles, limits, label and note, and says when one is inert and why                  |
+| `.mesh work profiles`                                                                                      | Lists the profiles: name, sandboxed or not, params, the default, and what the card shows of each              |
+| `.mesh work queue [<user>]`                                                                                | Lists queued and running tasks: id, requester, profile, state and run id, then each requester's load          |
+| `.mesh work cancel <task id> [--yes]`                                                                      | Confirms and cancels that task                                                                                |
 
 The limit flags override the worker's defaults for that one user: `--max-queued` for `max_queued_per_identity`,
 `--max-tokens-per-day`, `--max-cost-usd-per-day` and `--run-timeout-secs` for the keys of the same names, and
 `--concurrency` for how many of their runs go at once (see [Limits and budgets](#limits-and-budgets)). `--label` and
-`--note` are for you: they are kept in your trust file and never appear on the card, in a reply or notice to the
-requester, or in a hook payload.
+`--note` are owner-only: they are kept in your trust file and never sent to the peer, so they never appear on the
+card, in a reply or notice to the requester, or in a hook payload.
 
 A grant is kept with your trust records in `trust.yaml`. It only works while some session of that user is trusted:
-a grant for a user none of whose sessions you trust is inert, and `grants` says so.
+a grant for a user none of whose sessions you trust is inert, and `.mesh work grants` says so. Whether a user holds a
+grant also shows on the `work:` line of `.mesh people info <user>`, and when this config takes work or a user holds a
+grant, `.mesh people list` ends with a line counting the users who hold one.
 
-Before writing a grant, Coyote tells you in plain words what you are agreeing to. The person you grant work to is not
-the one who sends the tasks: their session is. Whatever model drives that session and however it was prompted,
-including by text the person never saw, its instructions will run on this machine under the profiles the grant
-covers, with only the isolation those profiles give. Assume that anything their session could be talked into asking
-for, it will one day ask for. When the grant covers a profile with `sandbox: false`, a second, stronger warning says
-that such a profile runs on this machine as you, with your files, your network and your credentials, and that every
-tool it calls is confirmed automatically.
+Before writing a grant, Coyote tells you in plain words what you are agreeing to:
+
+> Their sessions, whatever model drives them and however it was prompted, will have their instructions run on this machine under the profiles this grant covers, inside whatever isolation those profiles give.
+
+The person you grant work to is not the one who sends the tasks: their session is, including any text it was talked
+into following that the person never saw. Assume that anything their session could be talked into asking for, it
+will one day ask for. When the grant covers a profile with `sandbox: false`, a second, stronger warning says
+that such a profile runs directly on this machine, with your user's access to files, network and credentials, and no
+sandbox at all. The exact texts are on [Mesh Trust Model](Mesh-Trust-Model#the-grant-warnings).
 
 You can grant work to your own user, so your other sessions can hand tasks to your worker. The warning is shown just
 the same: your own sessions are model-driven too.
 
 ### When a grant goes away
 
-| What you do                                                                          | Its queued and running tasks                                                                                   |
+| What you do                                                                          | The grant                                                                                                      |
 |--------------------------------------------------------------------------------------|----------------------------------------------------------------------------------------------------------------|
-| `revoke <person>` in the `work` group                                                | End with `failed` / `cancelled`; running ones are killed and their sandbox stopped                             |
-| `.mesh access revoke user <who>`                                                     | The work grant goes with the trust, and the tasks end as for `revoke`                                          |
-| `.mesh access block user <who>` or `.mesh access forget user <who>`                  | The work grant goes; running tasks are killed and every task and work session is removed, with no reply        |
-| `.mesh access revoke session <who>`                                                  | The work grant stays; it is inert while no session of that user is trusted                                     |
+| `.mesh work revoke <user>`                                                           | Removed                                                                                                        |
+| `.mesh access revoke user <who>`                                                     | Removed with the trust                                                                                         |
+| `.mesh access block user <who>` or `.mesh access forget user <who>`                  | Removed                                                                                                        |
+| `.mesh access revoke session <who>`                                                  | Kept; it is inert while no session of that user is trusted, and works again once one is                        |
+
+Once the grant is gone the worker takes in no new task from that user. Removing it does not end the tasks of theirs
+that are already queued or running: `.mesh work queue <user>` lists them and `.mesh work cancel <task id>` stops one,
+which answers the requester `failed` / `cancelled`.
 
 See [revoke, block, unblock, forget](Mesh-Trust-Model#revoke-block-unblock-forget) for what those verbs do to trust.
 
@@ -238,9 +279,15 @@ See [revoke, block, unblock, forget](Mesh-Trust-Model#revoke-block-unblock-forge
 
 What a task can reach depends on the kind of profile it runs. In both kinds the run does not inherit the worker's
 environment: it gets only a search path, a home directory, the route to your provider key and its own Coyote
-directories. In both kinds the run has no mesh tools (`mesh__*`), none of your memory and no RAG, and any `user__*`
-tool is denied: the run ends there and the question it tried to ask goes into the answer's text for the requester. A
-run never waits for a human.
+directories. In both kinds the run has no mesh tools (`mesh__*`), none of your memory and no RAG. A run never waits
+for a human: a `user__*` tool call is denied rather than answered, the run ends there, and the question it tried to
+ask goes into the answer's text for the requester.
+
+Some tools are approved without asking anyone. When a profile's macro starts an agent that has a graph, or an agent
+whose `auto_confirm` variable is set to any value, that agent's guarded tools (shell commands, file writes, git) run
+as if you had said yes. Several built-in agents set `auto_confirm` by default. Any other tool that asks for
+confirmation is denied and the run ends. Check the agents your profiles start: in a sandboxed run those tools act
+inside the box, but in a `sandbox: false` run they act as you, on your machine.
 
 A task whose profile is of the other kind than the one its thread's work session was created with gets a fresh work
 session (the `accepted` reply says `session: "fresh"`): sandbox state and host state are never mixed.
@@ -248,8 +295,8 @@ session (the `accepted` reply says `session: "fresh"`): sandbox state and host s
 ### Sandboxed profiles
 
 This is the default (`sandbox: true`). Each work session gets its own Docker Sandbox, named `coyote-work-<24 hex>`,
-created on its first task and reused for the next ones in that thread; it is removed when the work session expires,
-is evicted, or its user is forgotten. The `coyote-work-` prefix keeps the worker away from your own sandboxes.
+created on its first task and reused for the next ones in that thread; it is removed when the work session expires or
+is evicted. The `coyote-work-` prefix keeps the worker away from your own sandboxes.
 
 What is isolated:
 
@@ -274,26 +321,32 @@ directory for its config and cache, `<mesh cache dir>/work-state/<session key>/`
 its working directory.
 
 What is isolated: only what Coyote itself withholds. The run uses its own config and cache directories, not yours,
-gets the trimmed environment, has no mesh, memory or RAG tools, and has `user__*` denied, as above.
+gets the trimmed environment, has no mesh, memory or RAG tools, and has its `user__*` questions denied, as above.
 
 What is not isolated: everything else. There is no filesystem, network or credential isolation: the run can read and
 write anything your user can, including your home directory, your keys and other users' work areas, and reach
-anything your machine can. Runs are unattended, so every tool confirmation is answered yes automatically: any tool
-the profile's agent or role has, a shell tool included, runs on your machine without asking. Token and cost counts
-are advisory here too. Use `sandbox: false` only for profiles that need no tools, or for people you would hand a shell.
+anything your machine can. Any tool the profile's agent or role has that does not stop to ask, a shell tool included,
+runs on your machine with nobody watching, and so do the guarded tools of a graph agent or an agent with
+`auto_confirm` set, as above. Token and cost counts are advisory here too. This is what the second grant warning is
+about:
+
+> At least one profile this grant covers has sandbox: false: its tasks run directly on this machine, with your user's access to files, network and credentials, and no sandbox at all.
+
+Use `sandbox: false` only for profiles that need no tools, or for people you would hand a shell.
 
 ## Sending tasks
 
 Any of your sessions can send tasks, in the REPL, the TUI, headless or over ACP. The requester verbs are the `task`
-group of `.mesh`:
+group of `.mesh`; each, with what it prints, is on [Mesh Commands](Mesh-Commands#task):
 
-| Verb                                                                                                                       | What it does                                                                     |
-|----------------------------------------------------------------------------------------------------------------------------|----------------------------------------------------------------------------------|
-| `send <person or destination> [--profile NAME] [--param key=value]... [--expires-in SECS] [--thread ID] [--file PATH]... "<text>"` | Sends a task; when the worker's card describes the profile, the params are checked first |
-| `cancel <task id>`                                                                                                         | Asks the worker to stop that task                                                |
-| `list`                                                                                                                     | Lists your open tasks: id, worker, profile, state and the last notice             |
+| Verb                                                                                                                                     | What it does                                                                     |
+|------------------------------------------------------------------------------------------------------------------------------------------|----------------------------------------------------------------------------------|
+| `.mesh task send <session> "text" [--profile <name>] [--param key=value] [--file <path>] [--expires-in <secs>] [--thread <id>] [--yes]` | Sends a task; when the worker's card describes the profile, the params are checked first |
+| `.mesh task cancel <task id> [--yes]`                                                                                                    | Asks the worker to stop that task                                                |
+| `.mesh task list`                                                                                                                        | Lists the tasks this session sent: id, worker, profile, state and the last notice |
 
-`--param` and `--file` may be given more than once. Without `--profile` the worker runs its `default_profile`.
+`send` and `cancel` show where the message goes and ask first; `--yes` skips the question. `--param` and `--file` may
+be given more than once. Without `--profile` the worker runs its `default_profile`.
 `--expires-in` is how many seconds from now you still want a run started; a task that waits longer is answered
 `failed` / `expired` without running. `--thread` continues an earlier task's thread, so the run resumes that work
 session. `--file` attaches a file; the worker fetches it before the run and puts it under `inputs/<task id>/` in the
@@ -309,10 +362,10 @@ A model sends tasks with the `mesh__send` tool:
 `mesh__collect` on a task's id returns `status: pending` with `disposition: accepted` while the task is queued or
 running, then the final reply, with any files the run returned staged as file parts.
 
-A session only sends a task to a worker whose status card it has seen offering work, unless you ask for it yourself
-with `send`; what it has seen is not kept across a restart. A cancel is a request: the worker removes a queued task or
-stops a running one within 30 seconds and answers `failed` / `cancelled`, but a cancel that arrives after the run
-finished still gets the `answered` reply.
+A session only sends a task to a session whose last status card lists `work`; what it has seen is not kept across a
+restart, and `.mesh people status <session>` fetches the card again. A cancel is a request: the worker removes a
+queued task or stops a running one within 30 seconds and answers `failed` / `cancelled`, but a cancel that arrives
+after the run finished still gets the `answered` reply.
 
 Sending a task tells the worker's owner everything in it: the text, the params and every attached file. They may read
 and keep it, and what comes back is a peer's output like any other message.
@@ -328,14 +381,16 @@ task was taken in but its run did not finish, or never started), `refused` (for 
 A worker that does not accept work from you, because work is off or you hold no grant, answers the way any session
 answers a kind of message it does not know, and does not say which of the two it was.
 
-The `list` verb shows each open task in one of four states: `sent`, `accepted`, `answered`, `failed`.
+`.mesh task list` shows each task in one of five states: `sent` (not accepted yet), `accepted` (queued or running;
+the result is still to come), `escalated` (the reply said the worker's side asked its user), `answered`, and `failed`
+(the final reply was `failed`, `refused` or `budget_exhausted`). Only a `sent` or `accepted` task can be cancelled.
 
 A `failed` reply names one reason:
 
 | Reason        | Meaning                                                                                        |
 |---------------|------------------------------------------------------------------------------------------------|
 | `run_timeout` | The run took longer than its timeout and was stopped                                           |
-| `cancelled`   | The requester or the owner cancelled it, or the owner took the grant back                      |
+| `cancelled`   | The requester or the owner cancelled it                                                        |
 | `truncated`   | The task's text arrived cut short on the store-and-forward path, so it was not run             |
 | `undecodable` | Part of the task's text could not be decoded, so it was not run                                |
 | `expired`     | The task's expiry passed before any run of it started                                          |
@@ -353,7 +408,7 @@ still counts every task and cancel as a message. Token and cost budgets are coun
 
 | Limit                                  | Default    | Set with                                                       | `0` means |
 |----------------------------------------|------------|----------------------------------------------------------------|-----------|
-| Runs going at once                     | 1          | `--concurrency N` on `grant`, then the runs tools              | unlimited |
+| Runs going at once                     | 1          | `--concurrency N` on `.mesh work grant`, then the runs tools   | unlimited |
 | Tasks queued or running                | 4          | `max_queued_per_identity`, `--max-queued N`                    | unlimited |
 | Tasks queued or running, every user    | 16         | `queue_max`                                                    | unlimited |
 | Model tokens per 24 hours              | 2000000    | `max_tokens_per_day`, `--max-tokens-per-day N`                 | unlimited |
@@ -361,15 +416,12 @@ still counts every task and cancel as a message. Token and cost budgets are coun
 | Run time in seconds                    | 3600       | `run_timeout_secs` (worker or profile), `--run-timeout-secs N` | unlimited |
 
 Every task run is a [run](Runs), visible and killable in `coyote runs`, `.runs` and the runs screen. The worker puts
-each requesting user's runs in one runs group, `work-<identity short hash>`, shown with that user's name. A run's
-label is `work:<profile>` and the requester's short id; the task's text never appears in the runs list. Killing a
-task's run there answers the requester `failed` / `cancelled`.
+each requesting user's runs in one runs group, `work-<short user hash>`. A run's label is `work:<profile>` and the
+requester's short user hash; the task's text never appears in the runs list.
 
 The group's parallel limit is how many of that user's runs go at once. The worker sets it once, when it creates the
 group: to the grant's `--concurrency` value, or 1 when the grant has none; `0` means unlimited. After that the runs
-tools own it: change it with `coyote runs group parallel work-<identity short hash> N` or on the runs screen (see
-[Groups](Runs#groups)), and the worker leaves it alone, except that running `grant` again with `--concurrency` sets
-it to the new value. The group is removed once its user's grant is gone and it holds no runs.
-
-Tasks in one thread run one at a time, in the order they were accepted. Tasks from different threads of the same user
-wait in that user's group in the order they arrived. Expiry is checked again just before a run starts.
+tools own it: change it with `coyote runs group parallel work-<short user hash> N` or on the runs screen (see
+[Groups](Runs#groups)), and the worker leaves it alone, except that running `.mesh work grant` again with
+`--concurrency` sets it to the new value. A re-grant without `--concurrency` leaves the group's limit as it is.
+`.mesh work queue` shows each requester's limit in its `run limit` column, `unlimited` for `0`.

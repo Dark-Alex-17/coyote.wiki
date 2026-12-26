@@ -1,7 +1,7 @@
 `.mesh` is the REPL command for the [Coyote Mesh](Mesh), the feature that lets running Coyote sessions find each
 other, pass messages and share files. This page follows the command tree: the top-level commands, then one section
-per group (`people`, `access`, `messaging`, `envoy`, `files`, `config`), and under each group one section per
-command with what it asks, what it prints and what TAB completes.
+per group (`people`, `access`, `messaging`, `envoy`, `files`, `work`, `task`, `config`), and under each group one
+section per command with what it asks, what it prints and what TAB completes.
 
 The mesh has three kinds of thing in it. A **user** is a person or an installation (one config dir); you are `you`.
 A **session** is one running Coyote session of a user; one user can run several, and every line names one as
@@ -1087,7 +1087,10 @@ label. Parts follow, each indented: `text: <text>`, `data: N bytes`, or `file: <
 (the staged copy, `~/...` when it is under your home directory) / `fetchable as <path>` (a reference the peer lent,
 see [Mesh File Sharing](Mesh-File-Sharing#grants)) / `not kept`; `(N parts dropped)` counts the parts that did not
 survive admission. A reply that says more than its text adds `disposition: <word> (<what it means>)` with the word
-`answered`, `escalated`, `refused` or `budget_exhausted`, and `retry after: N s` when the peer named a wait. A reply
+`answered`, `escalated`, `refused` or `budget_exhausted`, and `retry after: N s` when the peer named a wait. A
+[worker](Mesh-Workers) answers a task with two more words: `accepted`, which says the worker queued the task and its
+result comes later (a pending reply, not the final answer), and `failed`, the final reply of a task the worker took
+in but could not finish, with the reason in `.mesh task list`. A reply
 that answered one of the model's open `mesh__ask` questions ends its block with `answered, awaiting the model`; an
 answered question whose reply is no longer in the inbox is listed after the blocks as `answered, awaiting the model:
 <id8>, ...`. With nothing there: `Inbox is empty.` If the inbox was full and messages you had not seen left it to
@@ -1631,6 +1634,209 @@ TAB offers: the heard sessions you trust, the ones whose last status card lists 
 unfetched attachment references (`attachment from <msg id8>, not fetched`), unexpired grants (`granted until <time>`
 or `granted, standing`), then the last `mesh__list` listing (`<size> B . listed <age>`), each path once - then
 `--if-sha256 `.
+
+## work
+
+The owner verbs of worker mode: they let other users' sessions run tasks on this machine and show and cancel what is
+queued. What a worker is, how to set one up and what each kind of profile isolates is on [Mesh Workers](Mesh-Workers).
+Every verb needs the node on and answers `` `Mesh is off. Run `.mesh on` first.` `` while it is off. They read the
+trust list, the profiles in `mesh.worker` and the worker's queue under this config dir, so any session that shares
+the worker's config dir can run them; a model never can. `grant`, `revoke` and `cancel` show what they will do and ask
+first; `--yes` skips the question, and a declined question prints `Nothing was changed.`
+
+### `.mesh work grant`
+
+`.mesh work grant <user> [--profiles a,b|--all-profiles] [--concurrency N] [--max-queued N] [--max-tokens-per-day N] [--max-cost-usd-per-day X] [--run-timeout-secs N] [--label "text"] [--note "text"] [--yes]`
+lets a user's sessions send this machine tasks. `<user>` is a name or a user hash. The flags:
+
+| Flag | What it sets |
+| --- | --- |
+| `--profiles a,b` | The profiles the grant covers, comma-separated |
+| `--all-profiles` | Every profile, including ones you add later; the default with neither flag |
+| `--concurrency N` | How many of the user's tasks run at once; `0` is no limit |
+| `--max-queued N` | Tasks the user may have queued or running, in place of `max_queued_per_identity` |
+| `--max-tokens-per-day N` | Model tokens the user's tasks may use per day, in place of `max_tokens_per_day` |
+| `--max-cost-usd-per-day X` | US dollars the user's tasks may cost per day, such as `2.50`, in place of `max_cost_usd_per_day` |
+| `--run-timeout-secs N` | Seconds one of the user's runs may take, in place of `run_timeout_secs` |
+| `--label "text"` | Your own name for the grant, at most 256 characters; never sent |
+| `--note "text"` | Your own note on the grant, at most 256 characters; never sent |
+| `--yes` | Skips the question |
+
+```text
+.mesh work grant bob --profiles review --concurrency 2 --label "bob's laptop"
+```
+
+Before it asks `Grant <user> work on this machine?` it shows the warning every grant carries,
+`` `Their sessions, whatever model drives them and however it was prompted, will have their instructions run on this machine under the profiles this grant covers, inside whatever isolation those profiles give.` ``
+then, when the grant covers a profile with `sandbox: false`,
+`` `At least one profile this grant covers has sandbox: false: its tasks run directly on this machine, with your user's access to files, network and credentials, and no sandbox at all.` ``
+and `Covered profiles with sandbox: false: <names>.`, then `The grant covers <profiles> with <limits>.` (the limits
+read `the worker's default limits` when no flag sets one), the label and the note. When the user already holds a
+grant, a last line says the new one replaces it:
+`` `It replaces the work grant <user> holds now and every limit stored in it; their run group keeps its current limit unless `--concurrency` is given.` ``
+On yes it prints `Granted <user> work: their sessions may send this machine tasks under <profiles>.`
+(`Updated the work grant of <user>: ...` for a re-grant), adding ` Their tasks under <names> run with no sandbox.` for unsandboxed
+profiles, ` Their tasks now run N at a time.` when `--concurrency` changed the limit of a run group that already
+existed, and
+` Work is turned off here, so the grant takes no tasks until mesh.worker.enabled is true in config.yaml.` while work
+is off. Both profile flags at once are refused with `` `Pass `--profiles` or `--all-profiles`, not both.` ``, and a
+label or note with a control or invisible character, or longer than 256 characters, is refused before anything is
+shown.
+
+TAB offers: the users you trust.
+
+### `.mesh work revoke`
+
+`.mesh work revoke <user> [--yes]` takes a user's work grant back after
+`This takes back the work grant of <user>: their sessions can no longer send this machine tasks.` and
+`Take back the work grant of <user>?`, then prints
+`` `Took back the work grant of <user>; `.mesh work grant` gives one again.` `` A user with no grant is refused:
+`` `<user> holds no work grant, so there is nothing to take back; `.mesh work grants` lists the grants.` ``
+Tasks of theirs already queued or running are not ended; `.mesh work cancel` stops them.
+
+```text
+.mesh work revoke bob --yes
+```
+
+TAB offers: the users you trust.
+
+### `.mesh work grants`
+
+`.mesh work grants [<user>]` lists the grants you gave, every one or one user's, as a table with the columns `user`,
+`user hash`, `profiles`, `limits`, `label`, `note` and `takes tasks`. `takes tasks` reads `yes`, or
+`inert: <why>` when the grant cannot take a task now: `work is turned off here`, `the destination is not trusted`
+(no session of that user you know of is trusted) or `the identity holds no work grant`. The footer reads
+`` `N work grants. Labels and notes are yours alone and never sent; `.mesh work revoke <user>` takes a grant back.` ``
+With none:
+`` `No work grants. `.mesh work grant <user>` lets a user's sessions send this machine tasks.` ``
+
+```text
+.mesh work grants bob
+```
+
+The same facts show elsewhere: `.mesh people info <user>` has a `work:` line (`work: none`,
+`work: granted (<profiles>)` or `work: granted, inert: <why>`), and when this config takes work or a user holds a
+grant `.mesh people list` ends with a line saying so.
+
+TAB offers: the users you trust.
+
+### `.mesh work profiles`
+
+`.mesh work profiles` lists the profiles in `mesh.worker.profiles` as a table with the columns `profile`,
+`sandboxed` (`yes` or `no`), `params` (each as `name (type)` or `name (type, required)`, `none`, or
+`cannot be described`), `default` and `card`, what a session you granted work sees of the profile: `name and params`,
+`name only` or `not listed`. The footer ends
+`profiles change in mesh.worker.profiles in config.yaml.` With none:
+`No worker profiles. They are set in mesh.worker.profiles in config.yaml.`
+
+```text
+.mesh work profiles
+```
+
+### `.mesh work queue`
+
+`.mesh work queue [<user>]` lists the tasks queued and running on this machine's worker, from every user or one, as a
+table with the columns `task`, `from`, `profile`, `state` (`admitted`, `accepted`, `submitted`, `running` or
+`cancelling`) and `run` (the run id, once the task is handed to the runs queue), then a second table with one row per
+requester: `from`, `queued`, `running` and `run limit` (`unlimited` for a grant with `--concurrency 0`, `unknown`
+while the user has no run group). The footer is ``N tasks. `.mesh work cancel <task id>` cancels one.`` With none:
+`No tasks are queued or running on this machine's worker.` (or `No tasks from <user> are queued or running.`).
+
+```text
+.mesh work queue bob
+```
+
+TAB offers: the users you trust.
+
+### `.mesh work cancel`
+
+`.mesh work cancel <task id> [--yes]` cancels a queued or running task after
+`This cancels task <id>: the worker stops it and the session that sent it hears it was cancelled.` and
+`Cancel task <id>?`, then prints
+`Cancelled task <id>; the worker stops it and tells the session that sent it.` A task that is not queued or running
+is refused:
+`` `No task <id> is queued or running, so there is nothing to cancel; `.mesh work queue` lists the tasks.` ``
+
+```text
+.mesh work cancel t0001abc --yes
+```
+
+## task
+
+The requester verbs: send a task to another user's worker, follow it and cancel it. Every verb needs the node on and
+answers `` `Mesh is off. Run `.mesh on` first.` `` while it is off. What the worker does with a task is on
+[Mesh Workers](Mesh-Workers#sending-tasks). `send` and `cancel` show where the message goes and ask first; `--yes`
+skips the question, and a declined question prints `Nothing was sent.`
+
+### `.mesh task send`
+
+`.mesh task send <session> "text" [--profile <name>] [--param key=value] [--file <path>] [--expires-in <secs>] [--thread <id>] [--yes]`
+sends a task to a trusted session whose worker takes work from you. The text must be quoted so it is one word. The
+flags may sit anywhere after the verb:
+
+| Flag | What it does |
+| --- | --- |
+| `--profile <name>` | The profile to run; without it the worker runs its default profile |
+| `--param key=value` | One param of the profile; give it once per param |
+| `--file <path>` | Attaches a file the worker fetches before the run; may be given more than once |
+| `--expires-in <secs>` | How many seconds from now a run may still start, a whole number of at least 1 |
+| `--thread <id>` | Continues the thread of an earlier task, so the run resumes that work session |
+| `--yes` | Skips the question |
+
+```text
+.mesh task send bob/worker "Review the parser change" --profile review --param focus=security --expires-in 3600
+```
+
+The session's last status card must list `work`; otherwise nothing is sent and the verb points at
+`.mesh people status <session>`, which fetches the card. A param the card describes is typed from the card (`uint`
+and `bool` values are sent as numbers and booleans) and checked before anything is sent. A task text that starts with
+`--` is read as a flag even when quoted, so such a text cannot be sent; reword it. Before it asks `Send the task?` it
+prints `This sends a task to <user> / <session> (<dest8>, profile: <name>) over the mesh.`
+(`profile: the worker's default` without `--profile`), and a line per attached file. Once sent it prints the send line, then
+``Task <id>: `.mesh task list` follows it and `.mesh task cancel <id>` stops it.`` A session you do not trust is
+refused with the trust refusal and `A task goes only to a session you trust.`
+
+TAB offers: the heard sessions you trust.
+
+### `.mesh task cancel`
+
+`.mesh task cancel <task id> [--yes]` asks the worker to stop a task this session sent that is still `sent` or
+`accepted`. It prints `This asks <user> / <session> (<dest8>) to stop task <id>; the task stays listed until its result arrives.`,
+asks `Cancel task <id>?`, and then prints
+``Asked <user> / <session> (<dest8>) to stop task <id>. `.mesh task list` shows it failed once the worker stops it, or answered if the cancel came too late.``
+Any other id is refused:
+``No task <id> that this session sent is still sent or accepted, so there is nothing to cancel; `.mesh task list` lists the tasks.``
+
+```text
+.mesh task cancel t0001abc --yes
+```
+
+TAB offers: the open tasks this session sent.
+
+### `.mesh task list`
+
+`.mesh task list` lists the tasks this session sent as a table with the columns `task`, `worker`, `profile`, `state`
+and `last notice`. The `profile` column always reads `-`, because the session does not record the profile it asked
+for. `state` is one of:
+
+| State | Meaning |
+| --- | --- |
+| `sent` | Sent; the worker has not accepted it yet |
+| `accepted` | The worker queued it; its result comes later |
+| `escalated` | The reply said the worker's side asked its user; the task cannot be cancelled now |
+| `answered` | The result arrived |
+| `failed` | The final reply was `failed`, `refused` or `budget_exhausted` |
+
+`last notice` is `-`, or for a failed task `failed: <reason>` (the reasons are listed on [Mesh Workers](Mesh-Workers))
+or `refused: <refusal>`;
+`refused: no_profile` adds `(its card lists the profiles it runs)` and `refused: invalid_params` adds
+`(its card describes the params a profile takes)`. The footer is
+``N tasks. `.mesh task cancel <task id>` stops one still sent or accepted.`` With none:
+``No tasks sent from this session. `.mesh task send <session> "text"` sends one.``
+
+```text
+.mesh task list
+```
 
 ## config
 
