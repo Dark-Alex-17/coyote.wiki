@@ -559,22 +559,33 @@ hook fires, and nothing outside it gets through. No mesh event writes a payload 
 `mesh.task.received` / `mesh.task.accepted` / `mesh.task.refused` / `mesh.task.started` / `mesh.task.finished` /
 `mesh.task.cancelled`:
 
-- `COYOTE_MESH_TASK_ID`: the task's id, the one the worker's queue lists.
+- `COYOTE_MESH_TASK_ID`: the task's id, the one the worker's queue lists. A task whose id, sender hashes or profile
+  name are not well-formed fires none of these events.
 - `COYOTE_MESH_PEER_IDENTITY`, `COYOTE_MESH_PEER_DESTINATION`: who sent the task.
 - `COYOTE_MESH_TASK_EXPIRES_AT_SECS` (received only): the task's expiry in Unix seconds. **Omitted** when the task
   set none.
 - `COYOTE_MESH_QUEUE_DEPTH` (received and accepted only): how many tasks the worker's queue holds.
 - `COYOTE_MESH_TASK_PROFILE` (all but received): the name of the [profile](Mesh-Workers#profiles) in your config
   the task matched, never the name the peer asked for. **Omitted** on `mesh.task.refused` when no profile matched.
-- `COYOTE_MESH_TASK_SESSION` (accepted and started only): `fresh` or `resumed`.
+- `COYOTE_MESH_TASK_SESSION` (accepted and started only): `fresh` or `resumed`. **Omitted** on `mesh.task.started`
+  when the queue entry does not record it.
 - `COYOTE_MESH_TASK_REFUSAL` (refused only): the refusal reason the reply carries, for example `no_profile` or
   `invalid_params`.
 - `COYOTE_MESH_TASK_OUTCOME` (finished only): `answered` or `failed`.
 - `COYOTE_MESH_TASK_FAILURE` (finished only): the failure reason, one of those listed on
   [Mesh Workers](Mesh-Workers). **Omitted** when the task was answered.
-- `COYOTE_MESH_TASK_DURATION_MS` (finished and cancelled only): how long the run took, in milliseconds. **Omitted** on
-  `mesh.task.cancelled` when the task was cancelled before its run started.
+- `COYOTE_MESH_TASK_DURATION_MS` (finished and cancelled only): how long the run took, in milliseconds, counted in
+  whole seconds. `0` on `mesh.task.finished` when no run started. **Omitted** on `mesh.task.cancelled` when the task
+  was cancelled before its run started.
 - `COYOTE_MESH_TASK_TOKENS` (finished only): the tokens the run used.
+
+These events fire once each, after the worker's queue has saved the change; a change the queue refuses or fails to
+save fires nothing. The worker process fires them, except that cancelling a task that has not started yet with
+`.mesh work cancel` fires `mesh.task.cancelled` in the session that ran the verb. A task refused as it arrives fires
+`mesh.task.received` and then `mesh.task.refused`. A cancelled task fires `mesh.task.cancelled` when it ends and
+never `mesh.task.finished`; a run stopped by its timeout fires `mesh.task.finished` with `COYOTE_MESH_TASK_FAILURE`
+`run_timeout`. Another session sharing the worker's config shows the worker's `[mesh:work]` notices but fires none of
+these hooks (see [Mesh Workers](Mesh-Workers#granting-work)).
 
 Mesh events are node-level, so they resolve **global hooks only**. An agent's `global_hooks` whitelist is not
 consulted, even for `mesh.message.sent`, `mesh.message.failed` and `mesh.bulletin.sent` triggered by an agent's
