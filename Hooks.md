@@ -537,7 +537,8 @@ through. No mesh event writes a payload file.
 
 `mesh.brief.updated`:
 
-- `COYOTE_MESH_BRIEF_SOURCE`: `user` when you set the brief text, `digest` when the model refreshed the digest.
+- `COYOTE_MESH_BRIEF_SOURCE`: `user` when you set the brief text, `digest` when the model refreshed the digest,
+  `session` when the working model set or cleared its session notes with `mesh__envoy_note`.
 - `COYOTE_MESH_BRIEF_CHARS`: the brief's length in characters.
 
 `mesh.fetch.served`:

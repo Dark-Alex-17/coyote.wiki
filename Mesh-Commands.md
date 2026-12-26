@@ -1502,8 +1502,10 @@ and is never served as such ([Mesh](Mesh#the-brief) explains the two side by sid
 Bare `.mesh envoy brief` prints `brief mode: <auto|manual|off>`, a `sections:` line and the brief as your envoy answers
 peers from it, or `No brief is assembled yet: it is built at the first turn boundary after the mesh is on.`
 Under `off` it prints `No brief is assembled in off mode: your envoy answers other sessions with nothing about this session behind it; sessions that ask still get the status card. .mesh envoy brief auto or .mesh envoy brief manual turns it back on.`
-The `sections:` line names the four parts in order, present or not, separated by a dot: `card` or `card (empty)`;
-`digest (as of <time>)`, `digest (none yet)` under auto, or `digest (not used in <mode> mode)`; `your note` or
+The `sections:` line names the five parts in order, present or not, separated by a dot: `card` or `card (empty)`;
+`digest (as of <time>)`, `digest (none yet)` under auto, or `digest (not used in <mode> mode)`; `session notes`,
+`session notes (none; the model writes them with mesh__envoy_note)` under auto, or
+`session notes (not served in manual mode, which keeps model-written text out)`; `your note` or
 `your note (none; .mesh envoy brief note "text" sets it)`; `todo` or `todo (empty)`. The subcommands work with the node
 on or off:
 

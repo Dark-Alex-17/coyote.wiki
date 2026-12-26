@@ -564,19 +564,21 @@ Two things describe this session to peers, and only one of them is ever sent:
 > what a peer sees when it looks at you (`.mesh people status <session>`, `mesh__peers` with `with_status`).
 >
 > **Brief**: what your envoy may say on your behalf when it answers a peer. It is composed for the envoy from the
-> status card, the session digest, your note and the todo list, in that order, as `mesh.brief` picks; it is never the
-> transcript and it is never sent as such: a peer only ever reads what the envoy writes from it.
+> status card, the session digest, the session notes, your note and the todo list, in that order, as `mesh.brief`
+> picks; it is never the transcript and it is never sent as such: a peer only ever reads what the envoy writes from it.
 
 `mesh.brief` picks the mode:
 
 | Mode     | The envoy answers from                                  | Model spend                 |
 |----------|---------------------------------------------------------|-----------------------------|
-| `auto`   | card + session digest + your note + todo                | the digest, when it refreshes |
+| `auto`   | card + session digest + session notes + your note + todo | the digest, when it refreshes |
 | `manual` | card + your note + todo                                 | none                        |
 | `off`    | no brief is assembled: the envoy answers with nothing about the session behind it; sessions that ask still get the card | none |
 
-Caps: digest 2000 characters, note 2000, whole brief 6000, todo 40 items. Bare `.mesh envoy brief` shows the brief as your
-envoy sees it, with a `sections:` line naming which of `card . digest (as of <time>) . your note . todo` are present
+Caps: digest 2000 characters, session notes 2000, note 2000, whole brief 6000, todo 40 items. A brief over 6000
+characters loses the end of the session notes first, so your note is served whole. Bare `.mesh envoy brief` shows the
+brief as your envoy sees it, with a `sections:` line naming which of
+`card . digest (as of <time>) . session notes . your note . todo` are present
 under the mode; `.mesh envoy brief note "text"` and `.mesh envoy brief auto|manual|off` set the note and the mode for the session
 ([Mesh Commands](Mesh-Commands#mesh-envoy-brief)).
 
@@ -588,6 +590,23 @@ passed since the last attempt (`MESH_DIGEST_MIN_NEW_MESSAGES`, `MESH_DIGEST_MIN_
 costs your tokens. The **note** is deliberate: `.mesh envoy brief note "text"` is what you want people told, and under
 `manual` it is the only text beside the card. Digest = what is happening (automatic); note = what to tell people
 (deliberate).
+
+The **session notes** are what your working model chooses to tell people, headed `Notes from the session`. The model
+writes them with `mesh__envoy_note` (`text` replaces the note, `clear: true` removes it) and is asked to keep them
+current when its direction, a decision or a blocker changes, so your envoy can answer what this session is doing, what
+it decided and what the plan is. The model is told to write only what any trusted session may be told, with no
+secrets and no quotes from the transcript or from other sessions, because the envoy passes the notes on to every
+session it answers. They are served only under `auto`, because `manual` keeps model-written text out, and they never
+replace or remove your note. A note the model writes reaches the brief your envoy answers from straight away, in the
+middle of a turn. It is cleared when the session switches or ends and when the mesh goes off. Setting or clearing it
+fires `mesh.brief.updated` with source `session` ([Hooks](Hooks#mesh-events)).
+Each change the model makes shows you one line, `[mesh] envoy note updated (N chars)` or `[mesh] envoy note cleared`,
+never the note itself; a call that changes nothing shows nothing. Bare `.mesh envoy brief` shows the note as served.
+`mesh__envoy_note` is not one of the ten `mesh__*` tools above: it is offered only to the session's own model (never
+the envoy, a child agent, a worker, a graph step or a forked branch), only while the mesh is on, the model calls
+functions and the brief mode is `auto`, and a call outside those conditions is refused. While it is offered,
+`todo__init`, `todo__clear`, `todo__pause` and `todo__remove` remind the model that the todo list is already in the
+brief and that changed direction, decisions or blockers belong in the note.
 
 The status card carries `name`, `objective`, `state` (`idle`, `working` or `unknown`), `since`, `repo` (name and
 branch), `todo` (the todo goal string plus done/total), snapshot age and `served`, and two optional names: `session`,
